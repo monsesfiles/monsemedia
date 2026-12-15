@@ -4,6 +4,7 @@
  const URL_BASE="https://shbecujbizdpikbdgqgb.supabase.co";
  const PUBLIC_KEY="sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc";
  let clientPromise;
+ let recoveryUserId=null;
  class ApiError extends Error { constructor(message,status=0){super(message);this.status=status;this.name="ApiError";} }
  const isConfigured=()=>location.protocol==="https:"||["localhost","127.0.0.1"].includes(location.hostname);
  function db(){
@@ -11,7 +12,14 @@
   if(!clientPromise) clientPromise=new Promise((resolve,reject)=>{
    const script=document.createElement("script");
    script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js";
-   script.onload=()=>{try{resolve(window.supabase.createClient(URL_BASE,PUBLIC_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true}}));}catch(e){reject(e);}};
+   script.onload=()=>{try{
+    const client=window.supabase.createClient(URL_BASE,PUBLIC_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true}});
+    client.auth.onAuthStateChange((event,session)=>{
+      if(event==="PASSWORD_RECOVERY") recoveryUserId=session?.user?.id||null;
+      else if(event==="SIGNED_OUT" || (session?.user?.id && recoveryUserId && session.user.id!==recoveryUserId)) recoveryUserId=null;
+    });
+    resolve(client);
+   }catch(e){reject(e);}};
    script.onerror=()=>reject(new ApiError("Unable to load secure account services."));
    document.head.append(script);
   });
@@ -32,6 +40,20 @@
   if(method==="POST"&&path==="/login"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await current(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
   if(method==="POST"&&path==="/logout"){take(await s.auth.signOut());return {ok:true};}
   if(method==="POST"&&path==="/password/recovery/request"){take(await s.auth.resetPasswordForEmail(data.email,{redirectTo:new URL("reset-password.html",location.href).href}));return {ok:true};}
+  if(method==="POST"&&path==="/password/recovery/verify"){
+   const u=await current(s);
+   if(!recoveryUserId||recoveryUserId!==u.id)throw new ApiError("Invalid or expired recovery link.",403);
+   return {ok:true,recoveryAuthorized:true};
+  }
+  if(method==="POST"&&path==="/password/recovery/complete"){
+   const u=await current(s);
+   if(!recoveryUserId||recoveryUserId!==u.id)throw new ApiError("Invalid or expired recovery link.",403);
+   if(typeof data.new_password!=="string"||data.new_password.length<12)throw new ApiError("Use at least 12 characters.",400);
+   take(await s.auth.updateUser({password:data.new_password}));
+   recoveryUserId=null;
+   await s.auth.signOut({scope:"global"});
+   return {ok:true};
+  }
   if(method==="GET"&&path==="/session"){const u=await current(s);return {ok:true,authenticated:true,profile:await profile(s,u)};}
   const u=await current(s);
   if(method==="GET"&&path==="/settings"){
