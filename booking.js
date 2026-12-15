@@ -407,7 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     /* ==========================================
-       04 | SUBMIT TO NODE.JS DATABASE
+       04 | SUBMIT TO SUPABASE DATABASE
        ========================================== */
 
     async function sendToDatabase(inquiry) {
@@ -415,7 +415,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!API?.isConfigured()) {
 
             throw new Error(
-                "Open Monse Media through its Node.js server."
+                "Secure account services are unavailable. Open Monse Media over HTTPS."
             );
 
         }
@@ -530,7 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
         submitted through GitHub Pages.
 
         Private account requests must use the
-        authenticated Node.js backend.
+        authenticated Supabase backend.
     */
 
     async function sendToFormspree(inquiry) {
