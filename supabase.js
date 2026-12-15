@@ -22,7 +22,7 @@
  async function profile(s,u){
   let row=take(await s.from("client_profiles").select("*").eq("account_id",u.id).maybeSingle());
   if(!row){const m=u.user_metadata||{};row=take(await s.from("client_profiles").upsert({account_id:u.id,first_name:String(m.first_name||"").slice(0,80),last_name:String(m.last_name||"").slice(0,80)},{onConflict:"account_id",ignoreDuplicates:true}).select().maybeSingle())||take(await s.from("client_profiles").select("*").eq("account_id",u.id).single());}
-  return {...row,id:u.id,email:u.email,emailVerified:true};
+  return {...row,id:u.id,email:u.email,emailVerified:true,emailChangePending:!!u.new_email};
  }
  async function prefs(s,u){return take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",u.id).maybeSingle())||{week_before:false,day_before:false,morning_of:false};}
  async function checkHealth(){const s=await db();if(take(await s.rpc("studio_health"))!==true)throw new ApiError("Database unavailable.");return {connected:true,database:"postgresql",clientAccounts:true,emailConfigured:false};}
@@ -34,6 +34,31 @@
   if(method==="POST"&&path==="/password/recovery/request"){take(await s.auth.resetPasswordForEmail(data.email,{redirectTo:new URL("reset-password.html",location.href).href}));return {ok:true};}
   if(method==="GET"&&path==="/session"){const u=await current(s);return {ok:true,authenticated:true,profile:await profile(s,u)};}
   const u=await current(s);
+  if(method==="GET"&&path==="/settings"){
+   const pending=take(await s.from("account_deletion_requests").select("requested_at").eq("account_id",u.id).maybeSingle());
+   return {authenticated:true,profile:await profile(s,u),email_preferences:await prefs(s,u),deletionPending:!!pending,capabilities:{profile:true,email:true,password:true,notifications:true,deletion:true,emailReminders:false}};
+  }
+  if(method==="POST"&&path==="/profile"){
+   const first=String(data.first_name||"").trim(),last=String(data.last_name||"").trim();
+   if(!first||!last||first.length>80||last.length>80||!["en","es"].includes(data.preferred_language))throw new ApiError("Invalid profile details.");
+   await profile(s,u);take(await s.from("client_profiles").update({first_name:first,last_name:last,preferred_language:data.preferred_language}).eq("account_id",u.id).select().single());return {ok:true};
+  }
+  if(method==="POST"&&path==="/notifications"){
+   const v=data.email_preferences||{};if(!["week_before","day_before","morning_of"].every(k=>typeof v[k]==="boolean"))throw new ApiError("Invalid reminder preferences.");
+   take(await s.from("email_preferences").upsert({account_id:u.id,week_before:v.week_before,day_before:v.day_before,morning_of:v.morning_of,updated_at:new Date().toISOString()}));return {ok:true};
+  }
+  if(method==="POST"&&["/password","/email"].includes(path)){
+   if(typeof data.current_password!=="string"||!data.current_password)throw new ApiError("Current password required.");
+   take(await s.auth.signInWithPassword({email:u.email,password:data.current_password}));
+   if(path==="/password"){if(typeof data.new_password!=="string"||data.new_password.length<12)throw new ApiError("Use at least 12 characters.");take(await s.auth.updateUser({password:data.new_password}));}
+   else{take(await s.auth.updateUser({email:String(data.new_email||"").trim()},{emailRedirectTo:new URL("client.html",location.href).href}));}
+   return {ok:true};
+  }
+  if(method==="POST"&&path==="/deletion-request"){
+   const existing=take(await s.from("account_deletion_requests").select("account_id").eq("account_id",u.id).maybeSingle());
+   if(!existing)take(await s.from("account_deletion_requests").insert({account_id:u.id}));
+   return {ok:true};
+  }
   if(method==="GET"&&path==="/galleries"){const rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).eq("published",true).not("signed_at","is",null));return {authenticated:true,profile:await profile(s,u),collections:await Promise.all(rows.map(async p=>{const files=await galleryFiles(s,p.id);return {...p,appointment:Array.isArray(p.appointments)?p.appointments[0]:p.appointments,fileCount:files.length,coverUrl:files.find(f=>f.previewUrl)?.previewUrl};}))};}
   const galleryMatch=/^\/projects\/([0-9a-f-]{36})\/(gallery|download-link)$/.exec(path);
   if(galleryMatch){const p=await ownedProject(s,u,galleryMatch[1]);if(!p.published||!p.signed_at)throw new ApiError("Gallery unavailable.",403);if(galleryMatch[2]==="download-link"&&method==="POST")return galleryDownload(s,p,data.fileId);if(method==="GET"&&galleryMatch[2]==="gallery")return {project:p,files:await galleryFiles(s,p.id)};}
