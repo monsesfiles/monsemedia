@@ -245,6 +245,7 @@
                         id="contact-name"
                         name="name"
                         placeholder="Your full name"
+                        maxlength="120"
                         autocomplete="name"
                         required>
 
@@ -260,6 +261,7 @@
                         id="contact-email"
                         name="email"
                         placeholder="Your email address"
+                        maxlength="254"
                         autocomplete="email"
                         required>
 
@@ -315,6 +317,7 @@
                         id="contact-message"
                         name="message"
                         rows="6"
+                        maxlength="5000"
                         placeholder="Tell me about your vision, timeline, and what you're looking to create."
                         required></textarea>
 
@@ -338,6 +341,10 @@
                         class="contact-form-status"
                         role="status"
                         aria-live="polite">
+                    </p>
+
+                    <p class="contact-direct-email">
+                        Having trouble with the form? <a href="mailto:mindymonserrath@gmail.com?subject=Monse%20Media%20Project%20Inquiry" style="color: inherit; text-decoration: underline;">Email me directly.</a>
                     </p>
 
                 </form>
@@ -399,7 +406,9 @@
                     </span>
 
                     <p>
-                        Connect with Monse Media
+                        <a href="https://www.instagram.com/monses.media/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                        &nbsp;·&nbsp;
+                        <a href="https://www.facebook.com/share/1CYvsiu62C/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">Facebook</a>
                     </p>
 
                 </div>
@@ -840,6 +849,7 @@
          database integration, and fireworks.
          ========================================== -->
 
+    <script src="supabase.js" defer></script>
     <script src="booking.js" defer></script>
 
 </body>
