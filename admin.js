@@ -2366,45 +2366,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         }
 
-                        const url = new URL(
-
-                            result.url,
-
-                            base
-
-                        );
-
-                        if (
-
-                            url.origin !== base.origin ||
-
-                            !/^\/api\/access\/[A-Za-z0-9_-]+\.[a-f0-9]{64}$/
-
-                                .test(url.pathname) ||
-
-                            url.username ||
-
-                            url.password ||
-
-                            url.search ||
-
-                            url.hash
-
-                        ) {
-
-                            throw new Error(
-
-                                "Invalid private download address."
-
-                            );
-
-                        }
-
-                        window.location.assign(
-
-                            url.href
-
-                        );
+                        window.location.assign(window.MonseAPI.privateURL(result.url));
 
                     } catch (error) {
 
