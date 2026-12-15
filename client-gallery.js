@@ -332,140 +332,11 @@ document.addEventListener("DOMContentLoaded", () => {
        every private gallery and download.
        ========================================== */
 
-    async function api(
-        path,
-        method = "GET",
-        data
-    ) {
-
-        const requestGeneration = generation;
-
-        const url = new URL(path, base);
-
-
-        if (url.origin !== base.origin) {
-
-            throw new Error("Invalid API address.");
-
-        }
-
-
-        const response = await fetch(url, {
-
-            method,
-
-            credentials: "include",
-
-            cache: "no-store",
-
-            redirect: "error",
-
-            referrerPolicy: "no-referrer",
-
-            headers: {
-
-                Accept: "application/json",
-
-                ...(data !== undefined
-
-                    ? {"Content-Type": "application/json"}
-
-                    : {})
-
-            },
-
-            body:
-
-                data === undefined
-
-                    ? undefined
-
-                    : JSON.stringify(data)
-
-        });
-
-
-        if (requestGeneration !== generation) {
-
-            throw new Error("Access changed.");
-
-        }
-
-
-        /* VERIFY ACCOUNT ACCESS */
-
-        if ([401, 403].includes(response.status)) {
-
-            lock(
-
-                "Please sign in again to access your private collections.",
-
-                true
-
-            );
-
-            throw new Error(
-
-                "Account access could not be verified."
-
-            );
-
-        }
-
-
-        /* CHECK SERVER RESPONSE */
-
-        if (!response.ok) {
-
-            throw new Error(
-
-                `Request failed (${response.status}).`
-
-            );
-
-        }
-
-
-        if (response.status === 204) {
-
-            return {};
-
-        }
-
-
-        if (
-
-            !(response.headers.get("content-type") || "")
-
-                .includes("json")
-
-        ) {
-
-            throw new Error(
-
-                "Unexpected server response. Check API configuration."
-
-            );
-
-        }
-
-
-        const result = await response.json();
-
-
-        if (requestGeneration !== generation) {
-
-            throw new Error("Access changed.");
-
-        }
-
-
-        return result;
-
+    async function api(path,method="GET",data) {
+        const started=generation;
+        try { const result=await window.MonseAPI.request(path,method,data); if(started!==generation)throw new Error("Access changed."); return result; }
+        catch(error){if([401,403].includes(error.status))lock("Please sign in again.",true);throw error;}
     }
-
-
-    /* PRIVATE PROJECT API PATH */
 
     const projectPath = (id, suffix) =>
 
@@ -476,53 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
        08 | VALIDATE PRIVATE FILE ADDRESSES
        ========================================== */
 
-    function privateURL(address) {
-
-        if (
-
-            typeof address !== "string" ||
-
-            !address
-
-        ) {
-
-            throw new Error("Private file unavailable.");
-
-        }
-
-
-        const url = new URL(address, base);
-
-
-        if (
-
-            url.origin !== base.origin ||
-
-            url.username ||
-
-            url.password ||
-
-            !url.pathname.startsWith("/api/access/")
-
-        ) {
-
-            throw new Error(
-
-                "Invalid private file address."
-
-            );
-
-        }
-
-
-        return url.href;
-
-    }
-
-
-    /* ==========================================
-       09 | BUTTON LOADING STATES
-       ========================================== */
+    function privateURL(address){return window.MonseAPI.privateURL(address);}
 
     async function run(
         button,
@@ -2153,21 +1978,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             /* GITHUB PAGES BACKEND CHECK */
 
-            if (
-
-                !API_BASE &&
-
-                base.hostname.endsWith(".github.io")
-
-            ) {
-
-                throw new Error(
-
-                    "Account access is not connected yet."
-
-                );
-
-            }
+            if (!window.MonseAPI?.isConfigured()) throw new Error("Supabase connection unavailable.");
 
 
             /* LOAD AUTHORIZED COLLECTIONS */

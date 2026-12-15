@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!API?.isConfigured()) {
 
             throw new Error(
-                "Open the website through its Node.js server."
+                "Secure account services are unavailable. Open Monse Media over HTTPS."
             );
 
         }
@@ -1344,6 +1344,11 @@ document.addEventListener("DOMContentLoaded", () => {
            15 | VERIFY PASSWORD RECOVERY LINK
            ========================================== */
 
+        const recoveryRedirect = new URLSearchParams(location.search).has("code") ||
+            new URLSearchParams(location.hash.slice(1)).get("type")==="recovery" ||
+            new URLSearchParams(location.hash.slice(1)).has("error") ||
+            new URLSearchParams(location.search).has("error");
+
         start();
 
         message(
@@ -1359,50 +1364,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
             message("recoveryConnectionStatus");
 
-            const params = new URLSearchParams(
-                location.hash.slice(1)
-            );
-
-
-            /* NO ACTIVE RECOVERY LINK */
-
-            if (!params.has("recovery")) {
-
+            if (!recoveryRedirect) {
                 requestFields.disabled = false;
-
                 return;
-
-            }
-
-
-            /* EXTRACT PRIVATE RECOVERY TOKEN */
-
-            const token = params.get("recovery");
-
-            clearFragment();
-
-
-            /* VALIDATE RECOVERY TOKEN */
-
-            if (!validToken(token)) {
-
-                invalid(
-                    "Invalid recovery link. Request a new one."
-                );
-
-                return;
-
             }
 
             view("verifyRecoveryView");
 
-
-            /* VERIFY RECOVERY WITH SERVER */
-
             const result = await account(
                 "/password/recovery/verify",
                 "POST",
-                { token }
+                {}
             );
 
             if (leaving) return;

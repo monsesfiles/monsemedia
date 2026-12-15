@@ -243,190 +243,11 @@ document.addEventListener("DOMContentLoaded", () => {
        04 | SECURE BACKEND CONNECTION
        ========================================== */
 
-    async function api(
-        path,
-        method = "GET",
-        data
-    ) {
-
-        if (!base || leaving) {
-
-            throw new Error(
-                "Admin access is unavailable."
-            );
-
-        }
-
-        const url = new URL(path, base);
-
-        if (
-
-            url.origin !== base.origin ||
-
-            !url.pathname.startsWith("/api/admin/") ||
-
-            url.username ||
-
-            url.password ||
-
-            url.hash
-
-        ) {
-
-            throw new Error("Invalid API address.");
-
-        }
-
-        const multipart = data instanceof FormData;
-
-        let response;
-
-        try {
-
-            response = await fetch(url, {
-
-                method,
-
-                credentials: "include",
-
-                cache: "no-store",
-
-                redirect: "error",
-
-                referrerPolicy: "same-origin",
-
-                signal: controller.signal,
-
-                headers: {
-
-                    Accept: "application/json",
-
-                    ...(
-
-                        data !== undefined && !multipart
-
-                            ? {
-
-                                "Content-Type": "application/json"
-
-                            }
-
-                            : {}
-
-                    )
-
-                },
-
-                body:
-
-                    data === undefined
-
-                        ? undefined
-
-                        : multipart
-
-                        ? data
-
-                        : JSON.stringify(data)
-
-            });
-
-        } catch {
-
-            throw new Error(
-
-                "Unable to connect to the Monse Media server. Check your backend connection."
-
-            );
-
-        }
-
-        if (leaving) {
-
-            throw new Error("Page closed.");
-
-        }
-
-
-        /* INVALID ADMIN SESSION */
-
-        if (
-
-            [401, 403].includes(response.status) &&
-
-            signedIn
-
-        ) {
-
-            setSignedIn(false);
-
-            message(
-
-                "loginStatus",
-
-                "Your admin access could not be verified. Sign in again.",
-
-                true
-
-            );
-
-        }
-
-
-        /* READ SERVER RESPONSE */
-
-        const json = (
-
-            response.headers.get("content-type") || ""
-
-        ).includes("json");
-
-        const result =
-
-            json && response.status !== 204
-
-                ? await response.json()
-
-                : {};
-
-        if (leaving) {
-
-            throw new Error("Page closed.");
-
-        }
-
-        if (!response.ok) {
-
-            const error = new Error(
-
-                result?.error ||
-
-                `Request failed (${response.status}).`
-
-            );
-
-            error.status = response.status;
-
-            throw error;
-
-        }
-
-        if (!json && response.status !== 204) {
-
-            throw new Error(
-
-                "Unexpected server response. Check API configuration."
-
-            );
-
-        }
-
-        return result;
-
+    async function api(path,method="GET",data) {
+        if (!base || leaving || !path.startsWith("/api/admin/")) throw new Error("Admin access unavailable.");
+        try { return await window.MonseAPI.request(path,method,data); }
+        catch(error){ if ([401,403].includes(error.status) && signedIn) setSignedIn(false); throw error; }
     }
-
-
-    /* INDIVIDUAL PROJECT API */
 
     const pathFor = (id, suffix = "") =>
 
@@ -2545,45 +2366,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         }
 
-                        const url = new URL(
-
-                            result.url,
-
-                            base
-
-                        );
-
-                        if (
-
-                            url.origin !== base.origin ||
-
-                            !/^\/api\/access\/[A-Za-z0-9_-]+\.[a-f0-9]{64}$/
-
-                                .test(url.pathname) ||
-
-                            url.username ||
-
-                            url.password ||
-
-                            url.search ||
-
-                            url.hash
-
-                        ) {
-
-                            throw new Error(
-
-                                "Invalid private download address."
-
-                            );
-
-                        }
-
-                        window.location.assign(
-
-                            url.href
-
-                        );
+                        window.location.assign(window.MonseAPI.privateURL(result.url));
 
                     } catch (error) {
 
@@ -3116,15 +2899,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }
 
-            if (base.hostname.endsWith(".github.io")) {
-
-                throw new Error(
-
-                    "Connect the hosted backend before signing in."
-
-                );
-
-            }
+            if (!window.MonseAPI?.isConfigured()) { throw new Error("Supabase connection unavailable."); }
 
         } catch (error) {
 

@@ -1,651 +1,161 @@
-/* ==========================================
-   MONSE MEDIA | SUPABASE.JS
-   Shared Backend Connection
-   Node.js + Express + SQLite
-   ========================================== */
-
+/* Monse Media — Supabase browser adapter. No privileged keys. */
 "use strict";
-
 (() => {
-
-    const ROOT = "/api/client/account";
-
-
-    /* ==========================================
-       01 | API ERROR HANDLING
-       ========================================== */
-
-    class ApiError extends Error {
-
-        constructor(message, status = 0) {
-
-            super(message);
-
-            this.name = "ApiError";
-
-            this.status = status;
-
-        }
-
-    }
-
-
-    /* ==========================================
-       02 | SERVER CONFIGURATION
-       ========================================== */
-
-    function getBase() {
-
-        const local =
-
-            location.protocol === "http:" &&
-
-            [
-                "localhost",
-                "127.0.0.1",
-                "[::1]"
-            ].includes(location.hostname);
-
-
-        /* REQUIRE SECURE BACKEND CONNECTION */
-
-        if (
-
-            location.protocol !== "https:" &&
-
-            !local
-
-        ) {
-
-            throw new ApiError(
-
-                "Open Monse Media through its backend server."
-
-            );
-
-        }
-
-
-        /* GITHUB PAGES DOES NOT RUN NODE.JS */
-
-        if (
-
-            location.hostname.endsWith(".github.io")
-
-        ) {
-
-            throw new ApiError(
-
-                "Open the hosted Node.js website instead of GitHub Pages."
-
-            );
-
-        }
-
-        return new URL(location.origin);
-
-    }
-
-
-    /* CHECK BACKEND CONFIGURATION */
-
-    function isConfigured() {
-
-        try {
-
-            getBase();
-
-            return true;
-
-        } catch {
-
-            return false;
-
-        }
-
-    }
-
-
-    /* ==========================================
-       03 | SECURE API ADDRESSES
-       ========================================== */
-
-    function apiURL(path) {
-
-        if (
-
-            typeof path !== "string" ||
-
-            !path.startsWith("/api/")
-
-        ) {
-
-            throw new ApiError(
-
-                "Invalid API path."
-
-            );
-
-        }
-
-        const base = getBase();
-
-        const url = new URL(path, base);
-
-
-        /* VALIDATE API DESTINATION */
-
-        if (
-
-            url.origin !== base.origin ||
-
-            !url.pathname.startsWith("/api/") ||
-
-            url.username ||
-
-            url.password ||
-
-            url.hash
-
-        ) {
-
-            throw new ApiError(
-
-                "Invalid API address."
-
-            );
-
-        }
-
-        return url;
-
-    }
-
-
-    /* ==========================================
-       04 | SEND SERVER REQUESTS
-       ========================================== */
-
-    async function request(
-
-        path,
-
-        method = "GET",
-
-        data,
-
-        options = {}
-
-    ) {
-
-        const url = apiURL(path);
-
-        const verb = String(method).toUpperCase();
-
-
-        /* VALIDATE REQUEST METHOD */
-
-        if (
-
-            ![
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE"
-            ].includes(verb)
-
-        ) {
-
-            throw new ApiError(
-
-                "Unsupported request method."
-
-            );
-
-        }
-
-        if (
-
-            verb === "GET" &&
-
-            data !== undefined
-
-        ) {
-
-            throw new ApiError(
-
-                "GET requests cannot contain a body."
-
-            );
-
-        }
-
-
-        /* PREPARE REQUEST HEADERS */
-
-        const headers = {
-
-            Accept: "application/json"
-
-        };
-
-        let body;
-
-
-        /* SUPPORT FILE UPLOADS AND JSON */
-
-        if (data instanceof FormData) {
-
-            body = data;
-
-        } else if (data !== undefined) {
-
-            headers["Content-Type"] =
-                "application/json";
-
-            body = JSON.stringify(data);
-
-        }
-
-
-        /* CONNECT TO MONSE MEDIA SERVER */
-
-        let response;
-
-        try {
-
-            response = await fetch(url, {
-
-                method: verb,
-
-                headers,
-
-                body,
-
-                credentials:
-
-                    options.public === true
-
-                        ? "omit"
-
-                        : "include",
-
-                cache: "no-store",
-
-                redirect: "error",
-
-                referrerPolicy: "same-origin",
-
-                signal: options.signal
-
-            });
-
-        } catch (error) {
-
-            if (error.name === "AbortError") {
-
-                throw error;
-
-            }
-
-            throw new ApiError(
-
-                "Could not reach the Monse Media server."
-
-            );
-
-        }
-
-
-        /* ==========================================
-           05 | SAFE SERVER ERROR MESSAGES
-           ========================================== */
-
-        if (!response.ok) {
-
-            const messages = {
-
-                400:
-
-                    "Check your information and try again.",
-
-                401:
-
-                    "Account access could not be verified.",
-
-                403:
-
-                    "This action is not authorized.",
-
-                404:
-
-                    "The requested resource is unavailable.",
-
-                409:
-
-                    "This request conflicts with an existing record.",
-
-                410:
-
-                    "This link has expired or is no longer available.",
-
-                413:
-
-                    "The request is too large.",
-
-                429:
-
-                    "Too many requests. Try again later.",
-
-                503:
-
-                    "This service is not available yet. Please try again later."
-
-            };
-
-            throw new ApiError(
-
-                messages[response.status] ||
-
-                "The server could not confirm your request.",
-
-                response.status
-
-            );
-
-        }
-
-
-        /* SUCCESSFUL EMPTY RESPONSE */
-
-        if (response.status === 204) {
-
-            return { ok: true };
-
-        }
-
-
-        /* VERIFY SERVER RESPONSE FORMAT */
-
-        const type =
-
-            response.headers.get("content-type") || "";
-
-        if (
-
-            !type.toLowerCase().includes("json")
-
-        ) {
-
-            throw new ApiError(
-
-                "Unexpected server response. Use the Node.js server."
-
-            );
-
-        }
-
-
-        /* RETURN SERVER INFORMATION */
-
-        try {
-
-            return await response.json();
-
-        } catch {
-
-            throw new ApiError(
-
-                "The server returned invalid JSON."
-
-            );
-
-        }
-
-    }
-
-
-    /* ==========================================
-       06 | SERVER HEALTH CHECK
-       ========================================== */
-
-    async function checkHealth(options = {}) {
-
-        const result = await request(
-
-            "/api/health",
-
-            "GET",
-
-            undefined,
-
-            {
-
-                public: true,
-
-                signal: options.signal
-
-            }
-
-        );
-
-
-        /* VERIFY SQLITE DATABASE CONNECTION */
-
-        if (
-
-            result?.ok !== true ||
-
-            result.database !== "sqlite"
-
-        ) {
-
-            throw new ApiError(
-
-                "The Monse Media backend could not be verified."
-
-            );
-
-        }
-
-
-        /* RETURN SERVER CAPABILITIES */
-
-        return {
-
-            connected: true,
-
-            database: "sqlite",
-
-            clientAccounts:
-
-                result.clientAccounts === true,
-
-            emailConfigured:
-
-                result.emailConfigured === true
-
-        };
-
-    }
-
-
-    /* ==========================================
-       07 | PRIVATE CLIENT ACCOUNT REQUESTS
-       ========================================== */
-
-    function account(
-
-        path,
-
-        method = "GET",
-
-        data,
-
-        options = {}
-
-    ) {
-
-        if (
-
-            typeof path !== "string" ||
-
-            !path.startsWith("/")
-
-        ) {
-
-            throw new ApiError(
-
-                "Invalid account path."
-
-            );
-
-        }
-
-        const url = apiURL(ROOT + path);
-
-
-        /* VERIFY ACCOUNT API DESTINATION */
-
-        if (
-
-            !url.pathname.startsWith(ROOT + "/")
-
-        ) {
-
-            throw new ApiError(
-
-                "Invalid account address."
-
-            );
-
-        }
-
-
-        /* INCLUDE SECURE ACCOUNT SESSION */
-
-        return request(
-
-            url.pathname + url.search,
-
-            method,
-
-            data,
-
-            {
-
-                ...options,
-
-                public: false
-
-            }
-
-        );
-
-    }
-
-
-    /* ==========================================
-       08 | PRIVATE GALLERY DOWNLOAD LINKS
-       ========================================== */
-
-    function privateURL(address) {
-
-        if (
-
-            typeof address !== "string" ||
-
-            !address
-
-        ) {
-
-            throw new ApiError(
-
-                "Private file unavailable."
-
-            );
-
-        }
-
-        const base = getBase();
-
-        let url;
-
-
-        /* VALIDATE PRIVATE FILE ADDRESS */
-
-        try {
-
-            url = new URL(address, base);
-
-        } catch {
-
-            throw new ApiError(
-
-                "Invalid private file address."
-
-            );
-
-        }
-
-
-        /* REQUIRE SIGNED PRIVATE DOWNLOAD LINK */
-
-        if (
-
-            url.origin !== base.origin ||
-
-            !/^\/api\/access\/[A-Za-z0-9_-]+\.[a-f0-9]{64}$/
-
-                .test(url.pathname) ||
-
-            url.username ||
-
-            url.password ||
-
-            url.search ||
-
-            url.hash
-
-        ) {
-
-            throw new ApiError(
-
-                "Invalid private file address."
-
-            );
-
-        }
-
-        return url.href;
-
-    }
-
-
-    /* ==========================================
-       09 | SHARE BACKEND CONNECTION
-       ========================================== */
-
-    window.MonseAPI = Object.freeze({
-
-        isConfigured,
-
-        checkHealth,
-
-        request,
-
-        account,
-
-        privateURL,
-
-        ApiError
-
+ const URL_BASE="https://shbecujbizdpikbdgqgb.supabase.co";
+ const PUBLIC_KEY="sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc";
+ let clientPromise;
+ let recoveryUserId=null;
+ class ApiError extends Error { constructor(message,status=0){super(message);this.status=status;this.name="ApiError";} }
+ const isConfigured=()=>location.protocol==="https:"||["localhost","127.0.0.1"].includes(location.hostname);
+ function db(){
+  if(!isConfigured()) return Promise.reject(new ApiError("Open this website over HTTPS."));
+  if(!clientPromise) clientPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js";
+   script.onload=()=>{try{
+    const client=window.supabase.createClient(URL_BASE,PUBLIC_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true}});
+    client.auth.onAuthStateChange((event,session)=>{
+      if(event==="PASSWORD_RECOVERY") recoveryUserId=session?.user?.id||null;
+      else if(event==="SIGNED_OUT" || (session?.user?.id && recoveryUserId && session.user.id!==recoveryUserId)) recoveryUserId=null;
     });
-
+    resolve(client);
+   }catch(e){reject(e);}};
+   script.onerror=()=>reject(new ApiError("Unable to load secure account services."));
+   document.head.append(script);
+  });
+  return clientPromise;
+ }
+ function take(result){if(result.error)throw new ApiError(result.error.message||"Request failed.",result.error.status||0);return result.data;}
+ async function current(s){const u=take(await s.auth.getUser()).user;if(!u||!u.email_confirmed_at)throw new ApiError("Please sign in to your verified account.",401);return u;}
+ async function profile(s,u){
+  let row=take(await s.from("client_profiles").select("*").eq("account_id",u.id).maybeSingle());
+  if(!row){const m=u.user_metadata||{};row=take(await s.from("client_profiles").upsert({account_id:u.id,first_name:String(m.first_name||"").slice(0,80),last_name:String(m.last_name||"").slice(0,80)},{onConflict:"account_id",ignoreDuplicates:true}).select().maybeSingle())||take(await s.from("client_profiles").select("*").eq("account_id",u.id).single());}
+  return {...row,id:u.id,email:u.email,emailVerified:true,emailChangePending:!!u.new_email};
+ }
+ async function prefs(s,u){return take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",u.id).maybeSingle())||{week_before:false,day_before:false,morning_of:false};}
+ async function checkHealth(){const s=await db();if(take(await s.rpc("studio_health"))!==true)throw new ApiError("Database unavailable.");return {connected:true,database:"postgresql",clientAccounts:true,emailConfigured:false};}
+ async function account(path,method="GET",data={}){
+  const s=await db();
+  if(method==="POST"&&path==="/register"){take(await s.auth.signUp({email:data.email,password:data.password,options:{emailRedirectTo:new URL("client.html",location.href).href,data:{first_name:data.first_name||"",last_name:data.last_name||""}}}));return {ok:true};}
+  if(method==="POST"&&path==="/login"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await current(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
+  if(method==="POST"&&path==="/logout"){take(await s.auth.signOut());return {ok:true};}
+  if(method==="POST"&&path==="/password/recovery/request"){take(await s.auth.resetPasswordForEmail(data.email,{redirectTo:new URL("reset-password.html",location.href).href}));return {ok:true};}
+  if(method==="POST"&&path==="/password/recovery/verify"){
+   const u=await current(s);
+   if(!recoveryUserId||recoveryUserId!==u.id)throw new ApiError("Invalid or expired recovery link.",403);
+   return {ok:true,recoveryAuthorized:true};
+  }
+  if(method==="POST"&&path==="/password/recovery/complete"){
+   const u=await current(s);
+   if(!recoveryUserId||recoveryUserId!==u.id)throw new ApiError("Invalid or expired recovery link.",403);
+   if(typeof data.new_password!=="string"||data.new_password.length<12)throw new ApiError("Use at least 12 characters.",400);
+   take(await s.auth.updateUser({password:data.new_password}));
+   recoveryUserId=null;
+   await s.auth.signOut({scope:"global"});
+   return {ok:true};
+  }
+  if(method==="GET"&&path==="/session"){const u=await current(s);return {ok:true,authenticated:true,profile:await profile(s,u)};}
+  const u=await current(s);
+  if(method==="GET"&&path==="/settings"){
+   const pending=take(await s.from("account_deletion_requests").select("requested_at").eq("account_id",u.id).maybeSingle());
+   return {authenticated:true,profile:await profile(s,u),email_preferences:await prefs(s,u),deletionPending:!!pending,capabilities:{profile:true,email:true,password:true,notifications:true,deletion:true,emailReminders:false}};
+  }
+  if(method==="POST"&&path==="/profile"){
+   const first=String(data.first_name||"").trim(),last=String(data.last_name||"").trim();
+   if(!first||!last||first.length>80||last.length>80||!["en","es"].includes(data.preferred_language))throw new ApiError("Invalid profile details.");
+   await profile(s,u);take(await s.from("client_profiles").update({first_name:first,last_name:last,preferred_language:data.preferred_language}).eq("account_id",u.id).select().single());return {ok:true};
+  }
+  if(method==="POST"&&path==="/notifications"){
+   const v=data.email_preferences||{};if(!["week_before","day_before","morning_of"].every(k=>typeof v[k]==="boolean"))throw new ApiError("Invalid reminder preferences.");
+   take(await s.from("email_preferences").upsert({account_id:u.id,week_before:v.week_before,day_before:v.day_before,morning_of:v.morning_of,updated_at:new Date().toISOString()}));return {ok:true};
+  }
+  if(method==="POST"&&["/password","/email"].includes(path)){
+   if(typeof data.current_password!=="string"||!data.current_password)throw new ApiError("Current password required.");
+   take(await s.auth.signInWithPassword({email:u.email,password:data.current_password}));
+   if(path==="/password"){if(typeof data.new_password!=="string"||data.new_password.length<12)throw new ApiError("Use at least 12 characters.");take(await s.auth.updateUser({password:data.new_password}));}
+   else{take(await s.auth.updateUser({email:String(data.new_email||"").trim()},{emailRedirectTo:new URL("client.html",location.href).href}));}
+   return {ok:true};
+  }
+  if(method==="POST"&&path==="/deletion-request"){
+   const existing=take(await s.from("account_deletion_requests").select("account_id").eq("account_id",u.id).maybeSingle());
+   if(!existing)take(await s.from("account_deletion_requests").insert({account_id:u.id}));
+   return {ok:true};
+  }
+  if(method==="GET"&&path==="/galleries"){const rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).eq("published",true).not("signed_at","is",null));return {authenticated:true,profile:await profile(s,u),collections:await Promise.all(rows.map(async p=>{const files=await galleryFiles(s,p.id);return {...p,appointment:Array.isArray(p.appointments)?p.appointments[0]:p.appointments,fileCount:files.length,coverUrl:files.find(f=>f.previewUrl)?.previewUrl};}))};}
+  const galleryMatch=/^\/projects\/([0-9a-f-]{36})\/(gallery|download-link)$/.exec(path);
+  if(galleryMatch){const p=await ownedProject(s,u,galleryMatch[1]);if(!p.published||!p.signed_at)throw new ApiError("Gallery unavailable.",403);if(galleryMatch[2]==="download-link"&&method==="POST")return galleryDownload(s,p,data.fileId);if(method==="GET"&&galleryMatch[2]==="gallery")return {project:p,files:await galleryFiles(s,p.id)};}
+  if(method==="GET"&&path==="/dashboard"){
+   const p=await profile(s,u), rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).order("created_at",{ascending:false}));
+   const upcoming=[],past=[],requests=[];
+   for(const row of rows){const a=Array.isArray(row.appointments)?row.appointments[0]:row.appointments;const item={...row,appointment:a||null};if(a?.status==="confirmed"&&Date.parse(a.starts_at)>Date.now())upcoming.push(item);else if(a?.status==="completed"||row.status==="delivered")past.push(item);else requests.push(item);}
+   return {ok:true,authenticated:true,profile:p,upcoming,past,requests,email_preferences:await prefs(s,u),capabilities:{emailReminders:false}};
+  }
+  if(method==="POST"&&path==="/inquiries"){
+   if(data.booking_acknowledgment!==true)throw new ApiError("Please acknowledge this booking request.");
+   const p=await profile(s,u);
+   const row={account_id:u.id,name:[p.first_name,p.last_name].filter(Boolean).join(" ")||u.email,email:u.email,service:data.service,event_type:data.event_type||"Custom project",event_date:data.event_date||null,event_time:data.event_time||null,event_location:data.event_location||null,timezone:data.timezone||"America/Chicago",message:data.message};
+   const saved=take(await s.from("projects").insert(row).select("id").single());
+   let emailPreferencesSaved=false;
+   if(data.email_preferences){const v=data.email_preferences;const result=await s.from("email_preferences").upsert({account_id:u.id,week_before:v.week_before===true,day_before:v.day_before===true,morning_of:v.morning_of===true,updated_at:new Date().toISOString()});emailPreferencesSaved=!result.error;}
+   return {ok:true,id:saved.id,emailPreferencesSaved};
+  }
+  throw new ApiError("This feature is not yet migrated.",501);
+ }
+ async function signedFile(s,file,download=false){return take(await s.storage.from("client-files").createSignedUrl(file.stored,300,download?{download:file.filename}:{})).signedUrl;}
+ async function galleryFiles(s,id){const rows=take(await s.from("files").select("*").eq("project_id",id).eq("kind","gallery"));return Promise.all(rows.map(async f=>({...f,mimeType:f.mime,previewUrl:f.mime.startsWith("image/")?await signedFile(s,f):null})));}
+ async function ownedProject(s,u,id){return take(await s.from("projects").select("*").eq("id",id).eq("account_id",u.id).single());}
+ async function galleryDownload(s,project,fileId){if(!project.published||!project.signed_at)throw new ApiError("Gallery unavailable.",403);if(fileId==="all")throw new ApiError("Please download individual files; ZIP downloads are not yet migrated.",501);const file=take(await s.from("files").select("*").eq("project_id",project.id).eq("id",fileId).eq("kind","gallery").single());return {url:await signedFile(s,file,true)};}
+ async function clientProject(path,method,data,options={}){
+ const s=await db(),u=await current(s),p=await ownedProject(s,u,options.project);
+ if(path==="/api/client/project"&&method==="GET")return {project:p,files:p.published&&p.signed_at?await galleryFiles(s,p.id):[]};
+ if(path==="/api/client/sign"&&method==="POST"){take(await s.rpc("studio_sign_contract",{p_project:p.id,p_name:data.signedName,p_agree:data.agree,p_contract:data.contractText}));return {ok:true};}
+ if(path==="/api/client/download-link"&&method==="POST")return galleryDownload(s,p,data.fileId);
+ throw new ApiError("This project feature is not yet migrated.",501);
+ }
+ async function requireAdmin(s){const u=await current(s);const row=take(await s.from("studio_admins").select("user_id").eq("user_id",u.id).maybeSingle());if(!row)throw new ApiError("Administrator access denied.",403);return u;}
+ async function admin(path,method,data={}){
+  const s=await db();
+  if(path==="/api/admin/login"&&method==="POST"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await requireAdmin(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
+  if(path==="/api/admin/logout"&&method==="POST"){take(await s.auth.signOut());return {ok:true};}
+  await requireAdmin(s);
+  if(path==="/api/admin/projects"&&method==="GET")return take(await s.from("projects").select("*").order("created_at",{ascending:false}));
+  const match=/^\/api\/admin\/projects\/([0-9a-f-]{36})(?:\/(.*))?$/.exec(path);
+  if(!match)throw new ApiError("Unknown administrator endpoint.",404);
+  const [,id,action]=match;
+  const project=take(await s.from("projects").select("*").eq("id",id).single());
+  if(!action&&method==="GET"){
+   const appointment=take(await s.from("appointments").select("*").eq("project_id",id).maybeSingle());
+   const files=take(await s.from("files").select("*").eq("project_id",id));
+   const preferences=project.account_id?take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",project.account_id).maybeSingle()):null;
+   return {project,appointment,files,email_preferences:preferences,email_reminders:{},reminder_email:project.email,capabilities:{appointments:true,emailReminders:false}};
+  }
+  if(action==="decision"&&method==="POST"){
+   if(project.signed_at||!["approved","more_info","declined"].includes(data.decision))throw new ApiError("Invalid project decision.",400);
+   const update={status:data.decision};
+   if(data.decision==="approved"){
+    const fields=["quote","duration","deliverables","turnaround","cancellation","usage_rights"];
+    for(const key of fields){if(typeof data[key]!=="string"||!data[key].trim()||data[key].length>2000)throw new ApiError("Complete all contract terms.");update[key]=data[key].trim();}
+    update.contract_text=["MONSE MEDIA — PROJECT AGREEMENT",...fields.map(key=>key.replaceAll("_"," ").toUpperCase()+": "+update[key])].join("\n\n");
+   }
+   return {ok:true,project:take(await s.from("projects").update(update).eq("id",id).is("signed_at",null).select().single())};
+  }
+  if(action==="appointment"&&method==="POST"){take(await s.rpc("studio_schedule_appointment",{p_project:id,p_date:data.date,p_time:data.time,p_timezone:data.timezone,p_location:data.location}));return {ok:true};}
+  if(action==="appointment/cancel"&&method==="POST"){take(await s.from("appointments").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("project_id",id).select().single());return {ok:true};}
+  if(action==="files"&&method==="POST"){
+   if(project.published)throw new ApiError("Gallery already published.");
+   const files=data.getAll("files");if(!files.length)throw new ApiError("Select files.");
+   let count=0;
+   for(const file of files){if(!file.size||file.size>50*1024*1024||!(/^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime)|application\/pdf)$/).test(file.type))throw new ApiError("Unsupported file type or file exceeds 50 MB.");
+    const stored=id+"/"+crypto.randomUUID();
+    take(await s.storage.from("client-files").upload(stored,file,{contentType:file.type,upsert:false}));
+    const inserted=await s.from("files").insert({project_id:id,kind:"gallery",stored,filename:file.name,mime:file.type,bytes:file.size});if(inserted.error){await s.storage.from("client-files").remove([stored]);take(inserted);}count++;
+   }return {ok:true,count};
+  }
+  if(action==="publish"&&method==="POST"){if(!project.signed_at)throw new ApiError("A signed contract is required.");const files=take(await s.from("files").select("id").eq("project_id",id).eq("kind","gallery").limit(1));if(!files.length)throw new ApiError("Upload gallery files first.");take(await s.from("projects").update({published:true,status:"delivered"}).eq("id",id).select().single());return {ok:true};}
+  if(action==="download-link"&&method==="POST"){const file=take(await s.from("files").select("*").eq("project_id",id).eq("id",data.fileId).single());return {url:await signedFile(s,file,true)};}
+  throw new ApiError("This administrator feature is not yet migrated.",501);
+ }
+ async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);if(path.startsWith("/api/client/"))return clientProject(path,method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
+ function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!u.pathname.startsWith("/storage/v1/object/sign/client-files/")||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
+ window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError});
 })();
-
-
-/* ==========================================
-   END OF MONSE MEDIA SUPABASE.JS
-   ========================================== */
