@@ -1307,7 +1307,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 throw new Error(
 
-                    "Open Monse Media through its Node.js server."
+                    "Secure account services are unavailable. Open Monse Media over HTTPS."
 
                 );
 
