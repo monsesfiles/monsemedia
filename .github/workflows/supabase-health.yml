@@ -1,0 +1,25 @@
+name: Supabase database health check
+on:
+  schedule:
+    - cron: '17 */8 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/supabase-health.yml'
+permissions: {}
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check database
+        env:
+          SUPABASE_URL: https://shbecujbizdpikbdgqgb.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc
+        run: |
+          set -euo pipefail
+          result=$(curl --fail --silent --show-error --max-time 20 --retry 2 --retry-delay 3 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/rest/v1/rpc/studio_health")
+          test "$result" = true
+          echo "Database health check passed."
