@@ -51,7 +51,38 @@
   }
   throw new ApiError("This feature is not yet migrated.",501);
  }
- async function request(path,method="GET",data,options){if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
+ async function requireAdmin(s){const u=await current(s);const row=take(await s.from("studio_admins").select("user_id").eq("user_id",u.id).maybeSingle());if(!row)throw new ApiError("Administrator access denied.",403);return u;}
+ async function admin(path,method,data={}){
+  const s=await db();
+  if(path==="/api/admin/login"&&method==="POST"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await requireAdmin(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
+  if(path==="/api/admin/logout"&&method==="POST"){take(await s.auth.signOut());return {ok:true};}
+  await requireAdmin(s);
+  if(path==="/api/admin/projects"&&method==="GET")return take(await s.from("projects").select("*").order("created_at",{ascending:false}));
+  const match=/^\/api\/admin\/projects\/([0-9a-f-]{36})(?:\/(.*))?$/.exec(path);
+  if(!match)throw new ApiError("Unknown administrator endpoint.",404);
+  const [,id,action]=match;
+  const project=take(await s.from("projects").select("*").eq("id",id).single());
+  if(!action&&method==="GET"){
+   const appointment=take(await s.from("appointments").select("*").eq("project_id",id).maybeSingle());
+   const files=take(await s.from("files").select("*").eq("project_id",id));
+   const preferences=project.account_id?take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",project.account_id).maybeSingle()):null;
+   return {project,appointment,files,email_preferences:preferences,email_reminders:{},reminder_email:project.email,capabilities:{appointments:true,emailReminders:false}};
+  }
+  if(action==="decision"&&method==="POST"){
+   if(project.signed_at||!["approved","more_info","declined"].includes(data.decision))throw new ApiError("Invalid project decision.",400);
+   const update={status:data.decision};
+   if(data.decision==="approved"){
+    const fields=["quote","duration","deliverables","turnaround","cancellation","usage_rights"];
+    for(const key of fields){if(typeof data[key]!=="string"||!data[key].trim()||data[key].length>2000)throw new ApiError("Complete all contract terms.");update[key]=data[key].trim();}
+    update.contract_text=["MONSE MEDIA — PROJECT AGREEMENT",...fields.map(key=>key.replaceAll("_"," ").toUpperCase()+": "+update[key])].join("\n\n");
+   }
+   return {ok:true,project:take(await s.from("projects").update(update).eq("id",id).is("signed_at",null).select().single())};
+  }
+  if(action==="appointment"&&method==="POST"){take(await s.rpc("studio_schedule_appointment",{p_project:id,p_date:data.date,p_time:data.time,p_timezone:data.timezone,p_location:data.location}));return {ok:true};}
+  if(action==="appointment/cancel"&&method==="POST"){take(await s.from("appointments").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("project_id",id).select().single());return {ok:true};}
+  throw new ApiError("This administrator feature is not yet migrated.",501);
+ }
+ async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
  function privateURL(){throw new ApiError("Private downloads are not yet migrated.",501);}
  window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError});
 })();
