@@ -573,6 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
         /* ONLY SEND PUBLIC INQUIRY INFORMATION */
 
         const data = new FormData();
+        const subject = form.querySelector('[name="_subject"]')?.value;
+        if (subject) data.append("_subject", subject);
 
         for (const key of [
 
@@ -821,11 +823,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 message(
 
-                    "Your inquiry was sent by email. A private booking record has not been created.",
-
+                     "Your inquiry was accepted by the contact form. A private booking record has not been created.",
                     "success"
-
                 );
+
+                if (!matchMedia("(prefers-reduced-motion: reduce)").matches &&
+                    typeof window.launchFireworks === "function") {
+                    try { window.launchFireworks(); } catch { /* Inquiry already accepted. */ }
+                }
 
                 return;
 
