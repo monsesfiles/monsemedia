@@ -34,6 +34,9 @@
   if(method==="POST"&&path==="/password/recovery/request"){take(await s.auth.resetPasswordForEmail(data.email,{redirectTo:new URL("reset-password.html",location.href).href}));return {ok:true};}
   if(method==="GET"&&path==="/session"){const u=await current(s);return {ok:true,authenticated:true,profile:await profile(s,u)};}
   const u=await current(s);
+  if(method==="GET"&&path==="/galleries"){const rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).eq("published",true).not("signed_at","is",null));return {authenticated:true,profile:await profile(s,u),collections:await Promise.all(rows.map(async p=>{const files=await galleryFiles(s,p.id);return {...p,appointment:Array.isArray(p.appointments)?p.appointments[0]:p.appointments,fileCount:files.length,coverUrl:files.find(f=>f.previewUrl)?.previewUrl};}))};}
+  const galleryMatch=/^\/projects\/([0-9a-f-]{36})\/(gallery|download-link)$/.exec(path);
+  if(galleryMatch){const p=await ownedProject(s,u,galleryMatch[1]);if(!p.published||!p.signed_at)throw new ApiError("Gallery unavailable.",403);if(galleryMatch[2]==="download-link"&&method==="POST")return galleryDownload(s,p,data.fileId);if(method==="GET"&&galleryMatch[2]==="gallery")return {project:p,files:await galleryFiles(s,p.id)};}
   if(method==="GET"&&path==="/dashboard"){
    const p=await profile(s,u), rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).order("created_at",{ascending:false}));
    const upcoming=[],past=[],requests=[];
@@ -50,6 +53,17 @@
    return {ok:true,id:saved.id,emailPreferencesSaved};
   }
   throw new ApiError("This feature is not yet migrated.",501);
+ }
+ async function signedFile(s,file,download=false){return take(await s.storage.from("client-files").createSignedUrl(file.stored,300,download?{download:file.filename}:{})).signedUrl;}
+ async function galleryFiles(s,id){const rows=take(await s.from("files").select("*").eq("project_id",id).eq("kind","gallery"));return Promise.all(rows.map(async f=>({...f,mimeType:f.mime,previewUrl:f.mime.startsWith("image/")?await signedFile(s,f):null})));}
+ async function ownedProject(s,u,id){return take(await s.from("projects").select("*").eq("id",id).eq("account_id",u.id).single());}
+ async function galleryDownload(s,project,fileId){if(!project.published||!project.signed_at)throw new ApiError("Gallery unavailable.",403);if(fileId==="all")throw new ApiError("Please download individual files; ZIP downloads are not yet migrated.",501);const file=take(await s.from("files").select("*").eq("project_id",project.id).eq("id",fileId).eq("kind","gallery").single());return {url:await signedFile(s,file,true)};}
+ async function clientProject(path,method,data,options={}){
+ const s=await db(),u=await current(s),p=await ownedProject(s,u,options.project);
+ if(path==="/api/client/project"&&method==="GET")return {project:p,files:p.published&&p.signed_at?await galleryFiles(s,p.id):[]};
+ if(path==="/api/client/sign"&&method==="POST"){take(await s.rpc("studio_sign_contract",{p_project:p.id,p_name:data.signedName,p_agree:data.agree,p_contract:data.contractText}));return {ok:true};}
+ if(path==="/api/client/download-link"&&method==="POST")return galleryDownload(s,p,data.fileId);
+ throw new ApiError("This project feature is not yet migrated.",501);
  }
  async function requireAdmin(s){const u=await current(s);const row=take(await s.from("studio_admins").select("user_id").eq("user_id",u.id).maybeSingle());if(!row)throw new ApiError("Administrator access denied.",403);return u;}
  async function admin(path,method,data={}){
@@ -80,9 +94,21 @@
   }
   if(action==="appointment"&&method==="POST"){take(await s.rpc("studio_schedule_appointment",{p_project:id,p_date:data.date,p_time:data.time,p_timezone:data.timezone,p_location:data.location}));return {ok:true};}
   if(action==="appointment/cancel"&&method==="POST"){take(await s.from("appointments").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("project_id",id).select().single());return {ok:true};}
+  if(action==="files"&&method==="POST"){
+   if(project.published)throw new ApiError("Gallery already published.");
+   const files=data.getAll("files");if(!files.length)throw new ApiError("Select files.");
+   let count=0;
+   for(const file of files){if(!file.size||file.size>50*1024*1024||!(/^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime)|application\/pdf)$/).test(file.type))throw new ApiError("Unsupported file type or file exceeds 50 MB.");
+    const stored=id+"/"+crypto.randomUUID();
+    take(await s.storage.from("client-files").upload(stored,file,{contentType:file.type,upsert:false}));
+    const inserted=await s.from("files").insert({project_id:id,kind:"gallery",stored,filename:file.name,mime:file.type,bytes:file.size});if(inserted.error){await s.storage.from("client-files").remove([stored]);take(inserted);}count++;
+   }return {ok:true,count};
+  }
+  if(action==="publish"&&method==="POST"){if(!project.signed_at)throw new ApiError("A signed contract is required.");const files=take(await s.from("files").select("id").eq("project_id",id).eq("kind","gallery").limit(1));if(!files.length)throw new ApiError("Upload gallery files first.");take(await s.from("projects").update({published:true,status:"delivered"}).eq("id",id).select().single());return {ok:true};}
+  if(action==="download-link"&&method==="POST"){const file=take(await s.from("files").select("*").eq("project_id",id).eq("id",data.fileId).single());return {url:await signedFile(s,file,true)};}
   throw new ApiError("This administrator feature is not yet migrated.",501);
  }
- async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
- function privateURL(){throw new ApiError("Private downloads are not yet migrated.",501);}
+ async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);if(path.startsWith("/api/client/"))return clientProject(path,method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
+ function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!u.pathname.startsWith("/storage/v1/object/sign/client-files/")||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
  window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError});
 })();
