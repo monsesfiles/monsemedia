@@ -2198,7 +2198,7 @@ html {
     left: 0;
     bottom: 5px;
 
-    width: 0.5in;
+    width: 0.25in;
     cursor: pointer;
 
     animation: monseBearCross 15s linear infinite;
@@ -2809,7 +2809,7 @@ html {
     }
 
     .monse-bear-mover {
-        width: 0.5in;
+        width: 0.25in;
     }
 
 }
@@ -3374,6 +3374,6 @@ html {
    ========================================================= */
 /* Keep the walking bear small and easy to activate. */
 .monse-bear-strip { height: 32px; }
-.monse-bear-mover { width: 0.5in; cursor: pointer; }
+.monse-bear-mover { width: 0.25in; cursor: pointer; }
 .monse-bear-mover:hover, .monse-bear-mover:focus-visible { animation-play-state: paused; }
 .monse-bear-mover:focus-visible { outline: 2px solid #733a43; outline-offset: 1px; }
