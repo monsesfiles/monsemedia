@@ -11,17 +11,17 @@
 /* 01 | BRAND COLORS */
 
 .settings-page {
-    --settings-black: #080607;
-    --settings-dark: #100607;
-    --settings-wine: #3c0008;
-    --settings-burgundy: #852a32;
-    --settings-red: #a43a48;
-    --settings-ivory: #f0eae2;
-    --settings-cream: #e5d9ca;
-    --settings-rose: #d79ca6;
-    --settings-muted: #c5aeaa;
-    --settings-border: #493035;
-    --settings-card: #18090d;
+    --settings-black: #000000;
+    --settings-dark: #111111;
+    --settings-wine: #171717;
+    --settings-burgundy: #e4201b;
+    --settings-red: #bd1713;
+    --settings-ivory: #ffffff;
+    --settings-cream: #eeeeee;
+    --settings-rose: #ff625e;
+    --settings-muted: #bcbcbc;
+    --settings-border: #363636;
+    --settings-card: #191919;
     --settings-gold: #e6c878;
     --settings-green: #a8d6bd;
 }
@@ -216,8 +216,8 @@ a[aria-current="page"]::after {
 
     background: linear-gradient(
         135deg,
-        #300e16,
-        #18090d
+        #222222,
+        #191919
     );
 
     border: 1px solid var(--settings-border);
@@ -438,7 +438,7 @@ a[aria-current="page"]::after {
     padding: 17px 25px;
 
     background: var(--settings-burgundy);
-    border: 1px solid #a64d59;
+    border: 1px solid #e4201b;
 
     color: white;
 
@@ -566,7 +566,7 @@ a[aria-current="page"]::after {
 
     background: rgba(8, 6, 7, .35);
 
-    border: 1px solid #65464a;
+    border: 1px solid #555555;
     border-radius: 0;
 
     color: var(--settings-ivory);
@@ -591,12 +591,12 @@ a[aria-current="page"]::after {
 
 .settings-page form input::placeholder,
 .settings-page form textarea::placeholder {
-    color: #a48d90;
+    color: #aaaaaa;
     opacity: 1;
 }
 
 .settings-page form input[readonly] {
-    background: rgba(133, 42, 50, .06);
+    background: rgba(228, 32, 27, .06);
 
     color: var(--settings-muted);
 
@@ -803,8 +803,8 @@ a[aria-current="page"]::after {
 ) {
     background: linear-gradient(
         135deg,
-        #260c13,
-        #18090d
+        #222222,
+        #191919
     );
 
     border-color: var(--settings-rose);
@@ -1005,9 +1005,9 @@ a[aria-current="page"]::after {
 .settings-page .settings-danger-zone {
     padding: 25px;
 
-    background: rgba(133, 42, 50, .1);
+    background: rgba(228, 32, 27, .1);
 
-    border: 1px solid #75404a;
+    border: 1px solid #555555;
     border-left: 3px solid var(--settings-red);
 }
 
@@ -1042,7 +1042,7 @@ a[aria-current="page"]::after {
 
     background: transparent;
 
-    border: 1px solid #b96e75;
+    border: 1px solid #777777;
     border-radius: 0;
 
     color: #ffaaaa;
@@ -1098,9 +1098,9 @@ a[aria-current="page"]::after {
     margin: auto;
     padding: 0;
 
-    background: #18090d;
+    background: #191919;
 
-    border: 1px solid #75404a;
+    border: 1px solid #555555;
     border-radius: 0;
 
     color: var(--settings-ivory);
@@ -1274,8 +1274,8 @@ body.settings-page:has(#deletionDialog[open]) {
 .settings-page .settings-support {
     background: linear-gradient(
         135deg,
-        #300e16,
-        #16070b
+        #222222,
+        #191919
     );
 }
 
