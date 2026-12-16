@@ -833,3 +833,6 @@ body.contact-page {
 }
 
 .contact-page{--burgundy:#e4201b;--rose:#ff625e;--wine:#171717;--ivory:#fff;--cream:#eee}.contact-page .contact-main{background:#111}.contact-page .contact-hero h1,.contact-page .contact-main h2{font-family:Raleway,sans-serif;font-weight:300;letter-spacing:-.035em}.contact-page .contact-submit{background:#e4201b;border-color:#e4201b}.contact-page .contact-submit:hover:not(:disabled){background:#bd1713}.contact-page .contact-form input,.contact-page .contact-form select,.contact-page .contact-form textarea{background:#191919;border-color:#555}
+
+/* Pure black contact canvas */
+body.contact-page,.contact-page .contact-main{background:#000!important}.contact-page .contact-form input:not([type="hidden"]),.contact-page .contact-form select,.contact-page .contact-form textarea{background:#000!important;border-color:#555}.contact-page .contact-form select option{background:#000;color:#fff}
