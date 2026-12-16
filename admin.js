@@ -1025,7 +1025,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function syncControls() {
 
-        syncShredControl();
+        // Project shredding is not available on the current backend.
 
         const locked =
 
@@ -1662,25 +1662,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             });
 
-            if (
-
-                project.contract_text &&
-
-                $("contractLink")
-
-            ) {
-
-                $("contractLink").href = new URL(
-
-                    pathFor(id, "/contract"),
-
-                    base
-
-                ).href;
-
-                show("contractLink", true);
-
-            }
+            // Legacy PDF endpoint is unavailable; retain the existing contract terms in the project view.
+            show("contractLink", false);
 
 
             /* ELECTRONIC SIGNATURE */
@@ -2455,9 +2438,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 !file.size ||
 
-                file.size > 500 * 1024 * 1024 ||
+                file.size > 50 * 1024 * 1024 ||
 
-                !/\.(jpe?g|png|webp|mp4|mov|pdf|zip)$/i
+                !/\.(jpe?g|png|webp|gif|mp4|mov|pdf)$/i
 
                     .test(file.name)
 
@@ -2467,7 +2450,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     "adminMessage",
 
-                    "Remove empty, unsupported or over-500 MB files.",
+                    "Remove empty, unsupported or over-50 MB files.",
 
                     true
 
