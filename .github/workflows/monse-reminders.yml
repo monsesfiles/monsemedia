@@ -1,12 +1,22 @@
 name: Monse Media appointment reminders
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Process queued gallery invitations or send a separate owner test email'
+        required: true
+        default: 'gallery_queue'
+        type: choice
+        options:
+          - gallery_queue
+          - smtp_test
   push:
     branches: [main]
     paths:
       - '.github/workflows/monse-reminders.yml'
+      - '.github/scripts/send_reminders.py'
 permissions:
   contents: read
 concurrency:
@@ -23,9 +33,10 @@ jobs:
           persist-credentials: false
       - name: Check Python syntax
         run: python3 -m py_compile .github/scripts/send_reminders.py
-      - name: Send due reminders or run owner-only manual test
+      - name: Send gallery invitations and due reminders
         env:
-          TEST_ONLY: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+          TEST_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'smtp_test' && 'true' || 'false' }}
+          GALLERY_ONLY: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'gallery_queue') || github.event_name == 'push' }}
           MONSE_SMTP_PASSWORD: ${{ secrets.MONSE_SMTP_PASSWORD }}
           SUPABASE_REMINDER_KEY: ${{ secrets.SUPABASE_REMINDER_KEY }}
         run: python3 .github/scripts/send_reminders.py

@@ -235,6 +235,8 @@ def main():
         print("Database and self-addressed SMTP test passed.")
         return
     process_gallery_invitations()
+    if os.environ.get('GALLERY_ONLY') == 'true':
+        return
     # A stale claim is never retried automatically: delivery is uncertain.
     request("/rest/v1/email_reminders", {"status":"eq.processing", "claimed_at":"lt." + iso(now() - timedelta(hours=1))},
             "PATCH", {"status":"unknown", "updated_at":iso(now())}, "return=minimal")
