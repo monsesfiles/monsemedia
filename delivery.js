@@ -87,7 +87,33 @@ if($("deliveryWorkspace"))guard(async()=>{
  $("deleteDelivery").onclick=run(()=>selected?deleteGallery(selected.id):Promise.resolve());
  $("newClient").onsubmit=run(async e=>{const f=Object.fromEntries(new FormData(e.target));for(const k of Object.keys(f))f[k]=f[k].trim();f.email=f.email.toLowerCase();const c=take(await s.from("delivery_clients").insert(f).select("id").single());e.target.reset();await refresh();$("deliveryClients").value=c.id;status("Client added.");});
  $("newGallery").onsubmit=run(async e=>{const f=Object.fromEntries(new FormData(e.target));f.title=f.title.trim();f.session_date=f.session_date||null;const g=take(await s.from("delivery_galleries").insert(f).select("id").single());e.target.reset();await refresh();await edit(g.id);status("Gallery created. Upload photos to continue.");});
- $("uploadDelivery").onsubmit=run(async e=>{const id=selected.id;const photos=Array.from(e.target.elements.photos.files);if(!photos.length)return;for(const f of photos){if(!["image/jpeg","image/png","image/webp","image/gif"].includes(f.type)||!f.size||f.size>52428800||f.name.length>255)throw new Error("Unsupported file or size: "+f.name);}let n=0;for(const f of photos){status("Uploading "+(n+1)+" of "+photos.length+"…");const path=id+"/"+crypto.randomUUID();take(await s.storage.from("private-deliveries").upload(path,f,{contentType:f.type,upsert:false}));const result=await s.from("delivery_files").insert({gallery_id:id,path,filename:f.name,mime:f.type,bytes:f.size});if(result.error){await s.storage.from("private-deliveries").remove([path]);take(result);}n++;}e.target.reset();await refresh();await edit(id);status(n+" photos uploaded.");});
+ $("uploadDelivery").onsubmit=run(async e=>{
+ const id=selected.id,form=e.target,photos=Array.from(form.elements.photos.files);if(!photos.length)return;
+ const settings={location:form.elements.removeLocation?.checked??true,device:form.elements.removeDevice?.checked??true},privacy=$("privacyStatus");
+ if((settings.location||settings.device)&&!window.MonsePhotoPrivacy)throw Error("Privacy processor has not loaded. Refresh the gallery page before uploading.");
+ if(!settings.location&&!settings.device&&!confirm("Upload the original, unchanged image files? They may include private metadata such as GPS and device identifiers."))return;
+ let uploaded=0,cleaned=0,originals=0,alreadyClean=0;const failures=[];const button=form.querySelector("button");button.disabled=true;
+ try{
+ for(let i=0;i<photos.length;i++){
+  const f=photos[i],path=id+"/"+crypto.randomUUID();
+  try{
+   if(!["image/jpeg","image/png","image/webp","image/gif"].includes(f.type)||!f.size||f.size>52428800||f.name.length>255)throw Error("Unsupported file type, name or size.");
+   status("Preparing photo "+(i+1)+" of "+photos.length+"…");
+   const result=(settings.location||settings.device)?await window.MonsePhotoPrivacy.process(f,settings):{file:f,changed:false,unchanged:true};
+   const image=result.file;if(image.size>52428800)throw Error("Processed file exceeds 50 MB.");
+   status("Uploading photo "+(i+1)+" of "+photos.length+"…");
+   take(await s.storage.from("private-deliveries").upload(path,image,{contentType:image.type,upsert:false}));
+   const saved=await s.from("delivery_files").insert({gallery_id:id,path,filename:image.name,mime:image.type,bytes:image.size});
+   if(saved.error){await s.storage.from("private-deliveries").remove([path]);take(saved);}
+   uploaded++;if(result.changed)cleaned++;else if(result.unchanged)originals++;else alreadyClean++;
+  }catch(error){failures.push(f.name+": "+(error.message||"Upload failed."));}
+ }
+ if(uploaded){form.elements.photos.value="";await refresh();await edit(id);}
+ const summary=uploaded+" uploaded · "+cleaned+" privacy-processed · "+alreadyClean+" checked with no matching private fields · "+originals+" unchanged";
+ const details=failures.length?" · "+failures.length+" not uploaded. "+failures.slice(0,5).join("; "):"";
+ privacy.textContent=summary+details;privacy.classList.toggle("error",!!failures.length);status(summary+details,!!failures.length);
+ }finally{button.disabled=!!selected?.published;}
+ });
  $("publishInvite").onclick=run(async()=>{if(!selected)return;const id=selected.id;status("Checking photos and generating private link…");const photos=take(await s.from("delivery_files").select("id").eq("gallery_id",id).limit(1));if(!photos.length)throw new Error("Upload photos first.");if(selected.token_hash&&!confirm("Replace the prior guest link?"))return;const token=random(),expiry=new Date(Date.now()+Number($("inviteDays").value)*86400000).toISOString();take(await s.from("delivery_galleries").update({published:true,cover_file_id:selected.cover_file_id||photos[0].id,token_hash:await sha(token),invite_expires_at:expiry}).eq("id",id).select("id").single());await refresh();await edit(id);const url=new URL("private-gallery.html?v=20261216-4",location.href);url.hash="token="+token;const c=clientOf(selected);$("shareUrl").value=url.href;const body="Hi "+c.first_name+",\n\nYour Monse Media gallery is ready! View and download your photos here:\n"+url.href+"\n\nYou can also create a verified account using this email to view your past galleries.\n\nThank you,\nMonse Media";$("emailInvite").href="mailto:"+encodeURIComponent(c.email)+"?subject="+encodeURIComponent("Your Monse Media gallery is ready")+"&body="+encodeURIComponent(body);$("queueInvite").disabled=false;$("shareBox").hidden=false;status("Gallery published. Send the invitation email or copy the link.");});
  $("queueInvite").onclick=run(async()=>{if(!selected||!$("shareUrl").value)return;const token=new URLSearchParams(new URL($("shareUrl").value).hash.slice(1)).get("token");take(await s.from("delivery_emails").insert({gallery_id:selected.id,token}));$("queueInvite").disabled=true;$("emailQueueStatus").textContent="Latest invitation email: pending";status("Email queued. The scheduled worker will send it; reopen the gallery later to check its status.");});
  $("copyInvite").onclick=run(async()=>{await navigator.clipboard.writeText($("shareUrl").value);status("Private link copied.");});
