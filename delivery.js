@@ -110,7 +110,7 @@ if($("deliveryWorkspace"))guard(async()=>{
  const cover=el("button",selected.cover_file_id===f.id?"Cover selected":"Set as cover");cover.type="button";cover.className="secondary";cover.disabled=selected.cover_file_id===f.id||!raster(f.mime)||Number(f.part_count||1)>1;cover.onclick=run(async()=>{take(await s.from("delivery_galleries").update({cover_file_id:f.id}).eq("id",id).select("id").single());await refresh();await edit(id);status("Gallery cover updated.");});
  const remove=el("button","Remove");remove.type="button";remove.disabled=selected.published;remove.onclick=run(async()=>{if(!confirm("Remove this photo permanently?"))return;take(await s.storage.from("private-deliveries").remove(partPaths(f)));take(await s.from("delivery_files").delete().eq("id",f.id));await refresh();await edit(id);status("Photo removed.");});item.append(label,cover,remove);list.append(item);}
  $("publishInvite").disabled=!photos.length;$("publishReadiness").textContent=photos.length?(selected.published?"Gallery published. Generate or rotate a guest link below.":photos.length+" photos ready. Click Publish & generate link to share them."):"Upload photos first. Publishing becomes available as soon as at least one photo is uploaded.";
- if(!photos.length)list.append(el("p","No photos uploaded."));$("uploadDelivery").querySelector("button").disabled=selected.published;$("galleryEditor").scrollIntoView({behavior:"smooth",block:"nearest"});
+ if(!photos.length)list.append(el("p","No photos uploaded."));$("uploadDelivery").querySelectorAll("button,input[type=file]").forEach(control=>control.disabled=selected.published);$("galleryEditor").scrollIntoView({behavior:"smooth",block:"nearest"});
  }
  $("gallerySearch").oninput=renderHistory;$("manageClient").onchange=showClientEditor;
  $("editClientForm").onsubmit=run(async e=>{const c=clients.find(x=>x.id===$("manageClient").value);if(!c)return;const data=Object.fromEntries(new FormData(e.target));for(const k of Object.keys(data))data[k]=data[k].trim();data.email=data.email.toLowerCase();if(c.account_id||galleries.some(g=>g.client_id===c.id&&g.published))delete data.email;take(await s.from("delivery_clients").update(data).eq("id",c.id).select("id").single());const id=selected?.id;await refresh();if(id)await edit(id);status("Client details saved.");});
@@ -131,47 +131,57 @@ if($("deliveryWorkspace"))guard(async()=>{
  $("deleteDelivery").onclick=run(()=>selected?deleteGallery(selected.id):Promise.resolve());
  $("newClient").onsubmit=run(async e=>{const f=Object.fromEntries(new FormData(e.target));for(const k of Object.keys(f))f[k]=f[k].trim();f.email=f.email.toLowerCase();const c=take(await s.from("delivery_clients").insert(f).select("id").single());e.target.reset();await refresh();$("deliveryClients").value=c.id;status("Client added.");});
  $("newGallery").onsubmit=run(async e=>{const f=Object.fromEntries(new FormData(e.target));f.title=f.title.trim();f.session_date=f.session_date||null;const g=take(await s.from("delivery_galleries").insert(f).select("id").single());e.target.reset();await refresh();await edit(g.id);status("Gallery created. Upload photos to continue.");});
+ // Cap network concurrency across files and parts, rather than starting an unbounded number of requests.
+ const uploadLimit=6,fileLimit=3,partLimit=3;
+ function limiter(max){let active=0;const queue=[];const drain=()=>{while(active<max&&queue.length){const {fn,resolve,reject}=queue.shift();active++;Promise.resolve().then(fn).then(resolve,reject).finally(()=>{active--;drain();});}};return fn=>new Promise((resolve,reject)=>{queue.push({fn,resolve,reject});drain();});}
+ async function workers(count,limit,work){let next=0;await Promise.all(Array.from({length:Math.min(count,limit)},async()=>{while(next<count){const i=next++;await work(i);}}));}
  $("uploadDelivery").onsubmit=run(async e=>{
- const id=selected.id,form=e.target,photos=Array.from(form.elements.photos.files);if(!photos.length)return;
+ const id=selected.id,form=e.target,photos=[...Array.from(form.elements.photos.files),...Array.from(form.elements.folder?.files||[])];if(!photos.length){status("Choose files or a folder to upload.",true);return;}
  const settings={location:form.elements.removeLocation?.checked??true,device:form.elements.removeDevice?.checked??true},privacy=$("privacyStatus");
  if((settings.location||settings.device)&&!window.MonsePhotoPrivacy)throw Error("Privacy processor has not loaded. Refresh the gallery page before uploading.");
  if(!settings.location&&!settings.device&&!confirm("Upload the original, unchanged image files? They may include private metadata such as GPS and device identifiers."))return;
  const unsupported=photos.filter(f=>fileMime(f)!=="image/jpeg");
  const allowOriginal=!(settings.location||settings.device)||!unsupported.length||confirm(unsupported.length+" selected file(s) are not JPEGs. These formats can be uploaded in their original quality, but their metadata cannot be checked or cleaned by the current privacy processor. Upload those files unchanged? Select Cancel to skip them and upload only JPEGs.");
- let uploaded=0,cleaned=0,originals=0,alreadyClean=0;const failures=[],failedFiles=[];const button=form.querySelector("button");button.disabled=true;
+ let uploaded=0,cleaned=0,originals=0,alreadyClean=0,finished=0,confirmedBytes=0,activeFiles=0;const failures=[],failedFiles=[];const button=form.querySelector("button");button.disabled=true;
+ const inputs=[form.elements.photos,form.elements.folder].filter(Boolean);inputs.forEach(input=>input.disabled=true);
+ const queue=limiter(uploadLimit);
+ const progress=()=>{const message="Uploading "+photos.length+" files · "+uploaded+" saved · "+finished+" of "+photos.length+" processed · "+fmtBytes(confirmedBytes)+" saved"+(activeFiles?" · "+activeFiles+" active":"");status(message);privacy.textContent=message;};
  try{
- for(let i=0;i<photos.length;i++){
-  const f=photos[i],path=id+"/"+crypto.randomUUID();
+ progress();
+ await workers(photos.length,fileLimit,async i=>{
+  const f=photos[i],path=id+"/"+crypto.randomUUID();activeFiles++;progress();
   try{
    if(!f.size)throw Error("The file is empty.");
    const mime=fileMime(f),original=f.type===mime?f:new File([f],f.name,{type:mime,lastModified:f.lastModified});
-   status("Preparing file "+(i+1)+" of "+photos.length+"…");
    let result={file:original,changed:false,unchanged:true};
    if(settings.location||settings.device){
     if(mime==="image/jpeg"){try{result=await window.MonsePhotoPrivacy.process(original,settings);}catch(error){if(!confirm(f.name+": "+error.message+" Upload the original unchanged instead? Private metadata may remain."))throw error;}}
     else if(!allowOriginal)throw Error("Skipped because metadata privacy could not be checked.");
    }
-   const image=result.file,parts=image.size>SINGLE_BYTES?Math.ceil(image.size/PART_BYTES):1,stored=[];
+   const image=result.file,parts=image.size>SINGLE_BYTES?Math.ceil(image.size/PART_BYTES):1,stored=[];let partError=null;
    try{
-    for(let p=0;p<parts;p++){
+    // Wait for in-flight parts before cleanup. Never leave successful parts from a failed file intentionally.
+    await workers(parts,partLimit,async p=>{
+     if(partError)return;
      const key=parts>1?path+".part-"+(p+1):path;
      const payload=parts>1?image.slice(p*PART_BYTES,Math.min(image.size,(p+1)*PART_BYTES),"application/octet-stream"):image;
-     status("Uploading file "+(i+1)+" of "+photos.length+(parts>1?" · part "+(p+1)+" of "+parts:"")+"…");
      const type=parts===1&&raster(mime)?mime:"application/octet-stream";
-     take(await s.storage.from("private-deliveries").upload(key,payload,{contentType:type,upsert:false}));stored.push(key);
-    }
+     try{await queue(async()=>{if(partError)return;take(await s.storage.from("private-deliveries").upload(key,payload,{contentType:type,upsert:false}));stored.push(key);});}catch(error){partError=partError||error;}
+    });
+    if(partError)throw partError;
     take(await s.from("delivery_files").insert({gallery_id:id,path,filename:image.name,mime,bytes:image.size,part_count:parts}));
    }catch(error){if(stored.length)await s.storage.from("private-deliveries").remove(stored);throw error;}
-   uploaded++;if(result.changed)cleaned++;else if(result.unchanged)originals++;else alreadyClean++;
-  }catch(error){failures.push(f.name+": "+(error.message||"Upload failed."));failedFiles.push(f);}
- }
- if(uploaded){form.elements.photos.value="";if(failedFiles.length&&typeof DataTransfer==="function"){try{const transfer=new DataTransfer();failedFiles.forEach(f=>transfer.items.add(f));form.elements.photos.files=transfer.files;}catch{}}await refresh();await edit(id);}
+   uploaded++;confirmedBytes+=image.size;if(result.changed)cleaned++;else if(result.unchanged)originals++;else alreadyClean++;
+  }catch(error){failures.push(f.name+": "+(error.message||"Upload failed."));failedFiles.push({file:f,index:i});}
+  finally{activeFiles--;finished++;progress();}
+ });
+ if(uploaded){inputs.forEach(input=>input.value="");if(failedFiles.length&&typeof DataTransfer==="function"){try{const transfer=new DataTransfer();failedFiles.sort((a,b)=>a.index-b.index).forEach(x=>transfer.items.add(x.file));form.elements.photos.files=transfer.files;}catch{}}await refresh();await edit(id);}
  const summary=uploaded+" uploaded · "+cleaned+" privacy-processed · "+alreadyClean+" checked with no matching private fields · "+originals+" unchanged";
  const details=failures.length?" · "+failures.length+" not uploaded. "+failures.join("; "):"";
  privacy.textContent=summary+details;privacy.classList.toggle("error",!!failures.length);status(summary+details,!!failures.length);
- }finally{button.disabled=!!selected?.published;}
+ }finally{button.disabled=!!selected?.published;inputs.forEach(input=>input.disabled=!!selected?.published);}
  });
- $("publishInvite").onclick=run(async()=>{if(!selected)return;const id=selected.id;status("Checking photos and generating private link…");const photos=(await allRows("delivery_files","id,gallery_id,mime,part_count")).filter(f=>f.gallery_id===id);if(!photos.length)throw new Error("Upload photos first.");if(selected.token_hash&&!confirm("Replace the prior guest link?"))return;const token=random(),expiry=new Date(Date.now()+Number($("inviteDays").value)*86400000).toISOString();take(await s.from("delivery_galleries").update({published:true,cover_file_id:selected.cover_file_id||photos.find(f=>raster(f.mime)&&Number(f.part_count)===1)?.id||null,token_hash:await sha(token),invite_expires_at:expiry}).eq("id",id).select("id").single());await refresh();await edit(id);const url=new URL("private-gallery.html?v=20261216-10",location.href);url.hash="token="+token;const c=clientOf(selected);$("shareUrl").value=url.href;const body="Hi "+c.first_name+",\n\nYour Monse Media gallery is ready! View and download your photos here:\n"+url.href+"\n\nYou can also create a verified account using this email to view your past galleries.\n\nThank you,\nMonse Media";$("emailInvite").href="mailto:"+encodeURIComponent(c.email)+"?subject="+encodeURIComponent("Your Monse Media gallery is ready")+"&body="+encodeURIComponent(body)+(c.email.toLowerCase()!=="mindymonserrath@gmail.com"?"&bcc="+encodeURIComponent("mindymonserrath@gmail.com"):"");$("queueInvite").disabled=false;$("shareBox").hidden=false;status("Gallery published. Send the invitation email or copy the link.");});
+ $("publishInvite").onclick=run(async()=>{if(!selected)return;const id=selected.id;status("Checking photos and generating private link…");const photos=(await allRows("delivery_files","id,gallery_id,mime,part_count")).filter(f=>f.gallery_id===id);if(!photos.length)throw new Error("Upload photos first.");if(selected.token_hash&&!confirm("Replace the prior guest link?"))return;const token=random(),expiry=new Date(Date.now()+Number($("inviteDays").value)*86400000).toISOString();take(await s.from("delivery_galleries").update({published:true,cover_file_id:selected.cover_file_id||photos.find(f=>raster(f.mime)&&Number(f.part_count)===1)?.id||null,token_hash:await sha(token),invite_expires_at:expiry}).eq("id",id).select("id").single());await refresh();await edit(id);const url=new URL("private-gallery.html?v=20261216-11",location.href);url.hash="token="+token;const c=clientOf(selected);$("shareUrl").value=url.href;const body="Hi "+c.first_name+",\n\nYour Monse Media gallery is ready! View and download your photos here:\n"+url.href+"\n\nYou can also create a verified account using this email to view your past galleries.\n\nThank you,\nMonse Media";$("emailInvite").href="mailto:"+encodeURIComponent(c.email)+"?subject="+encodeURIComponent("Your Monse Media gallery is ready")+"&body="+encodeURIComponent(body)+(c.email.toLowerCase()!=="mindymonserrath@gmail.com"?"&bcc="+encodeURIComponent("mindymonserrath@gmail.com"):"");$("queueInvite").disabled=false;$("shareBox").hidden=false;status("Gallery published. Send the invitation email or copy the link.");});
  $("queueInvite").onclick=run(async()=>{if(!selected||!$("shareUrl").value)return;const id=selected.id,token=new URLSearchParams(new URL($("shareUrl").value).hash.slice(1)).get("token");const row=take(await s.from("delivery_emails").insert({gallery_id:id,token}).select("id,status,created_at").single());$("queueInvite").disabled=true;displayInvitation(row);status("Invitation saved. Starting email delivery…");await requestDispatch(row.id);watchInvitation(id);});
  $("copyInvite").onclick=run(async()=>{await navigator.clipboard.writeText($("shareUrl").value);status("Private link copied.");});
  $("revokeInvite").onclick=run(async()=>{if(!selected||!confirm("Revoke the guest link? Account access remains available."))return;const id=selected.id;take(await s.from("delivery_galleries").update({token_hash:null,invite_expires_at:null}).eq("id",id).select("id").single());await refresh();await edit(id);status("Guest link revoked.");});

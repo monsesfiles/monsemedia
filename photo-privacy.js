@@ -89,11 +89,41 @@
   if(changed&&protectedFile)throw Error("Authenticity credentials detected. Changing metadata may invalidate them; export with privacy settings in your editor, or explicitly upload unchanged.");
   return changed?{bytes:concat(parts),changed:true}:{bytes,changed:false};
  }
+ // JPEG metadata is stored in the header before the first scan. Read only
+ // that header; never load or copy the original compressed pixel stream.
+ function headerEnd(bytes){
+  if(bytes.length<2)return null;
+  if(bytes[0]!==0xff||bytes[1]!==0xd8)throw Error("Not a valid JPEG.");
+  let pos=2;
+  while(pos<bytes.length){
+   if(bytes[pos++]!==0xff)throw Error("Invalid JPEG segment.");
+   while(pos<bytes.length&&bytes[pos]===0xff)pos++;
+   if(pos>=bytes.length)return null;
+   const marker=bytes[pos++];
+   if(marker===0xda||marker===0xd9)return pos;
+   if(marker===0x01||(marker>=0xd0&&marker<=0xd7))continue;
+   if(pos+2>bytes.length)return null;
+   const length=bytes[pos]*256+bytes[pos+1];
+   if(length<2)throw Error("Invalid JPEG segment length.");
+   if(pos+length>bytes.length)return null;
+   pos+=length;
+  }
+  return null;
+ }
  async function process(file,settings){
   if(!settings.location&&!settings.device)return {file,changed:false,unchanged:true};
   if(file.type!=="image/jpeg")throw Error("Privacy processing currently supports JPEG only. Export as JPEG or uncheck both options to upload unchanged.");
-  const result=sanitizeJPEG(new Uint8Array(await file.arrayBuffer()),settings);
-  return {file:result.changed?new File([result.bytes],file.name,{type:file.type,lastModified:file.lastModified}):file,changed:result.changed,unchanged:false};
+  let limit=Math.min(file.size,256*1024);
+  for(;;){
+   const header=new Uint8Array(await file.slice(0,limit).arrayBuffer()),end=headerEnd(header);
+   if(end!==null){
+    const result=sanitizeJPEG(header.subarray(0,end),settings);
+    const output=result.changed?new File([result.bytes,file.slice(end)],file.name,{type:file.type,lastModified:file.lastModified}):file;
+    return {file:output,changed:result.changed,unchanged:false};
+   }
+   if(limit>=file.size)throw Error("Incomplete JPEG.");
+   limit=Math.min(file.size,limit*2);
+  }
  }
  window.MonsePhotoPrivacy=Object.freeze({process,sanitizeJPEG});
 })();
