@@ -1,5 +1,6 @@
 """Monse Media consent-based reminder worker. Runs only in GitHub Actions."""
 import hashlib
+from html import escape
 import json
 import os
 import smtplib
@@ -99,7 +100,7 @@ def eligible(appointment, kind):
         return None
     return user["email"]
 
-def send(recipient, subject, body):
+def send(recipient, subject, body, html_body=None):
     if any(c in recipient for c in "\r\n,;") or "@" not in recipient:
         raise ValueError("Invalid recipient.")
     message = EmailMessage()
@@ -107,6 +108,8 @@ def send(recipient, subject, body):
     message["To"] = recipient
     message["Subject"] = subject
     message.set_content(body)
+    if html_body:
+        message.add_alternative(html_body, subtype="html")
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20, context=ssl.create_default_context()) as smtp:
         smtp.login(SENDER, PASSWORD)
         refused = smtp.send_message(message, from_addr=SENDER, to_addrs=[recipient])
@@ -202,7 +205,16 @@ def process_gallery_invitations():
                             + "View and download your private gallery: " + link + "\n\n"
                             + "You can create an account using this same email address to see your past galleries: "
                             + SITE + "client.html\n\nPlease keep this private link confidential.\n\nThank you,\nMonse Media")
-                    send(client["email"], "Your Monse Media gallery is ready", body)
+                    html_body = ('<!doctype html><html><body style="margin:0;background:#140b10;color:#f0eae2;font-family:Arial,sans-serif;">'
+                                 '<table width="100%" cellpadding="0" cellspacing="0" style="background:#140b10"><tr><td align="center" style="padding:28px 12px">'
+                                 '<table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#201216;border:1px solid #63414a">'
+                                 '<tr><td style="background:#080607;padding:32px;text-align:center;color:#f0eae2;font-size:22px;letter-spacing:4px">MONSE MEDIA</td></tr>'
+                                 '<tr><td style="padding:30px;color:#f0eae2"><h1 style="font-size:26px;color:#f0eae2">Your gallery is ready.</h1>'
+                                 '<p>Hi ' + escape(client["first_name"]) + ',</p><p>Your photographs from ' + escape(gallery["title"]) + ' are ready to view and download.</p>'
+                                 '<p style="margin:32px 0"><a style="display:inline-block;padding:15px 24px;background:#852a32;color:#ffffff;text-decoration:none" href="' + escape(link, quote=True) + '">VIEW YOUR PRIVATE GALLERY</a></p>'
+                                 '<p>Create an account with this same email address to access your past galleries.</p><p><a style="color:#f0eae2" href="' + SITE + 'client.html">Create your account</a></p>'
+                                 '<p>Please keep this private link confidential. Thank you for trusting Monse Media.</p></td></tr></table></td></tr></table></body></html>')
+                    send(client["email"], "Your Monse Media gallery is ready", body, html_body)
                     final = "sent"
                     sent += 1
         except Exception:
