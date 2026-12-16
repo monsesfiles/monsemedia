@@ -9,16 +9,16 @@
 /* 01 | BRAND COLORS */
 
 body.client-page {
-    --client-black: #080607;
-    --client-dark: #100607;
-    --client-wine: #3c0008;
-    --client-burgundy: #852a32;
-    --client-red: #a43a48;
-    --client-ivory: #f0eae2;
-    --client-cream: #e5d9ca;
-    --client-rose: #d79ca6;
-    --client-muted: #c5aeaa;
-    --client-border: #493035;
+    --client-black: #000000;
+    --client-dark: #111111;
+    --client-wine: #171717;
+    --client-burgundy: #e4201b;
+    --client-red: #bd1713;
+    --client-ivory: #ffffff;
+    --client-cream: #eeeeee;
+    --client-rose: #ff625e;
+    --client-muted: #bcbcbc;
+    --client-border: #363636;
     --client-gold: #e6c878;
 }
 
@@ -69,7 +69,7 @@ body.client-page {
     min-height: 90px;
     padding: 20px 5%;
 
-    background: #080607;
+    background: #000000;
     border-bottom: none;
 }
 
@@ -284,8 +284,8 @@ body.client-page {
 
     background: linear-gradient(
         135deg,
-        #210a10 0%,
-        #16070b 100%
+        #191919 0%,
+        #191919 100%
     );
 
     border: 1px solid var(--client-border);
@@ -337,8 +337,8 @@ body.client-page {
     padding: 12px 18px;
     margin: 5px 0 25px;
 
-    background: rgba(133, 42, 50, .2);
-    border: 1px solid rgba(215, 156, 166, .4);
+    background: rgba(228, 32, 27, .2);
+    border: 1px solid rgba(228, 32, 27, .4);
 
     color: var(--client-rose);
 
@@ -417,7 +417,7 @@ body.client-page {
     display: block;
     margin-top: 15px;
 
-    color: #d0b7b8;
+    color: #dddddd;
 
     font: 600 10px/1.8 "Raleway", sans-serif;
     letter-spacing: 2px;
@@ -444,7 +444,7 @@ body.client-page {
     padding: 16px 18px;
 
     background: transparent;
-    border: 1px solid #65464a;
+    border: 1px solid #555555;
     border-radius: 0;
 
     color: var(--client-ivory);
@@ -465,7 +465,7 @@ body.client-page {
 
 .client-page input::placeholder,
 .client-page textarea::placeholder {
-    color: #a48d90;
+    color: #aaaaaa;
     opacity: 1;
 }
 
@@ -492,8 +492,8 @@ body.client-page {
 
     padding: 20px;
 
-    background: rgba(133, 42, 50, .08);
-    border: 1px dashed #65464a;
+    background: rgba(228, 32, 27, .08);
+    border: 1px dashed #555555;
     border-radius: 0;
 
     color: var(--client-muted);
@@ -542,7 +542,7 @@ body.client-page {
     padding: 17px 25px;
 
     background: var(--client-burgundy);
-    border: 1px solid #a64d59;
+    border: 1px solid #e4201b;
     border-radius: 0;
 
     color: white;
@@ -563,7 +563,7 @@ body.client-page {
 
 .client-page main button:hover:not(:disabled) {
     background: var(--client-red);
-    border-color: #cc6975;
+    border-color: #ff625e;
 }
 
 
@@ -619,7 +619,7 @@ body.client-page {
     padding: 25px;
     margin: 22px 0;
 
-    background: #0d0507;
+    background: #101010;
     border: 1px solid var(--client-border);
 
     color: var(--client-cream);
@@ -681,7 +681,7 @@ body.client-page {
 .client-page .sms-consent {
     padding: 18px;
 
-    background: #18090d;
+    background: #191919;
     border: 1px solid var(--client-border);
 }
 
@@ -718,8 +718,8 @@ body.client-page {
     margin-top: 30px;
     padding: 20px 24px;
 
-    background: #1b0a0f;
-    border-left: 2px solid #a64d59;
+    background: #191919;
+    border-left: 2px solid #e4201b;
 
     color: var(--client-muted);
 
@@ -764,7 +764,7 @@ body.client-page {
     min-width: 0;
     padding: 15px;
 
-    background: #18090d;
+    background: #191919;
     border: 1px solid var(--client-border);
     border-radius: 0;
 
@@ -1087,3 +1087,5 @@ body.client-page {
 /* ==========================================
    END OF MONSE MEDIA CLIENT STYLESHEET
    ========================================== */
+/* Editorial client experience */
+.client-page .panel{background:#191919;border:1px solid #363636;box-shadow:none;border-radius:0}.client-page .panel::before{width:40px;background:#e4201b}.client-page main{padding-top:clamp(36px,6vw,90px)}.client-page input,.client-page select,.client-page textarea{accent-color:#e4201b}.client-page .eyebrow{letter-spacing:2.5px}.client-page{--burgundy:#e4201b;--rose:#ff625e;--wine:#171717;--ivory:#fff;--cream:#eee}
