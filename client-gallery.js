@@ -421,8 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ==========================================
        10 | SECURE FILE DOWNLOADS
 
-       Supports individual files and
-       Individual files only; ZIP collections are not yet available.
+       Supports individual file downloads. ZIP collections are not yet available.
        ========================================== */
 
     function download(
@@ -1334,9 +1333,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         /* ENABLE COLLECTION DOWNLOAD */
 
-        $("downloadCollection").disabled =
-
-            !files.length;
+        $("downloadCollection").disabled = true;
+        $("downloadCollection").hidden = true;
 
 
         renderFiles();
