@@ -100,19 +100,23 @@ def eligible(appointment, kind):
         return None
     return user["email"]
 
-def send(recipient, subject, body, html_body=None):
+def send(recipient, subject, body, html_body=None, copy_studio=False):
     if any(c in recipient for c in "\r\n,;") or "@" not in recipient:
         raise ValueError("Invalid recipient.")
     message = EmailMessage()
     message["From"] = "Monse Media <" + SENDER + ">"
     message["To"] = recipient
     message["Subject"] = subject
+    recipients = [recipient]
+    if copy_studio and recipient.strip().lower() != SENDER.lower():
+        message["Bcc"] = SENDER
+        recipients.append(SENDER)
     message.set_content(body)
     if html_body:
         message.add_alternative(html_body, subtype="html")
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20, context=ssl.create_default_context()) as smtp:
         smtp.login(SENDER, PASSWORD)
-        refused = smtp.send_message(message, from_addr=SENDER, to_addrs=[recipient])
+        refused = smtp.send_message(message, from_addr=SENDER, to_addrs=recipients)
         if refused:
             raise RuntimeError("SMTP recipient was refused.")
 
@@ -214,7 +218,7 @@ def process_gallery_invitations():
                                  '<p style="margin:32px 0"><a style="display:inline-block;padding:15px 24px;background:#852a32;color:#ffffff;text-decoration:none" href="' + escape(link, quote=True) + '">VIEW YOUR PRIVATE GALLERY</a></p>'
                                  '<p>Create an account with this same email address to access your past galleries.</p><p><a style="color:#f0eae2" href="' + SITE + 'client.html">Create your account</a></p>'
                                  '<p>Please keep this private link confidential. Thank you for trusting Monse Media.</p></td></tr></table></td></tr></table></body></html>')
-                    send(client["email"], "Your Monse Media gallery is ready", body, html_body)
+                    send(client["email"], "Your Monse Media gallery is ready", body, html_body, copy_studio=True)
                     final = "sent"
                     sent += 1
         except Exception:
