@@ -1259,9 +1259,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             "detailReminderEmail",
 
-            details.reminder_email ||
-
-            "No verified account email available"
+            details.reminder_email ? `${details.reminder_email} (booking email; reminders use current verified account email)` : "No booking email available"
 
         );
 
@@ -1299,7 +1297,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             details.capabilities?.emailReminders === true
 
-                ? "Automatic email service enabled. Delivery is not guaranteed."
+                ? "Automatic reminder checks configured. Live delivery and timing are not guaranteed."
 
                 : "Automatic email service is not confirmed available."
 
@@ -1367,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                       typeof reminders === "object"
 
-                    ? "No scheduled record"
+                    ? "No delivery attempt yet"
 
                     : "Schedule unavailable";
 
