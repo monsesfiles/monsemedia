@@ -1,7 +1,7 @@
 "use strict";
 document.addEventListener("DOMContentLoaded",()=>{
 const $=id=>document.getElementById(id);
-if(($("deliveryWorkspace")&&!$("manageClient"))||($("guestPhotos")&&(!$("guestActions")||!$("cameraRollDialog")))){const next=new URL(location.href);if(next.searchParams.get("v")!=="20261216-7"){next.searchParams.set("v","20261216-7");location.replace(next.href);}return;}
+if(($("deliveryWorkspace")&&(!$("manageClient")||!$("sendQueuedNow")))||($("guestPhotos")&&(!$("guestActions")||!$("cameraRollDialog")))){const next=new URL(location.href);if(next.searchParams.get("v")!=="20261216-8"){next.searchParams.set("v","20261216-8");location.replace(next.href);}return;}
 let api=window.MonseAPI;
 let retryAdapter;
 async function getDeliveryClient(){
@@ -33,7 +33,7 @@ if($("openDeliveryCalendar"))$("openDeliveryCalendar").onclick=()=>{
 if($("deliveryWorkspace"))guard(async()=>{
  const s=await getDeliveryClient(), user=take(await s.auth.getUser()).user;
  if(!user?.email_confirmed_at||!take(await s.from("studio_admins").select("user_id").eq("user_id",user.id).maybeSingle()))throw new Error("Please sign in from the studio dashboard first.");
- let clients=[],galleries=[],selected=null,busy=false,storageRows=[];
+ let clients=[],galleries=[],selected=null,busy=false,storageRows=[],currentInvitation=null,pollTimer=null,pollGeneration=0;
  const run=fn=>guard(async e=>{if(busy)return;busy=true;try{await fn(e);}finally{busy=false;}});
  const clientOf=g=>clients.find(c=>c.id===g.client_id);
  const clientName=c=>c?c.first_name+" "+c.last_name:"Unknown client";
@@ -51,13 +51,44 @@ if($("deliveryWorkspace"))guard(async()=>{
  for(const c of clients){const o=el("option",clientName(c)+" — "+c.email+(c.account_id?" · registered":" · guest / not linked"));o.value=c.id;picker.append(o);}picker.value=old;
  const manager=$("manageClient"),previous=manager.value;manager.replaceChildren();const empty=el("option","Choose a client");empty.value="";manager.append(empty);for(const c of clients){const o=el("option",clientName(c)+" — "+c.email);o.value=c.id;manager.append(o);}manager.value=previous;showClientEditor();renderHistory();
  }
+ async function requestDispatch(emailId){
+  try{
+   const session=take(await s.auth.getSession()).session;if(!session)throw Error("Please sign in.");
+   const response=await fetch("https://shbecujbizdpikbdgqgb.supabase.co/functions/v1/gallery-email-dispatch",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc",Authorization:"Bearer "+session.access_token},body:JSON.stringify({action:"dispatch",email_id:emailId})});
+   const result=await response.json();if(!response.ok)throw Error(result.error||"Fast delivery could not start.");
+   if(result.dispatched)status("Email worker started. Waiting for confirmation…");
+   else if(result.state==="sent")status("This invitation has already been sent.");
+   else status(result.message||"Invitation is already in the delivery queue.");
+  }catch(error){status("Email is safely queued. Fast delivery could not start: "+error.message,true);}
+ }
+ function displayInvitation(row){
+  currentInvitation=row||null;
+  const label=$("emailQueueStatus");label.textContent=row?"Latest invitation email: "+(row.status==="processing"?"sending…":row.status):"No invitation email queued yet.";
+  $("sendQueuedNow").hidden=row?.status!=="pending";
+  if(row?.status==="sent")label.textContent+=" ✓";
+  if(row?.status==="unknown")label.textContent+=" — delivery could not be confirmed. Check the recipient's inbox before sending again.";
+ }
+ async function refreshInvitation(id){
+  const queue=take(await s.from("delivery_emails").select("id,status,created_at").eq("gallery_id",id).order("created_at",{ascending:false}).limit(1));
+  if(selected?.id===id)displayInvitation(queue[0]);return queue[0];
+ }
+ function watchInvitation(id){
+  clearTimeout(pollTimer);const generation=++pollGeneration;
+  async function tick(n){
+   if(generation!==pollGeneration||selected?.id!==id||$("galleryEditor").hidden)return;
+   try{const row=await refreshInvitation(id);if(row&&["pending","processing"].includes(row.status)&&n<30)pollTimer=setTimeout(()=>tick(n+1),4000);else if(row?.status==="sent")status("Invitation accepted by the email provider.");}catch{}
+  }
+  pollTimer=setTimeout(()=>tick(0),2000);
+ }
+ $("refreshEmailStatus").onclick=run(async()=>{if(!selected)return;await refreshInvitation(selected.id);});
+ $("sendQueuedNow").onclick=run(async()=>{if(!selected||currentInvitation?.status!=="pending")return;const id=selected.id;await requestDispatch(currentInvitation.id);watchInvitation(id);});
  async function edit(id,keepShare=false){selected=galleries.find(g=>g.id===id);if(!selected)throw new Error("Gallery not found.");
  $("galleryEditor").hidden=false;$("editTitle").textContent=selected.title;$("editClient").textContent=clientName(clientOf(selected))+" · "+clientOf(selected).email;
  $("editGalleryForm").elements.title.value=selected.title;$("editGalleryForm").elements.session_date.value=selected.session_date||"";
  $("deleteDelivery").disabled=false;
  const metrics=$("galleryMetrics");metrics.replaceChildren();const rows=storageRows.filter(x=>x.gallery_id===id);
  for(const [label,value] of [["Views",selected.view_count],["Download requests",selected.download_count],["Photos / storage",rows.length+" · "+fmtBytes(rows.reduce((n,x)=>n+Number(x.bytes),0))],["Last viewed",selected.last_viewed_at?new Date(selected.last_viewed_at).toLocaleString():"Not viewed"]]){const m=el("div");m.append(el("strong",String(value)),el("span",label));metrics.append(m);}
- const queue=take(await s.from("delivery_emails").select("status,created_at").eq("gallery_id",id).order("created_at",{ascending:false}).limit(1));$("emailQueueStatus").textContent=queue.length?"Latest invitation email: "+queue[0].status:"No invitation email queued yet.";if(!keepShare){$("shareBox").hidden=true;$("shareUrl").value="";$("emailInvite").removeAttribute("href");}
+ const pending=await refreshInvitation(id);if(pending&&["pending","processing"].includes(pending.status))watchInvitation(id);if(!keepShare){$("shareBox").hidden=true;$("shareUrl").value="";$("emailInvite").removeAttribute("href");}
  const list=$("fileList");list.replaceChildren();const photos=(await allRows("delivery_files","*")).filter(x=>x.gallery_id===id).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
  const favoriteMetric=el("div");favoriteMetric.append(el("strong",String(photos.filter(x=>x.favorite).length)),el("span","Favorites"));metrics.append(favoriteMetric);
  const previews=photos.length?take(await s.storage.from("private-deliveries").createSignedUrls(photos.map(x=>x.path),300)):[];const urls=new Map(previews.map(x=>[x.path,x.signedUrl]));
@@ -115,7 +146,7 @@ if($("deliveryWorkspace"))guard(async()=>{
  }finally{button.disabled=!!selected?.published;}
  });
  $("publishInvite").onclick=run(async()=>{if(!selected)return;const id=selected.id;status("Checking photos and generating private link…");const photos=take(await s.from("delivery_files").select("id").eq("gallery_id",id).limit(1));if(!photos.length)throw new Error("Upload photos first.");if(selected.token_hash&&!confirm("Replace the prior guest link?"))return;const token=random(),expiry=new Date(Date.now()+Number($("inviteDays").value)*86400000).toISOString();take(await s.from("delivery_galleries").update({published:true,cover_file_id:selected.cover_file_id||photos[0].id,token_hash:await sha(token),invite_expires_at:expiry}).eq("id",id).select("id").single());await refresh();await edit(id);const url=new URL("private-gallery.html?v=20261216-4",location.href);url.hash="token="+token;const c=clientOf(selected);$("shareUrl").value=url.href;const body="Hi "+c.first_name+",\n\nYour Monse Media gallery is ready! View and download your photos here:\n"+url.href+"\n\nYou can also create a verified account using this email to view your past galleries.\n\nThank you,\nMonse Media";$("emailInvite").href="mailto:"+encodeURIComponent(c.email)+"?subject="+encodeURIComponent("Your Monse Media gallery is ready")+"&body="+encodeURIComponent(body);$("queueInvite").disabled=false;$("shareBox").hidden=false;status("Gallery published. Send the invitation email or copy the link.");});
- $("queueInvite").onclick=run(async()=>{if(!selected||!$("shareUrl").value)return;const token=new URLSearchParams(new URL($("shareUrl").value).hash.slice(1)).get("token");take(await s.from("delivery_emails").insert({gallery_id:selected.id,token}));$("queueInvite").disabled=true;$("emailQueueStatus").textContent="Latest invitation email: pending";status("Email queued. The scheduled worker will send it; reopen the gallery later to check its status.");});
+ $("queueInvite").onclick=run(async()=>{if(!selected||!$("shareUrl").value)return;const id=selected.id,token=new URLSearchParams(new URL($("shareUrl").value).hash.slice(1)).get("token");const row=take(await s.from("delivery_emails").insert({gallery_id:id,token}).select("id,status,created_at").single());$("queueInvite").disabled=true;displayInvitation(row);status("Invitation saved. Starting email delivery…");await requestDispatch(row.id);watchInvitation(id);});
  $("copyInvite").onclick=run(async()=>{await navigator.clipboard.writeText($("shareUrl").value);status("Private link copied.");});
  $("revokeInvite").onclick=run(async()=>{if(!selected||!confirm("Revoke the guest link? Account access remains available."))return;const id=selected.id;take(await s.from("delivery_galleries").update({token_hash:null,invite_expires_at:null}).eq("id",id).select("id").single());await refresh();await edit(id);status("Guest link revoked.");});
  $("unpublishDelivery").onclick=run(async()=>{if(!selected||!confirm("Unpublish this gallery for all clients?"))return;const id=selected.id;take(await s.from("delivery_galleries").update({published:false,token_hash:null,invite_expires_at:null}).eq("id",id).select("id").single());await refresh();await edit(id);status("Gallery unpublished.");});

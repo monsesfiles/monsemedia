@@ -1,0 +1,2 @@
+# Fast gallery email start
+Deploy the function with gateway JWT verification disabled; it verifies the current Supabase Auth user and studio admin membership itself. Set MONSE_GITHUB_DISPATCH_TOKEN as an Edge Function secret. Use a fine-grained GitHub PAT for only monsesfiles/monsemedia with Actions Read and Write. The browser never receives that token. The endpoint only dispatches the existing gallery_queue workflow for pending email rows. The scheduled worker remains the backup. GitHub runner availability affects delivery speed.

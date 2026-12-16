@@ -1,0 +1,1 @@
+alter table public.delivery_emails add column dispatch_requested_at timestamptz;
