@@ -45,6 +45,14 @@
 <link rel="preconnect" href="https://use.typekit.net" crossorigin>
 <link rel="preconnect" href="https://p.typekit.net" crossorigin>
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-1">
+<style>
+.hero{isolation:isolate;overflow:hidden}
+.hero-continuous-petals{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.hero-continuous-petal{position:absolute;top:-40px;left:var(--x);width:var(--size);height:calc(var(--size)*1.4);border-radius:75% 15% 65% 30%;background:radial-gradient(ellipse at 30% 20%,#ff817a,#e4201b 50%,#8b0b12);opacity:.8;animation:hero-petal-loop var(--duration) var(--delay) linear infinite}
+.hero-continuous-petal.pink{background:radial-gradient(ellipse at 30% 20%,#ffe1df,#ee8f9b 55%,#c84b60)}
+@keyframes hero-petal-loop{from{top:-40px;transform:translateX(0) rotate(0) rotateY(0)}to{top:calc(100% + 40px);transform:translateX(var(--drift)) rotate(var(--spin)) rotateY(540deg)}}
+@media(prefers-reduced-motion:reduce){.hero-continuous-petals{display:none}}
+</style>
 </head>
 
 <body>
@@ -710,6 +718,23 @@ document.addEventListener("DOMContentLoaded", function () {
     // Remove petals when animation finishes
     setTimeout(function () {
         container.remove();
+        const hero = document.querySelector(".hero");
+        if (!hero) return;
+        const layer = document.createElement("div");
+        layer.className = "hero-continuous-petals";
+        layer.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement("span");
+            p.className = "hero-continuous-petal " + (Math.random() < .6 ? "pink" : "red");
+            p.style.setProperty("--x", Math.random()*100+"%");
+            p.style.setProperty("--size", 9+Math.random()*17+"px");
+            p.style.setProperty("--duration", 7+Math.random()*8+"s");
+            p.style.setProperty("--delay", -Math.random()*12+"s");
+            p.style.setProperty("--drift", (Math.random()-.5)*160+"px");
+            p.style.setProperty("--spin", 360+Math.random()*540+"deg");
+            layer.appendChild(p);
+        }
+        hero.appendChild(layer);
     }, animationTime);
 
 });
