@@ -1823,17 +1823,44 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function saveAgreement(record) {
         if (!record?.contract_text) return;
+        const agreement = record.signed_at && record.signature_contract_text
+            ? record.signature_contract_text : record.contract_text;
         const signature = record.signed_at
             ? "\n\nSIGNATURE RECORD\nSigned by: " + (record.signed_name || "Client") + "\nSigned at: " + record.signed_at
             : "\n\nSignature status: Awaiting signature";
-        const url = URL.createObjectURL(new Blob([record.contract_text, signature], {type:"text/plain;charset=utf-8"}));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "Monse-Media-Agreement.txt";
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        const content = agreement + signature;
+        const view = window.open("", "_blank");
+        if (!view) {
+            // Preserve an accessible text export if the browser blocks the print window.
+            const url = URL.createObjectURL(new Blob([content], {type:"text/plain;charset=utf-8"}));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "Monse-Media-Agreement.txt";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            return;
+        }
+        view.opener = null;
+        const doc = view.document;
+        doc.title = "Monse Media Agreement";
+        const style = doc.createElement("style");
+        style.textContent = "@page{size:letter;margin:0.8in}body{margin:32px auto;max-width:720px;padding:0 24px;color:#191817;font:14px/1.65 Georgia,serif}h1{font-size:26px;color:#852a32;border-bottom:1px solid #852a32;padding-bottom:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}button{font:inherit;padding:10px 16px;background:#852a32;color:white;border:0;cursor:pointer}@media print{body{margin:0;max-width:none;padding:0}button,p.print-hint{display:none}}";
+        doc.head.append(style);
+        const heading = doc.createElement("h1");
+        heading.textContent = "Monse Media | Project Agreement";
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.textContent = "Print / Save as PDF";
+        button.addEventListener("click", () => view.print());
+        const hint = doc.createElement("p");
+        hint.className = "print-hint";
+        hint.textContent = "Choose Save as PDF in your browser's print dialog. Close this private document when finished.";
+        const terms = doc.createElement("pre");
+        terms.textContent = content;
+        doc.body.replaceChildren(heading, button, hint, terms);
+        view.focus();
     }
 
     $("contractLink")?.addEventListener("click", event => {
