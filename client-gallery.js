@@ -9,6 +9,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /* 01 | SERVER CONFIGURATION */
 
+    let zipController = null;
+
     // Match the API_BASE in dashboard.js.
 
     const API_BASE = "";
@@ -236,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
     /* CLEAR SELECTED GALLERY */
 
     function clearGallery() {
+        zipController?.abort();
 
         closePreview(false);
 
@@ -421,8 +424,148 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ==========================================
        10 | SECURE FILE DOWNLOADS
 
-       Supports individual file downloads. ZIP collections are not yet available.
+       Individual downloads and local ZIP collections.
        ========================================== */
+
+    // Store original files without recompressing the delivered media.
+    const ZIP_LIMIT = 100 * 1024 * 1024;
+    const ZIP_MAX_FILES = 1000;
+    const zipLimitMessage = "ZIP downloads support up to 100 MB and 1,000 files. Please download these files individually.";
+    const crcTable = Uint32Array.from({length: 256}, (_, index) => {
+        let c = index;
+        for (let bit = 0; bit < 8; bit++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
+        return c >>> 0;
+    });
+
+    function zipName(name, index) {
+        const cleaned = Array.from(String(name || "file")
+            .replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g, "_")
+            .replace(/^\.+|[. ]+$/g, "").trim()).slice(0, 150).join("") || "file";
+        return String(index + 1).padStart(3, "0") + "-" + cleaned;
+    }
+
+    function zipHeader(length, signature) {
+        const bytes = new Uint8Array(length);
+        const view = new DataView(bytes.buffer);
+        view.setUint32(0, signature, true);
+        return {bytes, view};
+    }
+
+    function makeZip(entries) {
+        const localParts = [], centralParts = [];
+        let offset = 0, centralSize = 0;
+        for (let i = 0; i < entries.length; i++) {
+            const {name, chunks, size, crc} = entries[i];
+            const filename = new TextEncoder().encode(zipName(name, i));
+            const local = zipHeader(30, 0x04034b50);
+            const central = zipHeader(46, 0x02014b50);
+            const l = local.view, c = central.view;
+            l.setUint16(4, 20, true);
+            l.setUint16(6, 0x0800, true);
+            l.setUint16(12, 33, true);
+            l.setUint32(14, crc, true);
+            l.setUint32(18, size, true);
+            l.setUint32(22, size, true);
+            l.setUint16(26, filename.length, true);
+            c.setUint16(4, 20, true);
+            c.setUint16(6, 20, true);
+            c.setUint16(8, 0x0800, true);
+            c.setUint16(14, 33, true);
+            c.setUint32(16, crc, true);
+            c.setUint32(20, size, true);
+            c.setUint32(24, size, true);
+            c.setUint16(28, filename.length, true);
+            c.setUint32(42, offset, true);
+            localParts.push(local.bytes, filename);
+            for (const chunk of chunks) localParts.push(chunk);
+            centralParts.push(central.bytes, filename);
+            offset += local.bytes.length + filename.length + size;
+            centralSize += central.bytes.length + filename.length;
+        }
+        const end = zipHeader(22, 0x06054b50);
+        end.view.setUint16(8, entries.length, true);
+        end.view.setUint16(10, entries.length, true);
+        end.view.setUint32(12, centralSize, true);
+        end.view.setUint32(16, offset, true);
+        return new Blob([...localParts, ...centralParts, end.bytes], {type: "application/zip"});
+    }
+
+    async function readZipFile(url, remaining, checkAccess, signal) {
+        const response = await fetch(url, {
+            cache: "no-store", credentials: "omit", redirect: "error",
+            referrerPolicy: "no-referrer", signal
+        });
+        if (!response.ok || !response.body) throw new Error("A file could not be downloaded. Please try again or download it individually.");
+        const length = Number(response.headers.get("content-length"));
+        if (length > remaining) {
+            await response.body.cancel();
+            throw new Error(zipLimitMessage);
+        }
+        const reader = response.body.getReader();
+        const chunks = [];
+        let crc = 0xffffffff, size = 0;
+        try {
+            for (;;) {
+                checkAccess();
+                const {done, value} = await reader.read();
+                if (done) break;
+                size += value.byteLength;
+                if (size > remaining) throw new Error(zipLimitMessage);
+                for (const byte of value) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+                chunks.push(value);
+            }
+        } catch (error) {
+            await reader.cancel().catch(() => {});
+            throw error;
+        } finally {
+            reader.releaseLock();
+        }
+        return {chunks, size, crc: (crc ^ 0xffffffff) >>> 0};
+    }
+
+    function downloadCollection() {
+        if (!active || !ready(selected) || !files.length || busy) return;
+        const button = $("downloadCollection");
+        const row = selected;
+        const snapshot = files.slice();
+        const started = generation;
+        const checkAccess = () => {
+            if (!active || generation !== started || selected !== row) throw new Error("Gallery access changed.");
+        };
+        void run(button, "PREPARING ZIP...", "galleryDownloadStatus", async () => {
+            if (snapshot.length > ZIP_MAX_FILES ||
+                snapshot.reduce((sum, f) => sum + Math.max(0, Number(f.bytes) || 0), 0) > ZIP_LIMIT) {
+                throw new Error(zipLimitMessage);
+            }
+            zipController = new AbortController();
+            try {
+                const entries = [];
+                let total = 0;
+                for (const [index, file] of snapshot.entries()) {
+                    checkAccess();
+                    message("galleryDownloadStatus", "Downloading file " + (index + 1) + " of " + snapshot.length + "...");
+                    const result = await api(projectPath(row.id, "/download-link"), "POST", {fileId: file.id});
+                    checkAccess();
+                    const entry = await readZipFile(privateURL(result.url), ZIP_LIMIT - total, checkAccess, zipController.signal);
+                    total += entry.size;
+                    entries.push({name: file.filename, ...entry});
+                }
+                checkAccess();
+                const blob = makeZip(entries);
+                const objectURL = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = objectURL;
+                link.download = "Monse-Media-" + String(row.id) + ".zip";
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(objectURL), 60000);
+                message("galleryDownloadStatus", "ZIP prepared. Check your browser's downloads.");
+            } finally {
+                zipController = null;
+            }
+        });
+    }
 
     function download(
         row,
@@ -1333,8 +1476,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         /* ENABLE COLLECTION DOWNLOAD */
 
-        $("downloadCollection").disabled = true;
-        $("downloadCollection").hidden = true;
+        $("downloadCollection").disabled = files.length === 0;
+        $("downloadCollection").hidden = false;
 
 
         renderFiles();
@@ -1774,17 +1917,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         "click",
 
-        () => download(
-
-            selected,
-
-            "all",
-
-            $("downloadCollection"),
-
-            "galleryDownloadStatus"
-
-        )
+        downloadCollection
 
     );
 
@@ -1835,7 +1968,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         async () => {
 
-            if (!active || busy) return;
+            if (!active || (busy && !zipController)) return;
 
 
             busy = true;
