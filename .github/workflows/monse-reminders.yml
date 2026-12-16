@@ -1,5 +1,7 @@
-name: Monse Media reminder delivery test
+name: Monse Media appointment reminders
 on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -11,9 +13,9 @@ concurrency:
   group: monse-media-reminders
   cancel-in-progress: false
 jobs:
-  test-delivery:
+  reminders:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,9 +23,9 @@ jobs:
           persist-credentials: false
       - name: Check Python syntax
         run: python3 -m py_compile .github/scripts/send_reminders.py
-      - name: Send test email to studio owner only
+      - name: Send due reminders or run owner-only manual test
         env:
-          TEST_ONLY: 'true'
+          TEST_ONLY: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
           MONSE_SMTP_PASSWORD: ${{ secrets.MONSE_SMTP_PASSWORD }}
           SUPABASE_REMINDER_KEY: ${{ secrets.SUPABASE_REMINDER_KEY }}
         run: python3 .github/scripts/send_reminders.py
