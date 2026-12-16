@@ -1,0 +1,38 @@
+name: Prepare browser-compatible footer video
+on:
+  push:
+    paths:
+      - 'images/footer.mp4.mov'
+      - '.github/workflows/footer-video.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: monse-footer-video
+  cancel-in-progress: false
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Encode existing video for desktop and mobile browsers
+        run: |
+          set -euo pipefail
+          test -s images/footer.mp4.mov
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -y -i images/footer.mp4.mov -map 0:v:0 -an -vf "scale='min(1920,iw)':-2" -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p -movflags +faststart images/footer-web.mp4
+          ffmpeg -hide_banner -loglevel error -y -ss 0 -i images/footer-web.mp4 -frames:v 1 -q:v 3 images/footer-poster.jpg
+          test "$(stat -c%s images/footer-web.mp4)" -lt 26214400
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,pix_fmt -of default=noprint_wrappers=1 images/footer-web.mp4
+      - name: Commit web-ready assets
+        run: |
+          git config user.name "Monse Media automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/footer-web.mp4 images/footer-poster.jpg
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Encode footer video for desktop and mobile browsers"
+          git pull --rebase origin main
+          git push origin HEAD:main

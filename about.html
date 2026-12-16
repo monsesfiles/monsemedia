@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="about.css">
 
     <link rel="canonical" href="https://monsemedia.pages.dev/about">
+<link rel="stylesheet" href="footer-video.css?v=20261216-1">
 </head>
 
 <body>
@@ -1569,9 +1570,9 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
            loop
            playsinline
            preload="metadata"
-           aria-hidden="true">
+           aria-hidden="true" poster="images/footer-poster.jpg">
 
-        <source src="images/footer.mp4.mov" type="video/quicktime">
+        <source src="images/footer-web.mp4" type="video/mp4"><source src="images/footer.mp4.mov" type="video/quicktime">
 
     </video>
 
@@ -1640,60 +1641,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
      JAVASCRIPT | BACKGROUND MUSIC
      ========================================== -->
 
-<script>
 
-document.addEventListener("DOMContentLoaded", function () {
-
-    const music = document.getElementById("background-music");
-    const button = document.getElementById("music-toggle");
-
-    if (!music || !button) return;
-
-    music.volume = 0.4;
-
-    button.addEventListener("click", async function () {
-
-        if (music.paused) {
-
-            try {
-
-                await music.play();
-
-                button.textContent = "SOUND ON";
-
-                button.setAttribute("aria-pressed", "true");
-
-                button.setAttribute(
-                    "aria-label",
-                    "Turn background music off"
-                );
-
-            } catch (error) {
-
-                console.error("Music playback failed:", error);
-
-            }
-
-        } else {
-
-            music.pause();
-
-            button.textContent = "SOUND OFF";
-
-            button.setAttribute("aria-pressed", "false");
-
-            button.setAttribute(
-                "aria-label",
-                "Turn background music on"
-            );
-
-        }
-
-    });
-
-});
-
-</script>
 
 
 <!-- ==========================================
@@ -2346,6 +2294,8 @@ document.addEventListener("DOMContentLoaded", function () {
      END OF MONSE MEDIA ABOUT PAGE
      ========================================== -->
 
+<script src="site-music.js?v=20261216-1" defer></script>
+<script src="footer-video.js?v=20261216-1" defer></script>
 </body>
 
 </html>

@@ -47,6 +47,7 @@
 
     <link rel="stylesheet" href="client-settings.css">
 
+<link rel="stylesheet" href="footer-video.css?v=20261216-1">
 </head>
 
 
@@ -206,7 +207,7 @@
   </div>
   <dialog id="deletionDialog" class="settings-dialog" aria-labelledby="deletionHeading"><h2 id="deletionHeading">REQUEST ACCOUNT DELETION</h2><button id="closeDeletionDialog" type="button" class="secondary">CLOSE</button><form id="deletionForm" method="post"><fieldset id="deletionFields" disabled><label for="deletionReason">REASON (OPTIONAL)</label><textarea id="deletionReason" maxlength="1000"></textarea><label for="deletionPassword">CURRENT PASSWORD</label><input id="deletionPassword" type="password" autocomplete="current-password" required><label class="checkline"><input id="deletionAcknowledgment" type="checkbox" required> I understand this requests account deletion for review.</label><button type="submit">SUBMIT REQUEST</button></fieldset></form><button id="cancelDeletion" type="button" class="secondary">CANCEL</button><p id="deletionDialogStatus" role="status" aria-live="polite"></p></dialog>
 </main>
-<footer class="client-footer site-footer"><video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="images/footer.mp4.mov" type="video/quicktime"></video><div class="footer-overlay" aria-hidden="true"></div><div class="footer-content">
+<footer class="client-footer site-footer"><video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true" poster="images/footer-poster.jpg"><source src="images/footer-web.mp4" type="video/mp4"><source src="images/footer.mp4.mov" type="video/quicktime"></video><div class="footer-overlay" aria-hidden="true"></div><div class="footer-content">
 
         <p>
             MONSE MEDIA — PHOTOGRAPHY, FILM
@@ -251,4 +252,5 @@
 
     </div></footer>
 <script src="supabase.js" defer></script><script src="client-settings.js" defer></script>
+<script src="footer-video.js?v=20261216-1" defer></script>
 </body></html>

@@ -40,6 +40,7 @@
     <meta property="og:description" content="Independent photography, film and creative design by Monsé Montes. Based in Amarillo, Texas.">
     <meta property="og:url" content="https://monsemedia.pages.dev/">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Monse Media","url":"https://monsemedia.pages.dev/","description":"Independent photography, videography and graphic design studio in Amarillo, Texas.","areaServed":{"@type":"City","name":"Amarillo","containedInPlace":{"@type":"State","name":"Texas"}}}</script>
+<link rel="stylesheet" href="footer-video.css?v=20261216-1">
 </head>
 
 <body>
@@ -58,37 +59,7 @@
 </button>
 
 <!-- MUSIC CONTROLS -->
-<script>
-document.addEventListener("DOMContentLoaded", function() {
 
-    const music = document.getElementById("background-music");
-    const button = document.getElementById("music-toggle");
-
-    music.volume = 0.4;
-
-    button.addEventListener("click", async function() {
-
-        if (music.paused) {
-            try {
-                await music.play();
-                button.textContent = "SOUND ON";
-            } catch (error) {
-                console.error("Music playback failed:", error);
-                alert("Audio could not play. Check your audio file.");
-            }
-        } else {
-            music.pause();
-            button.textContent = "SOUND OFF";
-        }
-
-    });
-
-    music.addEventListener("error", function() {
-        console.error("Audio file could not be loaded.");
-    });
-
-});
-</script>
 
 
 <!-- =====================================
@@ -595,9 +566,9 @@ document.addEventListener("DOMContentLoaded", function() {
     loop
     playsinline
     preload="metadata"
-    aria-hidden="true">
+    aria-hidden="true" poster="images/footer-poster.jpg">
 
-<source src="images/footer.mp4.mov" type="video/quicktime">
+<source src="images/footer-web.mp4" type="video/mp4"><source src="images/footer.mp4.mov" type="video/quicktime">
 </video>
 
 
@@ -740,5 +711,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+<script src="site-music.js?v=20261216-1" defer></script>
+<script src="footer-video.js?v=20261216-1" defer></script>
 </body>
 </html>
