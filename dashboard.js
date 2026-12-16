@@ -745,7 +745,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row.fileCount >= 0
 
-                ? `${row.fileCount} file(s)`
+                ? String(row.fileCount)
 
                 : ""
 
@@ -781,15 +781,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             );
 
-            button.disabled = row.fileCount === 0;
-
-            button.addEventListener(
-
-                "click",
-
-                () => void download(row, button)
-
-            );
+            button.hidden = true; // Individual downloads are available inside the gallery.
 
 
             /* PRIVATE COVER IMAGE */
@@ -969,7 +961,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             first
 
-                ? `, ${first.toUpperCase()}`
+                ? first.toUpperCase()
 
                 : ""
 
