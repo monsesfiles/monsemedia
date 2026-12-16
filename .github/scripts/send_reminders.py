@@ -1,0 +1,203 @@
+"""Monse Media consent-based reminder worker. Runs only in GitHub Actions."""
+import json
+import os
+import smtplib
+import ssl
+import sys
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from urllib.parse import urlencode, quote
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError
+from zoneinfo import ZoneInfo
+
+BASE = "https://shbecujbizdpikbdgqgb.supabase.co"
+SITE = "https://monsesfiles.github.io/monsemedia/"
+SENDER = "mindymonserrath@gmail.com"
+KEY = os.environ.get("SUPABASE_REMINDER_KEY", "").strip()
+PASSWORD = os.environ.get("MONSE_SMTP_PASSWORD", "").replace(" ", "")
+UTC = timezone.utc
+APPT = "id,project_id,revision,status,starts_at,date,time,timezone,location"
+PREF = {"week": "week_before", "day": "day_before", "morning": "morning_of"}
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+OPENER = build_opener(NoRedirect())
+
+def now():
+    return datetime.now(UTC)
+
+def iso(value):
+    return value.isoformat()
+
+def parse(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+def request(path, params=None, method="GET", data=None, prefer=None):
+    headers = {"apikey": KEY, "Accept": "application/json"}
+    if not KEY.startswith("sb_secret_"):
+        raise RuntimeError("A Supabase secret API key is required.")
+    if prefer:
+        headers["Prefer"] = prefer
+    body = None
+    if data is not None:
+        body = json.dumps(data).encode()
+        headers["Content-Type"] = "application/json"
+    url = BASE + path + ("?" + urlencode(params) if params else "")
+    try:
+        with OPENER.open(Request(url, data=body, headers=headers, method=method), timeout=20) as response:
+            raw = response.read()
+            return json.loads(raw) if raw else None
+    except HTTPError as error:
+        raise RuntimeError("Supabase request failed (HTTP %s)." % error.code) from None
+
+def rows(table, **params):
+    return request("/rest/v1/" + table, params)
+
+def one(table, **params):
+    items = rows(table, limit=1, **params)
+    return items[0] if items else None
+
+def status(row_id, value):
+    data = {"status": value, "updated_at": iso(now())}
+    if value == "sent":
+        data["sent_at"] = iso(now())
+    result = request("/rest/v1/email_reminders", {"id": "eq." + row_id, "status": "eq.processing"}, "PATCH", data, "return=representation")
+    if not result:
+        raise RuntimeError("Reminder state changed before final update.")
+
+def windows(appointment):
+    start = parse(appointment["starts_at"])
+    zone = ZoneInfo(appointment["timezone"])
+    local = start.astimezone(zone)
+    morning = local.replace(hour=8, minute=0, second=0, microsecond=0).astimezone(UTC)
+    week = start - timedelta(days=7)
+    day = start - timedelta(days=1)
+    result = [("week", week, min(week + timedelta(hours=24), day)),
+              ("day", day, min(day + timedelta(hours=12), start))]
+    if morning < start:
+        result.append(("morning", morning, start))
+    return result
+
+def eligible(appointment, kind):
+    project = one("projects", select="id,account_id,status", id="eq." + appointment["project_id"])
+    if not project or not project["account_id"] or project["status"] not in ("approved", "signed", "delivered"):
+        return None
+    account = project["account_id"]
+    prefs = one("email_preferences", select="account_id,week_before,day_before,morning_of", account_id="eq." + account)
+    if not prefs or prefs.get(PREF[kind]) is not True:
+        return None
+    user = request("/auth/v1/admin/users/" + quote(account, safe=""))
+    if user and "user" in user:
+        user = user["user"]
+    if not user or not user.get("email_confirmed_at") or not user.get("email") or user.get("deleted_at"):
+        return None
+    if user.get("banned_until") and parse(user["banned_until"]) > now():
+        return None
+    return user["email"]
+
+def send(recipient, subject, body):
+    if any(c in recipient for c in "\r\n,;") or "@" not in recipient:
+        raise ValueError("Invalid recipient.")
+    message = EmailMessage()
+    message["From"] = "Monse Media <" + SENDER + ">"
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20, context=ssl.create_default_context()) as smtp:
+        smtp.login(SENDER, PASSWORD)
+        refused = smtp.send_message(message, from_addr=SENDER, to_addrs=[recipient])
+        if refused:
+            raise RuntimeError("SMTP recipient was refused.")
+
+def process():
+    sent = skipped = uncertain = 0
+    cursor = 0
+    cutoff = now()
+    while True:
+        batch = rows(
+                     "appointments", select=APPT, status="eq.confirmed",
+                     **{"and": "(starts_at.gt." + iso(cutoff) + ",starts_at.lte." + iso(cutoff + timedelta(days=8)) + ")"},
+                     order="starts_at.asc,id.asc", limit=100, offset=cursor)
+        if not batch:
+            break
+        for appointment in batch:
+            for kind, due, expires in windows(appointment):
+                if not due <= now() < expires:
+                    continue
+                recipient = eligible(appointment, kind)
+                if not recipient:
+                    continue
+                claim = {"appointment_id": appointment["id"], "appointment_revision": appointment["revision"],
+                         "kind": kind, "due_at": iso(due), "expires_at": iso(expires),
+                         "status": "processing", "claimed_at": iso(now()), "updated_at": iso(now())}
+                claimed = request("/rest/v1/email_reminders",
+                                  {"on_conflict": "appointment_id,appointment_revision,kind", "select": "id"},
+                                  "POST", claim, "resolution=ignore-duplicates,return=representation")
+                if not claimed:
+                    continue
+                row_id = claimed[0]["id"]
+                try:
+                    fresh = one("appointments", select=APPT, id="eq." + appointment["id"])
+                    if not fresh or fresh["status"] != "confirmed" or fresh["revision"] != appointment["revision"] or not due <= now() < expires:
+                        status(row_id, "cancelled")
+                        skipped += 1
+                        continue
+                    recipient = eligible(fresh, kind)
+                    if not recipient:
+                        status(row_id, "skipped")
+                        skipped += 1
+                        continue
+                    local = parse(fresh["starts_at"]).astimezone(ZoneInfo(fresh["timezone"]))
+                    subject = {"week":"Your Monse Media session is coming up", "day":"Your Monse Media session is tomorrow", "morning":"Your Monse Media session is today"}[kind]
+                    body = ("Hello!\n\nThis is your requested appointment reminder from Monse Media.\n\n"
+                            + "Date and time: " + local.strftime("%A, %B %d, %Y at %I:%M %p %Z") + "\n"
+                            + "Location: " + fresh["location"] + "\n\n"
+                            + "Review your session: " + SITE + "dashboard.html\n"
+                            + "Manage reminders: " + SITE + "client-settings.html#notifications\n\n"
+                            + "Monse Media")
+                    send(recipient, subject, body)
+                    status(row_id, "sent")
+                    sent += 1
+                except Exception:
+                    # Delivery may have been accepted before a connection failed.
+                    # Never auto-resend a claimed item, avoiding duplicate mail.
+                    try:
+                        status(row_id, "unknown")
+                    except Exception:
+                        pass
+                    uncertain += 1
+                if sent + uncertain >= 30:
+                    print("Run limit reached. Remaining reminders will be checked on the next run.")
+                    return sent, skipped, uncertain
+        if len(batch) < 100:
+            break
+        cursor += 100
+    return sent, skipped, uncertain
+
+def main():
+    if not KEY.startswith("sb_secret_") or not PASSWORD:
+        raise RuntimeError("Configure SUPABASE_REMINDER_KEY and MONSE_SMTP_PASSWORD in Actions secrets.")
+    if os.environ.get("TEST_ONLY") == "true":
+        rows("appointments", select="id", limit=1)
+        send(SENDER, "Monse Media reminder delivery test",
+             "Your scheduled reminder worker can connect to the database and send email. No client reminders were sent.")
+        print("Database and self-addressed SMTP test passed.")
+        return
+    # A stale claim is never retried automatically: delivery is uncertain.
+    request("/rest/v1/email_reminders", {"status":"eq.processing", "claimed_at":"lt." + iso(now() - timedelta(hours=1))},
+            "PATCH", {"status":"unknown", "updated_at":iso(now())}, "return=minimal")
+    sent, skipped, uncertain = process()
+    print("Reminder run: sent=%d skipped=%d uncertain=%d" % (sent, skipped, uncertain))
+    if uncertain:
+        sys.exit(1)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        # Never log email addresses, appointment details, secrets, or raw HTTP errors.
+        print("Reminder worker failed: " + type(error).__name__, file=sys.stderr)
+        sys.exit(1)
