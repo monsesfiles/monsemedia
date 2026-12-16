@@ -1,6 +1,137 @@
-<!-- EMAIL NOTIFICATION PREFERENCES -->
+<!DOCTYPE html>
+<html lang="en">
 
-<section class="booking-notifications">
+<head>
+
+    <!-- MONSE MEDIA | PRIVATE CLIENT DASHBOARD -->
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <meta name="description" content="Monse Media private client account.">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Request a session | Monse Media</title>
+
+    <link rel="icon"
+          type="image/gif"
+          href="images/monse-logo.jpg.gif?v=2">
+
+
+    <!-- FONTS -->
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Raleway:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://use.typekit.net/njulgsa.css">
+
+
+    <!-- STYLESHEETS -->
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="stylesheet" href="client.css">
+
+    <link rel="stylesheet" href="booking.css">
+
+</head>
+
+
+<body class="booking-page">
+<header class="site-header">
+
+        <a href="index.html"
+           class="header-logo">
+
+            <img src="images/monse-logo.jpg.gif"
+                 alt="Monse Media — home"
+                 class="header-logo-image">
+
+        </a>
+
+
+        <nav class="main-navigation"
+             aria-label="Main navigation">
+
+            <ul>
+
+                <li>
+                    <a href="index.html">HOME</a>
+                </li>
+
+                <li>
+                    <a href="about.html">ABOUT</a>
+                </li>
+
+                <li>
+                    <a href="portfolio.html">PORTFOLIO</a>
+                </li>
+
+                <li>
+                    <a href="services.html">SERVICES</a>
+                </li>
+
+                <li>
+                    <a href="contact.html">CONTACT</a>
+                </li>
+
+                <li>
+                    <a href="client.html"
+                       aria-current="page">
+                        CLIENT PORTAL
+                    </a>
+                </li>
+
+            </ul>
+
+        </nav>
+
+
+        <a href="booking.html"
+           class="header-booking">
+
+            BOOK A SESSION ↗
+
+        </a>
+
+    </header>
+<main class="booking-main">
+  <section class="booking-hero"><a class="booking-back-link" href="dashboard.html">← BACK TO DASHBOARD</a><h1>LET'S <span>CREATE.</span></h1><p class="muted">Request a new session and share your creative vision with Monse Media.</p></section>
+  <section id="bookingAccess" class="booking-access panel"><h2>CLIENT ACCESS.</h2><p id="bookingAccessStatus" role="status">Checking account access…</p><a class="secondary" href="client.html">SIGN IN ↗</a></section>
+  <div id="bookingWorkspace" hidden>
+    <nav class="booking-navigation" aria-label="Account navigation"><a href="dashboard.html">DASHBOARD</a><a href="booking.html" aria-current="page">NEW BOOKING</a><a href="client-gallery.html">GALLERIES</a><a href="client-settings.html">ACCOUNT SETTINGS</a></nav>
+    <section class="booking-account-summary"><div><p class="eyebrow">VERIFIED CLIENT</p><h2 id="bookingClientName"></h2><p id="bookingClientEmail" class="muted"></p></div><a href="client-settings.html" class="secondary">ACCOUNT SETTINGS ↗</a></section>
+    <div class="booking-layout">
+      <section class="panel booking-form-panel">
+        <h2>REQUEST A SESSION.</h2>
+        <p class="muted">Tell me what you have in mind. Required fields are marked with an asterisk.</p>
+        <form id="booking-form" method="post">
+          <fieldset id="bookingFields" disabled>
+            <section class="booking-form-section">
+              <label for="booking-service">SERVICE *</label><select id="booking-service" name="service" required><option value="" disabled selected>Select a service</option><option value="photography">Photography</option><option value="videography">Videography</option><option value="graphic-design">Graphic design</option><option value="web-design">Web design</option><option value="other">Other</option></select>
+              <label for="booking-event">PROJECT OR EVENT TYPE</label><input id="booking-event" name="event_type" maxlength="100" placeholder="Portraits, graduation, wedding…">
+              <div class="booking-field-grid"><div class="booking-field"><label for="booking-date">PREFERRED DATE</label><input type="date" id="booking-date" name="event_date"></div><div class="booking-field"><label for="booking-time">PREFERRED TIME</label><input type="time" id="booking-time" name="event_time"></div></div>
+              <label for="booking-timezone">TIME ZONE</label><select id="booking-timezone" name="timezone"><option value="America/Chicago">Central (Amarillo)</option><option value="America/New_York">Eastern</option><option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option><option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option><option value="Pacific/Honolulu">Hawaii</option></select>
+              <label for="booking-location">LOCATION</label><input id="booking-location" name="event_location" maxlength="200" placeholder="Preferred location">
+              <label for="booking-message">YOUR CREATIVE VISION *</label><textarea id="booking-message" name="message" maxlength="5000" required rows="6" placeholder="Tell me about your ideas, timeline, and what you would like to create."></textarea>
+            </section>
+            <div class="client-divider"></div>
+            <!-- EMAIL NOTIFICATION PREFERENCES -->
+
+<section class="booking-form-section booking-sms-consent">
 
     <h3>STAY CONNECTED.</h3>
 
@@ -9,7 +140,7 @@
         your confirmed creative sessions.
     </p>
 
-    <label class="checkbox-label">
+    <label class="checkline">
 
         <input type="checkbox"
                id="updateEmailPreferences">
@@ -22,7 +153,7 @@
 
         <legend>Appointment email reminders</legend>
 
-        <label class="checkbox-label">
+        <label class="checkline">
 
             <input type="checkbox"
                    name="week_before"
@@ -32,7 +163,7 @@
 
         </label>
 
-        <label class="checkbox-label">
+        <label class="checkline">
 
             <input type="checkbox"
                    name="day_before"
@@ -42,7 +173,7 @@
 
         </label>
 
-        <label class="checkbox-label">
+        <label class="checkline">
 
             <input type="checkbox"
                    name="morning_of"
@@ -64,3 +195,60 @@
     </p>
 
 </section>
+            <div class="client-divider"></div>
+            <label class="checkline"><input type="checkbox" name="booking_acknowledgment" id="bookingAcknowledgment" required><span>I understand this is a request, not a confirmed booking. Monse Media will review the details before confirming.</span></label>
+            <p><button type="submit">SUBMIT REQUEST ↗</button></p>
+          </fieldset>
+        </form>
+        <p id="booking-status" role="status" aria-live="polite"></p>
+      </section>
+      <aside class="panel"><h2>WHAT'S NEXT?</h2><p class="muted">Your request will appear in your dashboard. Once your session is confirmed, your selected reminder preferences apply.</p><p><a href="dashboard.html" class="secondary">VIEW MY REQUESTS ↗</a></p><p><a href="contact.html" class="secondary">CONTACT MONSE ↗</a></p></aside>
+    </div>
+  </div>
+</main>
+<footer class="client-footer site-footer"><video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="images/footer.mp4.mov" type="video/quicktime"></video><div class="footer-overlay" aria-hidden="true"></div><div class="footer-content">
+
+        <p>
+            MONSE MEDIA — PHOTOGRAPHY, FILM
+            &amp; CREATIVE DIRECTION
+        </p>
+
+        <p>
+            A PERSONALIZED CREATIVE EXPERIENCE.
+        </p>
+
+
+        <div class="client-contact-links">
+
+            <a href="contact.html">
+                CONTACT
+            </a>
+
+            <a href="https://www.instagram.com/monses.media/"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                INSTAGRAM
+
+            </a>
+
+            <a href="https://www.facebook.com/share/1CYvsiu62C/?mibextid=wwXIfr"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                FACEBOOK
+
+            </a>
+
+        </div>
+
+
+        <p style="margin-top: 28px;">
+
+            © MONSE MEDIA. ALL RIGHTS RESERVED.
+
+        </p>
+
+    </div></footer>
+<script src="supabase.js" defer></script><script src="auth.js" defer></script><script src="booking.js" defer></script>
+</body></html>
