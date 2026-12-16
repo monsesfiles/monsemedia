@@ -64,7 +64,7 @@ def status(row_id, value):
     data = {"status": value, "updated_at": iso(now())}
     if value == "sent":
         data["sent_at"] = iso(now())
-    result = request("/rest/v1/email_reminders", {"id": "eq." + row_id, "status": "eq.processing"}, "PATCH", data, "return=representation")
+    result = request("/rest/v1/email_reminders", {"id": "eq." + row_id, "status": "eq.processing", "select": "id"}, "PATCH", data, "return=representation")
     if not result:
         raise RuntimeError("Reminder state changed before final update.")
 
