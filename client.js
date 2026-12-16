@@ -1195,65 +1195,24 @@ document.addEventListener("DOMContentLoaded", () => {
        12 | DOWNLOAD PERSONALIZED CONTRACT PDF
        ========================================== */
 
-    $("contractDownload")?.addEventListener(
+    function saveAgreement(record) {
+        if (!record?.contract_text) return;
+        const signature = record.signed_at
+            ? "\n\nSIGNATURE RECORD\nSigned by: " + (record.signed_name || "Client") + "\nSigned at: " + record.signed_at
+            : "\n\nSignature status: Awaiting signature";
+        const url = URL.createObjectURL(new Blob([record.contract_text, signature], {type:"text/plain;charset=utf-8"}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "Monse-Media-Agreement.txt";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
 
-        "click",
-
-        () => {
-
-            if (!project?.contract_text) return;
-
-            void run(
-
-                $("contractDownload"),
-
-                "PREPARING PDF...",
-
-                "signStatus",
-
-                async () => {
-
-                    const blob = await api(
-
-                        "/api/client/contract",
-
-                        "GET",
-
-                        undefined,
-
-                        true
-
-                    );
-
-                    const url = URL.createObjectURL(blob);
-
-                    const a = document.createElement("a");
-
-                    a.href = url;
-
-                    a.download = "Monse-Media-Agreement.pdf";
-
-                    document.body.append(a);
-
-                    a.click();
-
-                    a.remove();
-
-                    setTimeout(
-
-                        () => URL.revokeObjectURL(url),
-
-                        30000
-
-                    );
-
-                }
-
-            );
-
-        }
-
-    );
+    $("contractDownload")?.addEventListener("click", () => {
+        if (!leaving && project?.contract_text) saveAgreement(project);
+    });
 
 
     /* ==========================================
