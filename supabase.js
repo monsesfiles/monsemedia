@@ -161,5 +161,5 @@
  }
  async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);if(path.startsWith("/api/client/"))return clientProject(path,method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
  function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!u.pathname.startsWith("/storage/v1/object/sign/client-files/")||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
- window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError});
+ window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError,deliveryClient:db});
 })();

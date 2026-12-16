@@ -1,0 +1,48 @@
+import { createClient } from "npm:@supabase/supabase-js@2.89.0";
+const origin="https://monsesfiles.github.io";
+const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
+const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
+const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function take(r:any){if(r.error)throw new Error("Database request failed");return r.data;}
+async function hash(t:string){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,"0")).join("");}
+Deno.serve(async req=>{
+ if(req.method==="OPTIONS")return new Response(null,{headers});
+ if(req.method!=="POST" || (req.headers.get("origin") && req.headers.get("origin")!==origin))return reply({error:"Request not allowed"},405);
+ try{
+  const b=await req.json(); const action=b.action;
+  if(!["list","view","download"].includes(action))return reply({error:"Unknown action"},400);
+  let g:any=null;
+  if(typeof b.token==="string" && /^[a-f0-9]{64}$/.test(b.token) && action!=="list"){
+   g=take(await db.from("delivery_galleries").select("id,title,session_date").eq("token_hash",await hash(b.token)).eq("published",true).gt("invite_expires_at",new Date().toISOString()).maybeSingle());
+  }else{
+   const jwt=req.headers.get("authorization")?.replace(/^Bearer /i,"");
+   if(!jwt)return reply({error:"Sign in to your verified account."},401);
+   const {data,error}=await db.auth.getUser(jwt);const u=data?.user;
+   if(error||!u?.email_confirmed_at||!u.email||u.is_anonymous)return reply({error:"Sign in to your verified account."},401);
+   // Claim only an unclaimed record using the currently verified Auth email.
+   take(await db.from("delivery_clients").update({account_id:u.id}).eq("email",u.email.trim().toLowerCase()).is("account_id",null));
+   const clients=take(await db.from("delivery_clients").select("id").eq("account_id",u.id));
+   const ids=clients.map((c:any)=>c.id);
+   if(action==="list"){
+    if(!ids.length)return reply({galleries:[]});
+    const rows=take(await db.from("delivery_galleries").select("id,title,session_date,created_at").in("client_id",ids).eq("published",true).order("created_at",{ascending:false}));
+    return reply({galleries:rows});
+   }
+   if(!ids.length||typeof b.gallery!=="string"||!uuid.test(b.gallery))return reply({error:"Gallery unavailable."},404);
+   g=take(await db.from("delivery_galleries").select("id,title,session_date").eq("id",b.gallery).in("client_id",ids).eq("published",true).maybeSingle());
+  }
+  if(!g)return reply({error:"This gallery link is invalid, expired or has been revoked."},404);
+  if(action==="download"){
+   if(typeof b.file!=="string"||!uuid.test(b.file))return reply({error:"File unavailable."},404);
+   const f=take(await db.from("delivery_files").select("path,filename").eq("gallery_id",g.id).eq("id",b.file).maybeSingle());
+   if(!f)return reply({error:"File unavailable."},404);
+   const d=take(await db.storage.from("private-deliveries").createSignedUrl(f.path,120,{download:f.filename}));return reply({url:d.signedUrl});
+  }
+  const files=take(await db.from("delivery_files").select("id,path,filename,mime,bytes").eq("gallery_id",g.id).order("created_at"));
+  if(!files.length)return reply({gallery:g,files:[]});
+  const signed=take(await db.storage.from("private-deliveries").createSignedUrls(files.map((f:any)=>f.path),300));
+  const byPath=new Map(signed.map((s:any)=>[s.path,s.signedUrl]));
+  return reply({gallery:g,files:files.map((f:any)=>({id:f.id,filename:f.filename,mime:f.mime,bytes:f.bytes,preview:byPath.get(f.path)||null}))});
+ }catch{ return reply({error:"Gallery service temporarily unavailable."},500); }
+});
