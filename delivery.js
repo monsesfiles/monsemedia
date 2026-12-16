@@ -24,6 +24,11 @@ async function call(action,body={},token=""){
 const sha=async token=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
 function safeURL(value){const u=new URL(value);if(u.origin!=="https://shbecujbizdpikbdgqgb.supabase.co"||!u.pathname.startsWith("/storage/v1/object/sign/private-deliveries/"))throw new Error("Invalid photo address.");return u.href;}
+if($("openDeliveryCalendar"))$("openDeliveryCalendar").onclick=()=>{
+ const input=$("deliverySessionDate");
+ if(typeof input.showPicker==="function"){try{input.showPicker();return;}catch{}}
+ input.focus();input.click();
+};
 if($("deliveryWorkspace"))guard(async()=>{
  const s=await getDeliveryClient(), user=take(await s.auth.getUser()).user;
  if(!user?.email_confirmed_at||!take(await s.from("studio_admins").select("user_id").eq("user_id",user.id).maybeSingle()))throw new Error("Please sign in from the studio dashboard first.");
