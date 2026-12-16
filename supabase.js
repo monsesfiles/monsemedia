@@ -33,7 +33,7 @@
   return {...row,id:u.id,email:u.email,emailVerified:true,emailChangePending:!!u.new_email};
  }
  async function prefs(s,u){return take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",u.id).maybeSingle())||{week_before:false,day_before:false,morning_of:false};}
- async function checkHealth(){const s=await db();if(take(await s.rpc("studio_health"))!==true)throw new ApiError("Database unavailable.");return {connected:true,database:"postgresql",clientAccounts:true,emailConfigured:false};}
+ async function checkHealth(){const s=await db();if(take(await s.rpc("studio_health"))!==true)throw new ApiError("Database unavailable.");return {connected:true,database:"postgresql",clientAccounts:true,emailConfigured:true};}
  async function account(path,method="GET",data={}){
   const s=await db();
   if(method==="POST"&&path==="/register"){take(await s.auth.signUp({email:data.email,password:data.password,options:{emailRedirectTo:new URL("client.html",location.href).href,data:{first_name:data.first_name||"",last_name:data.last_name||""}}}));return {ok:true};}
@@ -58,7 +58,7 @@
   const u=await current(s);
   if(method==="GET"&&path==="/settings"){
    const pending=take(await s.from("account_deletion_requests").select("requested_at").eq("account_id",u.id).maybeSingle());
-   return {authenticated:true,profile:await profile(s,u),email_preferences:await prefs(s,u),deletionPending:!!pending,capabilities:{profile:true,email:true,password:true,notifications:true,deletion:true,emailReminders:false}};
+   return {authenticated:true,profile:await profile(s,u),email_preferences:await prefs(s,u),deletionPending:!!pending,capabilities:{profile:true,email:true,password:true,notifications:true,deletion:true,emailReminders:true}};
   }
   if(method==="POST"&&path==="/profile"){
    const first=String(data.first_name||"").trim(),last=String(data.last_name||"").trim();
@@ -77,6 +77,8 @@
    return {ok:true};
   }
   if(method==="POST"&&path==="/deletion-request"){
+   if(data.acknowledge!==true||typeof data.current_password!=="string"||!data.current_password)throw new ApiError("Confirm your request and enter your current password.");
+   take(await s.auth.signInWithPassword({email:u.email,password:data.current_password}));
    const existing=take(await s.from("account_deletion_requests").select("account_id").eq("account_id",u.id).maybeSingle());
    if(!existing)take(await s.from("account_deletion_requests").insert({account_id:u.id}));
    return {ok:true};
@@ -87,8 +89,8 @@
   if(method==="GET"&&path==="/dashboard"){
    const p=await profile(s,u), rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).order("created_at",{ascending:false}));
    const upcoming=[],past=[],requests=[];
-   for(const row of rows){const a=Array.isArray(row.appointments)?row.appointments[0]:row.appointments;const item={...row,appointment:a||null};if(a?.status==="confirmed"&&Date.parse(a.starts_at)>Date.now())upcoming.push(item);else if(a?.status==="completed"||row.status==="delivered")past.push(item);else requests.push(item);}
-   return {ok:true,authenticated:true,profile:p,upcoming,past,requests,email_preferences:await prefs(s,u),capabilities:{emailReminders:false}};
+   for(const row of rows){const a=Array.isArray(row.appointments)?row.appointments[0]:row.appointments;const item={...row,appointment:a||null};if(a?.status==="confirmed"&&Date.parse(a.starts_at)>Date.now())upcoming.push(item);else if(a?.status==="completed"||row.status==="delivered"){if(row.published&&row.signed_at){const files=await galleryFiles(s,row.id);item.fileCount=files.length;item.coverUrl=files.find(f=>f.mime?.startsWith("image/")&&f.previewUrl)?.previewUrl||null;}past.push(item);}else requests.push(item);}
+   return {ok:true,authenticated:true,profile:p,upcoming,past,requests,email_preferences:await prefs(s,u),capabilities:{emailReminders:true,sessionDetails:true}};
   }
   if(method==="POST"&&path==="/inquiries"){
    if(data.booking_acknowledgment!==true)throw new ApiError("Please acknowledge this booking request.");
@@ -102,7 +104,7 @@
   throw new ApiError("This feature is not yet migrated.",501);
  }
  async function signedFile(s,file,download=false){return take(await s.storage.from("client-files").createSignedUrl(file.stored,300,download?{download:file.filename}:{})).signedUrl;}
- async function galleryFiles(s,id){const rows=take(await s.from("files").select("*").eq("project_id",id).eq("kind","gallery"));return Promise.all(rows.map(async f=>({...f,mimeType:f.mime,previewUrl:f.mime.startsWith("image/")?await signedFile(s,f):null})));}
+ async function galleryFiles(s,id){const rows=take(await s.from("files").select("*").eq("project_id",id).eq("kind","gallery"));return Promise.all(rows.map(async f=>({...f,mimeType:f.mime,previewUrl:/^(image|video)\//.test(f.mime||"")?await signedFile(s,f):null})));}
  async function ownedProject(s,u,id){return take(await s.from("projects").select("*").eq("id",id).eq("account_id",u.id).single());}
  async function galleryDownload(s,project,fileId){if(!project.published||!project.signed_at)throw new ApiError("Gallery unavailable.",403);if(fileId==="all")throw new ApiError("Please download individual files; ZIP downloads are not yet migrated.",501);const file=take(await s.from("files").select("*").eq("project_id",project.id).eq("id",fileId).eq("kind","gallery").single());return {url:await signedFile(s,file,true)};}
  async function clientProject(path,method,data,options={}){
@@ -127,7 +129,9 @@
    const appointment=take(await s.from("appointments").select("*").eq("project_id",id).maybeSingle());
    const files=take(await s.from("files").select("*").eq("project_id",id));
    const preferences=project.account_id?take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",project.account_id).maybeSingle()):null;
-   return {project,appointment,files,email_preferences:preferences,email_reminders:{},reminder_email:project.email,capabilities:{appointments:true,emailReminders:false}};
+   const attempts=appointment?take(await s.from("email_reminders").select("kind,status,due_at,sent_at").eq("appointment_id",appointment.id).eq("appointment_revision",appointment.revision)):[];
+   const clientHistory=project.account_id?take(await s.from("projects").select("service,event_date,status").eq("account_id",project.account_id).neq("id",id).order("created_at",{ascending:false}).limit(100)):[];
+   return {project,appointment,files,email_preferences:preferences,email_reminders:Object.fromEntries(attempts.map(r=>[r.kind,r])),reminder_email:project.email,clientHistory,capabilities:{appointments:true,emailReminders:true}};
   }
   if(action==="decision"&&method==="POST"){
    if(project.signed_at||!["approved","more_info","declined"].includes(data.decision))throw new ApiError("Invalid project decision.",400);
