@@ -1,0 +1,14 @@
+/* Mobile editorial framing: maintain the desktop font choices and closer portrait crop. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+@media (max-width:700px){
+  .hero{height:91vh;height:91svh;min-height:560px;max-height:950px;}
+  .hero-image img{object-fit:cover;object-position:50% 58%;transform:scale(1.27);transform-origin:50% 60%;}
+  .hero-content{width:100%;padding:0 8px;transform:translateY(2%);}
+  .hero-title .brand-monse{font-family:"gunter","Gunter",sans-serif;font-size:clamp(65px,21.5vw,150px);line-height:.92;letter-spacing:-.04em;white-space:nowrap;max-width:none;}
+  .hero-title .brand-media{font-family:"Raleway",sans-serif;font-size:clamp(18px,6.2vw,38px);letter-spacing:.45em;margin-top:18px;}
+  .hero-eyebrow,.hero-tagline{font-family:"Poppins",sans-serif;max-width:95%;margin-left:auto;margin-right:auto;}
+  .hero-eyebrow{font-size:clamp(8px,2.35vw,12px);letter-spacing:.18em;margin-bottom:24px;}
+  .hero-tagline{font-size:clamp(9px,2.55vw,12px);letter-spacing:.17em;line-height:1.7;margin-top:29px;}
+  .hero-top-text{top:24px;}.hero-bottom{bottom:25px;}
+}
+@media(max-width:360px){.hero-title .brand-monse{font-size:21vw;}.hero{min-height:520px;}.hero-eyebrow{letter-spacing:.12em;}.hero-tagline{letter-spacing:.12em;}}
