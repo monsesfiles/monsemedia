@@ -11,17 +11,17 @@
 /* 01 | BRAND COLORS */
 
 .client-gallery-page {
-    --gallery-black: #080607;
-    --gallery-dark: #100607;
-    --gallery-wine: #3c0008;
-    --gallery-burgundy: #852a32;
-    --gallery-red: #a43a48;
-    --gallery-ivory: #f0eae2;
-    --gallery-cream: #e5d9ca;
-    --gallery-rose: #d79ca6;
-    --gallery-muted: #c5aeaa;
-    --gallery-border: #493035;
-    --gallery-card: #18090d;
+    --gallery-black: #000000;
+    --gallery-dark: #111111;
+    --gallery-wine: #171717;
+    --gallery-burgundy: #e4201b;
+    --gallery-red: #bd1713;
+    --gallery-ivory: #ffffff;
+    --gallery-cream: #eeeeee;
+    --gallery-rose: #ff625e;
+    --gallery-muted: #bcbcbc;
+    --gallery-border: #363636;
+    --gallery-card: #191919;
     --gallery-gold: #e6c878;
     --gallery-green: #a8d6bd;
 }
@@ -177,7 +177,7 @@
     padding: 17px 25px;
 
     background: var(--gallery-burgundy);
-    border: 1px solid #a64d59;
+    border: 1px solid #e4201b;
 
     color: white;
 
@@ -345,7 +345,7 @@ a[aria-current="page"]::after {
     padding: 15px 18px;
 
     background: var(--gallery-card);
-    border: 1px solid #65464a;
+    border: 1px solid #555555;
     border-radius: 0;
 
     color: var(--gallery-ivory);
@@ -363,7 +363,7 @@ a[aria-current="page"]::after {
 }
 
 .client-gallery-page input[type="search"]::placeholder {
-    color: #a48d90;
+    color: #aaaaaa;
 }
 
 .client-gallery-page .gallery-sort select {
@@ -426,8 +426,8 @@ a[aria-current="page"]::after {
 
     background: linear-gradient(
         135deg,
-        #300e16,
-        #100607
+        #222222,
+        #111111
     );
 
     overflow: hidden;
@@ -538,8 +538,8 @@ a[aria-current="page"]::after {
     padding: 55px 25px;
     margin-top: 30px;
 
-    background: rgba(133, 42, 50, .06);
-    border: 1px dashed #65464a;
+    background: rgba(228, 32, 27, .06);
+    border: 1px dashed #555555;
 
     text-align: center;
 }
@@ -670,11 +670,11 @@ a[aria-current="page"]::after {
 
     background: linear-gradient(
         135deg,
-        #3c0008,
-        #210a10
+        #171717,
+        #191919
     );
 
-    border: 1px solid #75404a;
+    border: 1px solid #555555;
 }
 
 .client-gallery-page .gallery-download-banner > div {
@@ -735,7 +735,7 @@ main
 main
 .gallery-filters
 .gallery-filter:hover {
-    background: #300e16;
+    background: #222222;
 
     color: var(--gallery-ivory);
     border-color: var(--gallery-rose);
@@ -753,7 +753,7 @@ main
     background: var(--gallery-burgundy);
 
     color: white;
-    border-color: #a64d59;
+    border-color: #e4201b;
 }
 
 .client-gallery-page #visibleFileCount {
@@ -1042,7 +1042,7 @@ body.client-gallery-page.gallery-lightbox-open {
     margin: auto;
     padding: 18px;
 
-    background: #100607;
+    background: #111111;
     border: 1px solid var(--gallery-border);
 
     box-shadow: 0 25px 100px rgba(0, 0, 0, .6);
@@ -1058,7 +1058,7 @@ body.client-gallery-page.gallery-lightbox-open {
 
     min-width: 0;
 
-    background: #080607;
+    background: #000000;
 }
 
 
@@ -1266,7 +1266,7 @@ body.client-gallery-page.gallery-lightbox-open {
 
     background: var(--gallery-burgundy);
 
-    border: 1px solid #a64d59;
+    border: 1px solid #e4201b;
     border-radius: 0;
 
     color: white;
@@ -1342,8 +1342,8 @@ body.client-gallery-page.gallery-lightbox-open {
 .client-gallery-page .gallery-support {
     background: linear-gradient(
         135deg,
-        #300e16,
-        #16070b
+        #222222,
+        #191919
     );
 }
 
