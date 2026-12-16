@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "Your inquiry has been received and is awaiting review. Thank you for considering Monse Media!",
 
         more_info:
-            "I would love to learn more about your project. Please add further details and inspiration below.",
+            "I would love to learn more about your project. Please use the contact options below to share further details and inspiration.",
 
         approved:
             "Your project has been accepted! Please review and sign your personalized agreement.",
@@ -143,8 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "summary",
             "contractText",
             "contractHint",
-            "signStatus",
-            "inspirationStatus"
+            "signStatus"
 
         ]) {
 
@@ -154,8 +153,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         for (const id of [
 
-            "inspirationForm",
-            "referenceForm",
             "signForm"
 
         ]) {
@@ -618,31 +615,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
 
-        /* RESTORE SAVED CLIENT INSPIRATION */
-
-        for (const [id, field] of [
-
-            ["inspiration-details", "inspiration"],
-
-            ["inspiration-pinterest", "pinterest"]
-
-        ]) {
-
-            if (
-
-                $(id) &&
-
-                document.activeElement !== $(id)
-
-            ) {
-
-                $(id).value = project[field] || "";
-
-            }
-
-        }
-
-
         /* ==========================================
            CONTRACT INFORMATION
            ========================================== */
@@ -779,288 +751,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
     }
-
-
-    /* ==========================================
-       09 | CLIENT INSPIRATION FORM
-       ========================================== */
-
-    $("inspirationForm")?.addEventListener(
-
-        "submit",
-
-        event => {
-
-            event.preventDefault();
-
-            if (
-
-                !project ||
-
-                busy ||
-
-                leaving ||
-
-                expired
-
-            ) return;
-
-            const inspiration =
-
-                $("inspiration-details").value;
-
-            const pinterest =
-
-                $("inspiration-pinterest").value.trim();
-
-
-            /* VALIDATE INSPIRATION DETAILS */
-
-            if (inspiration.length > 6000) {
-
-                return feedback(
-
-                    "inspirationStatus",
-
-                    "Use 6,000 characters or fewer.",
-
-                    true
-
-                );
-
-            }
-
-
-            /* VALIDATE PINTEREST LINK */
-
-            if (pinterest) {
-
-                try {
-
-                    const u = new URL(pinterest);
-
-                    if (
-
-                        u.protocol !== "https:" ||
-
-                        u.username ||
-
-                        u.password
-
-                    ) {
-
-                        throw new Error();
-
-                    }
-
-                } catch {
-
-                    return feedback(
-
-                        "inspirationStatus",
-
-                        "Enter a valid HTTPS inspiration link.",
-
-                        true
-
-                    );
-
-                }
-
-            }
-
-
-            /* SAVE CLIENT CREATIVE VISION */
-
-            void run(
-
-                submitButton("inspirationForm"),
-
-                "SAVING...",
-
-                "inspirationStatus",
-
-                async () => {
-
-                    const result = await api(
-
-                        "/api/client/inspiration",
-
-                        "POST",
-
-                        {
-
-                            inspiration,
-
-                            pinterest
-
-                        }
-
-                    );
-
-                    if (result?.ok !== true) {
-
-                        throw new Error(
-
-                            "Your changes could not be confirmed."
-
-                        );
-
-                    }
-
-                    feedback(
-
-                        "inspirationStatus",
-
-                        "Your creative vision has been saved!"
-
-                    );
-
-                }
-
-            );
-
-        }
-
-    );
-
-
-    /* ==========================================
-       10 | UPLOAD CLIENT REFERENCE PHOTOGRAPHS
-       ========================================== */
-
-    $("referenceForm")?.addEventListener(
-
-        "submit",
-
-        event => {
-
-            event.preventDefault();
-
-            if (
-
-                !project ||
-
-                busy ||
-
-                leaving ||
-
-                expired
-
-            ) return;
-
-            const files = Array.from(
-
-                $("reference-files")?.files || []
-
-            );
-
-
-            /* VALIDATE NUMBER OF IMAGES */
-
-            if (!files.length || files.length > 12) {
-
-                return feedback(
-
-                    "inspirationStatus",
-
-                    "Choose 1–12 images per upload.",
-
-                    true
-
-                );
-
-            }
-
-
-            /* VALIDATE FILE TYPE AND SIZE */
-
-            if (files.some(f =>
-
-                ![
-
-                    "image/jpeg",
-
-                    "image/png",
-
-                    "image/webp"
-
-                ].includes(f.type) ||
-
-                !f.size ||
-
-                f.size > 10 * 1024 * 1024
-
-            )) {
-
-                return feedback(
-
-                    "inspirationStatus",
-
-                    "Choose nonempty JPG, PNG or WebP images, up to 10 MB each.",
-
-                    true
-
-                );
-
-            }
-
-            const data = new FormData(
-
-                event.currentTarget
-
-            );
-
-
-            /* UPLOAD CLIENT REFERENCES */
-
-            void run(
-
-                submitButton("referenceForm"),
-
-                "UPLOADING...",
-
-                "inspirationStatus",
-
-                async () => {
-
-                    const result = await api(
-
-                        "/api/client/references",
-
-                        "POST",
-
-                        data
-
-                    );
-
-                    if (result?.ok !== true) {
-
-                        throw new Error(
-
-                            "Your upload could not be confirmed."
-
-                        );
-
-                    }
-
-                    $("referenceForm").reset();
-
-                    feedback(
-
-                        "inspirationStatus",
-
-                        "Your inspiration images have been uploaded."
-
-                    );
-
-                }
-
-            );
-
-        }
-
-    );
 
 
     /* ==========================================
