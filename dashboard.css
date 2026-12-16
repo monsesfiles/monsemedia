@@ -11,15 +11,15 @@
 /* 01 | DASHBOARD VARIABLES */
 
 .dashboard-page {
-    --dashboard-background: #100607;
-    --dashboard-panel: #210a10;
-    --dashboard-card: #18090d;
-    --dashboard-burgundy: #852a32;
-    --dashboard-red: #a43a48;
-    --dashboard-ivory: #f0eae2;
-    --dashboard-rose: #d79ca6;
-    --dashboard-muted: #c5aeaa;
-    --dashboard-border: #493035;
+    --dashboard-background: #111111;
+    --dashboard-panel: #191919;
+    --dashboard-card: #191919;
+    --dashboard-burgundy: #e4201b;
+    --dashboard-red: #bd1713;
+    --dashboard-ivory: #ffffff;
+    --dashboard-rose: #ff625e;
+    --dashboard-muted: #bcbcbc;
+    --dashboard-border: #363636;
     --dashboard-gold: #e6c878;
     --dashboard-green: #a8d6bd;
 }
@@ -150,7 +150,7 @@
     padding: 17px 25px;
 
     background: var(--dashboard-burgundy);
-    border: 1px solid #a64d59;
+    border: 1px solid #e4201b;
 
     color: white;
 
@@ -449,8 +449,8 @@
 
     background: linear-gradient(
         135deg,
-        #300e16,
-        #100607
+        #222222,
+        #111111
     );
 
     overflow: hidden;
@@ -658,8 +658,8 @@
     margin: 25px 0;
     padding: 30px 20px;
 
-    background: rgba(133, 42, 50, .06);
-    border: 1px dashed #65464a;
+    background: rgba(228, 32, 27, .06);
+    border: 1px dashed #555555;
 
     color: var(--dashboard-muted);
 
@@ -711,8 +711,8 @@
 .dashboard-page .dashboard-support {
     background: linear-gradient(
         135deg,
-        #300e16,
-        #16070b
+        #222222,
+        #191919
     );
 }
 
