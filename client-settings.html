@@ -1,7 +1,128 @@
-<!-- EMAIL NOTIFICATION SETTINGS -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <!-- MONSE MEDIA | PRIVATE CLIENT DASHBOARD -->
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <meta name="description" content="Monse Media private client account.">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Account settings | Monse Media</title>
+
+    <link rel="icon"
+          type="image/gif"
+          href="images/monse-logo.jpg.gif?v=2">
+
+
+    <!-- FONTS -->
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Raleway:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://use.typekit.net/njulgsa.css">
+
+
+    <!-- STYLESHEETS -->
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="stylesheet" href="client.css">
+
+    <link rel="stylesheet" href="client-settings.css">
+
+</head>
+
+
+<body class="settings-page">
+<header class="site-header">
+
+        <a href="index.html"
+           class="header-logo">
+
+            <img src="images/monse-logo.jpg.gif"
+                 alt="Monse Media — home"
+                 class="header-logo-image">
+
+        </a>
+
+
+        <nav class="main-navigation"
+             aria-label="Main navigation">
+
+            <ul>
+
+                <li>
+                    <a href="index.html">HOME</a>
+                </li>
+
+                <li>
+                    <a href="about.html">ABOUT</a>
+                </li>
+
+                <li>
+                    <a href="portfolio.html">PORTFOLIO</a>
+                </li>
+
+                <li>
+                    <a href="services.html">SERVICES</a>
+                </li>
+
+                <li>
+                    <a href="contact.html">CONTACT</a>
+                </li>
+
+                <li>
+                    <a href="client.html"
+                       aria-current="page">
+                        CLIENT PORTAL
+                    </a>
+                </li>
+
+            </ul>
+
+        </nav>
+
+
+        <a href="booking.html"
+           class="header-booking">
+
+            BOOK A SESSION ↗
+
+        </a>
+
+    </header>
+<main class="settings-main">
+  <section class="settings-hero"><a href="dashboard.html" class="settings-back-link">← BACK TO DASHBOARD</a><h1>YOUR <span>ACCOUNT.</span></h1><p class="muted">Manage your details, email reminders, and account security.</p></section>
+  <section id="settingsAccess" class="settings-access panel"><h2>CLIENT ACCESS.</h2><p id="settingsAccessStatus" role="status">Checking account access…</p><a href="client.html" class="secondary">SIGN IN ↗</a></section>
+  <div id="settingsWorkspace" hidden>
+    <nav class="settings-navigation" aria-label="Account navigation"><a href="dashboard.html">DASHBOARD</a><a href="booking.html">NEW BOOKING</a><a href="client-gallery.html">GALLERIES</a><a href="client-settings.html" aria-current="page">ACCOUNT SETTINGS</a></nav>
+    <section class="settings-profile-summary"><div id="profileInitials" class="settings-avatar">MM</div><div class="settings-profile-details"><h2 id="settingsClientName"></h2><p id="settingsClientEmail" class="muted"></p><p id="memberSince" class="muted small"></p></div><button type="button" id="settingsLogout" class="secondary" disabled>SIGN OUT ↗</button></section>
+    <p id="settingsMessage" role="status" aria-live="polite"></p>
+    <div class="settings-layout">
+      <aside class="settings-sidebar"><nav class="panel settings-menu" aria-label="Settings sections"><a href="#profile">Personal information</a><a href="#notifications">Email reminders</a><a href="#email">Email address</a><a href="#password">Password</a><a href="#account-deletion">Account deletion</a></nav></aside>
+      <div class="settings-content">
+        <section id="profile" class="settings-section panel"><h2>PERSONAL INFORMATION.</h2><form id="profileForm" method="post"><fieldset id="profileFields" disabled><label for="firstName">FIRST NAME</label><input id="firstName" maxlength="80" autocomplete="given-name" required><label for="lastName">LAST NAME</label><input id="lastName" maxlength="80" autocomplete="family-name" required><label for="profileEmail">EMAIL ADDRESS</label><input type="email" id="profileEmail" readonly><label for="preferredLanguage">PREFERRED LANGUAGE</label><select id="preferredLanguage"><option value="en">English</option><option value="es">Español</option></select><button type="submit">SAVE PROFILE ↗</button></fieldset></form><p id="profileStatus" role="status" aria-live="polite"></p></section>
+        <!-- EMAIL NOTIFICATION SETTINGS -->
 
 <section id="notifications"
-         class="settings-section">
+         class="settings-section panel">
 
     <h2>NOTIFICATION PREFERENCES.</h2>
 
@@ -22,7 +143,7 @@
 
             <legend>EMAIL REMINDERS</legend>
 
-            <label class="checkbox-label">
+            <label class="checkline">
 
                 <input type="checkbox"
                        name="week_before">
@@ -31,7 +152,7 @@
 
             </label>
 
-            <label class="checkbox-label">
+            <label class="checkline">
 
                 <input type="checkbox"
                        name="day_before">
@@ -40,7 +161,7 @@
 
             </label>
 
-            <label class="checkbox-label">
+            <label class="checkline">
 
                 <input type="checkbox"
                        name="morning_of">
@@ -77,3 +198,57 @@
        aria-live="polite"></p>
 
 </section>
+        <section id="email" class="settings-section panel"><h2>EMAIL ADDRESS.</h2><p id="currentEmail"></p><p id="emailVerificationStatus" role="status"></p><form id="emailForm" method="post"><fieldset id="emailFields" disabled><label for="newEmail">NEW EMAIL</label><input id="newEmail" type="email" maxlength="254" autocomplete="email" required><label for="emailPassword">CURRENT PASSWORD</label><input id="emailPassword" type="password" autocomplete="current-password" required><button type="submit">REQUEST EMAIL CHANGE ↗</button></fieldset></form><p id="emailStatus" role="status" aria-live="polite"></p></section>
+        <section id="password" class="settings-section panel"><h2>CHANGE PASSWORD.</h2><form id="passwordForm" method="post"><fieldset id="passwordFields" disabled><label for="currentPassword">CURRENT PASSWORD</label><input id="currentPassword" type="password" autocomplete="current-password" required><label for="newPassword">NEW PASSWORD (12–128 CHARACTERS)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="confirmPassword">CONFIRM NEW PASSWORD</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label class="checkline"><input id="showPasswords" type="checkbox"> Show passwords</label><button type="submit">UPDATE PASSWORD ↗</button></fieldset></form><p id="passwordStatus" role="status" aria-live="polite"></p></section>
+        <section id="account-deletion" class="settings-section panel"><h2>ACCOUNT DELETION.</h2><p class="muted">Submit an account deletion request for studio review. This does not immediately delete your account.</p><button id="requestAccountDeletion" type="button" class="secondary" disabled>REQUEST ACCOUNT DELETION</button><p id="deletionStatus" role="status" aria-live="polite"></p></section>
+      </div>
+    </div>
+  </div>
+  <dialog id="deletionDialog" class="settings-dialog" aria-labelledby="deletionHeading"><h2 id="deletionHeading">REQUEST ACCOUNT DELETION</h2><button id="closeDeletionDialog" type="button" class="secondary">CLOSE</button><form id="deletionForm" method="post"><fieldset id="deletionFields" disabled><label for="deletionReason">REASON (OPTIONAL)</label><textarea id="deletionReason" maxlength="1000"></textarea><label for="deletionPassword">CURRENT PASSWORD</label><input id="deletionPassword" type="password" autocomplete="current-password" required><label class="checkline"><input id="deletionAcknowledgment" type="checkbox" required> I understand this requests account deletion for review.</label><button type="submit">SUBMIT REQUEST</button></fieldset></form><button id="cancelDeletion" type="button" class="secondary">CANCEL</button><p id="deletionDialogStatus" role="status" aria-live="polite"></p></dialog>
+</main>
+<footer class="client-footer site-footer"><video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="images/footer.mp4.mov" type="video/quicktime"></video><div class="footer-overlay" aria-hidden="true"></div><div class="footer-content">
+
+        <p>
+            MONSE MEDIA — PHOTOGRAPHY, FILM
+            &amp; CREATIVE DIRECTION
+        </p>
+
+        <p>
+            A PERSONALIZED CREATIVE EXPERIENCE.
+        </p>
+
+
+        <div class="client-contact-links">
+
+            <a href="contact.html">
+                CONTACT
+            </a>
+
+            <a href="https://www.instagram.com/monses.media/"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                INSTAGRAM
+
+            </a>
+
+            <a href="https://www.facebook.com/share/1CYvsiu62C/?mibextid=wwXIfr"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                FACEBOOK
+
+            </a>
+
+        </div>
+
+
+        <p style="margin-top: 28px;">
+
+            © MONSE MEDIA. ALL RIGHTS RESERVED.
+
+        </p>
+
+    </div></footer>
+<script src="supabase.js" defer></script><script src="client-settings.js" defer></script>
+</body></html>
