@@ -1662,8 +1662,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             });
 
-            // Legacy PDF endpoint is unavailable; retain the existing contract terms in the project view.
-            show("contractLink", false);
+            if (project.contract_text && $("contractLink")) {
+                $("contractLink").href = "#";
+                show("contractLink", true);
+            }
 
 
             /* ELECTRONIC SIGNATURE */
@@ -1818,6 +1820,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+
+    function saveAgreement(record) {
+        if (!record?.contract_text) return;
+        const signature = record.signed_at
+            ? "\n\nSIGNATURE RECORD\nSigned by: " + (record.signed_name || "Client") + "\nSigned at: " + record.signed_at
+            : "\n\nSignature status: Awaiting signature";
+        const url = URL.createObjectURL(new Blob([record.contract_text, signature], {type:"text/plain;charset=utf-8"}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "Monse-Media-Agreement.txt";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    $("contractLink")?.addEventListener("click", event => {
+        event.preventDefault();
+        if (ready() && project?.contract_text) saveAgreement(project);
+    });
 
     /* ==========================================
        11 | PROJECT APPROVAL AND CONTRACTS
