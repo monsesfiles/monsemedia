@@ -1,7 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
-const origin="https://monsesfiles.github.io";
-const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
-const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
+const origins=new Set(["https://monsesfiles.github.io","https://monsemedia.pages.dev"]);
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
 const raster=(m:string)=>/^image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd.microsoft.icon)$/i.test(m||"");
 const paths=(f:any)=>Number(f.part_count)>1?Array.from({length:Number(f.part_count)},(_,i)=>f.path+".part-"+(i+1)):[f.path];
@@ -9,8 +7,13 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function take(r:any){if(r.error)throw new Error("Database request failed");return r.data;}
 async function hash(t:string){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,"0")).join("");}
 Deno.serve(async req=>{
+ const origin=req.headers.get("origin");
+ const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
+ if(origin&&origins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
+ const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
+ if(origin&&!origins.has(origin))return reply({error:"Request not allowed"},403);
  if(req.method==="OPTIONS")return new Response(null,{headers});
- if(req.method!=="POST" || (req.headers.get("origin") && req.headers.get("origin")!==origin))return reply({error:"Request not allowed"},405);
+ if(req.method!=="POST")return reply({error:"Request not allowed"},405);
  try{
   const b=await req.json(); const action=b.action;
   if(!["list","view","download","favorite"].includes(action))return reply({error:"Unknown action"},400);

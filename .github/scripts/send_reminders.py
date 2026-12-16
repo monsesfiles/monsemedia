@@ -14,7 +14,7 @@ from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 BASE = "https://shbecujbizdpikbdgqgb.supabase.co"
-SITE = "https://monsesfiles.github.io/monsemedia/"
+SITE = "https://monsemedia.pages.dev/"
 SENDER = "mindymonserrath@gmail.com"
 KEY = os.environ.get("SUPABASE_REMINDER_KEY", "").strip()
 PASSWORD = os.environ.get("MONSE_SMTP_PASSWORD", "").replace(" ", "")

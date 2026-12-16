@@ -1,12 +1,15 @@
 import {createClient} from "npm:@supabase/supabase-js@2.89.0";
-const origin="https://monsesfiles.github.io";
-const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization,apikey,x-client-info,content-type","Access-Control-Allow-Methods":"POST,OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
-const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers});
+const origins=new Set(["https://monsesfiles.github.io","https://monsemedia.pages.dev"]);
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 Deno.serve(async req=>{
+ const origin=req.headers.get("origin");
+ const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
+ if(origin&&origins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
+ const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
+ if(origin&&!origins.has(origin))return reply({error:"Request not allowed"},403);
  if(req.method==="OPTIONS")return new Response(null,{headers});
- if(req.method!=="POST"||(req.headers.get("origin")&&req.headers.get("origin")!==origin))return reply({error:"Request not allowed"},405);
+ if(req.method!=="POST")return reply({error:"Request not allowed"},405);
  try{
   const jwt=req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if(!jwt)return reply({error:"Administrator sign-in required."},401);
