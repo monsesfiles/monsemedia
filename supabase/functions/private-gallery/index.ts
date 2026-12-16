@@ -3,6 +3,8 @@ const origin="https://monsesfiles.github.io";
 const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Content-Type":"application/json"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
+const raster=(m:string)=>/^image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd.microsoft.icon)$/i.test(m||"");
+const paths=(f:any)=>Number(f.part_count)>1?Array.from({length:Number(f.part_count)},(_,i)=>f.path+".part-"+(i+1)):[f.path];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function take(r:any){if(r.error)throw new Error("Database request failed");return r.data;}
 async function hash(t:string){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,"0")).join("");}
@@ -29,7 +31,7 @@ Deno.serve(async req=>{
     const rows=take(await db.from("delivery_galleries").select("id,title,session_date,cover_file_id,created_at").in("client_id",ids).eq("published",true).order("created_at",{ascending:false}));
     const result=await Promise.all(rows.map(async (row:any)=>{
       let cover=null;
-      if(row.cover_file_id){const f=take(await db.from("delivery_files").select("path").eq("gallery_id",row.id).eq("id",row.cover_file_id).maybeSingle());if(f){const signed=await db.storage.from("private-deliveries").createSignedUrl(f.path,300);cover=signed.data?.signedUrl||null;}}
+      if(row.cover_file_id){const f=take(await db.from("delivery_files").select("path,mime,part_count").eq("gallery_id",row.id).eq("id",row.cover_file_id).maybeSingle());if(f&&raster(f.mime)&&Number(f.part_count)===1){const signed=await db.storage.from("private-deliveries").createSignedUrl(f.path,300);cover=signed.data?.signedUrl||null;}}
       return {...row,cover};
     }));
     return reply({galleries:result});
@@ -45,15 +47,20 @@ Deno.serve(async req=>{
   }
   if(action==="download"){
    if(typeof b.file!=="string"||!uuid.test(b.file))return reply({error:"File unavailable."},404);
-   const f=take(await db.from("delivery_files").select("path,filename").eq("gallery_id",g.id).eq("id",b.file).maybeSingle());
+   const f=take(await db.from("delivery_files").select("path,filename,part_count").eq("gallery_id",g.id).eq("id",b.file).maybeSingle());
    if(!f)return reply({error:"File unavailable."},404);
+   if(Number(f.part_count)>1){
+    const keys=paths(f),urls:string[]=[];
+    for(let i=0;i<keys.length;i+=100){const batch=keys.slice(i,i+100);const result=take(await db.storage.from("private-deliveries").createSignedUrls(batch,900));const byPath=new Map(result.map((x:any)=>[x.path,x.signedUrl]));for(const key of batch){const url=byPath.get(key);if(typeof url!=="string")throw Error("File part unavailable");urls.push(url);}}
+    await db.rpc("delivery_record_activity",{p_gallery:g.id,p_kind:"download"});return reply({urls});
+   }
    const d=take(await db.storage.from("private-deliveries").createSignedUrl(f.path,120,{download:f.filename}));await db.rpc("delivery_record_activity",{p_gallery:g.id,p_kind:"download"});return reply({url:d.signedUrl});
   }
   await db.rpc("delivery_record_activity",{p_gallery:g.id,p_kind:"view"});
-  const files=take(await db.from("delivery_files").select("id,path,filename,mime,bytes,favorite").eq("gallery_id",g.id).order("created_at"));
+  const files=take(await db.from("delivery_files").select("id,path,filename,mime,bytes,favorite,part_count").eq("gallery_id",g.id).order("created_at"));
   if(!files.length)return reply({gallery:g,files:[]});
-  const signed=take(await db.storage.from("private-deliveries").createSignedUrls(files.map((f:any)=>f.path),300));
+  const previewPaths=files.filter((f:any)=>raster(f.mime)&&Number(f.part_count)===1).map((f:any)=>f.path);const signed=previewPaths.length?take(await db.storage.from("private-deliveries").createSignedUrls(previewPaths,300)):[];
   const byPath=new Map(signed.map((s:any)=>[s.path,s.signedUrl]));
-  return reply({gallery:g,files:files.map((f:any)=>({id:f.id,filename:f.filename,mime:f.mime,bytes:f.bytes,favorite:f.favorite,preview:byPath.get(f.path)||null}))});
+  return reply({gallery:g,files:files.map((f:any)=>({id:f.id,filename:f.filename,mime:f.mime,bytes:f.bytes,favorite:f.favorite,part_count:f.part_count,preview:byPath.get(f.path)||null}))});
  }catch{ return reply({error:"Gallery service temporarily unavailable."},500); }
 });
