@@ -1167,7 +1167,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             capabilities?.emailReminders === true
 
-                ? "Reminders are scheduled for eligible confirmed appointments."
+                ? "Automatic reminder checks are configured for eligible confirmed appointments. Delivery and timing may vary."
 
                 : "Automatic email delivery is not currently confirmed as available."
 
