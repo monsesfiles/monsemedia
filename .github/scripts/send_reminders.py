@@ -1,4 +1,5 @@
 """Monse Media consent-based reminder worker. Runs only in GitHub Actions."""
+import hashlib
 import json
 import os
 import smtplib
@@ -177,6 +178,41 @@ def process():
         cursor += 100
     return sent, skipped, uncertain
 
+def process_gallery_invitations():
+    """Send expressly queued private gallery invitations; never log recipient or token."""
+    request("/rest/v1/delivery_emails", {"status":"eq.processing", "updated_at":"lt." + iso(now()-timedelta(hours=1))},
+            "PATCH", {"status":"unknown", "token":None, "updated_at":iso(now())}, "return=minimal")
+    batch = rows("delivery_emails", select="id,gallery_id,token", status="eq.pending", order="created_at.asc", limit=30)
+    sent = unknown = 0
+    for item in batch:
+        claimed = request("/rest/v1/delivery_emails", {"id":"eq."+item["id"],"status":"eq.pending","select":"id"},
+                          "PATCH", {"status":"processing","updated_at":iso(now())}, "return=representation")
+        if not claimed:
+            continue
+        final = "cancelled"
+        try:
+            gallery = one("delivery_galleries", select="id,client_id,title,published,token_hash,invite_expires_at", id="eq."+item["gallery_id"])
+            token = item["token"]
+            if (gallery and gallery["published"] and token and gallery["token_hash"] == hashlib.sha256(token.encode()).hexdigest()
+                    and gallery["invite_expires_at"] and parse(gallery["invite_expires_at"]) > now()):
+                client = one("delivery_clients", select="email,first_name", id="eq."+gallery["client_id"])
+                if client:
+                    link = SITE + "private-gallery.html#token=" + token
+                    body = ("Hi " + client["first_name"] + ",\n\nYour Monse Media photographs are ready!\n\n"
+                            + "View and download your private gallery: " + link + "\n\n"
+                            + "You can create an account using this same email address to see your past galleries: "
+                            + SITE + "client.html\n\nPlease keep this private link confidential.\n\nThank you,\nMonse Media")
+                    send(client["email"], "Your Monse Media gallery is ready", body)
+                    final = "sent"
+                    sent += 1
+        except Exception:
+            final = "unknown"
+            unknown += 1
+        finally:
+            request("/rest/v1/delivery_emails", {"id":"eq."+item["id"], "status":"eq.processing"},
+                    "PATCH", {"status":final,"token":None,"updated_at":iso(now())}, "return=minimal")
+    print("Gallery invitation run: sent=%d uncertain=%d" % (sent, unknown))
+
 def main():
     if not KEY.startswith("sb_secret_") or not PASSWORD:
         raise RuntimeError("Configure SUPABASE_REMINDER_KEY and MONSE_SMTP_PASSWORD in Actions secrets.")
@@ -186,6 +222,7 @@ def main():
              "Your scheduled reminder worker can connect to the database and send email. No client reminders were sent.")
         print("Database and self-addressed SMTP test passed.")
         return
+    process_gallery_invitations()
     # A stale claim is never retried automatically: delivery is uncertain.
     request("/rest/v1/email_reminders", {"status":"eq.processing", "claimed_at":"lt." + iso(now() - timedelta(hours=1))},
             "PATCH", {"status":"unknown", "updated_at":iso(now())}, "return=minimal")
