@@ -736,3 +736,98 @@ body.contact-page {
 /* ==========================================
    END OF MONSE MEDIA CONTACT STYLESHEET
    ========================================== */
+
+/* Walking bear studio access — same artwork and motion as About. */
+.monse-bear-strip {
+    position: relative;
+    width: 100%;
+    height: 32px;
+    overflow: hidden;
+    background: #eee5df;
+}
+
+.monse-bear-mover {
+    position: absolute;
+    left: 0;
+    bottom: 5px;
+
+    width: 0.25in;
+    cursor: pointer;
+
+    animation: monseBearCross 15s linear infinite;
+
+    will-change: left, transform;
+}
+
+.monse-bear-art {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.monse-leg {
+    transform-box: view-box;
+}
+
+.monse-leg.far-rear {
+    transform-origin: 112px 150px;
+    animation:
+        monseBearStep .8s ease-in-out infinite alternate;
+}
+
+.monse-leg.far-front {
+    transform-origin: 274px 146px;
+    animation:
+        monseBearStep .8s ease-in-out infinite alternate-reverse;
+}
+
+.monse-leg.near-rear {
+    transform-origin: 129px 155px;
+    animation:
+        monseBearStep .8s ease-in-out infinite alternate-reverse;
+}
+
+.monse-leg.near-front {
+    transform-origin: 286px 147px;
+    animation:
+        monseBearStep .8s ease-in-out infinite alternate;
+}
+
+/* BEAR WALKS ACROSS THE PAGE */
+
+@keyframes monseBearCross {
+
+    from {
+        left: 0;
+        transform: translateX(-100%);
+    }
+
+    to {
+        left: 100%;
+        transform: translateX(0);
+    }
+
+}
+
+/* BEAR LEG MOVEMENT */
+
+@keyframes monseBearStep {
+
+    from {
+        transform: rotate(-10deg);
+    }
+
+    to {
+        transform: rotate(10deg);
+    }
+
+}
+.monse-bear-strip { height: 44px; }
+.monse-bear-mover { width: 44px; height: 44px; bottom: 0; display: grid; place-items: center; }
+.monse-bear-art { width: 0.25in; }
+.monse-bear-mover:hover, .monse-bear-mover:focus-visible { animation-play-state: paused; }
+.monse-bear-mover:focus-visible { outline: 2px solid #733a43; outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  .monse-bear-mover, .monse-leg { animation: none !important; }
+  .monse-bear-mover { left: 5%; transform: none; }
+}
