@@ -1,7 +1,7 @@
 "use strict";
 document.addEventListener("DOMContentLoaded",()=>{
 const $=id=>document.getElementById(id);
-if(($("deliveryWorkspace")&&!$("manageClient"))||($("guestPhotos")&&!$("guestActions"))){const next=new URL(location.href);if(next.searchParams.get("v")!=="20261216-4"){next.searchParams.set("v","20261216-4");location.replace(next.href);}return;}
+if(($("deliveryWorkspace")&&!$("manageClient"))||($("guestPhotos")&&(!$("guestActions")||!$("cameraRollDialog")))){const next=new URL(location.href);if(next.searchParams.get("v")!=="20261216-7"){next.searchParams.set("v","20261216-7");location.replace(next.href);}return;}
 let api=window.MonseAPI;
 let retryAdapter;
 async function getDeliveryClient(){
@@ -128,13 +128,34 @@ if($("guestPhotos"))guard(async()=>{
  $("guestTitle").textContent=data.gallery.title;$("guestDate").textContent=data.gallery.session_date||"";
  $("guestAccount").hidden=!token;$("guestActions").hidden=false;$("downloadNote").hidden=false;
  const cover=data.files.find(f=>f.id===data.gallery.cover_file_id&&f.preview);if(cover){$("guestCover").src=safeURL(cover.preview);$("guestCover").hidden=false;}
+ const cameraDialog=$("cameraRollDialog");let cameraFile=null,cameraURL=null,cameraBusy=false;
+ function clearCamera(){if(cameraURL)URL.revokeObjectURL(cameraURL);cameraURL=null;cameraFile=null;$("cameraRollImage").removeAttribute("src");$("downloadCameraRoll").removeAttribute("href");$("shareCameraRoll").hidden=true;}
+ cameraDialog.addEventListener("close",clearCamera);
+ $("closeCameraRoll").onclick=()=>cameraDialog.close();
+ $("shareCameraRoll").onclick=async()=>{if(!cameraFile)return;try{
+  if(!navigator.share||!navigator.canShare?.({files:[cameraFile]}))throw Error("File sharing unavailable.");
+  await navigator.share({files:[cameraFile]});
+  $("cameraRollStatus").textContent="Share menu closed. Check your Photos app if you selected Save Image.";
+ }catch(error){if(error.name!=="AbortError")$("cameraRollStatus").textContent="Your browser could not open the share menu. Touch and hold the photo or use Download original."; }
+ };
+ async function prepareCameraRoll(f){
+  if(cameraBusy)return;cameraBusy=true;
+  try{clearCamera();status("Preparing "+f.filename+" for your camera roll…");const r=await call("download",{gallery,file:f.id},token);
+   const response=await fetch(safeURL(r.url),{cache:"no-store"});if(!response.ok)throw Error("Photo could not be prepared. Try again.");
+   const blob=await response.blob();cameraFile=new File([blob],f.filename,{type:f.mime||blob.type});cameraURL=URL.createObjectURL(cameraFile);
+   $("cameraRollImage").src=cameraURL;$("cameraRollImage").alt=f.filename;$("downloadCameraRoll").href=cameraURL;$("downloadCameraRoll").download=f.filename;
+   const supported=!!(navigator.share&&navigator.canShare?.({files:[cameraFile]}));$("shareCameraRoll").hidden=!supported;
+   $("cameraRollStatus").textContent=supported?"Tap Save to Photos / Share, then choose Save Image or your device’s photo-saving option.":"Touch and hold the photo, then choose Save Image, or use Download original.";
+   cameraDialog.showModal();status("Original photo ready to save.");
+  }finally{cameraBusy=false;}
+ }
  let favoritesOnly=false;const cards=new Map();function filter(){for(const f of data.files)cards.get(f.id).hidden=favoritesOnly&&!f.favorite;$("showAllPhotos").setAttribute("aria-pressed",String(!favoritesOnly));$("showFavoritePhotos").setAttribute("aria-pressed",String(favoritesOnly));status(favoritesOnly?data.files.filter(f=>f.favorite).length+" favorites":data.files.length+" photos");}
  $("showAllPhotos").onclick=()=>{favoritesOnly=false;filter();};$("showFavoritePhotos").onclick=()=>{favoritesOnly=true;filter();};
  for(const f of data.files){const card=el("article");card.className="delivery-photo";cards.set(f.id,card);
  if(f.preview){const image=el("img");image.src=safeURL(f.preview);image.alt=f.filename;image.loading="lazy";const open=el("button","View photo");open.type="button";open.className="secondary";open.onclick=()=>{$("fullPhoto").src=image.src;$("photoDialog").showModal();};card.append(image,open);}
  card.append(el("p",f.filename));const actions=el("div");actions.className="delivery-actions";
  const heart=el("button",f.favorite?"♥ Favorited":"♡ Favorite");heart.type="button";heart.className="secondary";heart.setAttribute("aria-pressed",String(!!f.favorite));heart.onclick=guard(async()=>{heart.disabled=true;try{const result=await call("favorite",{gallery,file:f.id,favorite:!f.favorite},token);f.favorite=result.favorite;heart.textContent=f.favorite?"♥ Favorited":"♡ Favorite";heart.setAttribute("aria-pressed",String(f.favorite));filter();}finally{heart.disabled=false;}});
- const btn=el("button","Download");btn.onclick=guard(async()=>{btn.disabled=true;try{const r=await call("download",{gallery,file:f.id},token);const a=el("a");a.href=safeURL(r.url);a.click();}finally{btn.disabled=false;}});actions.append(heart,btn);card.append(actions);$("guestPhotos").append(card);}
+ const btn=el("button","Download");btn.onclick=guard(async()=>{btn.disabled=true;try{const r=await call("download",{gallery,file:f.id},token);const a=el("a");a.href=safeURL(r.url);a.click();}finally{btn.disabled=false;}});const save=el("button","Save to Camera Roll");save.type="button";save.className="secondary camera-roll-button";save.onclick=guard(async()=>{save.disabled=true;try{await prepareCameraRoll(f);}finally{save.disabled=false;}});actions.append(heart,btn,save);card.append(actions);$("guestPhotos").append(card);}
  const groups=[];let group=[],size=0;const MAX=150*1024*1024;for(const file of data.files){const bytes=Number(file.bytes)||0;if(group.length&&(size+bytes>MAX||group.length>=100)){groups.push(group);group=[];size=0;}group.push(file);size+=bytes;}if(group.length)groups.push(group);
  let zipBusy=false;for(let i=0;i<groups.length;i++){const batch=groups[i],button=el("button",groups.length===1?"Download all (ZIP)":"Download ZIP "+(i+1)+" of "+groups.length);button.type="button";button.onclick=guard(async()=>{if(zipBusy)return;zipBusy=true;const buttons=$("zipButtons").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{const entries=[];let total=0;for(let j=0;j<batch.length;j++){const file=batch[j];status("Preparing ZIP: "+(j+1)+" of "+batch.length+" photos…");const d=await call("download",{gallery,file:file.id},token);const response=await fetch(safeURL(d.url),{cache:"no-store"});if(!response.ok)throw Error("A photo could not be retrieved. Try again.");const bytes=new Uint8Array(await response.arrayBuffer());total+=bytes.length;if(total>MAX+52428800)throw Error("ZIP exceeds browser limit; download photos individually.");const name=String(file.filename).replace(/[\\/\x00-\x1f:*?"<>|]/g,"_");entries.push({name:String(j+1).padStart(3,"0")+"-"+name,data:bytes});}const blob=window.MonseZIP.create(entries),href=URL.createObjectURL(blob),a=el("a");a.href=href;a.download="monse-media-gallery"+(groups.length>1?"-part-"+(i+1):"")+".zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);status("ZIP prepared. Your browser will download it.");}finally{zipBusy=false;buttons.forEach(b=>b.disabled=false);}});$("zipButtons").append(button);}
  $("closePhoto").onclick=()=>{$("photoDialog").close();$("fullPhoto").removeAttribute("src");};filter();
