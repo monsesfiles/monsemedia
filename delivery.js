@@ -240,6 +240,18 @@ if($("guestPhotos"))guard(async()=>{
    cameraDialog.showModal();status("Original photo ready to save.");
   }finally{cameraBusy=false;}
  }
+ const bulk=el("button","Save all to Camera Roll");bulk.type="button";bulk.id="bulkCameraRoll";$("guestActions").append(bulk);
+ const photos=data.files.filter(f=>raster(f.mime));let prepared=[];
+ bulk.hidden=!photos.length;
+ bulk.onclick=guard(async()=>{
+  if(prepared.length){try{await navigator.share({files:prepared});status("Share menu closed. Check Photos if you selected Save Images.");}catch(e){if(e.name!=="AbortError")status("Sharing unavailable. Use the ZIP download instead.",true);}return;}
+  if(!navigator.share||!navigator.canShare){status("This browser does not support saving multiple photos. Use Download ZIP instead.",true);return;}
+  if(photos.reduce((n,f)=>n+Number(f.bytes||0),0)>150*1024*1024){status("This gallery is too large for safe phone sharing. Use the ZIP downloads or save individual photos.",true);return;}
+  bulk.disabled=true;try{const files=[];for(const f of photos){status("Preparing photo "+(files.length+1)+" of "+photos.length+"…");const d=await call("download",{gallery,file:f.id},token);const blob=await readDelivery(d,f.mime,f.bytes);files.push(new File([blob],f.filename,{type:f.mime||blob.type}));}
+  if(!navigator.canShare({files})){status("Your phone cannot share this many photos together. Use the ZIP downloads instead.",true);return;}
+  prepared=files;bulk.textContent="Open share menu • Save all";status("Photos ready. Tap Open share menu, then choose Save Images.");
+  }finally{bulk.disabled=false;}
+ });
  let favoritesOnly=false;const cards=new Map();function filter(){for(const f of data.files)cards.get(f.id).hidden=favoritesOnly&&!f.favorite;$("showAllPhotos").setAttribute("aria-pressed",String(!favoritesOnly));$("showFavoritePhotos").setAttribute("aria-pressed",String(favoritesOnly));status(favoritesOnly?data.files.filter(f=>f.favorite).length+" favorites":data.files.length+" photos");}
  $("showAllPhotos").onclick=()=>{favoritesOnly=false;filter();};$("showFavoritePhotos").onclick=()=>{favoritesOnly=true;filter();};
  for(const f of data.files){const card=el("article");card.className="delivery-photo";cards.set(f.id,card);
