@@ -836,3 +836,6 @@ body.contact-page {
 
 /* Pure black contact canvas */
 body.contact-page,.contact-page .contact-main{background:#000!important}.contact-page .contact-form input:not([type="hidden"]),.contact-page .contact-form select,.contact-page .contact-form textarea{background:#000!important;border-color:#555}.contact-page .contact-form select option{background:#000;color:#fff}
+
+/* Rich burgundy creative feature */
+.red-creative-feature{background:#650d20!important}
