@@ -524,8 +524,8 @@
             /* PROJECT 17 | PDF DOCUMENT */
 
             {
-                src: "images/portfolio-17.jpg",
-                href: "images/portfolio-17.pdf",
+                src: null,
+                href: "images/portfolio-17%20.pdf",
                 alt: "Portfolio project 17 PDF"
             },
 
@@ -1221,13 +1221,12 @@
                 );
 
 
-                img.src = project.src;
-
-
-                if (img.complete && !img.naturalWidth) {
-
+                if (project.src) {
+                    img.src = project.src;
+                    if (img.complete && !img.naturalWidth) markMissing();
+                } else {
+                    // Documents without a separate thumbnail still open in the PDF viewer.
                     markMissing();
-
                 }
 
 
