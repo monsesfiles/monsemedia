@@ -1,6 +1,15 @@
 "use strict";
 document.addEventListener("DOMContentLoaded",()=>{
-const $=id=>document.getElementById(id), api=window.MonseAPI;
+const $=id=>document.getElementById(id);
+let api=window.MonseAPI;
+let retryAdapter;
+async function getDeliveryClient(){
+ if(typeof api?.deliveryClient!=="function"){
+  if(!retryAdapter)retryAdapter=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=new URL("supabase.js?v=20261216-2",location.href).href;script.onload=()=>{api=window.MonseAPI;typeof api?.deliveryClient==="function"?resolve():reject(new Error("Website update still publishing. Refresh this page in a moment."));};script.onerror=()=>reject(new Error("Secure account services could not load. Refresh this page."));document.head.append(script);});
+  await retryAdapter;
+ }
+ return api.deliveryClient();
+}
 const status=(message,error=false)=>{const el=$("deliveryStatus");if(el){el.textContent=message;el.classList.toggle("error",error);}};
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
 const take=r=>{if(r.error)throw new Error(r.error.message||"Request failed.");return r.data;};
@@ -8,7 +17,7 @@ const guard=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){status
 const endpoint="https://shbecujbizdpikbdgqgb.supabase.co/functions/v1/private-gallery";
 async function call(action,body={},token=""){
  const headers={"Content-Type":"application/json","apikey":"sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc"};
- if(!token){const s=await api.deliveryClient();const session=take(await s.auth.getSession()).session;if(!session)throw new Error("Please sign in.");headers.Authorization="Bearer "+session.access_token;}
+ if(!token){const s=await getDeliveryClient();const session=take(await s.auth.getSession()).session;if(!session)throw new Error("Please sign in.");headers.Authorization="Bearer "+session.access_token;}
  const r=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...body,...(token?{token}:{})}),cache:"no-store"});
  const data=await r.json();if(!r.ok)throw new Error(data.error||"Gallery unavailable.");return data;
 }
@@ -16,7 +25,7 @@ const sha=async token=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
 function safeURL(value){const u=new URL(value);if(u.origin!=="https://shbecujbizdpikbdgqgb.supabase.co"||!u.pathname.startsWith("/storage/v1/object/sign/private-deliveries/"))throw new Error("Invalid photo address.");return u.href;}
 if($("deliveryWorkspace"))guard(async()=>{
- const s=await api.deliveryClient(), user=take(await s.auth.getUser()).user;
+ const s=await getDeliveryClient(), user=take(await s.auth.getUser()).user;
  if(!user?.email_confirmed_at||!take(await s.from("studio_admins").select("user_id").eq("user_id",user.id).maybeSingle()))throw new Error("Please sign in from the studio dashboard first.");
  let clients=[],galleries=[],selected=null,busy=false;
  const run=fn=>guard(async e=>{if(busy)return;busy=true;try{await fn(e);}finally{busy=false;}});
