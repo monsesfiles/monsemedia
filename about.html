@@ -74,7 +74,19 @@ body .site-header .main-navigation a{font-size:clamp(8px,2.4vw,11px);white-space
 .floral-frame .floral-top-right{width:100%;top:0;right:0;opacity:.85;}
 body .site-header{position:relative;z-index:5;}
 }
-</style><style>@media(max-width:700px){.about-editorial-hero .phone-spring .monse-telephone-image{height:clamp(340px,95vw,550px);}.about-editorial-hero .phone-spring .monse-telephone-drop{position:relative;}.about-editorial-hero .phone-spring .monse-telephone-drop:before{content:none;}.about-editorial-hero .phone-spring .monse-telephone-label{position:absolute;top:74%;margin:0;width:130%;white-space:normal;}}</style><style>@media(max-width:700px){.about-editorial-hero .phone-spring .monse-telephone-image{height:auto;width:100%;aspect-ratio:auto;transform:none!important;}.about-editorial-hero .phone-spring .monse-telephone-drop{width:100%;}.about-editorial-hero .monse-telephone.phone-spring{width:clamp(65px,17vw,100px);top:0;}.about-editorial-hero .phone-spring .monse-telephone-label{position:static;margin-top:-10px;width:130%;}}</style></head>
+</style><style>@media(max-width:700px){.about-editorial-hero .phone-spring .monse-telephone-image{height:clamp(340px,95vw,550px);}.about-editorial-hero .phone-spring .monse-telephone-drop{position:relative;}.about-editorial-hero .phone-spring .monse-telephone-drop:before{content:none;}.about-editorial-hero .phone-spring .monse-telephone-label{position:absolute;top:74%;margin:0;width:130%;white-space:normal;}}</style><style>@media(max-width:700px){.about-editorial-hero .phone-spring .monse-telephone-image{height:auto;width:100%;aspect-ratio:auto;transform:none!important;}.about-editorial-hero .phone-spring .monse-telephone-drop{width:100%;}.about-editorial-hero .monse-telephone.phone-spring{width:clamp(65px,17vw,100px);top:0;}.about-editorial-hero .phone-spring .monse-telephone-label{position:static;margin-top:-10px;width:130%;}}</style><style>
+.mobile-story-track{display:contents}.mobile-story-controls{display:none}
+@media(max-width:700px){
+.about-philosophy-band:has(.about-polaroid-collage){display:flex;flex-direction:column;gap:18px;min-width:0;}
+.about-philosophy-band .mobile-story-track{display:flex;width:100%;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:stretch;overscroll-behavior-x:contain;}
+.mobile-story-track::-webkit-scrollbar{display:none}
+.about-philosophy-band .mobile-story-track .philosophy-item{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;padding:0 0 20px;margin:0;}
+.mobile-story-controls{display:flex;align-items:center;justify-content:space-between;width:100%;color:#e5b6be;font:500 9px Raleway,sans-serif;letter-spacing:1.5px;}
+.mobile-story-controls button{background:transparent;border:1px solid #e5b6be;color:#e5b6be;padding:8px 12px;cursor:pointer;font:inherit;}
+.mobile-story-controls button[aria-current=true]{background:#e5b6be;color:#270318;}
+.about-philosophy-band .about-polaroid-collage{width:100%;margin-top:12px;}
+}
+</style></head>
 
 <body>
 
@@ -656,6 +668,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
      ========================================== -->
 
 <section class="about-philosophy-band">
+<div class="mobile-story-track" aria-label="Personal story chapters" tabindex="0">
 
 
     <!-- MY ROOTS -->
@@ -710,7 +723,8 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
          INTERACTIVE POLAROID COLLAGE
          ========================================== -->
 
-    <div class="about-polaroid-collage">
+    </div><div class="mobile-story-controls" aria-label="Story navigation"><button type="button" data-story="0" aria-label="My roots" aria-current="true">01</button><span>SWIPE TO EXPLORE</span><button type="button" data-story="1" aria-label="Through the lens">02 →</button></div>
+<div class="about-polaroid-collage">
 
         <button class="monse-photo-stack"
                 id="monse-photo-stack"
@@ -2335,6 +2349,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script src="site-music.js?v=20261216-1" defer></script>
 <script src="footer-video.js?v=20261216-mobile-2" defer></script>
-</body>
+<script>
+(()=>{const t=document.querySelector('.mobile-story-track'),b=[...document.querySelectorAll('[data-story]')];if(!t)return;b.forEach((el,i)=>el.addEventListener('click',()=>t.scrollTo({left:i*t.clientWidth,behavior:'smooth'})));t.addEventListener('scroll',()=>{if(!t.clientWidth)return;const i=Math.round(t.scrollLeft/t.clientWidth);b.forEach((el,j)=>el.setAttribute('aria-current',String(i===j)));},{passive:true});})();
+</script></body>
 
 </html>
