@@ -20,13 +20,13 @@
     <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="admin.css">
 <style id="studio-flow-style">
-.admin-page{position:relative;isolation:isolate;min-height:100vh;background:#090207}
-.admin-page .studio-flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#050204}
-.admin-page .studio-flow video{display:block;width:100%;height:100%;object-fit:cover;object-position:65% 50%;filter:brightness(.78);opacity:.94}
-.admin-page .studio-flow::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,2,4,.36),transparent 40%,rgba(5,2,4,.12)),radial-gradient(ellipse at center,transparent 42%,rgba(5,2,4,.48) 100%)}
+.admin-page{position:relative;isolation:isolate;min-height:100vh;background:#000}
+.admin-page .studio-flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#000}
+.admin-page .studio-flow video{display:block;width:100%;height:100%;object-fit:contain;object-position:center;transform:translateX(14vw) scale(1.08);filter:brightness(.94);opacity:1}
+.admin-page .studio-flow::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 42%,rgba(0,0,0,.08))}
 .admin-page .studio-video-credit{display:inline-block;color:#c2a7a8;font:400 10px/1.4 Poppins,sans-serif;margin-top:12px}
 .admin-page .studio-video-credit a{color:inherit;text-underline-offset:2px}
-@media(max-width:650px){.admin-page .studio-flow video{object-position:center;object-fit:contain}}
+@media(max-width:650px){.admin-page .studio-flow video{object-position:center;object-fit:contain;transform:none}}
 .admin-page .admin-hero{background:linear-gradient(120deg,rgba(43,7,13,.89),rgba(21,5,9,.78));border-color:#8d5555;backdrop-filter:blur(12px);}
 .admin-page .admin-toolbar{padding:18px 20px;background:rgba(30,7,13,.93);border:1px solid #70404a;border-radius:3px}
 .admin-page .admin-panel{background:rgba(20,9,13,.96);border-color:#70404a}
@@ -77,7 +77,7 @@
 </head>
 
 <body class="admin-page">
-    <div class="studio-flow" aria-hidden="true"><video id="studioRoseVideo" muted loop playsinline preload="none" poster="studio-rose-poster.jpg" data-src="studio-rose-loop.mp4" tabindex="-1"></video></div>
+    <div class="studio-flow" aria-hidden="true"><video id="studioRoseVideo" muted loop playsinline preload="none" poster="studio-amaryllis-poster.jpg" data-src="studio-amaryllis-loop.mp4" tabindex="-1"></video></div>
 
     <!-- 01 | WEBSITE HEADER -->
 
@@ -127,7 +127,7 @@
                 prepare contracts, coordinate sessions,
                 and deliver finished work.
             </p>
-            <small class="studio-video-credit">Rose time-lapse by <a href="https://commons.wikimedia.org/wiki/File:Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm" target="_blank" rel="noopener noreferrer">Alex Tr</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · color-graded, slowed and reversed</small>
+            <small class="studio-video-credit">Flower footage: <a href="https://pixabay.com/videos/amaryllis-hippeastrum-flower-bloom-320768/" target="_blank" rel="noopener noreferrer">adege / Pixabay</a> · <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener noreferrer">content license</a></small>
 
         </section>
 
