@@ -224,6 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             resetProject();
 
+            closeArchiveDialog();
             list?.replaceChildren();
 
             text("projectCount", "0 PROJECTS");
@@ -410,62 +411,109 @@ document.addEventListener("DOMContentLoaded", () => {
        CREATE INTERACTIVE ARCHIVE FOLDERS
        ========================================== */
 
-    function archiveFolder(title, count, key, expanded) {
+    let folderDialog = null;
+    let folderStack = [], activeFolderView = null, folderReturnFocus = null;
 
-        const folder = document.createElement("details");
+    function restoreFolderView() {
+        if (!activeFolderView) return;
+        activeFolderView.contents.hidden = true;
+        activeFolderView.folder.append(activeFolderView.contents);
+        activeFolderView = null;
+    }
 
+    function clearFolderView() {
+        restoreFolderView();
+        folderStack = [];
+        if (folderReturnFocus?.isConnected) folderReturnFocus.focus({preventScroll:true});
+        folderReturnFocus = null;
+    }
+
+    function closeArchiveDialog() {
+        if (!folderDialog) return;
+        if (folderDialog.open) folderDialog.close();
+        clearFolderView();
+    }
+
+    function ensureFolderDialog() {
+        if (folderDialog) return folderDialog;
+        const dialog = document.createElement("dialog");
+        dialog.className = "studio-folder-dialog";
+        dialog.setAttribute("aria-labelledby", "studioFolderTitle");
+        const paper = document.createElement("div");
+        paper.className = "studio-folder-paper";
+        const bar = document.createElement("div");
+        bar.className = "studio-folder-bar";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "studio-folder-back";
+        back.textContent = "← Back";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "studio-folder-close";
+        close.setAttribute("aria-label", "Close folder");
+        close.textContent = "×";
+        bar.append(back, close);
+        const title = document.createElement("h2");
+        title.id = "studioFolderTitle";
+        const count = document.createElement("p");
+        count.className = "studio-folder-count";
+        const body = document.createElement("div");
+        body.className = "studio-folder-body";
+        paper.append(bar, title, count, body);
+        dialog.append(paper);
+        document.body.append(dialog);
+        dialog.parts = {back,close,title,count,body};
+        back.onclick = () => {if(folderStack.length > 1){folderStack.pop();renderFolderView(folderStack.at(-1));}};
+        close.onclick = closeArchiveDialog;
+        dialog.addEventListener("cancel", event => {event.preventDefault();closeArchiveDialog();});
+        dialog.addEventListener("close", clearFolderView);
+        dialog.addEventListener("click", event => {if(event.target === dialog)closeArchiveDialog();});
+        folderDialog = dialog;
+        return dialog;
+    }
+
+    function renderFolderView(entry) {
+        const dialog = ensureFolderDialog();
+        restoreFolderView();
+        activeFolderView = entry;
+        dialog.parts.title.textContent = entry.title;
+        dialog.parts.count.textContent = entry.count + (entry.count === 1 ? " record" : " records");
+        dialog.parts.back.hidden = folderStack.length < 2;
+        entry.contents.hidden = false;
+        dialog.parts.body.replaceChildren(entry.contents);
+        dialog.parts.body.scrollTop = 0;
+        if (!dialog.open) dialog.showModal();
+        dialog.parts.close.focus({preventScroll:true});
+    }
+
+    function archiveFolder(title, count, key) {
+        const folder = document.createElement("div");
+        folder.className = "studio-folder";
         folder.dataset.archiveKey = key;
-
-        folder.open = expanded;
-
-        folder.style.margin = "6px 0";
-
-        const summary = document.createElement("summary");
-
-        summary.textContent = `📁 ${title} (${count})`;
-
-        Object.assign(summary.style, {
-
-            padding: "12px 10px",
-
-            cursor: "pointer",
-
-            fontSize: "12px",
-
-            fontWeight: "600",
-
-            color: "var(--admin-gold, #c8a77e)",
-
-            border: "1px solid var(--admin-border, #40232b)",
-
-            background: "var(--admin-card, #1d0d12)",
-
-            overflowWrap: "anywhere"
-
-        });
-
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "studio-folder-cover";
+        button.setAttribute("aria-haspopup","dialog");
+        const name = document.createElement("strong");
+        name.textContent = title;
+        const meta = document.createElement("span");
+        meta.textContent = count + (count === 1 ? " record" : " records");
+        const arrow = document.createElement("span");
+        arrow.className = "studio-folder-arrow";
+        arrow.setAttribute("aria-hidden","true");
+        arrow.textContent = "↗";
+        button.append(name, meta, arrow);
         const contents = document.createElement("div");
-
-        Object.assign(contents.style, {
-
-            padding: "8px 0 0 12px",
-
-            display: "grid",
-
-            gap: "8px"
-
-        });
-
-        folder.append(summary, contents);
-
-        return {
-
-            folder,
-
-            contents
-
+        contents.className = "studio-folder-records";
+        contents.hidden = true;
+        const entry = {folder, contents, title, count};
+        button.onclick = () => {
+            if (!folderStack.length) folderReturnFocus = button;
+            folderStack.push(entry);
+            renderFolderView(entry);
         };
-
+        folder.append(button, contents);
+        return entry;
     }
 
 
@@ -507,6 +555,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!busy) {
 
+                closeArchiveDialog();
                 void selectProject(row.id);
 
             }
@@ -570,6 +619,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         );
 
+        closeArchiveDialog();
         list?.replaceChildren();
 
 
