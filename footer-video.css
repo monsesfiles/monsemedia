@@ -2,3 +2,22 @@
 .site-footer .footer-video { display:block; position:absolute; inset:0; width:100%;height:100%;object-fit:cover;object-position:center;z-index:0;pointer-events:none; }
 .site-footer .footer-overlay {position:absolute;inset:0;z-index:1;pointer-events:none;}
 .site-footer .footer-content {position:relative;z-index:2;}
+
+/* Prevent native mobile play controls on decorative media and keep a seamless poster fallback. */
+.site-footer{background:#000 url("images/footer-poster.jpg") center/cover no-repeat;}
+.site-footer .footer-video{opacity:0;transition:opacity .35s ease;}
+.site-footer .footer-video.is-playing{opacity:1;}
+.site-footer .footer-video::-webkit-media-controls,
+.site-footer .footer-video::-webkit-media-controls-start-playback-button,
+.site-footer .footer-video::-webkit-media-controls-overlay-play-button,
+.site-footer .footer-video::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none!important;}
+@media(max-width:700px){
+  .site-footer{min-height:0;padding:48px 6% 32px;}
+  .site-footer .footer-video{object-fit:cover;object-position:center;}
+  .site-footer .footer-brand{padding-bottom:26px;}
+  .site-footer .footer-logo{width:130px;}
+  .site-footer .footer-links{gap:14px 18px;padding:25px 0;}
+  .site-footer .footer-links a{font-size:9px;letter-spacing:1.15px;}
+  .site-footer .footer-bottom{padding-top:20px;gap:12px;}
+}
+@media(prefers-reduced-motion:reduce){.site-footer .footer-video{display:none;}}

@@ -12,3 +12,25 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   .hero-top-text{top:24px;}.hero-bottom{bottom:25px;}
 }
 @media(max-width:360px){.hero-title .brand-monse{font-size:21vw;}.hero{min-height:520px;}.hero-eyebrow{letter-spacing:.12em;}.hero-tagline{letter-spacing:.12em;}}
+
+
+/* Homepage-only mobile editorial composition. */
+@media(max-width:700px){
+  .home-page .hero{background:#060609;}
+  .home-page .hero-image img{object-position:50% 58%;transform:translateY(13%) scale(1.27);transform-origin:50% 60%;}
+  .home-page .hero-overlay{background:linear-gradient(to bottom,rgba(0,0,0,.30),rgba(0,0,0,.12) 43%,rgba(0,0,0,.29) 100%);}
+  .home-page .about-section{padding:48px 6% 60px;}
+  .home-page .about-section .section-heading{margin-bottom:26px;}
+  .home-page .about-container{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start;}
+  .home-page .about-text{display:contents;}
+  .home-page .about-text .small-heading{grid-row:1;margin:0 0 12px;font-size:9px;letter-spacing:.2em;}
+  .home-page .about-text h2{grid-row:2;margin:0 0 22px;font-size:clamp(29px,8.4vw,44px);line-height:1.08;letter-spacing:-.035em;}
+  .home-page .about-image{grid-row:3;height:auto;background:transparent;margin:0 0 25px;}
+  .home-page .about-image img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:center 43%;}
+  .home-page .about-image .image-caption{margin:10px 0 0;font-size:8px;line-height:1.5;letter-spacing:.15em;}
+  .home-page .about-text > p:not(.small-heading){font-size:clamp(13px,3.7vw,15px);line-height:1.65;max-width:none;margin:0 0 14px;}
+  .home-page .about-text > p:nth-of-type(2){grid-row:4;}
+  .home-page .about-text > p:nth-of-type(3){grid-row:5;}
+  .home-page .about-text > p:nth-of-type(4){grid-row:6;}
+  .home-page .about-text .outline-button{grid-row:7;justify-self:start;margin:7px 0 0;padding:15px 19px;font-size:10px;letter-spacing:1.25px;}
+}
