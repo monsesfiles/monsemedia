@@ -299,7 +299,7 @@ if($("guestPhotos"))guard(async()=>{
    cameraDialog.showModal();status("Original photo ready to save.");
   }finally{cameraBusy=false;}
  }
- let favoritesOnly=false;const cards=new Map();let active=0,prepared=[],preparedKey="",busy=false;
+ let favoritesOnly=false;const cards=new Map();let active=0,prepared=[],preparedKey="",busy=false,zipBusy=false,shareIndex=0,shareSelectionKey="",zipSelectionKey="",zipIndex=0;
  const grid=$("guestPhotos"),INITIAL_PHOTOS=25;let photoLimit=INITIAL_PHOTOS;
  const morePanel=el("div");morePanel.className="gallery-more-panel";morePanel.hidden=true;
  const moreCount=el("p");moreCount.className="gallery-more-count";moreCount.setAttribute("aria-live","polite");
@@ -376,9 +376,61 @@ if($("guestPhotos"))guard(async()=>{
  function filter(){
   const list=visible();active=Math.max(0,Math.min(active,list.length-1));renderWindow();
   $("showAllPhotos").setAttribute("aria-pressed",String(!favoritesOnly));$("showFavoritePhotos").setAttribute("aria-pressed",String(favoritesOnly));galleryControl($("showFavoritePhotos"),"heart","Favorites ("+data.files.filter(f=>f.favorite).length+")");
-  prepared=[];preparedKey="";bulk.textContent=favoritesOnly?"Save favorites to Camera Roll":"Save all to Camera Roll";bulk.disabled=!list.some(f=>raster(f.mime));renderZip();status(list.length+(favoritesOnly?" favorites":" photos"));
+  const key=selectionKey(list);if(key!==shareSelectionKey){prepared=[];preparedKey="";shareIndex=0;shareSelectionKey=key;}
+  updateBulkLabel();renderZip();if(!busy&&!zipBusy)status(list.length+(favoritesOnly?" favorites":" photos"));
  }
- bulk.onclick=guard(async()=>{if(busy)return;const photos=visible().filter(f=>raster(f.mime)),key=photos.map(f=>f.id).join(",");if(prepared.length&&preparedKey===key){try{await navigator.share({files:prepared});status("Check Photos if you selected Save Images.");}catch(e){if(e.name!=="AbortError")status("Sharing unavailable. Use ZIP instead.",true);}return;}if(!navigator.share||!navigator.canShare){status("Use ZIP downloads on this browser.",true);return;}if(photos.reduce((n,f)=>n+Number(f.bytes||0),0)>150*1024*1024){status("Selection too large for phone sharing. Use ZIP downloads.",true);return;}busy=true;bulk.disabled=true;try{const files=[];for(const f of photos){status("Preparing "+(files.length+1)+" of "+photos.length+"…");const d=await call("download",{gallery,file:f.id},token);files.push(new File([await readDelivery(d,f.mime,f.bytes)],f.filename,{type:f.mime}));}if(key!==visible().filter(f=>raster(f.mime)).map(f=>f.id).join(","))return;if(!navigator.canShare({files})){status("Phone cannot share this selection. Use ZIP instead.",true);return;}prepared=files;preparedKey=key;bulk.textContent="Open share menu • Save "+files.length+" photos";status("Tap again and choose Save Images.");}finally{busy=false;bulk.disabled=!visible().some(f=>raster(f.mime));}});
+ // Prepare originals with limited concurrency. Results stay in gallery order.
+ const MIB=1024*1024;
+ function selectionKey(list){return (favoritesOnly?"favorites:":"all:")+list.map(f=>f.id).join(",");}
+ function splitOriginals(list,maxBytes,maxCount){
+  const groups=[],oversize=[];let group=[],size=0;
+  for(const f of list){const n=Number(f.bytes);if(!Number.isFinite(n)||n<=0||n>maxBytes){oversize.push(f);continue;}
+   if(group.length&&(size+n>maxBytes||group.length>=maxCount)){groups.push(group);group=[];size=0;}
+   group.push(f);size+=n;
+  }if(group.length)groups.push(group);return {groups,oversize};
+ }
+ async function fetchBatch(batch,label,convert){
+  const results=new Array(batch.length);let next=0,complete=0,failure=null;
+  async function worker(){while(!failure&&next<batch.length){const i=next++,f=batch[i];try{
+   const d=await call("download",{gallery,file:f.id},token);
+   const blob=await readDelivery(d,f.mime,f.bytes);
+   results[i]=await convert(f,blob,i);status(label+": "+(++complete)+" / "+batch.length+" photos");
+  }catch(error){failure=error;}}}
+  status(label+": 0 / "+batch.length+" photos");
+  await Promise.all(Array.from({length:Math.min(3,batch.length)},worker));
+  if(failure)throw failure;return results;
+ }
+ const shareGroups=()=>splitOriginals(visible().filter(f=>raster(f.mime)),100*MIB,50);
+ function updateBulkLabel(){
+  const {groups,oversize}=shareGroups();const group=groups[shareIndex];
+  const label=favoritesOnly?"Save favorites to Camera Roll":"Save all to Camera Roll";
+  bulk.textContent=prepared.length?"Open share menu · "+prepared.length+" photos":shareIndex>0&&group?"Prepare next batch ("+(shareIndex+1)+" of "+groups.length+")":label+(groups.length>1?" · "+groups.length+" batches":"");
+  bulk.disabled=busy||zipBusy||!groups.length;
+  bulk.title=oversize.length?"Photos larger than 100 MB can be saved individually.":"";
+ }
+ bulk.onclick=guard(async()=>{
+  if(busy||zipBusy)return;
+  if(!navigator.share||!navigator.canShare){status("Use ZIP downloads on this browser.",true);return;}
+  const key=selectionKey(visible()),{groups,oversize}=shareGroups(),batch=groups[shareIndex];
+  if(!batch){status("Use individual downloads for photos too large to share.",true);return;}
+  const batchKey=key+":"+shareIndex;
+  if(prepared.length&&preparedKey===batchKey){
+   busy=true;updateBulkLabel();try{
+    await navigator.share({files:prepared});
+    if(key!==selectionKey(visible()))return;
+    prepared=[];preparedKey="";shareIndex++;
+    if(shareIndex>=groups.length){shareIndex=0;status("All batches shared. Check Photos if you selected Save Images."+(oversize.length?" "+oversize.length+" oversized photos can be saved individually.":""));}
+    else status("Share menu closed. Prepare the next batch when ready.");
+   }catch(e){if(e.name!=="AbortError")status("Sharing unavailable. Try again or use ZIP.",true);}
+   finally{busy=false;updateBulkLabel();renderZip();}return;
+  }
+  busy=true;updateBulkLabel();try{
+   const files=await fetchBatch(batch,"Preparing batch "+(shareIndex+1)+" of "+groups.length,(f,blob)=>new File([blob],f.filename,{type:f.mime}));
+   if(key!==selectionKey(visible()))return;
+   if(!navigator.canShare({files})){status("This phone cannot share the batch. Use ZIP or save individual photos.",true);return;}
+   prepared=files;preparedKey=batchKey;status("Tap again to open the share menu and choose Save Images."+(oversize.length?" "+oversize.length+" oversized photos can be saved individually.":""));
+  }finally{busy=false;updateBulkLabel();renderZip();}
+ });
  $("showAllPhotos").onclick=()=>{if(favoritesOnly)photoLimit=INITIAL_PHOTOS;favoritesOnly=false;active=0;filter();};$("showFavoritePhotos").onclick=()=>{if(!favoritesOnly)photoLimit=INITIAL_PHOTOS;favoritesOnly=true;active=0;filter();};
  const pendingPreviews=[];let previewActive=0;
  function enqueuePreview(card){if(card.hidden||card.dataset.state!=="idle")return;card.dataset.state="queued";pendingPreviews.push(card);drainPreviews();}
@@ -402,8 +454,31 @@ if($("guestPhotos"))guard(async()=>{
  const actions=el("div");actions.className="delivery-actions";
  const heart=el("button");heart.type="button";heart.className="secondary gallery-heart";galleryControl(heart,"heart",f.favorite?"Remove favorite":"Add to favorites",true);heart.setAttribute("aria-pressed",String(!!f.favorite));heart.onclick=guard(async()=>{heart.disabled=true;try{const result=await call("favorite",{gallery,file:f.id,favorite:!f.favorite},token);f.favorite=result.favorite;galleryControl(heart,"heart",f.favorite?"Remove favorite":"Add to favorites",true);heart.setAttribute("aria-pressed",String(f.favorite));filter();}finally{heart.disabled=false;}});
  const btn=el("button");btn.className="gallery-original-download";galleryControl(btn,"download","Download original",true);btn.onclick=guard(async()=>{btn.disabled=true;try{const r=await call("download",{gallery,file:f.id},token);if(r.urls){saveBlob(await readDelivery(r,f.mime,f.bytes),f.filename);}else{const a=el("a");a.href=safeURL(r.url);a.click();}}finally{btn.disabled=false;}});const save=galleryControl(el("button"),"share","Save to Camera Roll");save.type="button";save.className="secondary camera-roll-button";save.onclick=guard(async()=>{save.disabled=true;try{await prepareCameraRoll(f);}finally{save.disabled=false;}});actions.append(heart,btn);if(raster(f.mime))actions.append(save);card.append(actions);$("guestPhotos").append(card);}
- let zipBusy=false;function renderZip(){ $("zipButtons").replaceChildren();const selection=visible();const groups=[];let group=[],size=0;const MAX=150*1024*1024;for(const file of selection){const bytes=Number(file.bytes)||0;if(bytes>MAX)continue;if(group.length&&(size+bytes>MAX||group.length>=100)){groups.push(group);group=[];size=0;}group.push(file);size+=bytes;}if(group.length)groups.push(group);
- if(selection.some(f=>Number(f.bytes)>MAX))$("zipButtons").append(el("p","Files over 150 MB are available through their individual Download buttons."));let i=0;const button=el("button",favoritesOnly?"Download favorites (ZIP)":"Download all (ZIP)");if(groups.length){button.type="button";button.onclick=guard(async()=>{if(zipBusy)return;const batch=groups[i];if(!batch)return;zipBusy=true;const buttons=$("zipButtons").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{const entries=[];let total=0;for(let j=0;j<batch.length;j++){const file=batch[j];status("Preparing ZIP: "+(j+1)+" of "+batch.length+" photos…");const d=await call("download",{gallery,file:file.id},token);const blob=await readDelivery(d,file.mime,file.bytes);const bytes=new Uint8Array(await blob.arrayBuffer());total+=bytes.length;if(total>MAX+52428800)throw Error("ZIP exceeds browser limit; download photos individually.");const name=String(file.filename).replace(/[\\/\x00-\x1f:*?"<>|]/g,"_");entries.push({name:String(j+1).padStart(3,"0")+"-"+name,data:bytes});}const blob=window.MonseZIP.create(entries),href=URL.createObjectURL(blob),a=el("a");a.href=href;a.download="monse-media-"+(favoritesOnly?"favorites":"gallery")+(groups.length>1?"-part-"+(i+1):"")+".zip";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);i++;button.textContent=i<groups.length?"Download next part ("+(i+1)+" of "+groups.length+")":"Download again";if(i===groups.length)i=0;status("ZIP prepared. "+(groups.length>1?"Large gallery: download each remaining part using the same button.":"Your browser will download it."));}finally{zipBusy=false;buttons.forEach(b=>b.disabled=false);}});$("zipButtons").append(button);}}
+ function renderZip(){
+  const host=$("zipButtons"),selection=visible(),key=selectionKey(selection),{groups,oversize}=splitOriginals(selection,150*MIB,100);
+  if(zipSelectionKey!==key){zipSelectionKey=key;zipIndex=0;}
+  host.replaceChildren();
+  if(oversize.length)host.append(el("p",oversize.length+" photos over the ZIP size limit are available individually."));
+  if(!groups.length)return;
+  const label=favoritesOnly?"Download favorites (ZIP)":"Download all (ZIP)";
+  const button=el("button",zipIndex>0?"Download next part ("+(zipIndex+1)+" of "+groups.length+")":label+(groups.length>1?" · "+groups.length+" parts":""));button.type="button";button.disabled=zipBusy||busy;host.append(button);
+  button.onclick=guard(async()=>{
+   if(zipBusy||busy)return;const index=zipIndex,batch=groups[index],mode=favoritesOnly?"favorites":"gallery";if(!batch)return;
+   zipBusy=true;button.disabled=true;updateBulkLabel();
+   try{
+    const entries=await fetchBatch(batch,"Preparing ZIP part "+(index+1)+" of "+groups.length,async(f,blob,j)=>{
+     const name=String(f.filename).replace(/[\\/\x00-\x1f:*?"<>|]/g,"_");
+     return {name:String(j+1).padStart(3,"0")+"-"+name,data:new Uint8Array(await blob.arrayBuffer())};
+    });
+    if(key!==selectionKey(visible())){status("Selection changed. Start a new download.");return;}
+    const total=entries.reduce((n,x)=>n+x.data.length,0);if(total>150*MIB)throw Error("ZIP exceeds browser limit; download individual photos.");
+    const blob=window.MonseZIP.create(entries);
+    saveBlob(blob,"monse-media-"+mode+(groups.length>1?"-part-"+(index+1):"")+".zip");
+    zipIndex=index+1;const done=zipIndex>=groups.length;if(done)zipIndex=0;
+    status(done?"ZIP download prepared. All parts have been requested.":"ZIP part "+(index+1)+" prepared. Download the next part when ready.");
+   }finally{zipBusy=false;updateBulkLabel();renderZip();}
+  });
+ }
  $("closePhoto").onclick=()=>{$("photoDialog").close();$("fullPhoto").removeAttribute("src");};filter();
 })();
 if($("directDeliveryList")){const workspace=$("dashboardWorkspace"),list=$("directDeliveryList");let loaded=false;
