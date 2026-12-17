@@ -38,7 +38,21 @@
 <link rel="preconnect" href="https://use.typekit.net" crossorigin>
 <link rel="preconnect" href="https://p.typekit.net" crossorigin>
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
-</head>
+<style>
+@media(max-width:700px){
+.about-editorial-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 12px;padding:30px 5% 36px;align-items:start;}
+.about-editorial-hero .about-hero-left{grid-column:1/-1;grid-row:1;width:76%;z-index:4;}
+.about-editorial-hero .about-hero-left h2{font-size:clamp(48px,13vw,85px);}
+.about-editorial-hero .about-portrait{grid-column:1/-1;grid-row:2;width:100%;height:clamp(280px,76vw,490px);margin-top:-12px;}
+.about-editorial-hero .about-portrait img{object-fit:contain;object-position:center bottom;}
+.about-editorial-hero .about-liquid-art{top:100px;left:12%;width:88%;height:clamp(390px,100vw,650px);transform:none;}
+.about-editorial-hero .monse-telephone.phone-spring{left:88%;width:clamp(46px,11vw,68px);}
+.about-editorial-hero .about-hero-right{grid-column:1/-1;grid-row:3;padding:18px 0 0;background:transparent;}
+.about-editorial-hero .about-hero-right h2{font-size:clamp(24px,6.5vw,36px);}
+.about-editorial-hero .about-hero-right>p:not(.editorial-eyebrow){font-size:13px;line-height:1.75;}
+.about-editorial-hero .about-toolkit{grid-column:1/-1;grid-row:4;}
+}
+</style></head>
 
 <body>
 
