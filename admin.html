@@ -21,8 +21,12 @@
 <link rel="stylesheet" href="admin.css">
 <style id="studio-flow-style">
 .admin-page{position:relative;isolation:isolate;min-height:100vh;background:#090207}
-.admin-page .studio-flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 65% 48%,#570b19 0%,#25050d 35%,#080205 78%);}
-.admin-page .studio-flow canvas{display:block;width:100%;height:100%;opacity:.96}
+.admin-page .studio-flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#050204}
+.admin-page .studio-flow video{display:block;width:100%;height:100%;object-fit:cover;object-position:65% 50%;filter:brightness(.78);opacity:.94}
+.admin-page .studio-flow::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,2,4,.36),transparent 40%,rgba(5,2,4,.12)),radial-gradient(ellipse at center,transparent 42%,rgba(5,2,4,.48) 100%)}
+.admin-page .studio-video-credit{display:inline-block;color:#c2a7a8;font:400 10px/1.4 Poppins,sans-serif;margin-top:12px}
+.admin-page .studio-video-credit a{color:inherit;text-underline-offset:2px}
+@media(max-width:650px){.admin-page .studio-flow video{object-position:center;object-fit:contain}}
 .admin-page .admin-hero{background:linear-gradient(120deg,rgba(43,7,13,.89),rgba(21,5,9,.78));border-color:#8d5555;backdrop-filter:blur(12px);}
 .admin-page .admin-toolbar{padding:18px 20px;background:rgba(30,7,13,.93);border:1px solid #70404a;border-radius:3px}
 .admin-page .admin-panel{background:rgba(20,9,13,.96);border-color:#70404a}
@@ -73,7 +77,7 @@
 </head>
 
 <body class="admin-page">
-    <div class="studio-flow" aria-hidden="true"><canvas id="studioFlowCanvas"></canvas></div>
+    <div class="studio-flow" aria-hidden="true"><video id="studioRoseVideo" muted loop playsinline preload="none" poster="studio-rose-poster.jpg" data-src="studio-rose-loop.mp4" tabindex="-1"></video></div>
 
     <!-- 01 | WEBSITE HEADER -->
 
@@ -123,6 +127,7 @@
                 prepare contracts, coordinate sessions,
                 and deliver finished work.
             </p>
+            <small class="studio-video-credit">Rose time-lapse by <a href="https://commons.wikimedia.org/wiki/File:Time-lapse_of_opening_red_rose_isolated_on_black_background.Blooming_red_roses_flower_buds.webm" target="_blank" rel="noopener noreferrer">Alex Tr</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a> · color-graded, slowed and reversed</small>
 
         </section>
 
@@ -888,74 +893,18 @@
 
 <script>
 (() => {
- const canvas=document.getElementById("studioFlowCanvas");
- if(!canvas)return;
- const ctx=canvas.getContext("2d",{alpha:false});
- if(!ctx){canvas.hidden=true;return;}
+ const video=document.getElementById("studioRoseVideo");
+ if(!video)return;
  const motion=matchMedia("(prefers-reduced-motion: reduce)");
- const TAU=Math.PI*2;
- let width=0,height=0,frame=0,last=0,elapsed=0;
- // Draw layered, gently curved petals; every ring unfurls and folds on the same cycle.
- const rings=[
-  {n:8,offset:.27,length:1.0,width:.39,phase:.00,colors:["#21030a","#6f1026","#b73349","#4a0919"]},
-  {n:7,offset:.62,length:.76,width:.36,phase:.07,colors:["#26030c","#8b1530","#cb4055","#5d0b23"]},
-  {n:6,offset:.03,length:.53,width:.33,phase:.13,colors:["#310513","#931d38","#e25c68","#710e28"]},
-  {n:5,offset:.45,length:.30,width:.29,phase:.18,colors:["#410916","#a82c45","#e36876","#84152e"]}
- ];
- function petal(angle,length,halfWidth,fold,colors,seed){
-  ctx.save();ctx.rotate(angle);
-  const L=length,W=halfWidth,asym=.10*W*Math.sin(seed*9.7);
-  const shape=new Path2D();
-  shape.moveTo(0,5);
-  shape.bezierCurveTo(-W*.65,-L*.15,-W*1.22,-L*.63,-W*.53+asym,-L*.87);
-  shape.bezierCurveTo(-W*.18,-L*1.06,W*.38+asym,-L*1.07,W*.67,-L*.81);
-  shape.bezierCurveTo(W*1.19,-L*.49,W*.54,-L*.12,0,5);
-  shape.closePath();
-  const grad=ctx.createLinearGradient(-W*.86,-L*.25,W*.86,-L*.80);
-  grad.addColorStop(0,colors[0]);grad.addColorStop(.32,colors[1]);grad.addColorStop(.62,colors[2]);grad.addColorStop(1,colors[3]);
-  ctx.fillStyle=grad;ctx.shadowColor="rgba(0,0,0,.58)";ctx.shadowBlur=Math.max(3,L*.035);ctx.shadowOffsetY=L*.015;
-  ctx.fill(shape);ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  ctx.save();ctx.clip(shape);
-  const base=ctx.createLinearGradient(0,0,0,-L);base.addColorStop(0,"rgba(8,0,5,.88)");base.addColorStop(.42,"rgba(15,0,8,.12)");base.addColorStop(.82,"rgba(20,0,10,0)");base.addColorStop(1,"rgba(255,120,125,.12)");ctx.fillStyle=base;ctx.fillRect(-W*1.3,-L*1.1,W*2.6,L*1.2);
-  // Fine velvet-like veins, drawn from the petal base to its edge.
-  ctx.lineWidth=Math.max(.45,L*.0016);
-  for(let j=-5;j<=5;j++){
-   const fraction=j/5;ctx.strokeStyle=j%2?"rgba(35,0,12,.20)":"rgba(250,135,150,.075)";
-   ctx.beginPath();ctx.moveTo(0,-L*.035);ctx.bezierCurveTo(fraction*W*.27,-L*.26,fraction*W*.90,-L*.64,fraction*W*.51+asym,-L*.98);ctx.stroke();
-  }
-  ctx.restore();
-  ctx.strokeStyle="rgba(255,120,138,.19)";ctx.lineWidth=Math.max(.7,L*.0021);ctx.stroke(shape);
-  ctx.restore();
+ function sync(){
+  if(document.hidden||motion.matches){video.pause();return;}
+  if(!video.getAttribute("src"))video.src=video.dataset.src;
+  video.muted=true;
+  video.play().catch(()=>{});
  }
- function draw(){
-  const w=width,h=height;
-  const bg=ctx.createRadialGradient(w*.64,h*.50,0,w*.64,h*.50,Math.max(w,h)*.78);
-  bg.addColorStop(0,"#2b0712");bg.addColorStop(.48,"#14030b");bg.addColorStop(1,"#050205");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  const cycle=(1+Math.cos(TAU*elapsed/20))/2;
-  const open=cycle*cycle*(3-2*cycle);
-  const cx=w*.66,cy=h*.51,R=Math.min(Math.max(w,h)*.57,Math.min(w,h)*.88);
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(-.28+open*.085);
-  // Closed bud starts compact and slowly expands into an open bloom.
-  for(let k=0;k<rings.length;k++){
-   const r=rings[k],spread=Math.max(0,Math.min(1,(open-r.phase)/(1-r.phase)));
-   for(let i=0;i<r.n;i++){
-    const a=i*TAU/r.n+r.offset+(1-spread)*.36*(k%2?1:-1);
-    const variation=1+.045*Math.sin(i*4.7+k*9.2);
-    const length=R*r.length*(.28+.72*spread)*variation;
-    const widthPetal=R*r.length*r.width*(.43+.57*spread);
-    petal(a,length,widthPetal,1-spread,r.colors,i+k*11);
-   }
-  }
-  const coreR=R*(.045+.035*open),core=ctx.createRadialGradient(0,0,1,0,0,coreR*1.7);
-  core.addColorStop(0,"#1b020a");core.addColorStop(.6,"#490916");core.addColorStop(1,"rgba(58,5,19,0)");ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,coreR*1.7,0,TAU);ctx.fill();
-  ctx.restore();
-  const shade=ctx.createRadialGradient(w*.60,h*.5,Math.min(w,h)*.05,w*.50,h*.50,Math.max(w,h)*.76);shade.addColorStop(0,"rgba(0,0,0,0)");shade.addColorStop(1,"rgba(0,0,0,.58)");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
- }
- function resize(){const scale=Math.min(1.2,1200/Math.max(innerWidth,innerHeight));width=canvas.width=Math.max(1,Math.round(innerWidth*scale));height=canvas.height=Math.max(1,Math.round(innerHeight*scale));draw();}
- function tick(now){frame=0;if(document.hidden||motion.matches)return;if(!last||now-last>=40){elapsed=(elapsed+(last?Math.min((now-last)/1000,.15):0))%20;last=now;draw();}frame=requestAnimationFrame(tick);}
- function sync(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;draw();if(!document.hidden&&!motion.matches)frame=requestAnimationFrame(tick);}
- addEventListener("resize",resize);document.addEventListener("visibilitychange",sync);motion.addEventListener?.("change",sync);
- resize();sync();
+ document.addEventListener("visibilitychange",sync);
+ motion.addEventListener?.("change",sync);
+ sync();
 })();
 </script>
 </body>
