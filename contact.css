@@ -839,3 +839,5 @@ body.contact-page,.contact-page .contact-main{background:#000!important}.contact
 
 /* Rich burgundy creative feature */
 .red-creative-feature{background:#650d20!important}
+
+.contact-page .contact-submit{background:#650d20!important;border-color:#650d20!important}.contact-page .contact-submit:hover:not(:disabled){background:#80152c!important;border-color:#80152c!important}
