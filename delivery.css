@@ -52,3 +52,85 @@ body.delivery-page:has(#guestPhotos) main{max-width:none;padding:0 0 48px}
 
 /* Client-facing editorial delivery palette; admin delivery unchanged. */
 body.delivery-page:has(#guestPhotos){--bg:#111;--panel:#191919;--ink:#fff;--muted:#bbb;--wine:#e4201b;background:#111;color:#fff}body.delivery-page:has(#guestPhotos) .delivery-panel,.client-page .delivery-panel{--panel:#191919;--ink:#fff;--muted:#bbb;--wine:#e4201b;background:#191919;border-color:#363636;border-radius:0}body.delivery-page:has(#guestPhotos) header{background:#000;border-color:#363636}body.delivery-page:has(#guestPhotos) button:not(.secondary),.client-page .delivery-button:not(.secondary){--wine:#e4201b;border-color:#e4201b;border-radius:0}body.delivery-page:has(#guestPhotos) button.secondary,.client-page .delivery-button.secondary{border-color:#777;border-radius:0}body.delivery-page:has(#guestPhotos) input,body.delivery-page:has(#guestPhotos) dialog{background:#191919;border-color:#555}body.delivery-page:has(#guestPhotos) .delivery-photo{background:#111;border-color:#363636}body.delivery-page:has(#guestPhotos) h1,body.delivery-page:has(#guestPhotos) h2{font-weight:300;letter-spacing:-.025em}body.delivery-page:has(#guestPhotos) .delivery-account-list a{border-color:#555}
+
+/* Stable private gallery: reserve each tile before its lazy-loaded image arrives.
+   Row-major grid prevents multicolumn rebalancing as photos decode. */
+#guestPhotos {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  columns:auto;
+  gap:8px;
+  align-items:start;
+  align-content:start;
+  grid-auto-flow:row;
+}
+#guestPhotos .delivery-photo {
+  display:block;
+  margin:0;
+  min-width:0;
+  width:100%;
+  aspect-ratio:4/5;
+  overflow:hidden;
+  position:relative;
+  background:#111;
+}
+#guestPhotos .delivery-photo img,
+#guestPhotos .delivery-photo img:not([src]) {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  min-height:0;
+  aspect-ratio:4/5;
+  object-fit:contain;
+  display:block;
+  margin:0;
+  background:#111;
+}
+#guestPhotos .delivery-photo:not(:has(img)) {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:4px;
+}
+#guestPhotos .delivery-photo:not(:has(img)) .delivery-actions {
+  width:100%;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:3px;
+}
+#guestPhotos .delivery-photo:not(:has(img)) button {
+  font-size:10px;
+  padding:4px;
+  min-height:32px;
+  flex:1 1 auto;
+}
+#photoDialog[open] {justify-content:flex-start;}
+#photoDialog #fullPhoto {
+  flex:1 1 0;
+  height:0;
+  min-height:0;
+  max-height:none;
+  width:100%;
+  object-fit:contain;
+}
+#photoDialog .gallery-viewer-controls {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  flex:0 0 auto;
+}
+#photoDialog .gallery-viewer-controls span {text-align:center;align-self:center;}
+#photoDialog .gallery-viewer-controls button {min-width:0;white-space:normal;}
+.gallery-download-menu .delivery-note {min-height:2.8em;overflow-wrap:anywhere;}
+@media(max-width:700px) {
+  #guestPhotos {grid-template-columns:repeat(2,minmax(0,1fr));columns:auto;gap:5px;}
+  #photoDialog .gallery-viewer-controls {grid-template-columns:repeat(3,minmax(0,1fr));}
+  #photoDialog .gallery-viewer-controls button {min-height:44px;}
+  #photoDialog .gallery-viewer-controls button:last-child {grid-column:1/-1;}
+}
+
+#guestPhotos .delivery-photo:has(img) .delivery-actions {z-index:1;}
