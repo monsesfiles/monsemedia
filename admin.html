@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="admin.css">
 <style id="studio-flow-style">
 .admin-page{position:relative;isolation:isolate;min-height:100vh;background:#430810}
-.admin-page .studio-flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 15% 20%,#d9bea0 0%,#c8a889 13%,#6c1420 28%,transparent 44%),radial-gradient(ellipse at 80% 68%,#d9bea0 0%,#b58e78 16%,#650c17 34%,#39040c 60%);}
+.admin-page .studio-flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 15% 20%,#ffffff 0%,#f1eeee 13%,#6c1420 28%,transparent 44%),radial-gradient(ellipse at 80% 68%,#ffffff 0%,#e5dede 16%,#650c17 34%,#39040c 60%);}
 .admin-page .studio-flow canvas{display:block;width:100%;height:100%;opacity:.96}
 .admin-page .admin-hero{background:linear-gradient(120deg,rgba(43,7,13,.89),rgba(21,5,9,.78));border-color:#8d5555;backdrop-filter:blur(12px);}
 .admin-page .admin-toolbar{padding:18px 20px;background:rgba(30,7,13,.93);border:1px solid #70404a;border-radius:3px}
@@ -871,7 +871,7 @@
    wave+=.30*sin(7.8*p.x+3.8*p.y+t*.65);
    float m=smoothstep(-.19,.28,wave);
    vec3 wine=mix(vec3(.22,.012,.035),vec3(.415,.058,.092),clamp(.54+wave*.24,0.,1.));
-   vec3 cream=mix(vec3(.63,.40,.32),vec3(.86,.74,.61),smoothstep(.0,.65,wave));
+   vec3 cream=mix(vec3(.78,.70,.72),vec3(1.0,1.0,1.0),smoothstep(.0,.65,wave));
    vec3 col=mix(wine,cream,m);
    float edge=1.0-smoothstep(.02,.50,abs(wave));
    col+=(hash(gl_FragCoord.xy)-.5)*(.052+.027*edge);
