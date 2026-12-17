@@ -522,6 +522,24 @@ document.addEventListener("DOMContentLoaded", () => {
        ORGANIZE CURRENT AND PAST CLIENTS
        ========================================== */
 
+    async function getArchivedPrivateGalleries() {
+        try {
+            if (typeof window.MonseAPI?.deliveryClient !== "function") throw Error("Gallery service unavailable.");
+            const client = await window.MonseAPI.deliveryClient();
+            const all = [];
+            for (let offset = 0; ; offset += 200) {
+                const {data, error} = await client.from("delivery_galleries")
+                    .select("id,title,session_date,created_at")
+                    .eq("published", true).order("created_at", {ascending:false}).order("id")
+                    .range(offset, offset + 199);
+                if (error) throw error;
+                all.push(...(data || []));
+                if (!data || data.length < 200) break;
+            }
+            return {rows:all, failed:false};
+        } catch { return {rows:[], failed:true}; }
+    }
+
     async function loadProjects(projects) {
 
         message(
@@ -533,6 +551,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         const rows = projects ?? await getProjects();
+        const privateArchive = await getArchivedPrivateGalleries();
 
         if (!signedIn || leaving) return;
 
@@ -568,11 +587,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             "projectCount",
 
-            `${current.length} CURRENT · ${past.length} ARCHIVED`
+            `${current.length} CURRENT · ${past.length + privateArchive.rows.length} ARCHIVED`
 
         );
 
-        show("listEmpty", !rows.length);
+        show("listEmpty", false);
 
         text("inquiriesHeading", "STUDIO FILES");
 
@@ -643,9 +662,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const archive = archiveFolder(
 
-            "Past clients",
+            "Archived galleries",
 
-            past.length,
+            past.length + privateArchive.rows.length,
 
             "archive",
 
@@ -796,7 +815,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         /* EMPTY ARCHIVE MESSAGE */
 
-        if (!past.length) {
+        if (!past.length && !privateArchive.rows.length && !privateArchive.failed) {
 
             const empty = document.createElement("p");
 
@@ -808,11 +827,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-        if (rows.length) {
-
-            list?.append(archive.folder);
-
+        const privateFolder = archiveFolder(
+            "Private galleries", privateArchive.rows.length, "archive-private",
+            expanded.has("archive-private")
+        );
+        for (const gallery of privateArchive.rows) {
+            const link = document.createElement("a");
+            link.className = "admin-private-gallery";
+            link.href = "admin-deliveries.html?gallery=" + encodeURIComponent(gallery.id);
+            const title = document.createElement("strong");
+            title.textContent = gallery.title || "Untitled gallery";
+            const date = document.createElement("span");
+            date.textContent = [gallery.session_date, "Published · Manage ↗"].filter(Boolean).join(" · ");
+            link.append(title,date);
+            privateFolder.contents.append(link);
         }
+        if (privateArchive.failed || !privateArchive.rows.length) {
+            const empty = document.createElement("p");
+            empty.className = "admin-muted";
+            empty.textContent = privateArchive.failed ? "Private galleries could not load. Open gallery management or refresh." : "No published private galleries yet.";
+            privateFolder.contents.append(empty);
+        }
+        const manage = document.createElement("a");
+        manage.className = "admin-private-gallery admin-private-gallery-all";
+        manage.href = "admin-deliveries.html";
+        manage.textContent = "Manage all private galleries ↗";
+        privateFolder.contents.append(manage);
+        archive.contents.append(privateFolder.folder);
+        list?.append(archive.folder);
 
 
         /* DISPLAY ACTIVE CLIENT INFORMATION */
