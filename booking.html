@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="client.css">
 
     <link rel="stylesheet" href="booking.css">
+    <link rel="stylesheet" href="studio-availability.css?v=20261218-1">
 
 
     <!-- Booking-only styling, consistent with the private client dashboard. -->
@@ -221,9 +222,7 @@
                     <a href="portfolio.html">PORTFOLIO</a>
                 </li>
 
-                <li>
-                    
-                </li>
+                <li><a href="palettes.html">PALETTES</a></li>
 
                 <li>
                     <a href="contact.html">CONTACT</a>
@@ -264,10 +263,27 @@
             <section class="booking-form-section">
               <label for="booking-service">SERVICE *</label><select id="booking-service" name="service" required><option value="" disabled selected>Select a service</option><option value="photography">Photography</option><option value="videography">Videography</option><option value="graphic-design">Graphic design</option><option value="web-design">Web design</option><option value="other">Other</option></select>
               <label for="booking-event">PROJECT OR EVENT TYPE</label><input id="booking-event" name="event_type" maxlength="100" placeholder="Portraits, graduation, wedding…">
-              <div class="booking-field-grid"><div class="booking-field"><label for="booking-date">PREFERRED DATE</label><input type="date" id="booking-date" name="event_date"></div><div class="booking-field"><label for="booking-time">PREFERRED TIME</label><input type="time" id="booking-time" name="event_time"></div></div>
+              <label for="booking-date">PREFERRED DATE</label><input type="date" id="booking-date" name="event_date">
               <label for="booking-timezone">TIME ZONE</label><select id="booking-timezone" name="timezone"><option value="America/Chicago">Central (Amarillo)</option><option value="America/New_York">Eastern</option><option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona</option><option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option><option value="Pacific/Honolulu">Hawaii</option></select>
-              <label for="booking-location">LOCATION</label><input id="booking-location" name="event_location" maxlength="200" placeholder="Preferred location">
+              <div class="studio-time-picker">
+                <p class="eyebrow" id="bookingTimeLabel">PREFERRED TIME (OPTIONAL)</p>
+                <input type="hidden" id="booking-time" name="event_time">
+                <p class="muted small" id="bookingTimeStatus" role="status" aria-live="polite">Choose a preferred date to view available times.</p>
+                <div id="bookingTimeSlots" class="studio-time-slots" role="group" aria-labelledby="bookingTimeLabel"></div>
+                <button type="button" id="bookingClearTime" class="studio-time-clear" disabled>No preferred time</button>
+                <div class="studio-time-contact"><span>Need a time that is crossed out? Please contact me in advance to arrange a session.</span><a href="contact.html" target="_blank" rel="noopener">Contact Monse →</a></div>
+              </div>
+              <label for="booking-location">PREFERRED LOCATION (OPTIONAL)</label><input id="booking-location" name="event_location" maxlength="200" placeholder="Studio, park, venue, or location idea">
+              <label for="booking-address">ADDRESS (OPTIONAL)</label><input id="booking-address" name="event_address" maxlength="250" placeholder="Street address, city, ZIP code" autocomplete="off">
               <label for="booking-message">YOUR CREATIVE VISION *</label><textarea id="booking-message" name="message" maxlength="5000" required rows="6" placeholder="Tell me about your ideas, timeline, and what you would like to create."></textarea>
+              <div class="booking-reference-box">
+                <label for="booking-pinterest">PINTEREST BOARD OR PIN (OPTIONAL)</label>
+                <input type="url" id="booking-pinterest" name="pinterest" maxlength="2048" placeholder="https://www.pinterest.com/…" inputmode="url" autocomplete="off">
+                <label for="bookingReferences">INSPIRATION PHOTOS / SCREENSHOTS (OPTIONAL)</label>
+                <p class="muted small">Upload up to 10 images (10 MB each). PNG, JPEG, WebP, HEIC and HEIF are supported. Only you and Monse Media can access your references.</p>
+                <input type="file" id="bookingReferences" name="reference_files" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+                <p class="muted small" id="bookingReferenceSummary" role="status">No images selected.</p>
+              </div>
             </section>
             <div class="client-divider"></div>
             <!-- EMAIL NOTIFICATION PREFERENCES -->
@@ -347,49 +363,6 @@
     </div>
   </div>
 </main>
-<footer class="client-footer site-footer"><video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="images/footer.mp4.mov" type="video/quicktime"></video><div class="footer-overlay" aria-hidden="true"></div><div class="footer-content">
-
-        <p>
-            MONSE MEDIA — PHOTOGRAPHY, FILM
-            &amp; CREATIVE DIRECTION
-        </p>
-
-        <p>
-            A PERSONALIZED CREATIVE EXPERIENCE.
-        </p>
-
-
-        <div class="client-contact-links">
-
-            <a href="contact.html">
-                CONTACT
-            </a>
-
-            <a href="https://www.instagram.com/monses.media/"
-               target="_blank"
-               rel="noopener noreferrer">
-
-                INSTAGRAM
-
-            </a>
-
-            <a href="https://www.facebook.com/share/1CYvsiu62C/?mibextid=wwXIfr"
-               target="_blank"
-               rel="noopener noreferrer">
-
-                FACEBOOK
-
-            </a>
-
-        </div>
-
-
-        <p style="margin-top: 28px;">
-
-            © MONSE MEDIA. ALL RIGHTS RESERVED.
-
-        </p>
-
-    </div></footer>
-<script src="supabase.js" defer></script><script src="auth.js" defer></script><script src="booking.js" defer></script>
+<footer class="booking-logo-footer"><a href="index.html" aria-label="Monse Media home"><img src="images/monse-logo.jpg.gif" alt="Monse Media logo" loading="lazy"></a></footer>
+<script src="supabase.js?v=20261218-availability" defer></script><script src="auth.js" defer></script><script src="booking.js?v=20261218-availability" defer></script><script src="studio-availability.js?v=20261218-1" defer></script>
 </body></html>

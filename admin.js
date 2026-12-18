@@ -131,6 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "detailEvent",
             "detailDate",
             "detailLocation",
+            "detailAddress",
             "detailMessage",
             "detailInspiration",
             "signatureStatus",
@@ -1639,6 +1640,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 detailDate: "event_date",
 
                 detailLocation: "event_location",
+                detailAddress: "event_address",
 
                 detailMessage: "message",
 
@@ -2420,7 +2422,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             button.textContent =
 
-                `DOWNLOAD: ${file.filename || "Untitled file"}`;
+                `${file.kind==="reference"?"INSPIRATION":"DOWNLOAD"}: ${file.filename || "Untitled file"}`;
 
 
             /* PRIVATE FILE DOWNLOAD */

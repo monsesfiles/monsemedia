@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Color Palette Studio | Monse Media</title>
+  <meta name="description" content="Discover coordinated color palettes and copy beautiful color combinations for your next creative project.">
+  <link rel="icon" type="image/gif" href="images/monse-logo.jpg.gif?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body.palette-page {background:#090809;color:#fff;font-family:Raleway,Arial,sans-serif}
+    .palette-page .main-navigation a[aria-current="page"]{color:#ee7895;border-bottom:1px solid #ee7895;padding-bottom:5px}
+    .palette-studio{max-width:1440px;margin:auto;padding:clamp(28px,7vw,85px) 6% 64px;min-height:70vh}
+    .palette-intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:22px;margin-bottom:30px}
+    .palette-intro h1{font:300 clamp(42px,8vw,108px)/.96 Raleway,Arial,sans-serif;letter-spacing:-.045em;margin:0;color:#fff}
+    .palette-intro h1 span{color:#e6a6b7}
+    .palette-intro p{font-size:15px;color:#c5b9bf;line-height:1.7;margin-top:18px;max-width:570px}
+    .palette-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+    .palette-tools label{display:grid;gap:7px;color:#d6c6ce;font-size:12px}
+    .palette-tools select,.palette-btn{min-height:48px;padding:12px 16px;border:1px solid #77676c;border-radius:3px;background:#181416;color:#fff;font:600 14px/1.25 Raleway,Arial,sans-serif;cursor:pointer}
+    .palette-btn.primary{background:#842440;border-color:#bd7a8f;color:#fff}
+    .palette-btn:hover{background:#fff;color:#160f13;border-color:#fff}
+    .palette-btn.primary:hover{background:#a63352;color:#fff;border-color:#f1b9c8}
+    .palette-btn:focus-visible,.palette-tools select:focus-visible,.swatch button:focus-visible{outline:2px solid #f5b8cb;outline-offset:4px}
+    .palette-board{border:1px solid #463b40;background:#131013;padding:clamp(12px,2vw,22px);border-radius:5px}
+    .palette-swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+    .swatch{min-width:0;border:1px solid #ffffff21;border-radius:4px;overflow:hidden;background:#151215}
+    .swatch-color{min-height:clamp(220px,29vw,420px);display:grid;place-items:center;position:relative;isolation:isolate}
+    .swatch-meta{display:grid;gap:12px;padding:15px}
+    .swatch-hex{font:600 16px/1.1 Raleway,Arial,sans-serif;letter-spacing:.8px;color:#fff;overflow-wrap:anywhere}
+    .swatch-controls{display:flex;gap:7px;flex-wrap:wrap}
+    .swatch button{min-height:40px;padding:8px 12px;background:#21191f;color:#fff;border:1px solid #65535e;border-radius:3px;font:600 12px/1.2 Raleway,Arial,sans-serif;cursor:pointer}
+    .swatch button:hover{background:#fff;color:#171116}
+    .swatch button[aria-pressed="true"]{background:#842440;border-color:#e6a6b7;color:white}
+    .palette-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:17px}
+    .palette-status{color:#d2cbd0;font-size:13px;line-height:1.5}
+    .palette-copy{white-space:nowrap}
+    .palette-footer{padding:35px 6%;border-top:1px solid #32272d;display:flex;justify-content:center;background:#000}
+    .palette-footer a{width:90px}.palette-footer img{display:block;width:100%;height:auto}
+    @media(max-width:900px){.palette-swatches{gap:8px}.swatch-meta{padding:10px}.swatch-controls button{padding:8px}.swatch-hex{font-size:14px}}
+    @media(max-width:640px){.palette-studio{padding:30px 5% 42px}.palette-intro h1{font-size:clamp(41px,12vw,65px)}.palette-tools{width:100%}.palette-tools label{flex:1 1 130px}.palette-tools select{width:100%;font-size:16px}.palette-tools .palette-btn{flex:1 1 130px}.palette-swatches{grid-template-columns:1fr;gap:8px}.swatch{display:grid;grid-template-columns:minmax(90px,1fr) minmax(130px,1fr);min-height:103px}.swatch-color{min-height:103px}.swatch-meta{align-content:center;padding:12px}.swatch-controls{gap:6px}.swatch-controls button{min-height:44px}.palette-actions .palette-copy{width:100%}}
+  </style>
+</head>
+<body class="palette-page">
+<header class="site-header">
+  <a href="index.html" class="header-logo" aria-label="Monse Media home"><img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="Monse Media"></a>
+  <nav class="main-navigation" aria-label="Main navigation"><ul>
+    <li><a href="index.html">HOME</a></li><li><a href="about.html">ABOUT</a></li>
+    <li><a href="portfolio.html">PORTFOLIO</a></li><li><a href="palettes.html" aria-current="page">PALETTES</a></li>
+    <li><a href="contact.html">CONTACT</a></li><li><a href="client.html">CLIENT PORTAL</a></li>
+  </ul></nav><a class="header-booking" href="contact.html#contact">BOOK A SESSION →</a>
+</header>
+<main class="palette-studio">
+  <section class="palette-intro">
+    <div><h1>Color palette<br><span>studio.</span></h1><p>Find a coordinated palette for your next design. Press Space to generate a new combination, or lock the colors you love.</p></div>
+    <div class="palette-tools">
+      <label>Color harmony<select id="harmony"><option value="surprise">Surprise me</option><option value="analogous">Analogous</option><option value="complementary">Complementary</option><option value="triadic">Triadic</option><option value="monochrome">Monochromatic</option></select></label>
+      <button class="palette-btn primary" type="button" id="generate">Generate palette →</button>
+    </div>
+  </section>
+  <section class="palette-board" aria-label="Generated color palette">
+    <div class="palette-swatches" id="swatches"></div>
+    <div class="palette-actions"><p class="palette-status" id="paletteStatus" role="status" aria-live="polite">Choose Copy to save an individual HEX color.</p><button id="copyAll" type="button" class="palette-btn palette-copy">Copy all HEX codes</button></div>
+  </section>
+</main>
+<footer class="palette-footer"><a href="index.html"><img src="images/monse-logo.jpg.gif" alt="Monse Media home"></a></footer>
+<script>
+(() => {
+  "use strict";
+  const $=id=>document.getElementById(id),rand=(min,max)=>min+Math.random()*(max-min);
+  const seed=["#21131B","#79354B","#C87889","#E3B1AF","#F3E8D7"];
+  let colors=seed.slice(),locks=[false,false,false,false,false],last="";
+  const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+  function hex(h,s,l){
+    h=((h%360)+360)%360;s=clamp(s,0,100)/100;l=clamp(l,0,100)/100;
+    const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2;
+    const v=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+    return "#"+v.map(n=>Math.round((n+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+  }
+  function hue(color){
+    const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+    if(!d)return rand(0,360);
+    return ((max===r?(g-b)/d:max===g?(b-r)/d+2:(r-g)/d+4)*60+360)%360;
+  }
+  function generate(){
+    if(locks.every(Boolean)){$("paletteStatus").textContent="Unlock a color to generate a new combination.";return;}
+    const choice=$("harmony").value;
+    const modes=["analogous","complementary","triadic","monochrome"];
+    const mode=choice==="surprise"?modes[Math.floor(Math.random()*modes.length)]:choice;
+    const locked=locks.indexOf(true),base=locked>=0?hue(colors[locked]):rand(0,360);
+    const offsets={analogous:[-24,-8,9,25,38],complementary:[0,8,177,188,0],triadic:[0,118,237,118,0],monochrome:[0,0,0,0,0]}[mode];
+    const saturation=Math.random()<.22?rand(52,75):rand(23,58),lights=[rand(14,26),rand(30,43),rand(47,60),rand(65,79),rand(87,94)];
+    const next=offsets.map((v,i)=>locks[i]?colors[i]:hex(base+v+rand(-5,5),clamp(saturation+rand(-10,10)-(i===4?12:0),10,82),lights[i]));
+    colors=next;last=mode;render();$("paletteStatus").textContent="New "+mode+" palette. Lock colors to keep them in the next combination.";
+  }
+  async function copy(text,label){
+    try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(text);}
+    catch{
+      const input=document.createElement("textarea");input.value=text;input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();
+      const ok=document.execCommand("copy");input.remove();if(!ok){$("paletteStatus").textContent="Copy unavailable. HEX codes: "+text;return;}
+    }
+    $("paletteStatus").textContent=label+" copied.";
+  }
+  // Build the controls once so keyboard focus remains stable during generation.
+  for(let i=0;i<5;i++){
+    const tile=document.createElement("article");tile.className="swatch";
+    const color=document.createElement("div");color.className="swatch-color";color.setAttribute("aria-hidden","true");
+    const meta=document.createElement("div");meta.className="swatch-meta";
+    const code=document.createElement("p");code.className="swatch-hex";
+    const actions=document.createElement("div");actions.className="swatch-controls";
+    const lock=document.createElement("button");lock.type="button";lock.className="swatch-lock";
+    lock.addEventListener("click",()=>{locks[i]=!locks[i];render();$("paletteStatus").textContent=colors[i]+(locks[i]?" locked.":" unlocked.");});
+    const copyBtn=document.createElement("button");copyBtn.type="button";copyBtn.className="swatch-copy";copyBtn.textContent="Copy";
+    copyBtn.addEventListener("click",()=>copy(colors[i],colors[i]));
+    actions.append(lock,copyBtn);meta.append(code,actions);tile.append(color,meta);$("swatches").append(tile);
+  }
+  function render(){
+    [...$("swatches").children].forEach((tile,i)=>{
+      tile.querySelector(".swatch-color").style.backgroundColor=colors[i];
+      tile.querySelector(".swatch-hex").textContent=colors[i];
+      const lock=tile.querySelector(".swatch-lock");lock.setAttribute("aria-pressed",String(locks[i]));lock.textContent=locks[i]?"Unlock":"Lock";
+      lock.setAttribute("aria-label",(locks[i]?"Unlock ":"Lock ")+colors[i]);
+      tile.querySelector(".swatch-copy").setAttribute("aria-label","Copy "+colors[i]);
+    });
+  }
+  $("generate").addEventListener("click",generate);
+  $("copyAll").addEventListener("click",()=>copy(colors.join(", "),"Palette"));
+  $("harmony").addEventListener("change",generate);
+  document.addEventListener("keydown",event=>{
+    if(event.code!=="Space"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
+      event.target.closest("input,select,textarea,button,a,[contenteditable]"))return;
+    event.preventDefault();generate();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

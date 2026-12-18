@@ -1,0 +1,51 @@
+
+/* Project booking & studio availability */
+.booking-page .studio-time-picker {min-width:0;display:grid;gap:12px;margin:8px 0 4px}
+.booking-page .studio-time-picker > label {margin:0!important}
+.booking-page .studio-time-slots {display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px}
+.booking-page .studio-time-slot {appearance:none;-webkit-appearance:none;min-height:48px;padding:10px 6px;color:#fff;background:#22171e;border:1px solid #906174;border-radius:3px;font:600 13px/1.3 "Raleway",sans-serif;cursor:pointer}
+.booking-page .studio-time-slot[aria-pressed="true"] {background:#842440;border-color:#e6a6b7;box-shadow:0 0 0 1px #e6a6b7}
+.booking-page .studio-time-slot:disabled {background:#171417;color:#a49aa1;border-color:#3b3338;text-decoration:line-through;opacity:.75;cursor:not-allowed}
+.booking-page .studio-time-slot:focus-visible,.booking-page .studio-time-clear:focus-visible {outline:2px solid #f6b9ce;outline-offset:3px}
+.booking-page .studio-time-clear {appearance:none;-webkit-appearance:none;min-height:44px;padding:10px 14px;border:1px solid #77676c;border-radius:3px;background:#1b171b;color:#fff;font:600 13px/1.35 "Raleway",sans-serif;cursor:pointer;text-align:left}
+.booking-page .studio-time-clear:disabled {opacity:.55;cursor:not-allowed}
+.booking-page .studio-time-contact {display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1b1319;border:1px solid #654c57;border-radius:3px;padding:14px 16px;color:#f2e9ed;margin-top:5px;font-size:14px}
+.booking-page .studio-time-contact a {color:#f5b8cb;text-decoration:underline;text-underline-offset:3px;flex-shrink:0}
+.booking-page .booking-reference-box {display:grid;gap:10px;background:#191619;border:1px solid #654c57;border-radius:3px;padding:16px;margin-top:12px}
+.booking-page .booking-reference-box label {margin:0!important}
+.booking-page #booking-form input[type="file"] {min-height:50px;padding:8px 12px;line-height:1.5;overflow:hidden}
+.booking-page #booking-form input[type="file"]::file-selector-button {appearance:none;border:1px solid #bd7a8f;border-radius:3px;background:#842440;color:#fff;min-height:38px;padding:8px 13px;margin-right:10px;font:600 13px "Raleway",sans-serif;cursor:pointer}
+.booking-page #bookingReferenceSummary {overflow-wrap:anywhere}
+.booking-page .booking-logo-footer {display:flex;align-items:center;justify-content:center;min-height:0;padding:38px 20px;background:#000;border-top:1px solid #34282e}
+.booking-page .booking-logo-footer a {display:block;width:100px;max-width:32vw}
+.booking-page .booking-logo-footer img {display:block;width:100%;height:auto;object-fit:contain}
+.studio-availability {margin:0 0 24px;color:inherit}
+.studio-availability summary {cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}
+.studio-availability summary::-webkit-details-marker {display:none}
+.studio-availability summary strong {font:500 clamp(20px,3vw,31px)/1.2 "Raleway",sans-serif}
+.studio-availability summary span {font-size:12px;letter-spacing:1px;color:#e6a6b7}
+.studio-availability summary span::after {content:" +";font-size:20px}
+.studio-availability[open] summary span::after {content:" −"}
+.studio-availability .studio-hours-help {color:#d2cbd0;font-size:14px;line-height:1.6;margin:12px 0}
+.studio-availability h3 {font:500 19px/1.3 "Raleway",sans-serif;margin:20px 0 12px}
+.studio-availability fieldset {min-width:0;border:0;padding:0;margin:0}
+.studio-week-row,.studio-override-fields {display:grid;grid-template-columns:minmax(100px,1.2fr) minmax(100px,1fr) minmax(110px,1fr) minmax(110px,1fr);align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #45383d}
+.studio-availability label {margin:0!important;display:flex;gap:8px;align-items:center;font-size:13px;letter-spacing:0;text-transform:none}
+.studio-availability .studio-hour-label {display:grid;gap:5px}
+.studio-availability input[type="time"],.studio-availability input[type="date"] {min-width:0;width:100%;min-height:44px;margin:0;padding:9px 10px;border:1px solid #77676c;background:#151015;color:#fff;border-radius:3px;font-size:16px;color-scheme:dark}
+.studio-availability input[type="checkbox"] {width:20px;height:20px;min-height:0;flex:0 0 20px;margin:0;accent-color:#842440}
+.studio-availability button {min-height:44px;margin-top:12px}
+.studio-availability .studio-override-row {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid #45383d}
+.studio-availability .studio-override-row > span {flex:1 1 210px;color:#f2e9ed}
+.studio-availability .studio-override-row button {margin:0;padding:10px 12px}
+.studio-availability #studioAvailabilityStatus {margin-top:12px;color:#e6a6b7;font-size:14px}
+.studio-availability #studioAvailabilityStatus.is-error {color:#ffaaaa}
+@media(max-width:650px){
+ .booking-page .studio-time-slots {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .booking-page .studio-time-contact {align-items:flex-start;flex-direction:column}
+ .studio-week-row,.studio-override-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio-availability summary {flex-wrap:wrap}
+ .studio-availability button.admin-button {width:100%}
+}
+
+.booking-page #booking-form input[type="hidden"]{display:none!important}

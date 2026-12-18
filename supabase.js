@@ -95,15 +95,31 @@
   if(method==="POST"&&path==="/inquiries"){
    if(data.booking_acknowledgment!==true)throw new ApiError("Please acknowledge this booking request.");
    const p=await profile(s,u);
-   const row={account_id:u.id,name:[p.first_name,p.last_name].filter(Boolean).join(" ")||u.email,email:u.email,service:data.service,event_type:data.event_type||"Custom project",event_date:data.event_date||null,event_time:data.event_time||null,event_location:data.event_location||null,timezone:data.timezone||"America/Chicago",message:data.message};
+   const row={account_id:u.id,name:[p.first_name,p.last_name].filter(Boolean).join(" ")||u.email,email:u.email,service:data.service,event_type:data.event_type||"Custom project",event_date:data.event_date||null,event_time:data.event_time||null,event_location:data.event_location||null,event_address:data.event_address||null,pinterest:data.pinterest||null,timezone:data.timezone||"America/Chicago",message:data.message};
+   const references=Array.isArray(data.reference_files)?data.reference_files:[];
+   const extensionTypes={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",heic:"image/heic",heif:"image/heif"};
+   const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};
+   const typeFor=f=>f.type||extensionTypes[String(f.name).split(".").pop().toLowerCase()];
+   if(references.length>10||references.some(f=>!(f instanceof File)||!extensions[typeFor(f)]||f.size<=0||f.size>10485760))throw new ApiError("Choose up to 10 supported inspiration images, each up to 10 MB.");
+   if(row.pinterest){let link;try{link=new URL(row.pinterest);}catch{throw new ApiError("Invalid Pinterest link.");}if(link.protocol!=="https:"||link.username||link.password||row.pinterest.length>2048||!(link.hostname==="pin.it"||link.hostname==="pinterest.com"||link.hostname.endsWith(".pinterest.com")||link.hostname==="pinterest.co.uk"||link.hostname.endsWith(".pinterest.co.uk")))throw new ApiError("Invalid Pinterest link.");}
    const saved=take(await s.from("projects").insert(row).select("id").single());
+   let uploaded=0,failed=0;
+   for(const file of references){
+     const mime=typeFor(file),path=saved.id+"/"+crypto.randomUUID()+"."+extensions[mime],bucket=s.storage.from("booking-references");
+     try{
+       take(await bucket.upload(path,file,{contentType:mime,upsert:false}));
+       const entry=await s.from("files").insert({project_id:saved.id,kind:"reference",stored:"booking-references/"+path,filename:file.name.slice(0,200),mime,bytes:file.size});
+       if(entry.error){await bucket.remove([path]);take(entry);}
+       uploaded++;
+     }catch(error){failed++;console.warn("One inspiration upload could not be completed.");}
+   }
    let emailPreferencesSaved=false;
    if(data.email_preferences){const v=data.email_preferences;const result=await s.from("email_preferences").upsert({account_id:u.id,week_before:v.week_before===true,day_before:v.day_before===true,morning_of:v.morning_of===true,updated_at:new Date().toISOString()});emailPreferencesSaved=!result.error;}
-   return {ok:true,id:saved.id,emailPreferencesSaved};
+   return {ok:true,id:saved.id,emailPreferencesSaved,referenceUploads:{uploaded,failed}};
   }
   throw new ApiError("This feature is not yet migrated.",501);
  }
- async function signedFile(s,file,download=false){return take(await s.storage.from("client-files").createSignedUrl(file.stored,300,download?{download:file.filename}:{})).signedUrl;}
+ async function signedFile(s,file,download=false){const ref=file.kind==="reference"&&file.stored.startsWith("booking-references/");return take(await s.storage.from(ref?"booking-references":"client-files").createSignedUrl(ref?file.stored.slice("booking-references/".length):file.stored,300,download?{download:file.filename}:{})).signedUrl;}
  async function galleryFiles(s,id){const rows=take(await s.from("files").select("*").eq("project_id",id).eq("kind","gallery"));return Promise.all(rows.map(async f=>({...f,mimeType:f.mime,previewUrl:/^(image|video)\//.test(f.mime||"")?await signedFile(s,f):null})));}
  async function ownedProject(s,u,id){return take(await s.from("projects").select("*").eq("id",id).eq("account_id",u.id).single());}
  async function galleryDownload(s,project,fileId){if(!project.published||!project.signed_at)throw new ApiError("Gallery unavailable.",403);if(fileId==="all")throw new ApiError("Please download individual files; ZIP downloads are not yet migrated.",501);const file=take(await s.from("files").select("*").eq("project_id",project.id).eq("id",fileId).eq("kind","gallery").single());return {url:await signedFile(s,file,true)};}
@@ -160,6 +176,6 @@
   throw new ApiError("This administrator feature is not yet migrated.",501);
  }
  async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);if(path.startsWith("/api/client/"))return clientProject(path,method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
- function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!u.pathname.startsWith("/storage/v1/object/sign/client-files/")||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
+ function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!["/storage/v1/object/sign/client-files/","/storage/v1/object/sign/booking-references/"].some(prefix=>u.pathname.startsWith(prefix))||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
  window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError,deliveryClient:db});
 })();

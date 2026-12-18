@@ -519,7 +519,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 ? a.location
 
-                : row.event_location
+                : [row.event_location,row.event_address].filter(Boolean).join(" — ")
 
         );
 

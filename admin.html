@@ -74,6 +74,7 @@
 @media(max-width:480px){.admin-page .studio-folder-dialog{width:91vw;padding:12px}.admin-page .studio-folder-paper{padding:17px}.admin-page .studio-folder-body{max-height:47dvh}}
 @media(prefers-reduced-motion:reduce){.admin-page .studio-folder-dialog[open]{animation:none}.admin-page .admin-sidebar .studio-folder-cover{transition:none}}
 </style>
+<link rel="stylesheet" href="studio-availability.css?v=20261218-1">
 </head>
 
 <body class="admin-page">
@@ -245,6 +246,32 @@
                aria-live="polite"></p>
 
 
+            <details id="studioAvailability" class="admin-panel studio-availability">
+              <summary><strong>Studio availability</strong><span>MANAGE HOURS</span></summary>
+              <p class="studio-hours-help">Set your standard weekly hours in Amarillo (Central Time). Clients see unavailable times crossed out. Update your schedule whenever work, classes, or plans change.</p>
+              <p id="studioAvailabilityStatus" role="status" aria-live="polite"></p>
+              <form id="studioWeeklyForm">
+                <fieldset disabled>
+                  <h3>Weekly schedule</h3>
+                  <div id="studioWeeklyRows"></div>
+                  <button type="submit" class="admin-button">Save weekly schedule →</button>
+                </fieldset>
+              </form>
+              <form id="studioDateForm">
+                <fieldset disabled>
+                  <h3>Individual date overrides</h3>
+                  <p class="studio-hours-help">Set different hours or close a specific date without changing your regular week.</p>
+                  <div class="studio-override-fields">
+                    <label class="studio-hour-label">Date<input id="studioOverrideDate" type="date" required></label>
+                    <label><input id="studioOverrideClosed" type="checkbox"> Unavailable all day</label>
+                    <label class="studio-hour-label">From<input id="studioOverrideOpen" type="time" step="1800" value="08:00" required></label>
+                    <label class="studio-hour-label">To<input id="studioOverrideClose" type="time" step="1800" value="22:00" required></label>
+                  </div>
+                  <button type="submit" class="admin-button">Save date override →</button>
+                </fieldset>
+              </form>
+              <div id="studioOverrides" class="studio-hours-help"></div>
+            </details>
             <div class="admin-layout">
 
                 <!-- 05 | CLIENT INQUIRIES -->
@@ -370,6 +397,10 @@
                                         LOCATION
                                     </span>
                                     <p id="detailLocation"></p>
+                                </div>
+                                <div>
+                                    <span class="admin-field-label">PREFERRED ADDRESS</span>
+                                    <p id="detailAddress"></p>
                                 </div>
 
                             </div>
@@ -888,8 +919,9 @@
 
     <!-- 11 | ADMIN JAVASCRIPT -->
 
-    <script src="supabase.js" defer></script>
-    <script src="admin.js?v=20261216-folder-1" defer></script>
+    <script src="supabase.js?v=20261218-availability" defer></script>
+    <script src="admin.js?v=20261218-availability" defer></script>
+    <script src="studio-availability.js?v=20261218-1" defer></script>
 
 <script>
 (() => {

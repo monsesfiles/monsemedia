@@ -273,6 +273,27 @@ document.addEventListener("DOMContentLoaded", () => {
         if (accountBooking) {
 
             inquiry.event_time = read("event_time");
+            inquiry.event_address = read("event_address");
+            inquiry.pinterest = read("pinterest");
+            inquiry.reference_files = data.getAll("reference_files").filter(file => file instanceof File && file.name);
+            if(inquiry.event_address.length>250)throw new Error("Please shorten the address.");
+            if(inquiry.pinterest){
+                let url;
+                try{url=new URL(inquiry.pinterest);}catch{throw new Error("Enter a valid Pinterest link.");}
+                const host=url.hostname.toLowerCase();
+                if(url.protocol!=="https:"||url.username||url.password||inquiry.pinterest.length>2048||
+                  !(host==="pin.it"||host==="pinterest.com"||host.endsWith(".pinterest.com")||
+                  host==="pinterest.co.uk"||host.endsWith(".pinterest.co.uk")))
+                    throw new Error("Enter an HTTPS Pinterest or pin.it link.");
+                inquiry.pinterest=url.href;
+            }
+            const allowed=new Set(["image/jpeg","image/png","image/webp","image/heic","image/heif"]);
+            const typeFor=file=>file.type||({jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",heic:"image/heic",heif:"image/heif"}[file.name.split(".").pop().toLowerCase()]||"");
+            if(inquiry.reference_files.length>10)throw new Error("Please select no more than 10 inspiration images.");
+            for(const file of inquiry.reference_files){
+                if(!allowed.has(typeFor(file))||file.size>10485760||file.size===0)
+                    throw new Error("Each inspiration image must be JPEG, PNG, WebP, HEIC or HEIF and no larger than 10 MB.");
+            }
 
             inquiry.timezone =
                 read("timezone") || "America/Chicago";
@@ -799,7 +820,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-        message("Submitting your request...");
+        message(inquiry.reference_files?.length ? "Submitting your request and uploading inspiration images…" : "Submitting your request...");
 
 
         try {
@@ -862,6 +883,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (accountBooking) {
 
+
+                if(inquiry.reference_files?.length){
+                    const note=document.createElement("p");
+                    const uploaded=result.referenceUploads?.uploaded||0;
+                    const failed=result.referenceUploads?.failed||0;
+                    note.textContent=failed
+                      ? uploaded+" inspiration image(s) uploaded; "+failed+" could not be uploaded. Your request is saved. Please contact Monse Media with any missing references."
+                      : uploaded+" inspiration image(s) uploaded successfully.";
+                    status.append(note);
+                }
 
                 /* EMAIL REMINDER CONFIRMATION */
 
