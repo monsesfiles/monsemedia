@@ -51,6 +51,330 @@
     <link rel="stylesheet" href="delivery.css?v=20261216-4">
 
 <link rel="stylesheet" href="footer-video.css?v=20261216-1">
+
+    <!-- Dashboard-specific client experience: the dashboard has its own body class. -->
+    <style id="dashboard-client-experience">
+        .dashboard-page {
+            --dash-action: #842440;
+            --dash-action-hover: #a63352;
+            --dash-accent: #e6a6b7;
+            --dash-outline: #77676c;
+            background: #000;
+            color: #fff;
+            font-family: "Raleway", sans-serif;
+            color-scheme: dark;
+        }
+
+        .dashboard-page .dashboard-main {
+            font-size: 15px;
+            line-height: 1.65;
+        }
+
+        .dashboard-page .dashboard-main .eyebrow {
+            color: var(--dash-accent);
+            font: 600 11px/1.6 "Raleway", sans-serif;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .dashboard-page .dashboard-main .muted {
+            color: #d2cbd0;
+            font-size: 15px;
+            line-height: 1.65;
+        }
+
+        .dashboard-page .dashboard-main .small {
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        .dashboard-page .dashboard-main .panel {
+            position: relative;
+            min-width: 0;
+            background: #111;
+            border: 1px solid #383034;
+            border-radius: 4px;
+            padding: clamp(24px, 4vw, 46px);
+            box-shadow: 0 8px 32px #0003;
+        }
+
+        .dashboard-page .dashboard-main .panel::before {
+            content: "";
+            position: absolute;
+            top: -1px;
+            left: clamp(24px, 4vw, 46px);
+            width: 48px;
+            height: 2px;
+            background: var(--dash-accent);
+            pointer-events: none;
+        }
+
+        .dashboard-page .dashboard-main h2 {
+            margin: 10px 0 14px;
+            color: #fff;
+            font: 400 clamp(27px, 3.5vw, 43px)/1.15 "Raleway", sans-serif;
+            letter-spacing: -.7px;
+        }
+
+        .dashboard-page .dashboard-main .delivery-panel {
+            --panel: #111;
+            --ink: #fff;
+            --muted: #d2cbd0;
+            --wine: var(--dash-action);
+            border-color: #383034;
+            padding: clamp(24px, 4vw, 46px);
+        }
+
+        .dashboard-page .delivery-account-list a {
+            border-color: var(--dash-outline);
+            border-radius: 3px;
+            background: #191619;
+            transition: border-color .2s, background-color .2s;
+        }
+
+        .dashboard-page .delivery-account-list a:hover {
+            border-color: var(--dash-accent);
+            background: #2c1721;
+        }
+
+        .dashboard-page .dashboard-main :is(a.secondary, a.dashboard-primary, button.secondary, button.dashboard-primary) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            width: fit-content;
+            max-width: 100%;
+            min-height: 50px;
+            padding: 14px 20px;
+            border: 1px solid var(--dash-outline);
+            border-radius: 3px;
+            background: #1b171b;
+            color: #fff;
+            font: 600 14px/1.35 "Raleway", sans-serif;
+            letter-spacing: .3px;
+            text-decoration: none;
+            text-align: left;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background-color .2s, border-color .2s, color .2s, transform .2s;
+        }
+
+        .dashboard-page .dashboard-main :is(a.secondary, a.dashboard-primary, button.secondary, button.dashboard-primary):hover:not(:disabled) {
+            background: #fff;
+            border-color: #fff;
+            color: #160f13;
+        }
+
+        .dashboard-page .dashboard-main :is(a.secondary, a.dashboard-primary, button.secondary, button.dashboard-primary):active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .dashboard-page .dashboard-main :is(a.dashboard-primary, button.dashboard-primary, a[data-action="gallery"], a[href="client-gallery.html"].secondary, #notifications > a.secondary, .dashboard-support > a.secondary) {
+            background: var(--dash-action);
+            border-color: #bd7a8f;
+            color: #fff;
+        }
+
+        .dashboard-page .dashboard-main :is(a.dashboard-primary, button.dashboard-primary, a[data-action="gallery"], a[href="client-gallery.html"].secondary, #notifications > a.secondary, .dashboard-support > a.secondary):hover:not(:disabled) {
+            background: var(--dash-action-hover);
+            border-color: #f1b9c8;
+            color: #fff;
+        }
+
+        .dashboard-action-arrow {
+            flex: 0 0 auto;
+            font: 400 20px/1 system-ui, sans-serif;
+            letter-spacing: 0;
+        }
+
+        .dashboard-page .header-booking {
+            gap: 8px;
+        }
+
+        .dashboard-page .header-booking .dashboard-action-arrow {
+            font-size: 15px;
+        }
+
+        .dashboard-page .dashboard-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(148px, 1fr));
+            gap: 10px;
+            max-width: 420px;
+        }
+
+        .dashboard-page .dashboard-actions :is(a.secondary, button.secondary) {
+            width: 100%;
+            margin: 0;
+        }
+
+        .dashboard-page .dashboard-actions #dashboardLogout {
+            background: transparent;
+            color: #d2cbd0;
+        }
+
+        .dashboard-page .dashboard-actions #dashboardLogout:hover:not(:disabled) {
+            background: #fff;
+            color: #160f13;
+        }
+
+        .dashboard-page .dashboard-nav {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            overflow: visible;
+        }
+
+        .dashboard-page .dashboard-nav a {
+            min-height: 48px;
+            padding: 10px 12px;
+            justify-content: center;
+            text-align: center;
+            white-space: normal;
+            background: #141114;
+            border: 1px solid #6c5d63;
+            border-radius: 3px;
+            color: #fff;
+            font-size: 12px;
+            letter-spacing: .8px;
+        }
+
+        .dashboard-page .dashboard-nav a:is(:hover, [aria-current="page"]) {
+            border-color: var(--dash-accent);
+            background: #321b24;
+            color: #fff;
+        }
+
+        .dashboard-page .dashboard-stat {
+            background: #111;
+            border: 1px solid #383034;
+            border-radius: 4px;
+        }
+
+        .dashboard-page .dashboard-stat-number {
+            color: var(--dash-accent);
+        }
+
+        .dashboard-page .dashboard-gallery-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .dashboard-page .dashboard-gallery-actions a.secondary {
+            width: 100%;
+            margin: 0;
+        }
+
+        .dashboard-page .dashboard-section > a.secondary {
+            margin-top: 24px;
+            min-width: 220px;
+        }
+
+        .dashboard-page #notifications .sms-consent {
+            border-left-color: var(--dash-action);
+            background: #1a1518;
+        }
+
+        .dashboard-page #notifications #emailPreferenceStatus {
+            margin: 7px 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .dashboard-page .dashboard-reminder-list {
+            margin: 24px 0;
+        }
+
+        .dashboard-page .dashboard-reminder-list li::before {
+            background: var(--dash-action);
+            border-color: var(--dash-accent);
+        }
+
+        .dashboard-page .dashboard-reminder-list strong {
+            font-size: 16px;
+        }
+
+        .dashboard-page .dashboard-reminder-list p[id$="ReminderStatus"] {
+            display: inline-flex;
+            align-items: center;
+            margin-top: 10px;
+            padding: 3px 10px;
+            border: 1px solid #76636b;
+            border-radius: 100px;
+            color: #f0dce3;
+            background: #25191f;
+            font: 600 12px/1.5 "Raleway", sans-serif;
+        }
+
+        .dashboard-page #emailReminderServiceStatus {
+            margin-bottom: 12px;
+        }
+
+        .dashboard-page .dashboard-main .dashboard-support {
+            background: linear-gradient(125deg, #23131b, #141014 72%);
+            border-color: #6c4a58;
+        }
+
+        .dashboard-page .dashboard-support > a.secondary {
+            margin-top: 24px;
+        }
+
+        .dashboard-page .dashboard-main :is(a, button):focus-visible {
+            outline: 2px solid #f6b9ce;
+            outline-offset: 4px;
+        }
+
+        @media (max-width: 760px) {
+            .dashboard-page .dashboard-main {
+                padding: 36px 5% 64px;
+            }
+
+            .dashboard-page .dashboard-actions {
+                max-width: none;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dashboard-page .dashboard-nav {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dashboard-page .dashboard-main .panel,
+            .dashboard-page .dashboard-main .delivery-panel {
+                padding: 24px 20px;
+            }
+
+            .dashboard-page .dashboard-main .panel::before {
+                left: 20px;
+            }
+
+            .dashboard-page .dashboard-main .panel h2 {
+                font-size: clamp(25px, 6vw, 35px);
+            }
+
+            .dashboard-page .dashboard-section > a.secondary,
+            .dashboard-page .dashboard-access > a.secondary,
+            .dashboard-page .dashboard-session-card > a.secondary {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .dashboard-page .dashboard-actions {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dashboard-page .dashboard-main :is(a, button) {
+                transition: none !important;
+                transform: none !important;
+            }
+        }
+    </style>
 </head>
 
 
@@ -113,7 +437,7 @@
         <a href="booking.html"
            class="header-booking">
 
-            BOOK A SESSION ↗
+            <span>Book a session</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
         </a>
 
@@ -160,7 +484,7 @@
             <a href="client.html"
                class="secondary">
 
-                RETURN TO CLIENT PORTAL ↗
+                <span>Return to client portal</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
             </a>
 
@@ -202,15 +526,15 @@
 
 
                 <div class="dashboard-actions">
-                    <a href="booking.html" class="secondary">NEW BOOKING ↗</a>
-                    <a href="client-settings.html" class="secondary">ACCOUNT SETTINGS ↗</a>
-                    <a href="client-gallery.html" class="secondary">MY GALLERIES ↗</a>
+                    <a href="booking.html" class="secondary"><span>New booking</span><span class="dashboard-action-arrow" aria-hidden="true">→</span></a>
+                    <a href="client-settings.html" class="secondary"><span>Account settings</span><span class="dashboard-action-arrow" aria-hidden="true">→</span></a>
+                    <a href="client-gallery.html" class="secondary"><span>My galleries</span><span class="dashboard-action-arrow" aria-hidden="true">→</span></a>
 
                     <button type="button"
                             id="dashboardLogout"
                             class="secondary">
 
-                        SIGN OUT ↗
+                        <span>Sign out</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
                     </button>
 
@@ -566,7 +890,7 @@
                 <a href="client-settings.html#notifications"
                    class="secondary">
 
-                    MANAGE MY PREFERENCES ↗
+                    <span>Manage my preferences</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
                 </a>
 
@@ -596,7 +920,7 @@
                 <a href="contact.html"
                    class="secondary">
 
-                    CONTACT MONSE MEDIA ↗
+                    <span>Contact Monse Media</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
                 </a>
 
@@ -663,7 +987,7 @@
                    class="secondary"
                    data-action="details">
 
-                    VIEW SESSION ↗
+                    <span>View session</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
                 </a>
 
@@ -731,7 +1055,7 @@
                        class="secondary"
                        data-action="gallery">
 
-                        VIEW GALLERY ↗
+                        <span>View gallery</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
                     </a>
 
@@ -739,7 +1063,7 @@
                        class="secondary"
                        data-action="download" hidden>
 
-                        DOWNLOAD ↗
+                        <span>Download</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
 
                     </a>
 
