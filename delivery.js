@@ -110,6 +110,7 @@ if($("deliveryWorkspace"))guard(async()=>{
  $("refreshEmailStatus").onclick=run(async()=>{if(!selected)return;await refreshInvitation(selected.id);});
  $("sendQueuedNow").onclick=run(async()=>{if(!selected||currentInvitation?.status!=="pending")return;const id=selected.id;await requestDispatch(currentInvitation.id);watchInvitation(id);});
  async function edit(id,keepShare=false){selected=galleries.find(g=>g.id===id);if(!selected)throw new Error("Gallery not found.");
+ const action=$("portfolioGalleryAction"),portfolioLink=$("portfolioGalleryLink");if(action&&portfolioLink){action.hidden=!selected.published;portfolioLink.href="portfolio-admin.html?source=delivery&gallery="+encodeURIComponent(id);}
  $("galleryEditor").hidden=false;$("editTitle").textContent=selected.title;$("editClient").textContent=clientName(clientOf(selected))+" · "+clientOf(selected).email;
  $("editGalleryForm").elements.title.value=selected.title;$("editGalleryForm").elements.session_date.value=selected.session_date||"";
  $("deleteDelivery").disabled=false;

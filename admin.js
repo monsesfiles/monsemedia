@@ -109,6 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetProject() {
 
         project = null;
+        show("projectPortfolioLink", false);
 
         appointmentEnabled = false;
 
@@ -1623,6 +1624,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             project = details.project;
+            const portfolioLink = $("projectPortfolioLink");
+            if (portfolioLink) {
+                portfolioLink.href = "portfolio-admin.html?source=project&gallery=" + encodeURIComponent(id);
+                show("projectPortfolioLink", !!(project.published && project.signed_at));
+            }
 
 
             /* CLIENT INFORMATION */

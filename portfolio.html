@@ -476,6 +476,7 @@
          08 | PORTFOLIO JAVASCRIPT
          ========================================== -->
 
+    <script src="supabase.js?v=20261218-availability" defer></script>
     <script>
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -1391,6 +1392,48 @@
         /* LOAD THE DEFAULT COLLECTION */
 
         loadCategoryFromURL();
+
+        // Only explicitly published, metadata-stripped portfolio copies are visible here.
+        // The static portfolio is rendered immediately and remains usable if the service is offline.
+        async function loadStudioSelections() {
+            if (!window.MonseAPI?.deliveryClient) return;
+            const s = await window.MonseAPI.deliveryClient();
+            const published = [];
+            for (let start = 0; ; start += 500) {
+                const result = await s.from("portfolio_photos").select("id,category,object_path,created_at")
+                    .order("created_at", {ascending:false}).order("id").range(start, start+499);
+                if (result.error) throw result.error;
+                const page = result.data || [];
+                published.push(...page);
+                if (page.length < 500) break;
+            }
+            const valid = published.filter(p => p.category !== "all" && Object.hasOwn(collections,p.category)
+                && /^[0-9a-f-]{36}\.jpg$/.test(p.object_path));
+            const signed = new Map();
+            for (let i=0; i<valid.length; i+=100) {
+                const result = await s.storage.from("portfolio-media").createSignedUrls(valid.slice(i,i+100).map(p=>p.object_path),3600);
+                if (result.error) throw result.error;
+                for (const row of result.data || []) if (row.signedUrl && !row.error) signed.set(row.path,row.signedUrl);
+            }
+            const additions = {};
+            for (const p of valid) {
+                const address = signed.get(p.object_path);
+                if (!address) continue;
+                const u = new URL(address);
+                if (u.origin !== "https://shbecujbizdpikbdgqgb.supabase.co" ||
+                    !u.pathname.startsWith("/storage/v1/object/sign/portfolio-media/")) continue;
+                (additions[p.category] ||= []).push({src:u.href,href:u.href,alt:names[p.category]+" portfolio photograph"});
+            }
+            const all = Object.values(additions).flat();
+            if (!all.length) return;
+            for (const [category, photos] of Object.entries(additions)) {
+                collections[category] = collections[category].filter(Boolean).concat(photos);
+            }
+            collections.all = collections.all.concat(all);
+            if (!dialog.open) loadCategoryFromURL();
+            else dialog.addEventListener("close",loadCategoryFromURL,{once:true});
+        }
+        loadStudioSelections().catch(error=>console.warn("Additional portfolio selections could not load.",error.message));
 
 
         /* SUPPORT BROWSER BACK AND FORWARD */
