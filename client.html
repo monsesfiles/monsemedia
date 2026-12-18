@@ -133,9 +133,9 @@
 .client-page .client-introduction h1{color:#fff;}
 .client-page .client-introduction .eyebrow{color:#d79ca6;}
 .client-page .client-introduction > p:last-child{color:#fff;}
-.client-page .client-account-scene{position:relative;isolation:isolate;overflow:hidden;background:#080506;padding:clamp(35px,5vw,70px) 6%;display:grid;grid-template-columns:minmax(0,580px) minmax(0,1fr);align-items:center;gap:4%;min-height:650px;}
+.client-page .client-account-scene{position:relative;isolation:isolate;overflow:hidden;background:#080506;padding:clamp(35px,5vw,70px) 6%;display:grid;grid-template-columns:minmax(0,580px);justify-content:center;align-items:center;gap:0;min-height:650px;}
 .client-page .client-account-scene:has(#clientAccountAccess[hidden]),.client-page .client-account-scene:has(#clientAccountAccess.hidden){display:none;}
-.client-page .client-flower-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:right center;z-index:-2;pointer-events:none;}
+.client-page .client-flower-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;z-index:-2;pointer-events:none;}
 .client-page .client-account-scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080506b0,transparent 75%);pointer-events:none;}
 .client-page #clientAccountAccess{margin:0;max-width:580px;background:rgba(25,8,15,.86);border-color:#79505a;backdrop-filter:blur(8px);--client-burgundy:#781c35;--client-red:#531125;--client-rose:#e9a6b6;}
 .client-page #clientAccountAccess button:not(.secondary){border-color:#781c35;}
