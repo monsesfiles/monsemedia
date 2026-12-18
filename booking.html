@@ -47,6 +47,147 @@
 
     <link rel="stylesheet" href="booking.css">
 
+
+    <!-- Booking-only styling, consistent with the private client dashboard. -->
+    <style id="booking-client-experience">
+        .booking-page {
+            --booking-black:#000; --booking-dark:#000; --booking-card:#161216;
+            --booking-ivory:#fff; --booking-cream:#f2e9ed; --booking-muted:#d2cbd0;
+            --booking-rose:#e6a6b7; --booking-burgundy:#842440; --booking-red:#a63352;
+            --booking-border:#45383d; --booking-outline:#77676c;
+            background:#000;
+        }
+        .booking-page .booking-main {font-size:15px;line-height:1.65}
+        .booking-page .booking-main .muted {color:var(--booking-muted);font-size:15px;line-height:1.65}
+        .booking-page .booking-main .small {font-size:13px;line-height:1.65}
+        .booking-page .booking-main .eyebrow {
+            color:var(--booking-rose);font:600 11px/1.6 "Raleway",sans-serif;
+            letter-spacing:2px;text-transform:uppercase;
+        }
+        .booking-page .booking-main .panel {
+            position:relative;min-width:0;padding:clamp(24px,4vw,46px);
+            border:1px solid #383034;border-radius:4px;background:#111;
+            box-shadow:0 8px 32px #0003;
+        }
+        .booking-page .booking-main .panel::before {
+            content:"";position:absolute;top:-1px;left:clamp(24px,4vw,46px);
+            width:48px;height:2px;background:var(--booking-rose);pointer-events:none;
+        }
+        .booking-page .booking-main h2 {
+            margin:10px 0 14px;color:#fff;
+            font:400 clamp(27px,3.5vw,43px)/1.15 "Raleway",sans-serif;
+            letter-spacing:-.7px;overflow-wrap:anywhere;
+        }
+        .booking-page .booking-account-summary {
+            border-color:var(--booking-border);border-left-color:var(--booking-burgundy);border-radius:4px;
+        }
+        .booking-page .booking-navigation {
+            display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:visible;
+        }
+        .booking-page .booking-navigation a {
+            display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;
+            overflow-wrap:anywhere;min-height:48px;padding:10px 12px;background:#141114;
+            border:1px solid #6c5d63;border-radius:3px;color:#fff;font-size:12px;letter-spacing:.8px;
+        }
+        .booking-page .booking-navigation a:is(:hover,[aria-current="page"]) {
+            border-color:var(--booking-rose);background:#321b24;color:#fff;
+        }
+        .booking-page .booking-main :is(a.secondary,.booking-back-link),
+        .booking-page .booking-main #submitBooking {
+            -webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;
+            justify-content:space-between;gap:16px;width:fit-content;max-width:100%;min-height:50px;
+            padding:14px 20px;border:1px solid var(--booking-outline);border-radius:3px;
+            background:#1b171b;color:#fff;font:600 14px/1.35 "Raleway",sans-serif;
+            letter-spacing:.3px;text-align:left;text-decoration:none;white-space:normal;
+            overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation;
+            transition:background-color .2s,border-color .2s,color .2s;
+        }
+        .booking-page .booking-main :is(a.secondary,.booking-back-link):hover {
+            background:#fff;border-color:#fff;color:#160f13;
+        }
+        .booking-page .booking-main #submitBooking {
+            display:flex;justify-content:center;width:100%;min-height:54px;margin-top:18px;
+            padding:16px 20px;background:var(--booking-burgundy);border-color:#bd7a8f;
+            color:#fff;text-align:center;
+        }
+        .booking-page .booking-main #submitBooking:hover:not(:disabled) {
+            background:var(--booking-red);border-color:#f1b9c8;
+        }
+        .booking-page .booking-main #submitBooking:disabled {opacity:.65;cursor:not-allowed}
+        .booking-action-arrow {flex:0 0 auto;font:400 20px/1 system-ui,sans-serif;letter-spacing:0}
+        .booking-page .header-booking {gap:8px}
+        .booking-page .header-booking .booking-action-arrow {font-size:15px}
+        .booking-page .booking-form-panel > .muted {margin-bottom:24px}
+        .booking-page .booking-main .booking-form-section label:not(.checkline) {
+            color:var(--booking-rose);font-size:12px;letter-spacing:1px;
+        }
+        .booking-page #booking-form input:not([type="checkbox"]),
+        .booking-page #booking-form select,
+        .booking-page #booking-form textarea {
+            background:#191619;border-color:#6c5d63;border-radius:3px;color:#fff;font-size:16px;
+        }
+        .booking-page #booking-form input::placeholder,.booking-page #booking-form textarea::placeholder {color:#b7adb2}
+        .booking-page #booking-form input:focus,.booking-page #booking-form select:focus,
+        .booking-page #booking-form textarea:focus {background:#231a20;border-color:var(--booking-rose)}
+        .booking-page #booking-message {min-height:160px}
+        .booking-page #booking-form .client-divider {height:1px;margin:26px 0;background:#45383d}
+        .booking-page .booking-sms-consent {
+            gap:13px;margin:0;padding:20px;background:#1b1319;border:1px solid #654c57;border-radius:4px;
+        }
+        .booking-page .booking-sms-consent h3 {margin:0;font-size:23px}
+        .booking-page #bookingEmailChoices {
+            min-width:0;display:grid;gap:6px;margin:0;padding:10px;border:1px solid #4d3c45;border-radius:3px;
+        }
+        .booking-page #bookingEmailChoices legend {
+            max-width:100%;padding:0 5px;color:var(--booking-rose);font-size:12px;font-weight:600;
+        }
+        .booking-page #booking-form .checkline {
+            display:flex;align-items:flex-start;gap:12px;min-height:48px;margin:0;padding:12px;
+            color:#f2e9ed;font:500 14px/1.55 "Raleway",sans-serif;border:1px solid #51454c;
+            border-radius:3px;background:#171417;cursor:pointer;overflow-wrap:anywhere;
+        }
+        .booking-page #booking-form #bookingEmailChoices .checkline {border-color:transparent;background:transparent}
+        .booking-page #bookingEmailChoices:disabled {opacity:.68}
+        .booking-page #bookingEmailChoices:disabled .checkline,
+        .booking-page #booking-form .checkline:has(input:disabled) {cursor:not-allowed}
+        .booking-page #booking-form .checkline input[type="checkbox"] {
+            flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:var(--booking-burgundy);
+        }
+        .booking-page #booking-form .checkline input[type="checkbox"]:disabled {cursor:not-allowed}
+        .booking-page #booking-form .checkline:has(input:checked),
+        .booking-page #booking-form #bookingEmailChoices .checkline:has(input:checked) {
+            background:#301b25;border-color:#ad6b81;
+        }
+        .booking-page #booking-form .checkline:has(#bookingAcknowledgment) {padding:16px;border-color:#76636b}
+        .booking-page .booking-layout .booking-next {
+            background:linear-gradient(125deg,#23131b,#141014 72%);border-color:#6c4a58;
+        }
+        .booking-page .booking-next .booking-next-actions {display:grid;gap:10px;margin-top:22px}
+        .booking-page .booking-next .booking-next-actions a.secondary {width:100%}
+        .booking-page .booking-next a[href="dashboard.html"] {background:var(--booking-burgundy);border-color:#bd7a8f}
+        .booking-page .booking-next a[href="dashboard.html"]:hover {
+            background:var(--booking-red);border-color:#f1b9c8;color:#fff;
+        }
+        .booking-page .booking-main :is(a,button,input,select,textarea):focus-visible {
+            outline:2px solid #f6b9ce;outline-offset:3px;
+        }
+        @media(max-width:760px) {
+            .booking-page .booking-main {padding:36px 5% 64px}
+            .booking-page .booking-navigation {grid-template-columns:repeat(2,minmax(0,1fr))}
+            .booking-page .booking-main .panel {padding:24px 20px}
+            .booking-page .booking-main .panel::before {left:20px}
+            .booking-page .booking-main h2 {font-size:clamp(25px,6vw,35px)}
+            .booking-page .booking-account-summary a.secondary,.booking-page .booking-access a.secondary {width:100%}
+            .booking-page .booking-sms-consent {padding:14px}
+            .booking-page #bookingEmailChoices {padding:6px}
+            .booking-page #booking-form .checkline {padding:12px 8px}
+            .booking-page #booking-form input:not([type="checkbox"]),.booking-page #booking-form select,
+            .booking-page #booking-form textarea {font-size:16px}
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .booking-page .booking-main :is(a,button,input,select,textarea) {transition:none!important}
+        }
+    </style>
 </head>
 
 
@@ -103,17 +244,17 @@
         <a href="booking.html"
            class="header-booking">
 
-            BOOK A SESSION ↗
+            <span>Book a session</span><span class="booking-action-arrow" aria-hidden="true">→</span>
 
         </a>
 
     </header>
 <main class="booking-main">
-  <section class="booking-hero"><a class="booking-back-link" href="dashboard.html">← BACK TO DASHBOARD</a><h1>LET'S <span>CREATE.</span></h1><p class="muted">Request a new session and share your creative vision with Monse Media.</p></section>
-  <section id="bookingAccess" class="booking-access panel"><h2>CLIENT ACCESS.</h2><p id="bookingAccessStatus" role="status">Checking account access…</p><a class="secondary" href="client.html">SIGN IN ↗</a></section>
+  <section class="booking-hero"><a class="booking-back-link" href="dashboard.html"><span class="booking-action-arrow" aria-hidden="true">←</span><span>Back to dashboard</span></a><h1>LET'S <span>CREATE.</span></h1><p class="muted">Request a new session and share your creative vision with Monse Media.</p></section>
+  <section id="bookingAccess" class="booking-access panel"><h2>CLIENT ACCESS.</h2><p id="bookingAccessStatus" role="status">Checking account access…</p><a class="secondary" href="client.html"><span>Sign in</span><span class="booking-action-arrow" aria-hidden="true">→</span></a></section>
   <div id="bookingWorkspace" hidden>
     <nav class="booking-navigation" aria-label="Account navigation"><a href="dashboard.html">DASHBOARD</a><a href="booking.html" aria-current="page">NEW BOOKING</a><a href="client-gallery.html">GALLERIES</a><a href="client-settings.html">ACCOUNT SETTINGS</a></nav>
-    <section class="booking-account-summary"><div><p class="eyebrow">VERIFIED CLIENT</p><h2 id="bookingClientName"></h2><p id="bookingClientEmail" class="muted"></p></div><a href="client-settings.html" class="secondary">ACCOUNT SETTINGS ↗</a></section>
+    <section class="booking-account-summary"><div><p class="eyebrow">VERIFIED CLIENT</p><h2 id="bookingClientName"></h2><p id="bookingClientEmail" class="muted"></p></div><a href="client-settings.html" class="secondary"><span>Account settings</span><span class="booking-action-arrow" aria-hidden="true">→</span></a></section>
     <div class="booking-layout">
       <section class="panel booking-form-panel">
         <h2>REQUEST A SESSION.</h2>
@@ -197,12 +338,12 @@
 </section>
             <div class="client-divider"></div>
             <label class="checkline"><input type="checkbox" name="booking_acknowledgment" id="bookingAcknowledgment" required><span>I understand this is a request, not a confirmed booking. Monse Media will review the details before confirming.</span></label>
-            <p><button type="submit">SUBMIT REQUEST ↗</button></p>
+            <p><button id="submitBooking" type="submit">Submit request</button></p>
           </fieldset>
         </form>
         <p id="booking-status" role="status" aria-live="polite"></p>
       </section>
-      <aside class="panel"><h2>WHAT'S NEXT?</h2><p class="muted">Your request will appear in your dashboard. Once your session is confirmed, your selected reminder preferences apply.</p><p><a href="dashboard.html" class="secondary">VIEW MY REQUESTS ↗</a></p><p><a href="contact.html" class="secondary">CONTACT MONSE ↗</a></p></aside>
+      <aside class="panel booking-next"><h2>WHAT'S NEXT?</h2><p class="muted">Your request will appear in your dashboard. Once your session is confirmed, your selected reminder preferences apply.</p><div class="booking-next-actions"><a href="dashboard.html" class="secondary"><span>View my requests</span><span class="booking-action-arrow" aria-hidden="true">→</span></a><a href="contact.html" class="secondary"><span>Contact Monse</span><span class="booking-action-arrow" aria-hidden="true">→</span></a></div></aside>
     </div>
   </div>
 </main>
