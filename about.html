@@ -86,7 +86,7 @@ body .site-header{position:relative;z-index:5;}
 .mobile-story-controls button[aria-current=true]{background:#e5b6be;color:#270318;}
 .about-philosophy-band .about-polaroid-collage{width:100%;margin-top:12px;}
 }
-</style></head>
+</style><style id="phone-touch-style">.phone-spring .monse-telephone-image{touch-action:none;overflow:visible;-webkit-user-select:none;user-select:none}.phone-spring .phone-handset{cursor:grab;touch-action:none}.phone-spring.is-dragging .phone-handset{cursor:grabbing}.phone-spring.is-dragging{cursor:grabbing}.phone-spring .monse-telephone-label{pointer-events:auto}</style></head>
 
 <body>
 
@@ -399,7 +399,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
     <a href="contact.html"
        class="monse-telephone phone-spring"
-       aria-label="Pick up the telephone to contact Monse Media">
+       aria-label="Pick up the telephone to contact Monse Media. Drag the handset to play with it, or tap to contact.">
 
         <span class="monse-telephone-drop">
 
@@ -499,7 +499,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
         <span class="monse-telephone-label">
 
-            PICK UP TO CONNECT ↗
+            DRAG OR TAP TO CONNECT ↗
 
         </span>
 
@@ -2112,6 +2112,56 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
+
+    /* Pointer-driven handset and elastic cord. A real drag never navigates. */
+    const svg=phone.querySelector(".monse-telephone-image");
+    let dragging=null,recoil=0,suppressClick=false,suppressTimer=0;
+    const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+    function localPoint(event){
+        const matrix=svg.getScreenCTM();
+        if(!matrix)return {x:event.clientX,y:event.clientY};
+        const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+        return point.matrixTransform(matrix.inverse());
+    }
+    function settlePhone(x,y,angle){
+        cancelAnimationFrame(recoil);
+        if(motion.matches){render(restingLength);return;}
+        const t0=performance.now();
+        function step(t){
+            const q=(t-t0)/1000;
+            if(q>=1.5){render(restingLength);return;}
+            const spring=Math.cos(q*12)*Math.exp(-4.5*q);
+            render(restingLength+(y-restingLength)*spring,x*spring,angle*spring);
+            recoil=requestAnimationFrame(step);
+        }
+        recoil=requestAnimationFrame(step);
+    }
+    svg?.addEventListener("pointerdown",event=>{
+        if(!event.isPrimary||event.button!==0||dragging)return;
+        suppressClick=false;clearTimeout(suppressTimer);
+        if(!ready)finish();
+        cancelAnimationFrame(recoil);render(restingLength);
+        const p=localPoint(event);
+        dragging={id:event.pointerId,start:p,sx:event.clientX,sy:event.clientY,x:0,y:restingLength,angle:0,moved:false};
+        svg.setPointerCapture(event.pointerId);
+    });
+    svg?.addEventListener("pointermove",event=>{
+        const d=dragging;if(!d||d.id!==event.pointerId)return;
+        if(!d.moved&&Math.hypot(event.clientX-d.sx,event.clientY-d.sy)<7)return;
+        d.moved=true;phone.classList.add("is-dragging");
+        const p=localPoint(event);d.x=clamp(p.x-d.start.x,-160,160);d.y=clamp(restingLength+p.y-d.start.y,80,560);d.angle=clamp(d.x*.17,-30,30);
+        if(event.cancelable)event.preventDefault();
+        render(d.y,d.x,d.angle);
+    },{passive:false});
+    function release(event){
+        if(!dragging||event.pointerId!==dragging.id)return;
+        const d=dragging;dragging=null;
+        if(svg.hasPointerCapture(d.id))svg.releasePointerCapture(d.id);
+        phone.classList.remove("is-dragging");
+        if(d.moved){suppressClick=true;clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>{suppressClick=false;},450);settlePhone(d.x,d.y,d.angle);}
+    }
+    svg?.addEventListener("pointerup",release);svg?.addEventListener("pointercancel",release);svg?.addEventListener("lostpointercapture",release);
+    phone.addEventListener("click",event=>{if(suppressClick&&event.detail!==0){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;clearTimeout(suppressTimer);}},true);
 
     /* REDUCED MOTION SUPPORT */
 

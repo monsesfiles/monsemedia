@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let busy = false;
     let leaving = false;
     let appointmentEnabled = false;
+    let overviewRows=[], upcomingRequest=0;
 
 
     /* ==========================================
@@ -217,6 +218,8 @@ document.addEventListener("DOMContentLoaded", () => {
         show("loginView", !active);
 
         show("workspace", active);
+        show("studioPublicTitle", !active);
+        show("studioWelcome", active);
 
         if (!active) {
 
@@ -230,6 +233,11 @@ document.addEventListener("DOMContentLoaded", () => {
             list?.replaceChildren();
 
             text("projectCount", "0 PROJECTS");
+            overviewRows=[];upcomingRequest++;
+            for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])text(id,"—");
+            $("studioProjectOverview")?.replaceChildren();text("studioOverviewResult","—");
+            if($("studioProjectSearch"))$("studioProjectSearch").value="";
+            if($("studioProjectFilter"))$("studioProjectFilter").value="all";
 
             show("listEmpty", false);
 
@@ -591,6 +599,42 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch { return {rows:[], failed:true}; }
     }
 
+
+    const overviewStage=row=>isArchived(row)?"delivered":row.status==="declined"?"declined":row.signed_at||row.status==="signed"?"signed":row.status||"pending";
+    const countLabel=n=>Number.isInteger(n)?String(n).padStart(2,"0"):"—";
+    const stageLabel={pending:"Inquiry",more_info:"More info",approved:"Approved",signed:"Signed",delivered:"Delivered",declined:"Declined",cancelled:"Cancelled"};
+    function renderStudioOverview(){
+        const box=$("studioProjectOverview");if(!box)return;
+        const q=($("studioProjectSearch")?.value||"").trim().toLowerCase(),filter=$("studioProjectFilter")?.value||"all";
+        const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date].some(v=>String(v||"").toLowerCase().includes(q)));});
+        box.replaceChildren();const frag=document.createDocumentFragment();
+        for(const r of rows){
+            const b=document.createElement("button");b.type="button";b.className="noir-project-row";
+            const name=document.createElement("span"),initial=document.createElement("span"),info=document.createElement("span"),title=document.createElement("strong"),service=document.createElement("small");
+            name.className="noir-project-name";initial.className="noir-initials";initial.setAttribute("aria-hidden","true");initial.textContent=String(r.name||"Client").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
+            title.textContent=r.name||"Unnamed client";service.textContent=[r.service,r.event_type].filter(Boolean).join(" · ")||"Project";info.append(title,service);name.append(initial,info);
+            const date=document.createElement("span");date.className="noir-project-date";date.textContent=r.event_date||"No date";
+            const badge=document.createElement("span");const stage=overviewStage(r);badge.className="noir-project-status";badge.dataset.stage=stage;badge.textContent=stageLabel[stage]||folderLabel(stage,"Project");
+            b.append(name,date,badge);b.setAttribute("aria-label","Review "+title.textContent+" — "+badge.textContent);
+            b.addEventListener("click",()=>{if(!signedIn||busy||leaving)return;closeArchiveDialog();void selectProject(r.id);$("studioProjectReview")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});});frag.append(b);
+        }
+        if(!rows.length){const p=document.createElement("p");p.className="noir-empty";p.textContent=overviewRows.length?"No matching projects. Try another search or status.":"No project requests yet.";frag.append(p);}
+        box.append(frag);text("studioOverviewResult",rows.length+" of "+overviewRows.length+" projects");
+    }
+    $("studioProjectSearch")?.addEventListener("input",renderStudioOverview);
+    $("studioProjectFilter")?.addEventListener("change",renderStudioOverview);
+    async function refreshStudioUpcoming(){
+        const token=++upcomingRequest;
+        try{const s=await window.MonseAPI.deliveryClient();const r=await s.from("appointments").select("id",{count:"exact",head:true}).eq("status","confirmed").gt("starts_at",new Date().toISOString());if(r.error)throw r.error;if(signedIn&&!leaving&&token===upcomingRequest)text("studioUpcomingCount",countLabel(r.count));}
+        catch{if(signedIn&&!leaving&&token===upcomingRequest)text("studioUpcomingCount","—");}
+    }
+    function updateStudioOverview(rows,archive){
+        overviewRows=rows.slice();
+        text("studioInquiryCount",countLabel(rows.filter(r=>overviewStage(r)==="pending").length));
+        text("studioActiveCount",countLabel(rows.filter(r=>["approved","signed"].includes(overviewStage(r))).length));
+        text("studioGalleryCount",archive.failed?"—":countLabel(rows.filter(r=>!!r.published).length+archive.rows.length));
+        renderStudioOverview();void refreshStudioUpcoming();
+    }
     async function loadProjects(projects) {
 
         message(
@@ -605,7 +649,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const privateArchive = await getArchivedPrivateGalleries();
 
         if (!signedIn || leaving) return;
-
+        updateStudioOverview(rows,privateArchive);
 
         /* REMEMBER OPEN FOLDERS */
 
@@ -2293,6 +2337,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                     if (await selectProject(id)) {
+                        void refreshStudioUpcoming();
 
                         message(
 
@@ -2370,6 +2415,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                     if (await selectProject(id)) {
+                        void refreshStudioUpcoming();
 
                         message(
 

@@ -961,9 +961,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             first
 
-                ? first.toUpperCase()
+                ? first
 
-                : ""
+                : "there"
 
         );
 

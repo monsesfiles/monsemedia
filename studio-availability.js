@@ -130,6 +130,27 @@
     let weekly=[],overrides=[],generation=0,busy=false;
     const dateInput=$("studioOverrideDate"),closed=$("studioOverrideClosed"),
       open=$("studioOverrideOpen"),close=$("studioOverrideClose");
+    const weekPreview=$("studioWeekPreview"),dayPreview=$("studioDayPreview"),weekTitle=$("studioWeekTitle"),prev=$("studioWeekPrev"),next=$("studioWeekNext"),editDay=$("studioEditSelectedDate");
+    let weekOffset=0,selectedDate=parts(Date.now(),CENTRAL).date;
+    const fmtDate=(d,options)=>new Intl.DateTimeFormat("en-US",{timeZone:"UTC",...options}).format(new Date(d+"T12:00:00Z"));
+    const dateRule=date=>overrides.find(r=>r.appointment_date===date)||weekly.find(r=>r.weekday===new Date(date+"T12:00:00Z").getUTCDay());
+    function paintPreview(focus=false){
+      if(!weekPreview||weekly.length!==7)return;
+      const today=parts(Date.now(),CENTRAL).date,day=new Date(today+"T12:00:00Z").getUTCDay(),monday=shiftDate(today,-((day+6)%7)+weekOffset*7),end=shiftDate(monday,6);
+      weekTitle.textContent=fmtDate(monday,{month:"short",day:"numeric"})+" – "+fmtDate(end,{month:"short",day:"numeric"});
+      prev.disabled=weekOffset===0;next.disabled=false;
+      if(selectedDate<monday||selectedDate>end)selectedDate=weekOffset===0?today:monday;
+      weekPreview.replaceChildren();
+      for(let i=0;i<7;i++){
+        const date=shiftDate(monday,i),rule=dateRule(date),b=document.createElement("button");b.type="button";b.className="noir-week-day";b.disabled=date<today;b.dataset.available=String(!!rule?.available);b.setAttribute("aria-pressed",String(date===selectedDate));b.setAttribute("aria-label",fmtDate(date,{weekday:"long",month:"long",day:"numeric"})+(rule?.available?" — available":" — unavailable"));
+        const d=document.createElement("span"),n=document.createElement("strong");d.textContent=fmtDate(date,{weekday:"short"});n.textContent=Number(date.slice(-2));b.append(d,n);b.addEventListener("click",()=>{selectedDate=date;paintPreview(true);});weekPreview.append(b);if(focus&&date===selectedDate)b.focus({preventScroll:true});
+      }
+      const rule=dateRule(selectedDate),title=document.createElement("strong"),line=document.createElement("div"),desc=document.createElement("span"),label=document.createElement("small");
+      title.textContent=fmtDate(selectedDate,{weekday:"long",month:"short",day:"numeric"});line.className="noir-day-rule";line.dataset.available=String(!!rule?.available);desc.textContent=rule?.available?labelTime(hhmm(rule.opens_at))+" – "+labelTime(hhmm(rule.closes_at)):"Unavailable";label.textContent=overrides.some(r=>r.appointment_date===selectedDate)?"Date override":"Weekly studio hours";line.append(desc,label);dayPreview.replaceChildren(title,line);editDay.disabled=false;
+    }
+    prev?.addEventListener("click",()=>{if(weekOffset>0){weekOffset--;paintPreview();}});
+    next?.addEventListener("click",()=>{weekOffset++;paintPreview();});
+    editDay?.addEventListener("click",()=>{if(workspace.hidden||busy||weekly.length!==7)return;panel.open=true;dateInput.value=selectedDate;dateInput.dispatchEvent(new Event("change"));dateForm.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});dateInput.focus({preventScroll:true});});
     dateInput.min=parts(Date.now(),CENTRAL).date;
     function say(message,error=false){status.textContent=message;status.classList.toggle("is-error",error);}
     function updateDisabled(){weeklyForm.querySelector("fieldset").disabled=busy;dateForm.querySelector("fieldset").disabled=busy;}
@@ -199,8 +220,8 @@
         ]);
         if(version!==generation||workspace.hidden)return;
         weekly=unwrap(w);overrides=unwrap(o);if(weekly.length!==7)throw Error("Weekly schedule is incomplete.");
-        paintWeekly();paintOverrides();say(message);
-      }catch(e){if(version===generation)say(e.message,true);}
+        paintWeekly();paintOverrides();paintPreview();say(message);
+      }catch(e){if(version===generation){say(e.message,true);if(dayPreview&&weekly.length!==7)dayPreview.textContent="Hours could not load. Open Manage weekly hours to retry.";}}
     }
     panel.addEventListener("toggle",async()=>{
       if(!panel.open||workspace.hidden||busy)return;
@@ -208,8 +229,10 @@
       try{await load();}finally{setBusy(false);}
     });
     new MutationObserver(()=>{
-      if(workspace.hidden){generation++;panel.open=false;weekly=[];overrides=[];rows.replaceChildren();overridesList.replaceChildren();say("");}
+      if(workspace.hidden){generation++;panel.open=false;weekly=[];overrides=[];rows.replaceChildren();overridesList.replaceChildren();say("");weekPreview?.replaceChildren();if(dayPreview)dayPreview.textContent="Loading studio hours…";if(editDay)editDay.disabled=true;if(prev)prev.disabled=true;if(next)next.disabled=true;weekOffset=0;selectedDate=parts(Date.now(),CENTRAL).date;}
+      else if(weekPreview&&!busy){setBusy(true);say("Loading studio availability…");void load().finally(()=>setBusy(false));}
     }).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
+    if(weekPreview&&!workspace.hidden&&!busy){setBusy(true);void load().finally(()=>setBusy(false));}
     closed.addEventListener("change",syncOverride);
     dateInput.addEventListener("change",()=>{
       const existing=overrides.find(r=>r.appointment_date===dateInput.value);
@@ -258,3 +281,4 @@
     }
   });
 })();
+

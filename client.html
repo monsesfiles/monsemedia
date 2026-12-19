@@ -142,10 +142,11 @@
 .client-page #dashboard,.client-page #message{max-width:1170px;margin-inline:auto;width:88%;}
 @media(max-width:760px){.client-page .client-account-scene{grid-template-columns:minmax(0,1fr);min-height:0;padding:45px 6%;}.client-page .client-flower-video{object-fit:cover;object-position:center;}.client-page #clientAccountAccess{margin:auto;}}
 @media(prefers-reduced-motion:reduce){.client-page .client-flower-video{display:none;}.client-page .client-account-scene{background:#080506 url('studio-amaryllis-poster.jpg') center right/contain no-repeat;}}
-</style><style>.client-page .client-footer{background:#000;text-align:center;padding:42px 6%;}.client-footer-logo{display:block;width:100px;height:auto;margin:0 auto 24px;object-fit:contain;}</style></head>
+</style><style>.client-page .client-footer{background:#000;text-align:center;padding:42px 6%;}.client-footer-logo{display:block;width:100px;height:auto;margin:0 auto 24px;object-fit:contain;}</style><link rel="stylesheet" href="cinematic-noir.css?v=20261219-1">
+</head>
 
 
-<body class="client-page">
+<body class="client-page noir-page noir-portal">
 
 
     <!-- ==========================================
@@ -224,7 +225,7 @@
              02 | CLIENT PORTAL INTRODUCTION
              ========================================== -->
 
-        <section class="client-introduction">
+        <div class="noir-portal-hero"><video class="client-flower-video" muted loop playsinline preload="none" poster="studio-amaryllis-poster.jpg" aria-hidden="true"><source src="studio-amaryllis-loop.mp4" type="video/mp4"></video><section class="client-introduction">
 
             <p class="eyebrow">
 
@@ -234,7 +235,7 @@
 
             <h1>
 
-                YOUR CREATIVE JOURNEY.
+                Your creative journey.
 
             </h1>
 
@@ -256,7 +257,7 @@
              03 | RETURNING CLIENT ACCOUNT
              ========================================== -->
 
-        <div class="client-account-scene"><video class="client-flower-video" autoplay muted loop playsinline preload="metadata" poster="studio-amaryllis-poster.jpg" aria-hidden="true"><source src="studio-amaryllis-loop.mp4" type="video/mp4"></video>
+        <div class="client-account-scene">
         <section class="panel"
                  id="clientAccountAccess"
                  aria-labelledby="account-heading">
@@ -269,7 +270,7 @@
 
             <h2 id="account-heading">
 
-                YOUR CLIENT ACCOUNT
+                Your client account
 
             </h2>
 
@@ -413,7 +414,7 @@
         </section>
 
 
-        </div>
+        </div></div>
         <!-- ==========================================
              05 | PRIVATE BOOKING ACCESS STATUS
              ========================================== -->
@@ -815,6 +816,6 @@
 
 
 
-</body>
+<script src="cinematic-noir.js?v=20261219-1" defer></script></body>
 
 </html>
