@@ -574,7 +574,7 @@
 
             /* MAIN PORTFOLIO */
 
-            all: mainGallery,
+            all: mainGallery.slice(),
 
 
             /* ==================================
@@ -1404,6 +1404,15 @@
                     const length=Math.min(10000,Math.max(collections[row.category].length,row.capacity));
                     collections[row.category]=Array.from({length},(_,i)=>collections[row.category][i]||null);
                 }
+            }
+            // Original All-tab photos can be rearranged independently of uploaded photographs.
+            const originals = await s.from("portfolio_original_positions").select("position,original_number");
+            if (originals.error) throw originals.error;
+            for (const row of originals.data || []) {
+                if (!Number.isInteger(row.position)||row.position<1||row.position>10000) continue;
+                while (collections.all.length<row.position) collections.all.push(null);
+                collections.all[row.position-1]=Number.isInteger(row.original_number)&&row.original_number>=1&&row.original_number<=30
+                    ? mainGallery[row.original_number-1] : null;
             }
             const published = [];
             for (let start = 0; ; start += 500) {
