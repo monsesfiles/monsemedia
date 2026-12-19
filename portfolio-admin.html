@@ -17,6 +17,12 @@ body.delivery-page{background:#080708;color:#f5eff1}
 .portfolio-slot-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;margin:16px 0}
 .portfolio-slot{aspect-ratio:1;display:grid;place-items:center;border:1px dashed #715862;border-radius:5px;background:#21191e;color:#d2bdc5;font:500 13px Poppins,sans-serif;min-width:0}
 .portfolio-slot.filled{border-style:solid;background:#75263e;color:#fff}
+.portfolio-slot.has-photo{position:relative;overflow:hidden}.portfolio-slot.has-photo img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}.portfolio-slot.has-photo span{position:relative;align-self:end;justify-self:end;background:#160d13e8;color:#fff;border-radius:3px 0 0 0;padding:3px 6px}
+.portfolio-slot.occupied{border-style:solid;background:#393439;color:#b8adb3}
+.placement-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#d2bdc5;margin:0 0 20px}
+.placement-legend span{display:flex;align-items:center;gap:7px}.placement-legend i{width:13px;height:13px;border:1px dashed #715862;background:#21191e;border-radius:3px}.placement-legend i.filled{background:#75263e;border-style:solid}.placement-legend i.occupied{background:#393439;border-style:solid}
+.placement-list{display:grid;gap:10px;margin-bottom:28px}.placement-row{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #59434e;background:#1b1518;border-radius:6px}.placement-row img{width:68px;height:68px;object-fit:cover;border-radius:4px}.placement-control{display:grid;gap:7px;min-width:0;flex:1}.placement-filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5e7eb}.placement-control select{min-height:44px;width:100%}
+
 .portfolio-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:18px 0}
 .portfolio-tile{position:relative;display:flex!important;flex-direction:column;gap:8px;padding:8px!important;margin:0!important;border:1px solid #685b60;border-radius:6px;background:#1c171b;min-width:0;cursor:pointer}
 .portfolio-tile.selected{border:2px solid #ee9aad;background:#33202a;padding:7px!important}
@@ -40,7 +46,7 @@ body.delivery-page{background:#080708;color:#f5eff1}
 <div class="portfolio-selection-toolbar"><label>Completed gallery<select id="portfolioGallery"></select></label>
 <label>Public portfolio category<select id="portfolioCategory"><option value="photography">Photography</option><option value="videography">Videography</option><option value="graphic-design">Graphic design</option><option value="web-design">Web design</option></select></label></div>
 <div id="portfolioEditor" hidden>
-<h2>Portfolio slots</h2><p id="slotCount" class="portfolio-muted" aria-live="polite"></p><div id="slotGrid" class="portfolio-slot-grid" aria-label="20 portfolio slots"></div>
+<h2>Portfolio placement</h2><p class="portfolio-muted">Choose the numbered position for each selected photo. New selections begin in the first open position. Photos from other galleries cannot be overwritten.</p><p id="slotCount" class="portfolio-muted" aria-live="polite"></p><div id="slotGrid" class="portfolio-slot-grid" aria-label="Portfolio category positions"></div><div class="placement-legend"><span><i></i> Open</span><span><i class="filled"></i> Selected</span><span><i class="occupied"></i> Other gallery</span></div><div id="placementList" class="placement-list" aria-label="Assign photo positions"></div>
 <p class="portfolio-muted">Select up to 20 photos. Changes are not public until you save. Public copies are resized JPEGs with original metadata removed; original gallery files and client links are untouched.</p>
 <label>Find photos<input id="portfolioSearch" type="search" placeholder="Search filenames"></label>
 <div id="portfolioPicker" class="portfolio-picker"></div>
@@ -53,5 +59,5 @@ body.delivery-page{background:#080708;color:#f5eff1}
 <a class="delivery-button secondary" id="portfolioView" href="portfolio.html" target="_blank" rel="noopener">View public portfolio ↗</a>
 </div></section></main>
 <script src="supabase.js?v=20261218-availability" defer></script>
-<script src="portfolio-admin.js?v=20261218-1" defer></script>
+<script src="portfolio-admin.js?v=20261218-positions" defer></script>
 </body></html>

@@ -1400,15 +1400,15 @@
             const s = await window.MonseAPI.deliveryClient();
             const published = [];
             for (let start = 0; ; start += 500) {
-                const result = await s.from("portfolio_photos").select("id,category,object_path,created_at")
-                    .order("created_at", {ascending:false}).order("id").range(start, start+499);
+                const result = await s.from("portfolio_photos").select("id,category,object_path,position")
+                    .order("category").order("position").order("id").range(start, start+499);
                 if (result.error) throw result.error;
                 const page = result.data || [];
                 published.push(...page);
                 if (page.length < 500) break;
             }
             const valid = published.filter(p => p.category !== "all" && Object.hasOwn(collections,p.category)
-                && /^[0-9a-f-]{36}\.jpg$/.test(p.object_path));
+                && Number.isInteger(p.position) && p.position>=1 && p.position<=10000 && /^[0-9a-f-]{36}\.jpg$/.test(p.object_path));
             const signed = new Map();
             for (let i=0; i<valid.length; i+=100) {
                 const result = await s.storage.from("portfolio-media").createSignedUrls(valid.slice(i,i+100).map(p=>p.object_path),3600);
@@ -1422,12 +1422,14 @@
                 const u = new URL(address);
                 if (u.origin !== "https://shbecujbizdpikbdgqgb.supabase.co" ||
                     !u.pathname.startsWith("/storage/v1/object/sign/portfolio-media/")) continue;
-                (additions[p.category] ||= []).push({src:u.href,href:u.href,alt:names[p.category]+" portfolio photograph"});
+                (additions[p.category] ||= []).push({position:p.position,src:u.href,href:u.href,alt:names[p.category]+" portfolio photograph"});
             }
             const all = Object.values(additions).flat();
             if (!all.length) return;
             for (const [category, photos] of Object.entries(additions)) {
-                collections[category] = collections[category].filter(Boolean).concat(photos);
+                const slots = Array.from({length:Math.max(collections[category].length,20,...photos.map(photo=>photo.position))},(_,i)=>collections[category][i]||null);
+                for (const photo of photos) slots[photo.position-1] = photo;
+                collections[category] = slots;
             }
             collections.all = collections.all.concat(all);
             if (!dialog.open) loadCategoryFromURL();

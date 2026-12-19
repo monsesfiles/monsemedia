@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  const sourceKey=(type,id)=>type+":"+id;
  const categoryFor=service=>{const v=String(service||"").toLowerCase();return /video|film/.test(v)?"videography":/graphic|brand/.test(v)?"graphic-design":/web/.test(v)?"web-design":"photography";};
  const picker=$("portfolioGallery"),cat=$("portfolioCategory"),permission=$("portfolioPermission"),save=$("portfolioSave"),search=$("portfolioSearch");
- let s,galleries=[],current=null,files=[],saved=[],chosen=new Set(),urls=new Map(),previewPaths=new Map(),busy=false,version=0;
+ let s,galleries=[],current=null,files=[],saved=[],chosen=new Set(),urls=new Map(),previewPaths=new Map(),busy=false,version=0,publicRows=[],positions=new Map();
  const pathFor=row=>row.id+".jpg";
  async function rows(table,columns,filter){
   const out=[];for(let start=0;;start+=500){
@@ -30,22 +30,65 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   const add=[...chosen].filter(id=>!existing.has(id)).length;
   const remove=saved.filter(r=>!chosen.has(r.file_id)).length;
   const move=!!current&&cat.value!==current.category;
-  return {add,remove,move};
+  const reorder=saved.some(r=>chosen.has(r.file_id)&&r.position!==positions.get(r.file_id));
+  return {add,remove,move,reorder};
+ }
+ function otherSlots(){
+  const own=new Set(saved.map(r=>r.id));
+  return new Map(publicRows.filter(p=>p.category===cat.value&&!own.has(p.id)).map(p=>[p.position,p]));
+ }
+ function slotCapacity(others){
+  const high=Math.max(0,...others.keys(),...[...positions.values()].filter(Number.isInteger));
+  return Math.min(10000,Math.max(20,Math.ceil((others.size+20)/20)*20,Math.ceil(high/20)*20));
+ }
+ function fillPositions(){
+  const others=otherSlots(),used=new Set(others.keys()),limit=slotCapacity(others);
+  for(const [id,n] of positions){
+   if(!chosen.has(id)||!Number.isInteger(n)||n<1||n>limit||used.has(n))positions.delete(id);
+   else used.add(n);
+  }
+  for(const id of chosen)if(!positions.has(id)){
+   for(let n=1;n<=limit;n++)if(!used.has(n)){positions.set(id,n);used.add(n);break;}
+  }
  }
  function controls(){
-  const change=changeSummary();
-  $("slotCount").textContent=chosen.size+" / 20 selected · "+(20-chosen.size)+" available · "+saved.length+" currently on the website";
-  const grid=$("slotGrid");grid.replaceChildren();
-  const reserved=new Set(saved.filter(r=>chosen.has(r.file_id)).map(r=>r.slot));
-  let unsaved=change.add;
-  for(let i=1;i<=20;i++){
-   const filled=reserved.has(i)||(!reserved.has(i)&&unsaved>0);
-   if(filled&&!reserved.has(i))unsaved--;
-   const cell=el("div",filled?"✓ "+i:String(i).padStart(2,"0"));cell.className="portfolio-slot"+(filled?" filled":"");cell.setAttribute("aria-label","Slot "+i+(filled?" selected":" available"));grid.append(cell);
+  fillPositions();
+  const change=changeSummary(),others=otherSlots(),limit=slotCapacity(others);
+  $("slotCount").textContent=chosen.size+" / 20 selected from this gallery · "+(limit-others.size-chosen.size)+" open positions in this category";
+  const grid=$("slotGrid"),list=$("placementList");grid.replaceChildren();list.replaceChildren();
+  const used=new Map([...positions].map(([id,n])=>[n,id]));
+  for(let i=1;i<=limit;i++){
+   const filled=used.has(i),reserved=others.has(i);
+   const cell=el("div");cell.className="portfolio-slot"+(filled?" filled":reserved?" occupied":"");
+   if(filled&&urls.has(used.get(i))){const img=el("img");img.src=urls.get(used.get(i));img.alt="";img.loading="lazy";cell.append(img);cell.classList.add("has-photo");}
+   cell.append(el("span",String(i).padStart(2,"0")));
+   cell.setAttribute("aria-label","Position "+i+(filled?" selected":reserved?" occupied by another gallery":" available"));
+   cell.title=filled?"Selected photo":reserved?"Other gallery photo":"Open position";grid.append(cell);
   }
-  $("portfolioChanges").textContent=change.add+" to add · "+change.remove+" to remove"+(change.move?" · category change":"");
+  if(!chosen.size)list.append(el("p","Select photos below to choose their positions."));
+  for(const [id,n] of [...positions].sort((a,b)=>a[1]-b[1])){
+   const f=files.find(f=>f.id===id),row=el("div");row.className="placement-row";
+   if(urls.has(id)){const img=el("img");img.src=urls.get(id);img.alt="";img.loading="lazy";row.append(img);}
+   const label=el("label"),name=el("span",f?.filename||"Published portfolio copy"),select=el("select");label.className="placement-control";
+   name.className="placement-filename";select.setAttribute("aria-label","Portfolio position for "+(f?.filename||"published photo"));
+   select.dataset.photo=id;select.disabled=busy;
+   for(let i=1;i<=limit;i++){
+    const option=el("option","Position "+String(i).padStart(2,"0")+(others.has(i)?" · occupied":used.has(i)&&i!==n?" · swap":""));
+    option.value=i;option.disabled=others.has(i);select.append(option);
+   }
+   select.value=n;
+   select.addEventListener("change",()=>{
+    const next=Number(select.value),previous=positions.get(id),other=used.get(next);
+    if(others.has(next)||!next)return;
+    if(other&&other!==id)positions.set(other,previous);
+    positions.set(id,next);controls();
+    [...list.querySelectorAll("select")].find(s=>s.dataset.photo===id)?.focus();
+   });
+   label.append(name,select);row.append(label);list.append(row);
+  }
+  $("portfolioChanges").textContent=change.add+" to add · "+change.remove+" to remove"+(change.move?" · category change":"")+(change.reorder?" · placement changes":"");
   $("portfolioView").href="portfolio.html?category="+encodeURIComponent(cat.value)+"#my-work";
-  save.disabled=busy||!current||!(change.add||change.remove||change.move)||((change.add||change.move&&chosen.size)&&!permission.checked);
+  save.disabled=busy||!current||!(change.add||change.remove||change.move||change.reorder)||positions.size!==chosen.size||((change.add||change.move&&chosen.size)&&!permission.checked);
   picker.disabled=busy;cat.disabled=busy;search.disabled=busy;permission.disabled=busy;
   for(const checkbox of $("portfolioPicker").querySelectorAll("input[type=checkbox]")){
    checkbox.checked=chosen.has(checkbox.value);
@@ -71,7 +114,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     controls();
    });
    line.append(box,el("span",f.filename));label.append(line);
-   if(previous.has(f.id)){const tag=el("span","On portfolio · slot "+previous.get(f.id).slot);tag.className="public-label";label.append(tag);}
+   if(previous.has(f.id)){const tag=el("span","On portfolio · slot "+previous.get(f.id).position);tag.className="public-label";label.append(tag);}
    list.append(label);
   }
   if(!list.children.length)list.append(el("p",q?"No matching photos.":"No supported photos in this gallery."));
@@ -82,8 +125,9 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    rows("delivery_galleries","id,title,session_date,published,portfolio_category"),
    rows("projects","id,name,service,event_date,published,signed_at"),
    rows("portfolio_photo_sources","id,source_type,gallery_id,file_id,slot"),
-   rows("portfolio_photos","id,category")
+   rows("portfolio_photos","id,category,position")
   ]);
+  publicRows=publicPhotos;
   const publicById=new Map(publicPhotos.map(p=>[p.id,p]));
   const hasSelection=new Set(allSources.map(r=>sourceKey(r.source_type,r.gallery_id)));
   galleries=[
@@ -103,7 +147,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  }
  async function loadGallery(key){
   const token=++version;current=galleries.find(g=>sourceKey(g.type,g.id)===key)||null;
-  $("portfolioEditor").hidden=!current;permission.checked=false;search.value="";files=[];saved=[];chosen=new Set();urls=new Map();previewPaths=new Map();
+  $("portfolioEditor").hidden=!current;permission.checked=false;search.value="";files=[];saved=[];chosen=new Set();positions=new Map();urls=new Map();previewPaths=new Map();
   if(!current){status(galleries.length?"Choose a completed gallery.":"Publish a private gallery first to open its 20 portfolio slots.");return;}
   const g=current;cat.value=categories.includes(g.category)?g.category:"photography";
   busy=true;controls();status("Loading gallery photos…");$("portfolioPicker").replaceChildren();
@@ -117,7 +161,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     found=data.filter(raster).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at))||String(a.filename).localeCompare(String(b.filename)));
    }
    if(token!==version)return;
-   saved=old;files=found;chosen=new Set(saved.map(r=>r.file_id));
+   saved=old.map(r=>({...r,...publicRows.find(p=>p.id===r.id)}));files=found;chosen=new Set(saved.map(r=>r.file_id));positions=new Map(saved.map(r=>[r.file_id,r.position]));
    const bucket=g.type==="delivery"?"private-deliveries":"client-files";
    if(g.type==="delivery"){
     // Ask only for known preview object names. Older unsplit photos can use originals.
@@ -170,11 +214,11 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    return jpeg;
   }finally{img?.close?.();if(url)URL.revokeObjectURL(url);}
  }
- async function addPhoto(g,f,category){
+ async function addPhoto(g,f,category,position){
   const id=crypto.randomUUID(),path=id+".jpg",bucket=s.storage.from("portfolio-media");
   const jpeg=await optimized(await sourceBlob(g,f));
   take(await bucket.upload(path,jpeg,{contentType:"image/jpeg",cacheControl:"60",upsert:false}));
-  const r=await s.rpc("studio_add_portfolio_photo",{p_id:id,p_source:g.type,p_gallery:g.id,p_file:f.id,p_category:category});
+  const r=await s.rpc("studio_add_portfolio_photo_at",{p_id:id,p_source:g.type,p_gallery:g.id,p_file:f.id,p_category:category,p_position:position});
   if(r.error){
    // A lost response might mean the transaction succeeded; only remove a confirmed unregistered copy.
    const check=await s.from("portfolio_photo_sources").select("id").eq("id",id).maybeSingle();
@@ -192,30 +236,32 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   if(busy||save.disabled||!current)return;
   const g=current,key=sourceKey(g.type,g.id),category=cat.value,change=changeSummary();
   if(chosen.size>20||((change.add||change.move&&chosen.size)&&!permission.checked))return;
-  const desired=new Set(chosen),old=new Map(saved.map(r=>[r.file_id,r])),newFiles=files.filter(f=>desired.has(f.id)&&!old.has(f.id));
+  const desired=new Set(chosen),desiredPositions=new Map(positions),old=new Map(saved.map(r=>[r.file_id,r])),newFiles=files.filter(f=>desired.has(f.id)&&!old.has(f.id));
   const removed=saved.filter(r=>!desired.has(r.file_id));
   if(!g.published&&newFiles.length)return;
-  if((newFiles.length||removed.length||change.move)&&!confirm("Update your PUBLIC portfolio? "+newFiles.length+" photo(s) to add, "+removed.length+" to remove"+(change.move?", change category":"")+". Private gallery files and delivery links stay unchanged."))return;
+  if((newFiles.length||removed.length||change.move||change.reorder)&&!confirm("Update your PUBLIC portfolio? "+newFiles.length+" photo(s) to add, "+removed.length+" to remove"+(change.move?", change category":"")+(change.reorder?", change placements":"")+". Private gallery files and delivery links stay unchanged."))return;
   busy=true;controls();let added=0,removedCount=0,moved=false;const errors=[];
   try{
    for(const row of removed){
     status("Removing portfolio selection "+(removedCount+1)+" of "+removed.length+"…");
     try{await removePhoto(row);removedCount++;}catch(err){errors.push("Removal: "+err.message);}
    }
-   if(change.move||newFiles.length){
-    try{take(await s.rpc("studio_move_portfolio_gallery",{p_source:g.type,p_gallery:g.id,p_category:category}));moved=change.move;}
-    catch(err){errors.push("Category: "+err.message);throw Error("Category update failed; new photos were not added.");}
+   if(errors.length)throw Error("Removal failed; other changes were not applied.");
+   if(change.move||change.reorder||newFiles.length){
+    const placements=saved.filter(r=>desired.has(r.file_id)).map(r=>({id:r.id,position:desiredPositions.get(r.file_id)}));
+    try{take(await s.rpc("studio_place_portfolio_gallery",{p_source:g.type,p_gallery:g.id,p_category:category,p_placements:placements}));moved=change.move||change.reorder;}
+    catch(err){errors.push("Placement: "+err.message);throw Error("Placement update failed; new photos were not added.");}
    }
    for(const f of newFiles){
     status("Preparing public copy "+(added+1)+" of "+newFiles.length+"…");
-    try{await addPhoto(g,f,category);added++;}catch(err){errors.push(f.filename+": "+err.message);}
+    try{await addPhoto(g,f,category,desiredPositions.get(f.id));added++;}catch(err){errors.push(f.filename+": "+err.message);}
    }
   }catch(err){if(!errors.length)errors.push(err.message);}
   finally{
    busy=false;
    try{await fetchGalleries(key);await loadGallery(picker.value);}
    catch(err){errors.push("Refresh: "+err.message);}
-   status("Portfolio saved: "+added+" added, "+removedCount+" removed"+(moved?", category updated":"")+(errors.length?". "+errors.length+" issue(s): "+errors.slice(0,3).join("; "):". Private client galleries are unchanged."),!!errors.length);
+   status("Portfolio saved: "+added+" added, "+removedCount+" removed"+(moved?", placements updated":"")+(errors.length?". "+errors.length+" issue(s): "+errors.slice(0,3).join("; "):". Private client galleries are unchanged."),!!errors.length);
   }
  });
  picker.addEventListener("change",()=>{if(!busy)void loadGallery(picker.value);});
