@@ -375,7 +375,8 @@
             }
         }
     </style>
-<link rel="stylesheet" href="cinematic-noir.css?v=20261219-1">
+<link rel="stylesheet" href="cinematic-noir.css?v=20261219-2">
+<link rel="stylesheet" href="monse-header.css?v=20261219-1">
 </head>
 
 
@@ -386,61 +387,23 @@
          01 | WEBSITE HEADER
          ========================================== -->
 
-    <header class="site-header">
-
-        <a href="index.html"
-           class="header-logo">
-
-            <img src="images/monse-logo.jpg.gif"
-                 alt="Monse Media — home"
-                 class="header-logo-image">
-
-        </a>
-
-
-        <nav class="main-navigation"
-             aria-label="Main navigation">
-
-            <ul>
-
-                <li>
-                    <a href="index.html">HOME</a>
-                </li>
-
-                <li>
-                    <a href="about.html">ABOUT</a>
-                </li>
-
-                <li>
-                    <a href="portfolio.html">PORTFOLIO</a>
-                </li>
-
-                <li><a href="palettes.html">PALETTES</a></li>
-
-                <li>
-                    <a href="contact.html">CONTACT</a>
-                </li>
-
-                <li>
-                    <a href="client.html"
-                       aria-current="page">
-                        CLIENT PORTAL
-                    </a>
-                </li>
-
-            </ul>
-
-        </nav>
-
-
-        <a href="booking.html"
-           class="header-booking">
-
-            <span>Book a session</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
-
-        </a>
-
-    </header>
+    <header class="site-header monse-site-header">
+    <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
+        <img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="" width="64" height="48">
+        <span class="monse-header-wordmark" aria-hidden="true">MONSE <span>MEDIA</span></span>
+    </a>
+    <nav class="main-navigation" aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="portfolio.html">Portfolio</a></li>
+            <li><a href="palettes.html">Palettes</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="client.html" aria-current="location">Client portal</a></li>
+        </ul>
+    </nav>
+    <a class="header-booking monse-header-action" href="booking.html"><span>Book a session</span><span class="monse-header-arrow" aria-hidden="true">→</span></a>
+</header>
 
 
 
@@ -500,7 +463,7 @@
 
             <!-- DASHBOARD INTRODUCTION -->
 
-            <section class="dashboard-hero" id="dashboardOverview"><video class="noir-client-video" muted loop playsinline preload="none" poster="studio-amaryllis-poster.jpg" aria-hidden="true"><source src="studio-amaryllis-loop.mp4" type="video/mp4"></video>
+            <section class="dashboard-hero" id="dashboardOverview"><video class="noir-client-video" muted loop playsinline preload="none" poster="studio-amaryllis-poster.jpg" aria-hidden="true"><source src="studio-amaryllis-loop.mp4" type="video/mp4"></video><aside class="noir-clock" data-noir-clock="local" aria-label="Local time"><div class="noir-clock-face"><span class="noir-clock-label"><span class="noir-clock-dot" aria-hidden="true"></span>Local time</span><div class="noir-clock-time"><time data-clock-time>--:--:--</time><span data-clock-period></span></div><span class="noir-clock-date" data-clock-date></span></div></aside>
 
                 <div>
 
@@ -1139,7 +1102,7 @@
 
 
 <script src="footer-video.js?v=20261216-1" defer></script>
-<script src="cinematic-noir.js?v=20261219-1" defer></script></body>
+<script src="cinematic-noir.js?v=20261219-2" defer></script></body>
 
 </html>
 

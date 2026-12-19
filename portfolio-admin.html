@@ -39,7 +39,24 @@ body.delivery-page{background:#080708;color:#f5eff1}
 @media(max-width:650px){.portfolio-selection-toolbar{grid-template-columns:1fr}.portfolio-slot-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.portfolio-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-savebar{position:static}.portfolio-admin{padding:20px 14px 45px}}
 </style>
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-1">
-</head><body class="delivery-page noir-page noir-connected"><header><a href="admin.html">← STUDIO DASHBOARD</a><strong>MONSE MEDIA</strong></header>
+<link rel="stylesheet" href="monse-header.css?v=20261219-1">
+</head><body class="delivery-page noir-page noir-connected"><header class="site-header monse-site-header">
+    <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
+        <img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="" width="64" height="48">
+        <span class="monse-header-wordmark" aria-hidden="true">MONSE <span>MEDIA</span></span>
+    </a>
+    <nav class="main-navigation" aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="portfolio.html">Portfolio</a></li>
+            <li><a href="palettes.html">Palettes</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="client.html">Client portal</a></li>
+        </ul>
+    </nav>
+    <a class="header-booking monse-header-action" href="admin.html"><span>Studio dashboard</span><span class="monse-header-arrow" aria-hidden="true">←</span></a>
+</header>
 <main class="portfolio-admin">
 <h1>Portfolio selections.</h1><p><a class="delivery-button secondary" href="portfolio-editor.html">Edit public portfolio &amp; upload new photos ↗</a></p><p class="portfolio-muted">Curate the work you want visitors to see. Each published client gallery adds 20 positions to its chosen category. Select up to 20 photos per gallery.</p>
 <p id="portfolioStatus" role="status" aria-live="polite" class="delivery-note">Checking studio access…</p>

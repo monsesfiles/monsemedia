@@ -12,3 +12,22 @@ document.addEventListener("DOMContentLoaded",()=>{
  document.addEventListener("visibilitychange",motion);reduced.addEventListener?.("change",motion);
  const workspace=document.getElementById("dashboardWorkspace");if(workspace)new MutationObserver(motion).observe(workspace,{attributes:true,attributeFilter:["hidden"]});motion();
 });
+
+// Render a live clock only on pages that contain a clock face.
+document.addEventListener("DOMContentLoaded",()=>{
+ const clocks=Array.from(document.querySelectorAll("[data-noir-clock]")).map(el=>{
+  const zone=el.dataset.noirClock, options=zone==="local"?{}:{timeZone:zone};
+  return {el,time:el.querySelector("[data-clock-time]"),period:el.querySelector("[data-clock-period]"),date:el.querySelector("[data-clock-date]"),timeFormatter:new Intl.DateTimeFormat("en-US",{...options,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}),dateFormatter:new Intl.DateTimeFormat("en-US",{...options,weekday:"short",month:"short",day:"numeric"})};
+ });
+ if(!clocks.length)return;
+ function update(){
+  const now=new Date();
+  for(const c of clocks){
+   const parts=c.timeFormatter.formatToParts(now),get=kind=>parts.find(p=>p.type===kind)?.value||"";
+   c.time.textContent=[get("hour"),get("minute"),get("second")].join(":");c.time.dateTime=now.toISOString();
+   c.period.textContent=get("dayPeriod");c.date.textContent=c.dateFormatter.format(now);
+  }
+ }
+ let timer=0;function resume(){clearInterval(timer);update();if(!document.hidden)timer=setInterval(update,1000);}
+ document.addEventListener("visibilitychange",resume);window.addEventListener("pageshow",resume);resume();
+});

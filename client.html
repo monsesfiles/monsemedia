@@ -143,6 +143,7 @@
 @media(max-width:760px){.client-page .client-account-scene{grid-template-columns:minmax(0,1fr);min-height:0;padding:45px 6%;}.client-page .client-flower-video{object-fit:cover;object-position:center;}.client-page #clientAccountAccess{margin:auto;}}
 @media(prefers-reduced-motion:reduce){.client-page .client-flower-video{display:none;}.client-page .client-account-scene{background:#080506 url('studio-amaryllis-poster.jpg') center right/contain no-repeat;}}
 </style><style>.client-page .client-footer{background:#000;text-align:center;padding:42px 6%;}.client-footer-logo{display:block;width:100px;height:auto;margin:0 auto 24px;object-fit:contain;}</style><link rel="stylesheet" href="cinematic-noir.css?v=20261219-1">
+<link rel="stylesheet" href="monse-header.css?v=20261219-1">
 </head>
 
 
@@ -153,69 +154,23 @@
          01 | WEBSITE HEADER
          ========================================== -->
 
-    <header class="site-header">
-
-        <a href="index.html"
-           class="header-logo">
-
-            <img src="images/monse-logo.jpg.gif"
-                 alt="Monse Media — home"
-                 class="header-logo-image">
-
-        </a>
-
-
-        <!-- MAIN NAVIGATION -->
-
-        <nav class="main-navigation"
-             aria-label="Main navigation">
-
-            <ul>
-
-                <li>
-                    <a href="index.html">HOME</a>
-                </li>
-
-                <li>
-                    <a href="about.html">ABOUT</a>
-                </li>
-
-                <li>
-                    <a href="portfolio.html">PORTFOLIO</a>
-                </li>
-
-                <li><a href="palettes.html">PALETTES</a></li>
-
-                <li>
-                    <a href="contact.html">CONTACT</a>
-                </li>
-
-                <li>
-
-                    <a href="client.html"
-                       aria-current="page">
-
-                        CLIENT PORTAL
-
-                    </a>
-
-                </li>
-
-            </ul>
-
-        </nav>
-
-
-        <!-- BOOKING BUTTON -->
-
-        <a href="contact.html#contact"
-           class="header-booking">
-
-            BOOK A SESSION ↗
-
-        </a>
-
-    </header>
+    <header class="site-header monse-site-header">
+    <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
+        <img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="" width="64" height="48">
+        <span class="monse-header-wordmark" aria-hidden="true">MONSE <span>MEDIA</span></span>
+    </a>
+    <nav class="main-navigation" aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="portfolio.html">Portfolio</a></li>
+            <li><a href="palettes.html">Palettes</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="client.html" aria-current="page">Client portal</a></li>
+        </ul>
+    </nav>
+    <a class="header-booking monse-header-action" href="contact.html#contact"><span>Book a session</span><span class="monse-header-arrow" aria-hidden="true">→</span></a>
+</header>
 
 
     <main>

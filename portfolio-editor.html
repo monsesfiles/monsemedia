@@ -26,9 +26,26 @@
 [hidden]{display:none!important}
 @media(max-width:850px){.editor-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.editor-main{padding-top:26px}.editor-toolbar{grid-template-columns:1fr;padding:16px}.editor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.slot-body{padding:9px}.slot-body button{font-size:12px}.editor-header{padding:15px 16px}.editor-dialog{padding:18px}.editor-links a{flex:1}.editor-summary select{font-size:14px}}
 </style><link rel="stylesheet" href="cinematic-noir.css?v=20261219-1">
+<link rel="stylesheet" href="monse-header.css?v=20261219-1">
 </head>
 <body class="delivery-page noir-page noir-connected">
-<header class="editor-header"><a href="admin.html">← Studio Dashboard</a><span>MONSE MEDIA</span></header>
+<header class="site-header monse-site-header">
+    <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
+        <img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="" width="64" height="48">
+        <span class="monse-header-wordmark" aria-hidden="true">MONSE <span>MEDIA</span></span>
+    </a>
+    <nav class="main-navigation" aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="portfolio.html">Portfolio</a></li>
+            <li><a href="palettes.html">Palettes</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="client.html">Client portal</a></li>
+        </ul>
+    </nav>
+    <a class="header-booking monse-header-action" href="admin.html"><span>Studio dashboard</span><span class="monse-header-arrow" aria-hidden="true">←</span></a>
+</header>
 <main class="editor-main"><h1>Portfolio editor.</h1><p class="muted">Manage each collection independently. Photos in other categories are not automatically added to All.</p>
 <div class="editor-links"><a href="portfolio-admin.html">Select from client galleries</a><a id="viewPortfolio" href="portfolio.html?category=all#my-work" target="_blank" rel="noopener">View public portfolio ↗</a></div>
 <p id="editorStatus" class="editor-status" role="status" aria-live="polite">Checking studio access…</p>
