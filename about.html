@@ -86,7 +86,24 @@ body .site-header{position:relative;z-index:5;}
 .mobile-story-controls button[aria-current=true]{background:#e5b6be;color:#270318;}
 .about-philosophy-band .about-polaroid-collage{width:100%;margin-top:12px;}
 }
-</style><style id="phone-touch-style">.phone-spring .monse-telephone-image{touch-action:none;overflow:visible;-webkit-user-select:none;user-select:none}.phone-spring .phone-handset{cursor:grab;touch-action:none}.phone-spring.is-dragging .phone-handset{cursor:grabbing}.phone-spring.is-dragging{cursor:grabbing}.phone-spring .monse-telephone-label{pointer-events:auto}</style><link rel="stylesheet" href="monse-header.css?v=20261219-1">
+</style><style id="phone-touch-style">
+.about-editorial-hero .phone-spring .monse-telephone-drop,
+.about-editorial-hero .phone-spring .monse-telephone-image{overflow:visible!important;-webkit-user-select:none;user-select:none}
+.about-editorial-hero .phone-spring .monse-telephone-image{touch-action:none;pointer-events:none}
+.about-editorial-hero .phone-spring .phone-handset{cursor:grab;touch-action:none;pointer-events:all}
+.about-editorial-hero .phone-spring .phone-handset image{pointer-events:all;-webkit-user-drag:none}
+.about-editorial-hero .phone-spring.is-dragging{z-index:12;cursor:grabbing}
+.about-editorial-hero .phone-spring.is-dragging .phone-handset{cursor:grabbing}
+.about-editorial-hero .phone-spring .monse-telephone-label{pointer-events:auto}
+.about-editorial-hero .phone-spring.is-dragging .monse-telephone-label{opacity:.58}
+</style><link rel="stylesheet" href="monse-header.css?v=20261219-1">
+<style id="about-desktop-header-clearance">
+@media (min-width: 1024px) {
+    body .site-header.monse-site-header .monse-header-action {
+        margin-inline-end: clamp(45px, 7vw, 124px);
+    }
+}
+</style>
 </head>
 
 <body>
@@ -461,6 +478,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <g class="phone-handset"
                    transform="translate(80 410)">
 
+                    <rect x="-43" y="-8" width="96" height="197" fill="transparent" pointer-events="all"/>
                     <image href="images/telephone-handset.svg"
                            x="-29"
                            y="0"
@@ -476,7 +494,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
         <span class="monse-telephone-label">
 
-            DRAG OR TAP TO CONNECT ↗
+            DRAG TO PLAY · TAP TO CONNECT ↗
 
         </span>
 
@@ -1896,6 +1914,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let ready = false;
 
     let timeout = 0;
+    let pose = {x:0,y:restingLength,angle:0};
 
 
     /* ======================================
@@ -1903,67 +1922,22 @@ document.addEventListener("DOMContentLoaded", function () {
        ====================================== */
 
     function render(y, sway = 0, rotation = 0) {
-
-        const length = Math.max(0, y);
-
-        const step = length / coils;
-
-        const amplitude = Math.min(7.5, step * .7);
-
-        let d = "";
-
-        if (length > 0) {
-
-            d = "M80 0";
-
-            for (let i = 0; i < coils; i++) {
-
-                const b = i * step;
-
-                const x = 80 + sway * i / coils;
-
-                const m = 80 + sway * (i + .5) / coils;
-
-                const e = 80 + sway * (i + 1) / coils;
-
-
-                /* RIGHT HALF OF THE COIL */
-
-                d += ` C${x + amplitude} ${b + step * .12}
-                         ${m + amplitude} ${b + step * .38}
-                         ${m} ${b + step * .5}`;
-
-
-                /* LEFT HALF OF THE COIL */
-
-                d += ` C${m - amplitude} ${b + step * .62}
-                         ${e - amplitude} ${b + step * .88}
-                         ${e} ${b + step}`;
-
+        pose={x:sway,y,angle:rotation};
+        // Draw the helix around the actual line from the fixed anchor to the moving receiver.
+        let d="";
+        if (y>0) {
+            const length=Math.hypot(sway,y), amplitude=Math.min(8.2,length/coils*.64);
+            const nx=y/length,ny=-sway/length;
+            const point=(t,a=0)=>`${(80+sway*t+nx*a).toFixed(2)} ${(y*t+ny*a).toFixed(2)}`;
+            d="M80 0";
+            for(let i=0;i<coils;i++){
+                const t=i/coils,step=1/coils;
+                d+=` C${point(t+step*.12,amplitude)} ${point(t+step*.38,amplitude)} ${point(t+step*.5)}`;
+                d+=` C${point(t+step*.62,-amplitude)} ${point(t+step*.88,-amplitude)} ${point(t+step)}`;
             }
-
         }
-
-
-        /* UPDATE ALL CORD SHADING LAYERS */
-
-        paths.forEach(function (path) {
-
-            path.setAttribute("d", d);
-
-        });
-
-
-        /* MOVE THE REALISTIC HANDSET */
-
-        hand.setAttribute(
-
-            "transform",
-
-            `translate(${80 + sway} ${y}) rotate(${rotation})`
-
-        );
-
+        paths.forEach(path=>path.setAttribute("d",d));
+        hand.setAttribute("transform",`translate(${80+sway} ${y}) rotate(${rotation})`);
     }
 
 
@@ -2090,55 +2064,95 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
-    /* Pointer-driven handset and elastic cord. A real drag never navigates. */
+    /* Grab the receiver anywhere, give it a toss, and re-grab it mid-swing. */
     const svg=phone.querySelector(".monse-telephone-image");
     let dragging=null,recoil=0,suppressClick=false,suppressTimer=0;
     const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-    function localPoint(event){
+    function localPoint(x,y){
         const matrix=svg.getScreenCTM();
-        if(!matrix)return {x:event.clientX,y:event.clientY};
-        const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+        if(!matrix)return {x,y};
+        const point=svg.createSVGPoint();point.x=x;point.y=y;
         return point.matrixTransform(matrix.inverse());
     }
-    function settlePhone(x,y,angle){
+    function bounds(){
+        const hero=phone.closest(".about-editorial-hero").getBoundingClientRect();
+        const min=localPoint(Math.max(hero.left,0)+18,hero.top+12);
+        const max=localPoint(Math.min(hero.right,window.innerWidth)-18,hero.bottom-18);
+        return {left:Math.min(0,Math.max(-900,min.x-80+48)),right:Math.max(0,Math.min(900,max.x-80-48)),
+            top:Math.min(restingLength,Math.max(45,min.y+20)),bottom:Math.max(restingLength,Math.min(1050,max.y-185))};
+    }
+    function settlePhone(x,y,angle,vx=0,vy=0,vr=0){
         cancelAnimationFrame(recoil);
         if(motion.matches){render(restingLength);return;}
-        const t0=performance.now();
-        function step(t){
-            const q=(t-t0)/1000;
-            if(q>=1.5){render(restingLength);return;}
-            const spring=Math.cos(q*12)*Math.exp(-4.5*q);
-            render(restingLength+(y-restingLength)*spring,x*spring,angle*spring);
+        let last=performance.now(),elapsed=0;
+        const b=bounds();
+        function step(now){
+            const dt=Math.min(.032,Math.max(.001,(now-last)/1000));
+            last=now;elapsed+=dt;
+            // Damped springs retain the velocity of a flick instead of snapping home.
+            for(let i=0;i<3;i++){
+                const t=dt/3;
+                vx+=(-42*x-4.6*vx)*t;
+                vy+=(-52*(y-restingLength)-5.2*vy)*t;
+                vr+=(-30*(angle-clamp(-x*.07+vx*.025,-48,48))-5.7*vr)*t;
+                x+=vx*t;y+=vy*t;angle+=vr*t;
+                if(x<b.left||x>b.right){x=clamp(x,b.left,b.right);vx*=-.35;}
+                if(y<b.top||y>b.bottom){y=clamp(y,b.top,b.bottom);vy*=-.35;}
+                angle=clamp(angle,-90,90);
+            }
+            render(y,x,angle);
+            if(elapsed>4.5||(elapsed>.25&&Math.hypot(x,y-restingLength)<.6&&Math.hypot(vx,vy)<3&&Math.abs(angle)<.5)){
+                render(restingLength);recoil=0;return;
+            }
             recoil=requestAnimationFrame(step);
         }
         recoil=requestAnimationFrame(step);
     }
-    svg?.addEventListener("pointerdown",event=>{
+    phone.addEventListener("dragstart",event=>event.preventDefault());
+    hand.addEventListener("pointerdown",event=>{
         if(!event.isPrimary||event.button!==0||dragging)return;
         suppressClick=false;clearTimeout(suppressTimer);
         if(!ready)finish();
-        cancelAnimationFrame(recoil);render(restingLength);
-        const p=localPoint(event);
-        dragging={id:event.pointerId,start:p,sx:event.clientX,sy:event.clientY,x:0,y:restingLength,angle:0,moved:false};
-        svg.setPointerCapture(event.pointerId);
+        cancelAnimationFrame(recoil);recoil=0;
+        const p=localPoint(event.clientX,event.clientY),now=performance.now();
+        dragging={id:event.pointerId,start:p,sx:event.clientX,sy:event.clientY,base:{...pose},last:{...pose},time:now,vx:0,vy:0,vr:0,moved:false};
+        try{hand.setPointerCapture(event.pointerId);}catch{}
     });
-    svg?.addEventListener("pointermove",event=>{
+    hand.addEventListener("pointermove",event=>{
         const d=dragging;if(!d||d.id!==event.pointerId)return;
-        if(!d.moved&&Math.hypot(event.clientX-d.sx,event.clientY-d.sy)<7)return;
+        if(!d.moved&&Math.hypot(event.clientX-d.sx,event.clientY-d.sy)<5)return;
         d.moved=true;phone.classList.add("is-dragging");
-        const p=localPoint(event);d.x=clamp(p.x-d.start.x,-160,160);d.y=clamp(restingLength+p.y-d.start.y,80,560);d.angle=clamp(d.x*.17,-30,30);
+        const p=localPoint(event.clientX,event.clientY),b=bounds(),now=performance.now();
+        const x=clamp(d.base.x+p.x-d.start.x,b.left,b.right),y=clamp(d.base.y+p.y-d.start.y,b.top,b.bottom);
+        const dt=Math.max(.012,(now-d.time)/1000),instX=clamp((x-d.last.x)/dt,-1800,1800),instY=clamp((y-d.last.y)/dt,-1800,1800);
+        const angle=clamp(-x*.09+instX*.016,-65,65);
+        d.vx=d.vx*.42+instX*.58;d.vy=d.vy*.42+instY*.58;d.vr=d.vr*.42+clamp((angle-d.last.angle)/dt,-240,240)*.58;
+        d.last={x,y,angle};d.time=now;
         if(event.cancelable)event.preventDefault();
-        render(d.y,d.x,d.angle);
+        render(y,x,angle);
     },{passive:false});
     function release(event){
         if(!dragging||event.pointerId!==dragging.id)return;
         const d=dragging;dragging=null;
-        if(svg.hasPointerCapture(d.id))svg.releasePointerCapture(d.id);
+        if(hand.hasPointerCapture(d.id))hand.releasePointerCapture(d.id);
         phone.classList.remove("is-dragging");
-        if(d.moved){suppressClick=true;clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>{suppressClick=false;},450);settlePhone(d.x,d.y,d.angle);}
+        if(d.moved||event.type!=="pointerup"){
+            suppressClick=true;clearTimeout(suppressTimer);suppressTimer=setTimeout(()=>{suppressClick=false;},700);
+            if(event.cancelable)event.preventDefault();
+            const still=performance.now()-d.time>110;
+            settlePhone(pose.x,pose.y,pose.angle,still?0:d.vx,still?0:d.vy,still?0:d.vr);
+        }else if(Math.hypot(pose.x,pose.y-restingLength)>.6){
+            settlePhone(pose.x,pose.y,pose.angle);
+        }
     }
-    svg?.addEventListener("pointerup",release);svg?.addEventListener("pointercancel",release);svg?.addEventListener("lostpointercapture",release);
-    phone.addEventListener("click",event=>{if(suppressClick&&event.detail!==0){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;clearTimeout(suppressTimer);}},true);
+    hand.addEventListener("pointerup",release);
+    hand.addEventListener("pointercancel",release);
+    hand.addEventListener("lostpointercapture",release);
+    phone.addEventListener("click",event=>{
+        if(suppressClick&&(event.detail!==0||event.pointerType)){
+            event.preventDefault();event.stopImmediatePropagation();suppressClick=false;clearTimeout(suppressTimer);
+        }
+    },true);
 
     /* REDUCED MOTION SUPPORT */
 
@@ -2157,6 +2171,8 @@ document.addEventListener("DOMContentLoaded", function () {
             if (event.matches) {
 
                 finish();
+                cancelAnimationFrame(recoil);
+                if(!dragging)render(restingLength);
 
             }
 

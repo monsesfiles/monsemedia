@@ -627,6 +627,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const token=++upcomingRequest;
         try{const s=await window.MonseAPI.deliveryClient();const r=await s.from("appointments").select("id",{count:"exact",head:true}).eq("status","confirmed").gt("starts_at",new Date().toISOString());if(r.error)throw r.error;if(signedIn&&!leaving&&token===upcomingRequest)text("studioUpcomingCount",countLabel(r.count));}
         catch{if(signedIn&&!leaving&&token===upcomingRequest)text("studioUpcomingCount","—");}
+        finally{if(signedIn&&!leaving&&token===upcomingRequest)window.dispatchEvent(new Event("monse:studio-schedule-updated"));}
     }
     function updateStudioOverview(rows,archive){
         overviewRows=rows.slice();

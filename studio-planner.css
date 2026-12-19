@@ -1,0 +1,52 @@
+/* Private studio planner — scoped to the Admin workspace. */
+.noir-admin #studioProjectReview{container-type:inline-size}
+.noir-admin .studio-review-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.noir-admin .studio-review-main{min-width:0}
+body.noir-admin #studioPlanner{min-width:0;padding:21px;scroll-margin-top:18px}
+@container (min-width: 820px){
+ .noir-admin .studio-review-layout{grid-template-columns:minmax(0,1fr) minmax(285px,.68fr)}
+ .noir-admin #studioPlanner{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain}
+}
+@container (max-width: 819px){.noir-admin #studioPlanner{grid-row:1}}
+.noir-admin .studio-planner-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.noir-admin .studio-planner-heading svg{color:#f7a8a6;flex:none}
+body.noir-admin .studio-planner-heading h2{font:500 24px/1.2 Raleway,sans-serif;margin:0}
+body.noir-admin #plannerToday{font:400 12px/1.5 Poppins,sans-serif;margin:6px 0 18px}
+.noir-admin .studio-planner-calendar{border:1px solid #65404a;border-radius:10px;padding:12px;background:#170f13}
+.noir-admin .studio-planner-month{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}
+.noir-admin .studio-planner-month strong{font:500 13px/1.35 Poppins,sans-serif;text-align:center}
+body.noir-admin .studio-planner-month .admin-button-outline{min-width:36px;min-height:36px;padding:4px;font-size:22px;line-height:1}
+.noir-admin .studio-planner-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.noir-admin .studio-planner-days>span{font:400 10px/1.6 Poppins,sans-serif;color:#dbb6ba;padding:3px}
+.noir-admin .studio-planner-day{min-width:0;min-height:38px;display:grid;place-items:center;align-content:center;gap:2px;border:1px solid transparent;border-radius:6px;background:#26181d;color:#f5e5e5;cursor:pointer;font:500 12px/1 Poppins,sans-serif;padding:4px 0}
+.noir-admin .studio-planner-day:after{content:"";height:4px;width:4px;border-radius:50%;background:transparent}
+.noir-admin .studio-planner-day[data-booked="true"]:after{background:#ffa39e}
+.noir-admin .studio-planner-day[aria-current="date"]{border-color:#a16a72}
+.noir-admin .studio-planner-day[aria-pressed="true"],.noir-admin .studio-planner-day:hover{background:#7f1b2b;border-color:#e17b80;color:white}
+body.noir-admin .studio-planner-selected{font:500 12px/1.3 Poppins,sans-serif;color:#ffd5d0;margin:12px 0 6px}
+.noir-admin .studio-planner-sessions{display:grid;gap:6px}
+body.noir-admin .studio-planner-sessions p{font:400 11px/1.5 Poppins,sans-serif;margin:0;color:#d1b6bc}
+.noir-admin .studio-planner-next{margin-top:14px;padding:13px;border:1px solid #93515b;border-left:3px solid #d93843;border-radius:7px;background:#28151c}
+body.noir-admin .studio-planner-next p{margin:0 0 5px;font-size:10px}
+.noir-admin .studio-planner-next strong{font:500 14px/1.4 Poppins,sans-serif;display:block;color:#fff1ed;overflow-wrap:anywhere}
+.noir-admin .studio-planner-next small{display:block;color:#ffb6b3;font:400 11px/1.5 Poppins,sans-serif;margin-top:4px}
+.noir-admin .studio-planner-subheading{margin:22px 0 11px}
+body.noir-admin .studio-planner-subheading h3{font:500 18px/1.25 Raleway,sans-serif;margin:0}
+body.noir-admin .studio-planner fieldset{border:0;margin:0;padding:0;min-width:0}
+.noir-admin .studio-planner-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+body.noir-admin .studio-planner input[type="text"],body.noir-admin .studio-planner textarea{box-sizing:border-box;min-width:0;width:100%;padding:10px;border:1px solid #79505a;border-radius:7px;font:400 12px/1.4 Poppins,sans-serif;margin:0}
+body.noir-admin .studio-planner-add button{min-width:42px;min-height:40px;font-size:18px;padding:5px 11px;margin:0}
+.noir-admin .studio-planner-tasks{list-style:none;padding:0;margin:9px 0 16px;display:grid;gap:4px;max-height:260px;overflow:auto}
+.noir-admin .studio-planner-task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;border-bottom:1px solid #51313c;padding:5px 0}
+.noir-admin .studio-planner-task input[type="checkbox"]{width:18px;height:18px;margin:0;cursor:pointer}
+body.noir-admin .studio-planner-task input[type="text"]{background:transparent;border-color:transparent;padding:7px 4px}
+.noir-admin .studio-planner-task[data-complete="true"] input[type="text"]{text-decoration:line-through;color:#ad999d}
+.noir-admin .studio-planner-delete{border:0;color:#dcb2b5;background:none;border-radius:5px;width:33px;height:36px;cursor:pointer;font-size:20px}
+.noir-admin .studio-planner-delete:hover{background:#54202c;color:#fff}
+body.noir-admin .studio-planner-note-label{display:block;font:500 18px/1.2 Raleway,sans-serif;letter-spacing:0;text-transform:none;margin:16px 0 10px}
+body.noir-admin .studio-planner textarea{min-height:115px;resize:vertical}
+body.noir-admin .studio-planner-save{margin-top:12px;width:100%;justify-content:center}
+body.noir-admin .studio-planner-save:disabled{opacity:.55;cursor:not-allowed}
+body.noir-admin #plannerStatus{margin:10px 0 0;min-height:18px}
+body.noir-admin #plannerStatus.is-error{color:#ff9da3}
+.noir-admin .studio-planner :is(button,input,textarea):focus-visible{outline:2px solid #f79b9e;outline-offset:2px}
