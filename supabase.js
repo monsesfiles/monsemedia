@@ -171,7 +171,7 @@
     const inserted=await s.from("files").insert({project_id:id,kind:"gallery",stored,filename:file.name,mime:file.type,bytes:file.size});if(inserted.error){await s.storage.from("client-files").remove([stored]);take(inserted);}count++;
    }return {ok:true,count};
   }
-  if(action==="publish"&&method==="POST"){if(!project.signed_at)throw new ApiError("A signed contract is required.");const files=take(await s.from("files").select("id").eq("project_id",id).eq("kind","gallery").limit(1));if(!files.length)throw new ApiError("Upload gallery files first.");take(await s.from("projects").update({published:true,status:"delivered"}).eq("id",id).select().single());return {ok:true};}
+  if(action==="publish"&&method==="POST"){if(!project.signed_at)throw new ApiError("A signed contract is required.");const files=take(await s.from("files").select("id").eq("project_id",id).eq("kind","gallery").limit(1));if(!files.length)throw new ApiError("Upload gallery files first.");const category=data.portfolio_category;const update={published:true,status:"delivered"};if(category!==undefined){if(!["photography","videography","graphic-design","web-design"].includes(category))throw new ApiError("Choose a valid project category.");update.portfolio_category=category;}take(await s.from("projects").update(update).eq("id",id).select().single());return {ok:true};}
   if(action==="download-link"&&method==="POST"){const file=take(await s.from("files").select("*").eq("project_id",id).eq("id",data.fileId).single());return {url:await signedFile(s,file,true)};}
   throw new ApiError("This administrator feature is not yet migrated.",501);
  }

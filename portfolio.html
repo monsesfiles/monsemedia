@@ -603,7 +603,7 @@
 
                 null  // Photography 10
 
-            ],
+            ].concat(Array(20).fill(null)),
 
 
             /* ==================================
@@ -1398,6 +1398,13 @@
         async function loadStudioSelections() {
             if (!window.MonseAPI?.deliveryClient) return;
             const s = await window.MonseAPI.deliveryClient();
+            const capacity = await s.from("portfolio_category_slots").select("category,capacity");
+            if (!capacity.error) for (const row of capacity.data || []) {
+                if (row.category !== "all" && Object.hasOwn(collections,row.category) && Number.isInteger(row.capacity)) {
+                    const length=Math.min(10000,Math.max(collections[row.category].length,row.capacity));
+                    collections[row.category]=Array.from({length},(_,i)=>collections[row.category][i]||null);
+                }
+            }
             const published = [];
             for (let start = 0; ; start += 500) {
                 const result = await s.from("portfolio_photos").select("id,category,object_path,position")
@@ -1425,9 +1432,8 @@
                 (additions[p.category] ||= []).push({position:p.position,src:u.href,href:u.href,alt:names[p.category]+" portfolio photograph"});
             }
             const all = Object.values(additions).flat();
-            if (!all.length) return;
             for (const [category, photos] of Object.entries(additions)) {
-                const slots = Array.from({length:Math.max(collections[category].length,20,...photos.map(photo=>photo.position))},(_,i)=>collections[category][i]||null);
+                const slots = Array.from({length:Math.max(collections[category].length,...photos.map(photo=>photo.position))},(_,i)=>collections[category][i]||null);
                 for (const photo of photos) slots[photo.position-1] = photo;
                 collections[category] = slots;
             }

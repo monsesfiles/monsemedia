@@ -40,7 +40,7 @@ body.delivery-page{background:#080708;color:#f5eff1}
 </style>
 </head><body class="delivery-page"><header><a href="admin.html">← STUDIO DASHBOARD</a><strong>MONSE MEDIA</strong></header>
 <main class="portfolio-admin">
-<h1>Portfolio selections.</h1><p class="portfolio-muted">Curate the work you want visitors to see. Each published client gallery has 20 portfolio photo slots.</p>
+<h1>Portfolio selections.</h1><p class="portfolio-muted">Curate the work you want visitors to see. Each published client gallery adds 20 positions to its chosen category. Select up to 20 photos per gallery.</p>
 <p id="portfolioStatus" role="status" aria-live="polite" class="delivery-note">Checking studio access…</p>
 <section id="portfolioWorkspace" class="delivery-panel" hidden>
 <div class="portfolio-selection-toolbar"><label>Completed gallery<select id="portfolioGallery"></select></label>
@@ -55,9 +55,10 @@ body.delivery-page{background:#080708;color:#f5eff1}
 <label><input type="checkbox" id="portfolioPermission"> I have permission to display the selected photos publicly on Monse Media.</label>
 <p class="portfolio-muted">Portfolio copies are separate from client delivery. To take a photo off the website, deselect it here and save, even if the client gallery is later unpublished or deleted.</p>
 <button id="portfolioSave" type="button" disabled>Save portfolio selections →</button>
+<p id="portfolioSaveStatus" class="delivery-note" role="status" aria-live="polite"></p>
 </div>
 <a class="delivery-button secondary" id="portfolioView" href="portfolio.html" target="_blank" rel="noopener">View public portfolio ↗</a>
 </div></section></main>
 <script src="supabase.js?v=20261218-availability" defer></script>
-<script src="portfolio-admin.js?v=20261218-positions" defer></script>
+<script src="portfolio-admin.js?v=20261219-category-capacity" defer></script>
 </body></html>

@@ -3,13 +3,13 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  const $=id=>document.getElementById(id);
  const take=r=>{if(r.error)throw Error(r.error.message||"Request failed.");return r.data;};
  const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
- const status=(text,error=false)=>{$("portfolioStatus").textContent=text;$("portfolioStatus").classList.toggle("error",error);};
+ const status=(text,error=false)=>{for(const id of ["portfolioStatus","portfolioSaveStatus"]){const node=$(id);if(node){node.textContent=text;node.classList.toggle("error",error);}}};
  const categories=["photography","videography","graphic-design","web-design"];
  const raster=f=>/^image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd.microsoft.icon)$/i.test(f.mime||"")&&!String(f.filename).startsWith(".");
  const sourceKey=(type,id)=>type+":"+id;
  const categoryFor=service=>{const v=String(service||"").toLowerCase();return /video|film/.test(v)?"videography":/graphic|brand/.test(v)?"graphic-design":/web/.test(v)?"web-design":"photography";};
  const picker=$("portfolioGallery"),cat=$("portfolioCategory"),permission=$("portfolioPermission"),save=$("portfolioSave"),search=$("portfolioSearch");
- let s,galleries=[],current=null,files=[],saved=[],chosen=new Set(),urls=new Map(),previewPaths=new Map(),busy=false,version=0,publicRows=[],positions=new Map();
+ let s,galleries=[],current=null,files=[],saved=[],chosen=new Set(),urls=new Map(),previewPaths=new Map(),busy=false,version=0,publicRows=[],positions=new Map(),capacities=new Map();
  const pathFor=row=>row.id+".jpg";
  async function rows(table,columns,filter){
   const out=[];for(let start=0;;start+=500){
@@ -39,7 +39,9 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  }
  function slotCapacity(others){
   const high=Math.max(0,...others.keys(),...[...positions.values()].filter(Number.isInteger));
-  return Math.min(10000,Math.max(20,Math.ceil((others.size+20)/20)*20,Math.ceil(high/20)*20));
+  const base=capacities.get(cat.value)||(cat.value==="photography"?30:10);
+  const pendingCapacity=current?.published&&current.allocatedCategory!==cat.value?20:0;
+  return Math.min(10000,Math.max(base+pendingCapacity,high,others.size+chosen.size));
  }
  function fillPositions(){
   const others=otherSlots(),used=new Set(others.keys()),limit=slotCapacity(others);
@@ -54,7 +56,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  function controls(){
   fillPositions();
   const change=changeSummary(),others=otherSlots(),limit=slotCapacity(others);
-  $("slotCount").textContent=chosen.size+" / 20 selected from this gallery · "+(limit-others.size-chosen.size)+" open positions in this category";
+  $("slotCount").textContent=limit+" total positions · "+Math.max(0,limit-others.size-chosen.size)+" open · "+chosen.size+" / 20 selected from this gallery";
   const grid=$("slotGrid"),list=$("placementList");grid.replaceChildren();list.replaceChildren();
   const used=new Map([...positions].map(([id,n])=>[n,id]));
   for(let i=1;i<=limit;i++){
@@ -86,7 +88,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    });
    label.append(name,select);row.append(label);list.append(row);
   }
-  $("portfolioChanges").textContent=change.add+" to add · "+change.remove+" to remove"+(change.move?" · category change":"")+(change.reorder?" · placement changes":"");
+  $("portfolioChanges").textContent=saved.length+" published · "+change.add+" to add · "+change.remove+" to remove"+(change.move?" · category change":"")+(change.reorder?" · placement changes":"");
   $("portfolioView").href="portfolio.html?category="+encodeURIComponent(cat.value)+"#my-work";
   save.disabled=busy||!current||!(change.add||change.remove||change.move||change.reorder)||positions.size!==chosen.size||((change.add||change.move&&chosen.size)&&!permission.checked);
   picker.disabled=busy;cat.disabled=busy;search.disabled=busy;permission.disabled=busy;
@@ -121,22 +123,24 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   controls();
  }
  async function fetchGalleries(preferred){
-  const [delivery,projects,allSources,publicPhotos]=await Promise.all([
+  const [delivery,projects,allSources,publicPhotos,capacityRows]=await Promise.all([
    rows("delivery_galleries","id,title,session_date,published,portfolio_category"),
-   rows("projects","id,name,service,event_date,published,signed_at"),
+   rows("projects","id,name,service,event_date,published,signed_at,portfolio_category"),
    rows("portfolio_photo_sources","id,source_type,gallery_id,file_id,slot"),
-   rows("portfolio_photos","id,category,position")
+   rows("portfolio_photos","id,category,position"),
+   s.from("portfolio_category_slots").select("category,capacity").then(take)
   ]);
+  capacities=new Map(capacityRows.map(r=>[r.category,r.capacity]));
   publicRows=publicPhotos;
   const publicById=new Map(publicPhotos.map(p=>[p.id,p]));
   const hasSelection=new Set(allSources.map(r=>sourceKey(r.source_type,r.gallery_id)));
   galleries=[
    ...delivery.filter(g=>g.published||hasSelection.has(sourceKey("delivery",g.id))).map(g=>({type:"delivery",id:g.id,title:g.title,date:g.session_date,published:g.published,category:g.portfolio_category})),
-   ...projects.filter(g=>g.published&&g.signed_at||hasSelection.has(sourceKey("project",g.id))).map(g=>({type:"project",id:g.id,title:[g.name,g.service].filter(Boolean).join(" · "),date:g.event_date,published:!!(g.published&&g.signed_at),category:categoryFor(g.service)}))
+   ...projects.filter(g=>g.published&&g.signed_at||hasSelection.has(sourceKey("project",g.id))).map(g=>({type:"project",id:g.id,title:[g.name,g.service].filter(Boolean).join(" · "),date:g.event_date,published:!!(g.published&&g.signed_at),category:g.portfolio_category||categoryFor(g.service)}))
   ];
   for(const row of allSources)if(!galleries.some(g=>g.type===row.source_type&&g.id===row.gallery_id))
    galleries.push({type:row.source_type,id:row.gallery_id,title:"Archived portfolio selection",date:null,published:false,category:publicById.get(row.id)?.category||"photography"});
-  for(const g of galleries){const matches=allSources.filter(r=>r.source_type===g.type&&r.gallery_id===g.id);g.count=matches.length;g.category=publicById.get(matches[0]?.id)?.category||g.category;}
+  for(const g of galleries){const matches=allSources.filter(r=>r.source_type===g.type&&r.gallery_id===g.id);g.count=matches.length;g.allocatedCategory=g.category;g.category=publicById.get(matches[0]?.id)?.category||g.category;}
   galleries.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(a.title).localeCompare(String(b.title)));
   picker.replaceChildren();
   const first=el("option",galleries.length?"Choose a completed gallery":"No completed galleries yet");first.value="";picker.append(first);
@@ -240,7 +244,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   const removed=saved.filter(r=>!desired.has(r.file_id));
   if(!g.published&&newFiles.length)return;
   if((newFiles.length||removed.length||change.move||change.reorder)&&!confirm("Update your PUBLIC portfolio? "+newFiles.length+" photo(s) to add, "+removed.length+" to remove"+(change.move?", change category":"")+(change.reorder?", change placements":"")+". Private gallery files and delivery links stay unchanged."))return;
-  busy=true;controls();let added=0,removedCount=0,moved=false;const errors=[];
+  const hadPermission=permission.checked;
+  busy=true;controls();let added=0,removedCount=0,moved=false,attempted=0;const errors=[];
   try{
    for(const row of removed){
     status("Removing portfolio selection "+(removedCount+1)+" of "+removed.length+"…");
@@ -253,15 +258,23 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     catch(err){errors.push("Placement: "+err.message);throw Error("Placement update failed; new photos were not added.");}
    }
    for(const f of newFiles){
-    status("Preparing public copy "+(added+1)+" of "+newFiles.length+"…");
+    status("Uploading public copy "+(++attempted)+" of "+newFiles.length+"…");
     try{await addPhoto(g,f,category,desiredPositions.get(f.id));added++;}catch(err){errors.push(f.filename+": "+err.message);}
    }
   }catch(err){if(!errors.length)errors.push(err.message);}
   finally{
    busy=false;
-   try{await fetchGalleries(key);await loadGallery(picker.value);}
-   catch(err){errors.push("Refresh: "+err.message);}
-   status("Portfolio saved: "+added+" added, "+removedCount+" removed"+(moved?", placements updated":"")+(errors.length?". "+errors.length+" issue(s): "+errors.slice(0,3).join("; "):". Private client galleries are unchanged."),!!errors.length);
+   try{
+    await fetchGalleries(key);await loadGallery(picker.value);
+    if(errors.length&&current&&!$("portfolioEditor").hidden){
+     const available=new Set([...files.map(f=>f.id),...saved.map(r=>r.file_id)]);
+     chosen=new Set([...desired].filter(id=>available.has(id)));
+     cat.value=category;positions=new Map([...desiredPositions].filter(([id])=>chosen.has(id)));
+     permission.checked=hadPermission;renderPhotos();
+    }
+   }catch(err){errors.push("Refresh: "+err.message);}
+   if(errors.length)status((added||removedCount||moved?"Partially published":"Not published")+" — "+added+" added, "+removedCount+" removed. "+errors.slice(0,3).join("; ")+". Review the retained selections and retry Save.",true);
+   else status("Portfolio published successfully: "+added+" added, "+removedCount+" removed"+(moved?", placements updated":"")+". Your private client gallery is unchanged.");
   }
  });
  picker.addEventListener("change",()=>{if(!busy)void loadGallery(picker.value);});

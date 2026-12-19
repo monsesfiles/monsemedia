@@ -1624,6 +1624,9 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             project = details.project;
+            const serviceCategory=service=>{const value=String(service||"").toLowerCase();return /video|film/.test(value)?"videography":/graphic|brand/.test(value)?"graphic-design":/web/.test(value)?"web-design":"photography";};
+            fill("projectPublishCategory",project.portfolio_category||serviceCategory(project.service));
+            disable("projectPublishCategory",!!project.published);
             const portfolioLink = $("projectPortfolioLink");
             if (portfolioLink) {
                 portfolioLink.href = "portfolio-admin.html?source=project&gallery=" + encodeURIComponent(id);
@@ -2719,7 +2722,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         "POST",
 
-                        {}
+                        {portfolio_category:$("projectPublishCategory").value}
 
                     );
 
