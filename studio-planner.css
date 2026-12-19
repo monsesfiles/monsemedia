@@ -3,11 +3,25 @@
 .noir-admin .studio-review-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .noir-admin .studio-review-main{min-width:0}
 body.noir-admin #studioPlanner{min-width:0;padding:21px;scroll-margin-top:18px}
-@container (min-width: 820px){
- .noir-admin .studio-review-layout{grid-template-columns:minmax(0,1fr) minmax(285px,.68fr)}
- .noir-admin #studioPlanner{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain}
+/* The unselected review is always followed by the planner, in the previously empty space. */
+.noir-admin .studio-planner-content{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.noir-admin .studio-planner-schedule,.noir-admin .studio-planner-personal{min-width:0}
+@container (min-width: 570px){
+ .noir-admin .studio-review-layout:has(#projectPanel[hidden]) .studio-planner-content{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+ .noir-admin .studio-review-layout:has(#projectPanel[hidden]) .studio-planner-subheading{margin-top:0}
 }
-@container (max-width: 819px){.noir-admin #studioPlanner{grid-row:1}}
+@container (min-width: 820px){
+ .noir-admin .studio-review-layout:has(#projectPanel:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(285px,.68fr)}
+ .noir-admin .studio-review-layout:has(#projectPanel:not([hidden])) #studioPlanner{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain}
+}
+/* Six admin destinations fit in one mobile navigation row; client navigation is unchanged. */
+@media(max-width:1023px){
+ .noir-admin .noir-sidebar-links{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .noir-admin .noir-sidebar-links a[href="#studioPlanner"] span{max-width:68px;white-space:normal}
+}
+@media(max-width:420px){
+ .noir-admin .noir-sidebar-links a{font-size:9px;gap:3px}
+}
 .noir-admin .studio-planner-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .noir-admin .studio-planner-heading svg{color:#f7a8a6;flex:none}
 body.noir-admin .studio-planner-heading h2{font:500 24px/1.2 Raleway,sans-serif;margin:0}
