@@ -22,6 +22,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let active = false;
     let busy = false;
     let leaving = false;
+    let reminderAccountId = null;
+    let savedReminders = null;
+    let draftReminders = null;
 
 
     /* ==========================================
@@ -190,9 +193,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ?.removeAttribute("data-status");
 
-        Object.values(reminderFields)
-
-            .forEach(id => text(id, "—"));
+        reminderAccountId = null;
+        savedReminders = draftReminders = null;
+        syncReminderControls();
+        feedback("dashboardReminderFeedback");
 
         feedback("dashboardMessage");
 
@@ -1078,62 +1082,12 @@ document.addEventListener("DOMContentLoaded", () => {
            EMAIL REMINDER PREFERENCES
            ========================================== */
 
-        const known = knownPreferences(prefs);
-
-        const count = reminderCount(prefs);
-
-        text(
-
-            "emailPreferenceStatus",
-
-            !known
-
-                ? "Preferences unavailable."
-
-                : count
-
-                ? `${count} of 3 reminders enabled`
-
-                : "Email reminders are off."
-
-        );
-
-        $("emailPreferenceStatus").dataset.status =
-
-            !known
-
-                ? "unknown"
-
-                : count
-
-                ? "opted-in"
-
-                : "opted-out";
-
-
-        /* INDIVIDUAL REMINDER STATUS */
-
-        for (const key of reminderKeys) {
-
-            text(
-
-                reminderFields[key],
-
-                !known
-
-                    ? "Unavailable"
-
-                    : prefs[key]
-
-                    ? "Enabled"
-
-                    : "Off"
-
-            );
-
-        }
-
-
+        reminderAccountId = profile.id;
+        savedReminders = profile.emailVerified === true && knownPreferences(prefs)
+            ? Object.fromEntries(reminderKeys.map(key => [key, prefs[key]])) : null;
+        draftReminders = savedReminders ? {...savedReminders} : null;
+        feedback("dashboardReminderFeedback");
+        
         /* VERIFIED REMINDER EMAIL */
 
         text(
@@ -1169,6 +1123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         /* UNLOCK VERIFIED CLIENT DASHBOARD */
 
         active = true;
+        syncReminderControls();
 
         show("dashboardAccess", false);
 
@@ -1176,6 +1131,86 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+
+    /* Inline preferences: changes are drafts until the verified account saves them. */
+    const reminderDirty = () => !!savedReminders && !!draftReminders &&
+        reminderKeys.some(key => savedReminders[key] !== draftReminders[key]);
+
+    function syncReminderControls() {
+        const known = knownPreferences(draftReminders);
+        const count = reminderCount(draftReminders);
+        const dirty = reminderDirty();
+        text("emailPreferenceStatus", !known ? "Preferences unavailable."
+            : `${count} of 3 reminders enabled${dirty ? " · Unsaved changes" : ""}`);
+        const status = $("emailPreferenceStatus");
+        if (status) status.dataset.status = !known ? "unknown" : count ? "opted-in" : "opted-out";
+        for (const key of reminderKeys) {
+            const button = $(reminderFields[key]);
+            if (!button) continue;
+            button.textContent = !known ? "Unavailable" : draftReminders[key] ? "Enabled" : "Disabled";
+            button.setAttribute("aria-pressed", String(known && draftReminders[key]));
+            button.disabled = !active || !known || busy || leaving;
+        }
+        const save = $("saveDashboardReminders");
+        if (save) {
+            save.disabled = !active || !known || !dirty || busy || leaving;
+            save.textContent = busy && active ? "Saving…" : "Save changes";
+        }
+    }
+
+    for (const key of reminderKeys) {
+        $(reminderFields[key])?.addEventListener("click", () => {
+            if (!active || busy || leaving || !knownPreferences(draftReminders)) return;
+            draftReminders[key] = !draftReminders[key];
+            feedback("dashboardReminderFeedback", reminderDirty() ? "Save changes to update your reminders." : "");
+            syncReminderControls();
+        });
+    }
+
+    $("saveDashboardReminders")?.addEventListener("click", async () => {
+        if (!active || busy || leaving || !reminderDirty()) return;
+        const owner = reminderAccountId;
+        const pending = {...draftReminders};
+        busy = true;
+        syncReminderControls();
+        feedback("dashboardReminderFeedback", "Saving your preferences…");
+        let accepted = false;
+        try {
+            const session = await account("/session");
+            if (session?.authenticated !== true || session.profile?.id !== owner ||
+                session.profile?.emailVerified !== true) {
+                lock("Please sign in again to update your preferences.", true);
+                return;
+            }
+            const result = await account("/notifications", "POST", {email_preferences: pending});
+            if (result?.ok !== true) throw new Error("The save could not be confirmed.");
+            accepted = true;
+            const settings = await account("/settings");
+            if (!active || leaving) return;
+            if (settings?.authenticated !== true || settings.profile?.id !== owner ||
+                !knownPreferences(settings.email_preferences)) {
+                lock("Your change was accepted, but account settings could not be verified. Please sign in again.", true);
+                return;
+            }
+            savedReminders = Object.fromEntries(reminderKeys.map(key => [key, settings.email_preferences[key]]));
+            draftReminders = {...savedReminders};
+            const count = reminderCount(savedReminders);
+            document.querySelectorAll('#upcomingSessions [data-field="reminders"]').forEach(node => {
+                node.textContent = count ? `${count} of 3 email reminder preferences enabled. Timing and service availability apply.`
+                    : "Optional email reminders are off.";
+            });
+            const matches = reminderKeys.every(key => savedReminders[key] === pending[key]);
+            feedback("dashboardReminderFeedback", matches ? "Your reminder preferences have been saved."
+                : "Preferences changed elsewhere. The latest saved settings are shown.", !matches);
+        } catch (error) {
+            if (active && !leaving) feedback("dashboardReminderFeedback",
+                accepted ? "The save was accepted but could not be verified. Refresh to check your preferences."
+                    : error.message || "Unable to save. Please try again.", true);
+        } finally {
+            busy = false;
+            syncReminderControls();
+        }
+    });
 
     /* ==========================================
        11 | CLIENT ACCOUNT LOGOUT

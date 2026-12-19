@@ -309,6 +309,35 @@
             font: 600 12px/1.5 "Raleway", sans-serif;
         }
 
+        /* Inline reminder controls */
+        .dashboard-page #notifications .reminder-toggle {
+            appearance:none; display:inline-flex; align-items:center; gap:9px;
+            min-height:44px; margin-top:10px; padding:7px 13px; border:1px solid #82525c;
+            border-radius:100px; background:#21171b; color:#e4cbd0; cursor:pointer;
+            font:600 13px/1.25 Poppins,Raleway,sans-serif; transition:background .18s,border-color .18s;
+        }
+        .dashboard-page #notifications .reminder-toggle::before {
+            content:""; flex:none; width:27px; height:15px; border-radius:20px;
+            background:radial-gradient(circle closest-side,#b9a8ad 96%,transparent) 3px center/10px 10px no-repeat,#45373e;
+            border:1px solid #8b727b;
+        }
+        .dashboard-page #notifications .reminder-toggle[aria-pressed="true"] {
+            background:#521924;border-color:#ce6d74;color:#fff6f3;
+        }
+        .dashboard-page #notifications .reminder-toggle[aria-pressed="true"]::before {
+            background:radial-gradient(circle closest-side,#fff2ee 96%,transparent) right 3px center/10px 10px no-repeat,#b52132;border-color:#eb8486;
+        }
+        .dashboard-page #notifications .reminder-toggle:not(:disabled):hover {border-color:#ff999e}
+        .dashboard-page #notifications .reminder-save {
+            display:inline-flex; align-items:center; justify-content:center; gap:12px;
+            min-height:46px; margin-top:20px; padding:10px 20px; cursor:pointer;
+            font:600 14px/1.4 Poppins,Raleway,sans-serif; border-radius:8px;
+        }
+        .dashboard-page #notifications :is(.reminder-toggle,.reminder-save):disabled {opacity:.55;cursor:not-allowed}
+        .dashboard-page #notifications .reminder-feedback {margin:9px 0 0;min-height:1.6em}
+        .dashboard-page #notifications .reminder-feedback.is-error {color:#ff9da3}
+        @media(max-width:480px){.dashboard-page #notifications .reminder-save{width:100%}}
+
         .dashboard-page #emailReminderServiceStatus {
             margin-bottom: 12px;
         }
@@ -744,9 +773,7 @@
                 </h2>
 
                 <p class="muted">
-                    Choose optional appointment emails when you
-                    submit a booking request or manage your
-                    account preferences.
+                    Choose which optional appointment emails you receive. Click each reminder to enable or disable it, then save your changes.
                 </p>
 
 
@@ -781,12 +808,7 @@
                             Preparation and session details.
                         </p>
 
-                        <p id="weekReminderStatus"
-                           class="small">
-
-                            —
-
-                        </p>
+                        <button type="button" id="weekReminderStatus" class="reminder-toggle" data-reminder-key="week_before" aria-label="One week before reminder" aria-pressed="false" disabled>Unavailable</button>
 
                     </li>
 
@@ -801,12 +823,7 @@
                             Appointment time and location.
                         </p>
 
-                        <p id="dayReminderStatus"
-                           class="small">
-
-                            —
-
-                        </p>
+                        <button type="button" id="dayReminderStatus" class="reminder-toggle" data-reminder-key="day_before" aria-label="One day before reminder" aria-pressed="false" disabled>Unavailable</button>
 
                     </li>
 
@@ -822,12 +839,7 @@
                             time allows.
                         </p>
 
-                        <p id="morningReminderStatus"
-                           class="small">
-
-                            —
-
-                        </p>
+                        <button type="button" id="morningReminderStatus" class="reminder-toggle" data-reminder-key="morning_of" aria-label="Morning of your session reminder" aria-pressed="false" disabled>Unavailable</button>
 
                     </li>
 
@@ -847,12 +859,8 @@
                 </p>
 
 
-                <a href="client-settings.html#notifications"
-                   class="secondary">
-
-                    <span>Manage my preferences</span><span class="dashboard-action-arrow" aria-hidden="true">→</span>
-
-                </a>
+                <button type="button" id="saveDashboardReminders" class="dashboard-primary reminder-save" disabled>Save changes <span aria-hidden="true">→</span></button>
+                <p id="dashboardReminderFeedback" class="muted small reminder-feedback" role="status" aria-live="polite"></p>
 
             </section>
 
@@ -1097,7 +1105,7 @@
 
     <script src="supabase.js?v=20261216-2" defer></script>
 
-    <script src="dashboard.js?v=20261219-noir" defer></script>
+    <script src="dashboard.js?v=20261219-inline-reminders" defer></script>
     <script src="delivery.js?v=20261216-22" defer></script>
 
 
