@@ -40,7 +40,7 @@ body.delivery-page{background:#080708;color:#f5eff1}
 </style>
 </head><body class="delivery-page"><header><a href="admin.html">← STUDIO DASHBOARD</a><strong>MONSE MEDIA</strong></header>
 <main class="portfolio-admin">
-<h1>Portfolio selections.</h1><p class="portfolio-muted">Curate the work you want visitors to see. Each published client gallery adds 20 positions to its chosen category. Select up to 20 photos per gallery.</p>
+<h1>Portfolio selections.</h1><p><a class="delivery-button secondary" href="portfolio-editor.html">Edit public portfolio &amp; upload new photos ↗</a></p><p class="portfolio-muted">Curate the work you want visitors to see. Each published client gallery adds 20 positions to its chosen category. Select up to 20 photos per gallery.</p>
 <p id="portfolioStatus" role="status" aria-live="polite" class="delivery-note">Checking studio access…</p>
 <section id="portfolioWorkspace" class="delivery-panel" hidden>
 <div class="portfolio-selection-toolbar"><label>Completed gallery<select id="portfolioGallery"></select></label>
@@ -60,5 +60,5 @@ body.delivery-page{background:#080708;color:#f5eff1}
 <a class="delivery-button secondary" id="portfolioView" href="portfolio.html" target="_blank" rel="noopener">View public portfolio ↗</a>
 </div></section></main>
 <script src="supabase.js?v=20261218-availability" defer></script>
-<script src="portfolio-admin.js?v=20261219-category-capacity" defer></script>
+<script src="portfolio-admin.js?v=20261219-direct-edit" defer></script>
 </body></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Portfolio editor | Monse Media</title>
+<link rel="icon" href="images/monse-logo.jpg.gif">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Raleway:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="delivery.css?v=20261216-6">
+<style>
+:root{color-scheme:dark;--page:#0b090a;--panel:#181417;--line:#48373e;--ink:#f6f1f3;--muted:#bcafb5;--accent:#8b2f49;--rose:#e0a7ba}
+*{box-sizing:border-box}body.delivery-page{margin:0;background:var(--page);color:var(--ink);font:400 14px/1.6 Poppins,sans-serif}
+.editor-header{border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px clamp(16px,5vw,56px)}
+.editor-header a{color:var(--ink);font-weight:500;text-decoration:none;font-size:13px}.editor-header span{letter-spacing:.19em;font-size:12px;color:var(--rose)}
+.editor-main{max-width:1280px;margin:auto;padding:40px clamp(16px,4vw,48px) 80px}
+.editor-main h1{font:400 clamp(32px,5vw,60px)/1.08 Raleway,sans-serif;margin:0 0 10px;letter-spacing:-.02em}.editor-main h2{font:500 23px/1.25 Raleway,sans-serif;margin:0 0 10px}.muted{color:var(--muted);margin:6px 0 18px}
+.editor-links{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 26px}
+.editor-links a,.editor-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:5px;background:#211b20;color:var(--ink);padding:12px 18px;min-height:46px;font:500 14px Poppins,sans-serif;text-decoration:none;cursor:pointer;line-height:1.3}
+.editor-btn.primary{background:var(--accent);border-color:#b46780;color:white}.editor-btn:hover:not(:disabled),.editor-links a:hover{border-color:var(--rose);filter:brightness(1.1)}.editor-btn:disabled{opacity:.45;cursor:not-allowed}.editor-btn:focus-visible,.editor-links a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+.editor-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:16px 0 22px}.editor-toolbar label,.editor-dialog label{display:block;font-weight:500;color:var(--rose);font-size:13px}
+.editor-main select,.editor-main input:not([type=checkbox]),.editor-dialog input:not([type=checkbox]){background:#100e10;color:var(--ink);border:1px solid #655059;border-radius:5px;min-height:46px;padding:11px 12px;font:400 15px Poppins,sans-serif;width:100%;margin:6px 0 0}
+.slot-add{display:flex;align-items:end;gap:10px}.slot-add label{flex:1;min-width:0}.slot-add button{flex:none}
+.editor-status{min-height:28px;margin:12px 0 20px;color:var(--rose);overflow-wrap:anywhere}.editor-status.error{color:#ffabab}.editor-status.success{color:#b7e4b3}
+.editor-summary{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 16px}.editor-summary p{margin:0;color:var(--muted)}.editor-summary label{color:var(--muted);font-size:13px}.editor-summary select{width:auto;min-width:128px;margin-left:6px}
+.editor-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.slot-card{border:1px solid var(--line);background:var(--panel);border-radius:7px;overflow:hidden;min-width:0}.slot-card:focus-within{border-color:var(--rose)}.slot-image{position:relative;aspect-ratio:4/3;background:#110e11;display:grid;place-items:center;overflow:hidden;color:#8f7b84}.slot-image.empty{border-bottom:1px dashed #56424c;background:linear-gradient(140deg,#191317,#100e10)}.slot-image img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.slot-number{position:absolute;left:9px;top:9px;background:#100c10e8;color:#f5eaf0;padding:4px 8px;border:1px solid #6f555f;border-radius:4px;font-size:12px;z-index:1}.slot-body{padding:12px;display:grid;gap:9px}.slot-body p{margin:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot-body button{width:100%;min-height:44px;padding:9px;font-size:13px}.slot-body .primary{background:#742840}
+.editor-dialog{background:var(--panel);border:1px solid #8b5269;color:var(--ink);border-radius:9px;padding:24px;max-width:min(480px,calc(100vw - 28px));width:100%;max-height:90dvh;overflow:auto;box-shadow:0 22px 80px #000a}.editor-dialog::backdrop{background:#000b;backdrop-filter:blur(3px)}.editor-dialog h2{font:500 26px Raleway,sans-serif;margin:0 0 12px}.editor-dialog img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:5px;background:#100e10;margin:10px 0 15px}.editor-dialog .check{display:flex;gap:10px;align-items:start;margin:14px 0;color:var(--ink);font-weight:400}.check input{width:19px;height:19px;flex:none;accent-color:#9e3c58}.dialog-actions{display:flex;gap:10px;flex-wrap:wrap}.dialog-actions button{flex:1}.editor-dialog .editor-status{margin:12px 0 0}.more-btn{display:flex;justify-content:center;margin:20px auto}
+[hidden]{display:none!important}
+@media(max-width:850px){.editor-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.editor-main{padding-top:26px}.editor-toolbar{grid-template-columns:1fr;padding:16px}.editor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.slot-body{padding:9px}.slot-body button{font-size:12px}.editor-header{padding:15px 16px}.editor-dialog{padding:18px}.editor-links a{flex:1}.editor-summary select{font-size:14px}}
+</style></head>
+<body class="delivery-page">
+<header class="editor-header"><a href="admin.html">← Studio Dashboard</a><span>MONSE MEDIA</span></header>
+<main class="editor-main"><h1>Portfolio editor.</h1><p class="muted">Manage each collection independently. Photos in other categories are not automatically added to All.</p>
+<div class="editor-links"><a href="portfolio-admin.html">Select from client galleries</a><a id="viewPortfolio" href="portfolio.html?category=all#my-work" target="_blank" rel="noopener">View public portfolio ↗</a></div>
+<p id="editorStatus" class="editor-status" role="status" aria-live="polite">Checking studio access…</p>
+<section id="editorWorkspace" hidden>
+<div class="editor-toolbar">
+<label for="editCategory">Portfolio category<select id="editCategory"><option value="all">All — main portfolio</option><option value="photography">Photography</option><option value="videography">Videography</option><option value="graphic-design">Graphic design</option><option value="web-design">Web design</option></select></label>
+<form id="addSlots" class="slot-add"><label for="slotAmount">Additional slots<input id="slotAmount" type="number" min="1" max="100" step="1" value="10" required></label><button id="addSlotsButton" class="editor-btn primary" type="submit">+ Add slots</button></form>
+</div>
+<div class="editor-summary"><p id="slotSummary"></p><label for="slotFilter">Show<select id="slotFilter"><option value="all">All slots</option><option value="open">Open slots</option><option value="filled">Filled slots</option></select></label></div>
+<div id="slotGrid" class="editor-grid" aria-label="Editable portfolio slots"></div>
+<button id="showMoreSlots" class="editor-btn more-btn" hidden>Show more positions</button>
+
+</section>
+<dialog id="photoDialog" class="editor-dialog"><form id="photoForm"><h2 id="dialogTitle">Upload photo</h2><p id="dialogDescription" class="muted"></p><img id="photoPreview" hidden alt="Photo preview"><label for="newPhoto">Add new file<input id="newPhoto" type="file" accept="image/*" required></label><label class="check"><input id="publishPermission" type="checkbox" required> I have permission to display this photo publicly.</label><div class="dialog-actions"><button class="editor-btn" id="cancelPhoto" type="button">Cancel</button><button class="editor-btn primary" id="publishPhoto" type="submit">Publish photo</button></div><p id="photoStatus" class="editor-status" role="status" aria-live="polite"></p></form></dialog>
+</main><script src="supabase.js?v=20261219-category" defer></script><script src="portfolio-editor.js?v=20261219-1" defer></script></body></html>

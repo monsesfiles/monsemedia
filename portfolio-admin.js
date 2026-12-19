@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   const [delivery,projects,allSources,publicPhotos,capacityRows]=await Promise.all([
    rows("delivery_galleries","id,title,session_date,published,portfolio_category"),
    rows("projects","id,name,service,event_date,published,signed_at,portfolio_category"),
-   rows("portfolio_photo_sources","id,source_type,gallery_id,file_id,slot"),
+   rows("portfolio_photo_sources","id,source_type,gallery_id,file_id,slot",q=>q.in("source_type",["delivery","project"])),
    rows("portfolio_photos","id,category,position"),
    s.from("portfolio_category_slots").select("category,capacity").then(take)
   ]);

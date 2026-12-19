@@ -1400,7 +1400,7 @@
             const s = await window.MonseAPI.deliveryClient();
             const capacity = await s.from("portfolio_category_slots").select("category,capacity");
             if (!capacity.error) for (const row of capacity.data || []) {
-                if (row.category !== "all" && Object.hasOwn(collections,row.category) && Number.isInteger(row.capacity)) {
+                if (Object.hasOwn(collections,row.category) && Number.isInteger(row.capacity)) {
                     const length=Math.min(10000,Math.max(collections[row.category].length,row.capacity));
                     collections[row.category]=Array.from({length},(_,i)=>collections[row.category][i]||null);
                 }
@@ -1414,7 +1414,7 @@
                 published.push(...page);
                 if (page.length < 500) break;
             }
-            const valid = published.filter(p => p.category !== "all" && Object.hasOwn(collections,p.category)
+            const valid = published.filter(p => Object.hasOwn(collections,p.category)
                 && Number.isInteger(p.position) && p.position>=1 && p.position<=10000 && /^[0-9a-f-]{36}\.jpg$/.test(p.object_path));
             const signed = new Map();
             for (let i=0; i<valid.length; i+=100) {
@@ -1431,13 +1431,11 @@
                     !u.pathname.startsWith("/storage/v1/object/sign/portfolio-media/")) continue;
                 (additions[p.category] ||= []).push({position:p.position,src:u.href,href:u.href,alt:names[p.category]+" portfolio photograph"});
             }
-            const all = Object.values(additions).flat();
             for (const [category, photos] of Object.entries(additions)) {
                 const slots = Array.from({length:Math.max(collections[category].length,...photos.map(photo=>photo.position))},(_,i)=>collections[category][i]||null);
                 for (const photo of photos) slots[photo.position-1] = photo;
                 collections[category] = slots;
             }
-            collections.all = collections.all.concat(all);
             if (!dialog.open) loadCategoryFromURL();
             else dialog.addEventListener("close",loadCategoryFromURL,{once:true});
         }
