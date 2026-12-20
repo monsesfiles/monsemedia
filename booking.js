@@ -543,12 +543,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     /* ==========================================
-       05 | OPTIONAL FORMSPREE FALLBACK
+       05 | PUBLIC CONTACT INQUIRIES VIA FORMSPREE
        ========================================== */
 
     /*
-        Formspree is only used for public inquiries
-        submitted through GitHub Pages.
+        Public contact inquiries use the verified Formspree
+        endpoint on any hosting provider, including Cloudflare Pages.
 
         Private account requests must use the
         authenticated Supabase backend.
@@ -826,15 +826,9 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
 
-            /* PUBLIC GITHUB PAGES FALLBACK */
+            /* PUBLIC CONTACT INQUIRIES — FORMSPREE */
 
-            if (
-
-                !accountBooking &&
-
-                location.hostname.endsWith(".github.io")
-
-            ) {
+            if (!accountBooking) {
 
                 await sendToFormspree(inquiry);
 
@@ -844,7 +838,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 message(
 
-                     "Your inquiry was accepted by the contact form. A private booking record has not been created.",
+                     "Thank you! Your message was received. Monse Media will be in touch soon.",
                     "success"
                 );
 
@@ -858,7 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            /* SAVE BOOKING TO PRIVATE DATABASE */
+            /* SAVE AUTHENTICATED BOOKING TO PRIVATE DATABASE */
 
             const result =
                 await sendToDatabase(inquiry);
