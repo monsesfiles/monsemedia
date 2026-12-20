@@ -104,6 +104,8 @@ body .site-header{position:relative;z-index:5;}
     }
 }
 </style>
+<link rel="stylesheet" href="about-story-carousel.css?v=20261220-1">
+<script src="about-story-carousel.js?v=20261220-1" defer></script>
 </head>
 
 <body>
@@ -788,85 +790,77 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
      SECTION 03 | MY STORY
      ========================================== -->
 
-<section class="about-story-section"
-         id="about-story">
+<section class="about-story-section story-carousel"
+         id="about-story" aria-labelledby="story-section-label" aria-roledescription="carousel">
 
-    <div class="about-story-heading">
-
-        <p class="editorial-eyebrow">
-
-            02 / THE STORY
-
-        </p>
-
-        <h2>
-            ART IS MORE<br>
-            THAN WHAT<br>
-            <em>YOU SEE.</em>
-        </h2>
-
-        <div class="about-story-divider"></div>
-
-        <p>
-            My creative journey has been shaped
-            by a fascination with how visuals
-            communicate stories, emotions,
-            and identities.
-        </p>
-
-        <p>
-            Through photography, videography,
-            and design, I've developed a
-            multidisciplinary approach to
-            creating work that feels both
-            intentional and expressive.
-        </p>
-
-        <p>
-            As a graphic design student with
-            a focus on web design, I continue
-            exploring how different creative
-            disciplines can work together
-            to build something meaningful.
-        </p>
-
-        <a href="portfolio.html"
-           class="about-editorial-button">
-
-            EXPLORE MY WORK ↗
-
-        </a>
-
+    <div class="story-carousel-toolbar">
+        <p class="editorial-eyebrow" id="story-section-label">02 / THE STORY</p>
+        <div class="story-carousel-controls" role="group" aria-label="Story slides">
+            <button class="story-carousel-arrow" type="button" data-story-prev aria-label="Previous slide: cover" title="Back to cover" aria-controls="about-story-track" disabled><span aria-hidden="true">←</span></button>
+            <span class="story-carousel-count" data-story-count aria-live="polite" aria-atomic="true">1 / 2</span>
+            <button class="story-carousel-arrow" type="button" data-story-next aria-label="Next slide: read my story" title="Read my story" aria-controls="about-story-track"><span aria-hidden="true">→</span></button>
+        </div>
     </div>
 
-
-    <!-- EDITORIAL STORY COLLAGE -->
-
-    <div class="about-story-collage">
-
-        <div class="collage-frame">
-
-            <img src="images/Monse_montes6.jpg"
-                 alt="Editorial portrait of Monse"
-                 loading="lazy">
-
+    <div class="story-carousel-track" id="about-story-track" tabindex="0" aria-label="Swipe or use the arrow keys to explore the story">
+        <div class="story-carousel-slide story-carousel-cover" role="group" aria-roledescription="slide" aria-label="1 of 2: The Art of Seeing Differently">
+            <div class="about-story-collage">
+                <div class="collage-frame">
+                    <img src="images/Monse_montes6.jpg" alt="Black-and-white portrait of Monse holding her camera" loading="lazy" draggable="false">
+                </div>
+                <div class="collage-graphic">
+                    <span>THE</span>
+                    <strong>ART OF<br>SEEING</strong>
+                    <span>DIFFERENTLY.</span>
+                </div>
+                <div class="collage-outline" aria-hidden="true"></div>
+            </div>
+            <p class="story-carousel-swipe-hint">SWIPE TO READ MY STORY <span aria-hidden="true">→</span></p>
         </div>
 
-        <div class="collage-graphic">
-
-            <span>THE</span>
-
-            <strong>
-                ART OF<br>
-                SEEING
-            </strong>
-
-            <span>DIFFERENTLY.</span>
-
+        <div class="story-carousel-slide story-carousel-copy" role="group" aria-roledescription="slide" aria-label="2 of 2: My creative journey">
+            <div class="about-story-heading">
+                <div class="story-carousel-title">
+                    <h2>
+                        ART IS MORE<br>
+                        THAN WHAT<br>
+                        <em>YOU SEE.</em>
+                    </h2>
+                    <div class="about-story-divider"></div>
+                </div>
+                <div class="story-carousel-prose">
+                <p>
+                    My creative journey has been shaped
+                    by a fascination with how visuals
+                    communicate stories, emotions,
+                    and identities.
+                </p>
+        
+                <p>
+                    Through photography, videography,
+                    and design, I've developed a
+                    multidisciplinary approach to
+                    creating work that feels both
+                    intentional and expressive.
+                </p>
+        
+                <p>
+                    As a graphic design student with
+                    a focus on web design, I continue
+                    exploring how different creative
+                    disciplines can work together
+                    to build something meaningful.
+                </p>
+        
+                <a href="portfolio.html"
+                   class="about-editorial-button">
+        
+                    EXPLORE MY WORK ↗
+        
+                </a>
+                </div>
+            </div>
         </div>
-
-        <div class="collage-outline"></div>
-
     </div>
 
 </section>

@@ -1,0 +1,103 @@
+/* About | editorial story cover and swipeable article */
+.about-story-section.story-carousel{
+    display:block;
+    padding:clamp(42px,6vw,90px) 8% clamp(46px,6vw,100px);
+}
+.story-carousel-toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    max-width:1040px;
+    margin:0 auto clamp(18px,3vw,36px);
+    padding-bottom:12px;
+    border-bottom:1px solid #c78b9f55;
+}
+.story-carousel-toolbar .editorial-eyebrow{color:#dfb3c5;margin:0}
+.story-carousel-controls{display:flex;align-items:center;gap:9px;flex:none}
+.story-carousel-arrow{
+    display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;
+    border:1px solid #c78b9f85;border-radius:50%;
+    color:#f5dce3;background:transparent;
+    font:400 23px/1 Arial,sans-serif;cursor:pointer;
+    transition:background .25s ease,border-color .25s ease,color .25s ease;
+}
+.story-carousel-arrow:not(:disabled):hover{background:#862b37;border-color:#e9adbe;color:#fff}
+.story-carousel-arrow:disabled{opacity:.35;cursor:default}
+.story-carousel-arrow:focus-visible,.story-carousel-track:focus-visible{
+    outline:2px solid #e9adbe;outline-offset:3px;
+}
+.story-carousel-count{
+    min-width:36px;text-align:center;color:#e9adbe;
+    font:500 10px/1 Raleway,Arial,sans-serif;letter-spacing:1px;white-space:nowrap;
+}
+.story-carousel-track{
+    display:flex;align-items:flex-start;max-width:1040px;width:100%;margin:0 auto;
+    overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;
+    overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+    box-sizing:border-box;
+}
+.story-carousel-track::-webkit-scrollbar{display:none}
+.story-carousel.is-ready .story-carousel-track{
+    height:var(--story-slide-height,auto);
+    transition:height .28s ease;
+}
+.story-carousel-slide{
+    flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;
+    scroll-snap-align:start;scroll-snap-stop:always;position:relative;
+    padding:8px 0 12px;
+}
+.story-carousel-cover .about-story-collage{
+    width:min(100%,680px);
+    height:clamp(460px,50vw,620px);
+    min-height:0;
+    margin:0 auto;
+}
+.story-carousel-cover .collage-frame{box-shadow:0 18px 50px #0006}
+.story-carousel-cover .collage-frame img{user-select:none;-webkit-user-drag:none}
+.story-carousel-cover .collage-graphic{
+    min-height:0;height:clamp(205px,39%,270px);
+    box-sizing:border-box;
+}
+.story-carousel-swipe-hint{
+    display:none;
+    margin:0 auto;
+    text-align:center;color:#e9adbe;
+    font:500 10px/1.5 Raleway,Arial,sans-serif;letter-spacing:.18em;
+}
+.story-carousel-swipe-hint span{font:400 16px/1 Arial,sans-serif;vertical-align:middle}
+.story-carousel-copy .about-story-heading{
+    width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:start;column-gap:clamp(28px,6vw,90px);padding:clamp(18px,4vw,52px) 4%;
+    box-sizing:border-box;
+}
+.story-carousel-copy .about-story-heading h2{
+    font-size:clamp(34px,4vw,60px);
+    line-height:1.13;
+}
+.story-carousel-prose>p{
+    max-width:520px;margin:0 0 22px;
+    font:400 14px/1.95 Raleway,Arial,sans-serif;color:#f2e5e8;
+}
+.story-carousel-prose .about-editorial-button{margin-top:8px}
+@media(max-width:760px){
+    .about-story-section.story-carousel{padding:36px 7% 43px}
+    .story-carousel-toolbar{margin-bottom:16px}
+    .story-carousel-controls{gap:5px}
+    .story-carousel-cover .about-story-collage{
+        height:clamp(335px,108vw,505px);width:100%;
+    }
+    .story-carousel-cover .collage-graphic{
+        top:28%;height:54%;min-height:0;padding:clamp(14px,4vw,24px) clamp(12px,4vw,22px);
+    }
+    .story-carousel-cover .collage-graphic strong{font-size:clamp(18px,5.1vw,30px)}
+    .story-carousel-cover .collage-graphic span{font-size:clamp(8px,2.3vw,10px)}
+    .story-carousel-swipe-hint{display:block;margin-top:0}
+    .story-carousel-copy .about-story-heading{display:block;padding:12px 0 6px}
+    .story-carousel-copy .about-story-heading h2{font-size:clamp(34px,9.5vw,57px)}
+    .story-carousel-copy .about-story-divider{margin:28px 0}
+    .story-carousel-prose>p{font-size:13px;line-height:1.85;margin-bottom:19px}
+}
+@media(prefers-reduced-motion:reduce){
+    .story-carousel.is-ready .story-carousel-track,.story-carousel-arrow{transition:none}
+}
