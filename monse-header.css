@@ -96,21 +96,38 @@ body .monse-site-header a:focus-visible{outline:2px solid var(--mh-red);outline-
  body .site-header.monse-site-header .monse-header-action{grid-column:2;grid-row:1}
  body .monse-site-header .monse-header-brand{grid-column:1;grid-row:1}
 }
-@media(max-width:680px){
+/* Compact mobile masthead: one line of navigation, no Palettes tab. */
+@media(max-width:760px){
  body .site-header.monse-site-header,body.delivery-page:has(#guestPhotos) header.monse-site-header{
-  grid-template-columns:minmax(0,1fr) auto;padding:11px 15px 7px;gap:5px 8px;
+  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  min-height:0;padding:5px clamp(10px,3.3vw,22px) 3px;gap:0 8px;
  }
- body .monse-site-header .monse-header-brand{gap:7px}
- body .monse-site-header .header-logo-image{width:48px;height:38px}
- body .monse-site-header .monse-header-wordmark{font-size:10px;letter-spacing:.13em;gap:3px;padding-left:7px}
- body .site-header.monse-site-header .monse-header-action{font-size:10px;padding:9px 12px;gap:8px;letter-spacing:.08em}
- body .site-header.monse-site-header .main-navigation ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 7px}
- body .monse-site-header .main-navigation a{min-height:44px;padding:8px 3px;font-size:10px;letter-spacing:.08em}
- body .monse-site-header .main-navigation a::after{left:12%;right:12%;bottom:3px}
+ body .monse-site-header .monse-header-brand{gap:6px}
+ body .monse-site-header .header-logo-image{width:39px;height:32px}
+ body .monse-site-header .monse-header-wordmark{font-size:10px;letter-spacing:.1em;gap:3px;padding-left:6px}
+ body .site-header.monse-site-header .monse-header-action,
+ body.delivery-page:has(#guestPhotos) header.monse-site-header .monse-header-action{
+  font-size:10px;padding:6px 10px;gap:7px;letter-spacing:.065em;min-height:44px;
+  box-shadow:none;background:transparent;border-color:#82494e;border-radius:5px;
+ }
+ body .monse-site-header .monse-header-action .monse-header-arrow{font-size:16px}
+ body .site-header.monse-site-header .main-navigation{grid-column:1/-1;grid-row:2;width:100%;margin:0;padding:0}
+ body .site-header.monse-site-header .main-navigation ul{
+  display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:stretch;gap:2px;
+ }
+ body .monse-site-header .main-navigation li{flex:1 1 auto;min-width:0}
+ body .monse-site-header .main-navigation li.monse-palette-link{display:none}
+ body .monse-site-header .main-navigation a{
+  min-height:44px;padding:4px 2px;font-size:clamp(9px,2.5vw,11px);letter-spacing:.045em;
+  white-space:normal;text-align:center;
+ }
+ body .monse-site-header .main-navigation a::after{left:14%;right:14%;bottom:4px}
 }
 @media(max-width:380px){
- body .monse-site-header .monse-header-wordmark{display:none}
- body .site-header.monse-site-header .monse-header-action{padding-inline:10px;font-size:9px}
+ body .monse-site-header .header-logo-image{width:32px;height:29px}
+ body .monse-site-header .monse-header-wordmark{font-size:9px;letter-spacing:.065em}
+ body .site-header.monse-site-header .monse-header-action,
+ body.delivery-page:has(#guestPhotos) header.monse-site-header .monse-header-action{padding-inline:8px;font-size:9px;letter-spacing:.035em}
 }
 @media(prefers-reduced-motion:reduce){
  body .monse-site-header *,body .monse-site-header *::after{transition:none!important}
