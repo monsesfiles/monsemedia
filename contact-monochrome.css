@@ -248,7 +248,7 @@ body.contact-page .contact-map-frame{
 }
 
 /* Subtle left-to-right reveal, enabled only when the element enters the viewport. */
-.contact-page .contact-heading-reveal{animation:contact-heading-wipe .75s cubic-bezier(.2,.75,.3,1) both}
+.contact-page .contact-heading-reveal{animation:contact-heading-wipe 1.65s cubic-bezier(.35,.1,.3,1) both}
 @keyframes contact-heading-wipe{from{clip-path:inset(0 100% 0 0);transform:translateX(-7px);opacity:.55}to{clip-path:inset(0 0 0 0);transform:translateX(0);opacity:1}}
 .contact-page .process-left.contact-timeline-reveal .process-step:not(:last-child):before{animation:contact-timeline-grow .65s ease-out both}
 .contact-page .process-left.contact-timeline-reveal .process-step:nth-of-type(2):before{animation-delay:.14s}
