@@ -406,6 +406,87 @@
     </style>
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
+<style id="dashboard-mobile-hero-layout">
+/* Keep the welcome information and all four quick actions inside the card.
+   The previous column flexbox could wrap its second child into a hidden column. */
+@media (max-width: 760px) {
+    body.noir-space #dashboardOverview.dashboard-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: auto;
+        align-items: start;
+        justify-content: stretch;
+        gap: 18px;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        box-sizing: border-box;
+        padding: 23px 18px;
+    }
+    body.noir-space #dashboardOverview.dashboard-hero > div:first-of-type {
+        grid-column: 1;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+    body.noir-space #dashboardOverview #clientAccountEmail {
+        overflow-wrap: anywhere;
+    }
+    body.noir-space #dashboardOverview .dashboard-actions {
+        display: grid;
+        grid-column: 1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        gap: 8px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        align-items: stretch;
+        margin: 0;
+        box-sizing: border-box;
+    }
+    body.noir-space #dashboardOverview .dashboard-actions :is(a.secondary, button.secondary) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        min-height: 48px;
+        padding: 10px 9px;
+        gap: 5px;
+        margin: 0;
+        box-sizing: border-box;
+        font-size: 12px;
+        line-height: 1.35;
+        text-align: left;
+        white-space: normal;
+    }
+    body.noir-space #dashboardOverview .dashboard-actions :is(a.secondary, button.secondary) > span:not(.dashboard-action-arrow) {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    body.noir-space #dashboardOverview .dashboard-actions .dashboard-action-arrow {
+        font-size: 17px;
+        flex: 0 0 auto;
+    }
+    body.noir-space #dashboardOverview .dashboard-actions .noir-icon {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 auto;
+    }
+}
+@media (max-width: 360px) {
+    body.noir-space #dashboardOverview.dashboard-hero { padding: 20px 13px; }
+    body.noir-space #dashboardOverview .dashboard-actions :is(a.secondary, button.secondary) {
+        padding: 9px 7px;
+        gap: 4px;
+        font-size: 11px;
+    }
+    body.noir-space #dashboardOverview .dashboard-actions .dashboard-action-arrow { font-size: 16px; }
+}
+</style>
 </head>
 
 
