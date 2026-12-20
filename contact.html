@@ -631,6 +631,13 @@
 
             }
 
+            // Use the DPI-aware, viewport-scaled show on phones and touch tablets.
+            // The existing desktop fireworks stay unchanged.
+            if (typeof window.launchMonseMobileFireworks === "function" &&
+                window.launchMonseMobileFireworks(fireworksCanvas)) {
+                return;
+            }
+
             const positions = [
 
                 [0.25, 0.35],
@@ -696,6 +703,7 @@
          ========================================== -->
 
     <script src="supabase.js" defer></script>
+    <script src="contact-fireworks-mobile.js?v=20261220-1" defer></script>
     <script src="booking.js?v=20261220-contact-1" defer></script>
     <script src="contact-monochrome.js?v=20261219-1" defer></script>
 
