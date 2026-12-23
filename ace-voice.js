@@ -13,7 +13,7 @@
   const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
   let voices=[],selected='',recognition=null,reply='',speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
-  const naturalPref='monse-ace-natural-voice-v1';
+  const naturalPref='monse-ace-natural-voice-v1',quotaPref='monse-ace-natural-voice-reset-v1';
   const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
   function set(key,val){try{localStorage.setItem(key,val);}catch{}}
@@ -24,6 +24,17 @@
   const voiceId=v=>v.voiceURI||v.name;
   const score=v=>(/premium|enhanced|neural|natural/i.test(v.name||'')?100:0)+(v.localService?2:0);
   function useNatural(){return supportCloud&&get(naturalPref)==='on';}
+  function quotaMessage(){
+    const reset=Number(get(quotaPref));
+    if(!Number.isFinite(reset)||reset<=Date.now())return '';
+    const time=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(reset));
+    return 'ACE’s free AI allowance has been used up. It resets at '+time+'.';
+  }
+  function rememberQuota(){
+    const now=new Date();
+    set(quotaPref,String(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)));
+    return quotaMessage();
+  }
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
   function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!supportCloud;}if(supportSpeak)loadVoices();}
   function changeNatural(e){set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
@@ -38,7 +49,7 @@
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
     voiceSelect.value=selected;
     const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. ACE will never use an unrecognised male fallback.':'No recognised feminine British voice is installed. On iPhone, open Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English (UK), download an enhanced Serena or Kate voice if available, then reopen the studio.';
-    voiceAvailability((useNatural()?'Natural voice selected. Requires the Cloudflare AI connection and available allowance. ':'')+note);
+    voiceAvailability((useNatural()?(quotaMessage()||'Natural voice selected. Requires the Cloudflare AI connection and available allowance.')+' ':'')+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
   function unlockAudio(){
@@ -158,6 +169,8 @@
             auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
             ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
           };
+          if(data?.code==='voice_daily_limit')throw Error(rememberQuota());
+          if(data?.code==='voice_paid_required')throw Error('The selected natural voice requires a paid plan. ACE will not upgrade your account.');
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
           throw Error(messages[data?.code]||'ACE’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
@@ -197,6 +210,9 @@
       return true;
     }
     stopListening(true);cancelSpeech();
+    // Replays of already-downloaded audio remain free even after the quota.
+    const quota=cloud&&cached?.text!==line?quotaMessage():'';
+    if(quota){inform(quota,true);const ok=speakDevice(line,briefing,quota);voiceAvailability(quota+(voices.length?' Using your feminine British device voice.':' No compatible device voice is installed.'));return ok;}
     return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing);
   }
   document.addEventListener('ace:briefing-read',event=>{

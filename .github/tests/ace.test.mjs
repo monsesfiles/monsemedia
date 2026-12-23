@@ -127,3 +127,9 @@ test('natural voice buffers a complete bounded MP3 and sets the exact content le
  assert.equal(r.status,200);assert.equal(r.headers.get('content-length'),'5');assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[73,68,51,1,2]);
  const empty=await call({action:'speak',text:'Good afternoon.',consent:true},{env:{AI:{run:async()=>new Uint8Array(0)}}});assert.equal(empty.status,502);assert.equal((await empty.json()).code,'voice_invalid_response');
 });
+
+test('free allocation error is distinct from transient provider errors',async()=>{
+ const body={action:'speak',text:'Good afternoon.',consent:true};
+ const env={AI:{run:async()=>{throw Error('3036: You have used up your daily free allocation of 10,000 neurons.')}}};
+ const r=await call(body,{env});assert.equal(r.status,429);assert.equal((await r.json()).code,'voice_daily_limit');
+});

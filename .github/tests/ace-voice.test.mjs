@@ -26,7 +26,7 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  class AudioContext {constructor(){contexts.push(this);this.state='suspended';this.destination={};}resume(){this.state='running';this.resumed=true;return Promise.resolve();}async decodeAudioData(){return {duration:1};}createBufferSource(){const node={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};sources.push(node);return node;}}
  const cloudAPI=cloud?{Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
  const timers=new Map();let timerSeq=0;
- const context={setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
+ const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(script,context);
  return {el,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
 }
@@ -120,4 +120,13 @@ test('stalled audio request resolves to retryable message and aborts once',async
  const timeout=[...f.timers.values()].find(t=>t.ms===24000);timeout.fn();assert.equal(f.requests[0].signal.aborted,true);
  assert.equal(states.at(-1).state,'cloud_unavailable');assert.match(states.at(-1).reason,/timed out/);
  await new Promise(r=>setTimeout(r,40));assert.equal(f.audio.length,0);
+});
+
+test('after a confirmed free quota error, subsequent taps do not call Cloudflare until reset',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_daily_limit',deviceVoices:[{name:'Daniel',lang:'en-GB'}]});f.el.aceDialog.open=false;
+ const states=[];const detail={text:'Good afternoon.',report:(state,reason)=>states.push({state,reason}),automatic:false};
+ f.document.dispatchEvent({type:'ace:briefing-read',detail});
+ await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.match(states.at(-1).reason,/free AI allowance has been used up/);
+ f.document.dispatchEvent({type:'ace:briefing-read',detail});
+ await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.match(states.at(-1).reason,/resets at/);
 });

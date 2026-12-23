@@ -208,9 +208,16 @@ async function speak(env,body){
   catch(error){
     // Log only numeric provider codes; never log a briefing, client details, or credentials.
     const status=Number(error?.status??error?.statusCode??error?.response?.status);
-    const code=Number(error?.code);
+    const message=typeof error?.message==='string'?error.message:'';
+    // Workers AI can expose its documented internal code in the error message
+    // rather than in error.code. Never return or log the raw provider message.
+    const parsed=message.match(/\b(3036|3040|5035)\b/);
+    const code=Number(error?.code??parsed?.[1]);
     console.warn('[ACE voice] AI request failed',{status:Number.isFinite(status)?status:null,code:Number.isFinite(code)?code:null});
-    if(status===429)fail(429,'Natural voice has reached a service limit. Try again later without upgrading.','voice_rate_limit');
+    if(code===3036||/daily free allocation|daily.*neuron limit|daily.*10,?000 neurons/i.test(message))
+      fail(429,'The daily free AI allowance is used up. It resets at midnight UTC.','voice_daily_limit');
+    if(code===5035)fail(403,'This voice requires a paid plan. ACE will not upgrade your account.','voice_paid_required');
+    if(status===429||code===3040)fail(429,'Natural voice has reached a service limit. Try again later without upgrading.','voice_rate_limit');
     fail(503,'The AI binding is connected, but the voice service did not complete the request. Try again later.','voice_provider_unavailable');
   }
   if(!(result instanceof ReadableStream)&&!(result instanceof ArrayBuffer)&&!ArrayBuffer.isView(result))fail(502,'Voice service returned an unsupported response.','voice_invalid_response');
