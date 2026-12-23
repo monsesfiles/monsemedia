@@ -61,3 +61,32 @@ data.
   playback is restricted; speech stops when ACE is closed or the user signs out.
 - No additional speech API key or subscription is used. This does not grant new
   AI allowance; Cloudflare's existing free-tier limitations still apply.
+
+## Photo chat, writing and audible briefing
+- Open ACE and choose **Chat with ACE**, **Write a response**, or **Edit website**.
+  In writing mode choose a tone (professional, kind, friendly, firm, casual or
+  concise), describe your situation, and copy the reply. ACE never sends the
+  drafted message. English and Spanish are supported by request.
+- Attach up to three photos or screenshots in any mode. Photos are decoded and
+  resized to JPEG on the device (maximum 1,800 pixels on the longest side;
+  unsupported image formats may need converting). They remain attached for
+  follow-up turns until removed. Closing ACE/new chat clears local attachments
+  and conversation memory. Images are sent to Cloudflare Workers AI when a request
+  is submitted, not saved in a gallery or committed to GitHub. Avoid sharing
+  confidential client information without permission. Models can misread images
+  and drafts require owner review.
+- Requests with photographs select the vision-capable Gemma 4 model using the
+  same AI binding and free-plan allowance; text-only requests use the existing
+  text model. No new API key is required. GitHub credentials remain required
+  only for website editing.
+- After login, the ACE studio briefing uses the existing authorized dashboard
+  counts and planner data. It reports pending inquiries, upcoming sessions,
+  active projects, delivered galleries and unfinished tasks. Numeric counts
+  (not names, photo data, or task text) are saved locally to compare changes
+  with the previous briefing on that browser. Missing records are identified as
+  unconfirmed; the briefing is not an email inbox or a deployment audit log.
+- Automatic audible briefings are enabled by default and use the same chosen
+  British English device voice. Disable automatic playback at any time. Some
+  browsers require a user tap: use **Hear briefing** in that case. The briefing
+  runs locally without the Cloudflare AI binding and does not send dashboard
+  records to the AI model.

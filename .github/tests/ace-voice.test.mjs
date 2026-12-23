@@ -24,7 +24,7 @@ function fixture(){
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();
  const context={window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(script,context);
- return {el,spoken,current:()=>current,cancelled:()=>cancelled};
+ return {el,document:doc,spoken,current:()=>current,cancelled:()=>cancelled};
 }
 test('preview prefers a recognised feminine British device voice',()=>{
  const f=fixture();f.el.aceVoiceTest.dispatchEvent({type:'click'});
@@ -45,4 +45,13 @@ test('stops microphone without sending partial text when the dialog closes',()=>
  f.current().onresult({results:[result]});
  f.el.aceDialog.open=false;f.el.aceDialog.dispatchEvent({type:'close'});
  assert.equal(f.current().aborted,true);assert.equal(f.el.aceForm.submits,0);
+});
+
+test('private spoken briefing works while ACE chat is closed and stops on demand',()=>{
+ const f=fixture();f.el.aceDialog.open=false;const states=[];
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon, ma’am. You have two new inquiries.',report:s=>states.push(s)}});
+ assert.equal(f.spoken.length,1);assert.equal(f.spoken[0].voice.name,'Serena');assert.match(f.spoken[0].text,/Good afternoon/);
+ f.spoken[0].onstart();assert.deepEqual(states,['playing']);
+ f.document.dispatchEvent({type:'ace:briefing-stop'});assert.deepEqual(states,['playing','stopped']);assert.equal(f.cancelled(),1);
+ f.el.workspace.hidden=true;f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Private information',report:s=>states.push(s)}});assert.equal(f.spoken.length,1);
 });

@@ -9,7 +9,7 @@
   if(!mic||!micLabel||!toggle||!voiceSelect||!test||!replay||!stop||!availability||!status||!prompt||!form||!send)return;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
-  let voices=[],selected='',recognition=null,reply='',speaking=null,busy=false;
+  let voices=[],selected='',recognition=null,reply='',speaking=null,busy=false,briefingState=null;
   const pref='monse-ace-british-voice-v1',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
   function set(key,val){try{localStorage.setItem(key,val);}catch{}}
@@ -36,7 +36,7 @@
     replay.disabled=!supportSpeak||!reply;stop.disabled=!supportSpeak||!speaking;
   }
   function cancelSpeech(){
-    if(speaking){speaking=null;try{synth.cancel();}catch{}}
+    if(speaking){speaking=null;const report=briefingState;briefingState=null;try{synth.cancel();}catch{}report?.('stopped');}
     updateControls();
   }
   function stopListening(abort=false){
@@ -45,19 +45,26 @@
     if(abort){recognition=null;try{current.abort();}catch{}updateControls();}
     else {try{current.stop();}catch{recognition=null;updateControls();}}
   }
-  function speak(text){
-    if(!supportSpeak||!dialog.open||workspace.hidden||!String(text).trim())return;
+  function speak(text,briefing=null){
+    if(!supportSpeak||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
+    if(briefing&&dialog.open){briefing('blocked');return false;}
     stopListening(true);cancelSpeech();
     // Only speak ACE replies, never access tokens or source code.
     const utterance=new Utterance(String(text).trim().slice(0,2400));
     utterance.lang='en-GB';const voice=voices.find(v=>voiceId(v)===selected)||voices[0];
     if(voice)utterance.voice=voice;
     utterance.rate=.94;utterance.pitch=1.04;utterance.volume=1;
-    speaking=utterance;updateControls();
-    utterance.onend=()=>{if(speaking===utterance){speaking=null;updateControls();}};
-    utterance.onerror=()=>{if(speaking===utterance){speaking=null;updateControls();inform('Voice playback was interrupted. Tap Replay reply or Hear ACE’s voice to try again.',true);}};
-    try{synth.speak(utterance);}catch{speaking=null;updateControls();inform('Voice playback is unavailable. You can still read ACE’s replies.',true);}
+    speaking=utterance;briefingState=briefing;updateControls();
+    utterance.onstart=()=>{if(speaking===utterance)briefing?.('playing');};
+    utterance.onend=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();briefing?.('complete');}};
+    utterance.onerror=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();if(briefing)briefing('blocked');else inform('Voice playback was interrupted. Tap Replay reply or Hear ACE’s voice to try again.',true);}};
+    try{synth.speak(utterance);return true;}catch{speaking=null;briefingState=null;updateControls();if(briefing)briefing('blocked');else inform('Voice playback is unavailable. You can still read ACE’s replies.',true);return false;}
   }
+  document.addEventListener('ace:briefing-read',event=>{
+    if(typeof event.detail?.text!=='string'||typeof event.detail?.report!=='function')return;
+    speak(event.detail.text,event.detail.report);
+  });
+  document.addEventListener('ace:briefing-stop',()=>{if(briefingState)cancelSpeech();});
   if(supportSpeak){
     toggle.checked=get(speakPref)==='on';
     loadVoices();
@@ -112,7 +119,7 @@
     try{instance.start();}catch{recognition=null;updateControls();inform('Could not start the microphone. Try again or use keyboard dictation.',true);}
   });
   if(!Recognition)inform('This browser does not support in-page speech recognition. Tap your keyboard’s dictation microphone to enter a request, then send it.',true);
-  dialog.addEventListener('ace:busy',event=>{busy=event.detail?.busy===true;if(busy)stopListening(true);updateControls();});
+  dialog.addEventListener('ace:busy',event=>{busy=event.detail?.busy===true;if(busy){stopListening(true);if(briefingState)cancelSpeech();}updateControls();});
   dialog.addEventListener('close',()=>{stopListening(true);cancelSpeech();});
   dialog.addEventListener('ace:signout',()=>{stopListening(true);cancelSpeech();reply='';updateControls();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}});

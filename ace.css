@@ -64,3 +64,39 @@
 #aceDialog .ace-turn strong{color:#e8a6ba;font-size:11px}
 #aceDialog .ace-turn p{color:#f5e7ec;font:400 13px/1.6 Poppins,sans-serif;white-space:pre-wrap;margin:6px 0 0}
 @media(max-width:600px){#aceDialog .ace-voice-controls{gap:7px}#aceDialog .ace-mic{flex:1 1 100%;justify-content:center}#aceDialog .ace-mode-row{align-items:flex-start}#aceDialog .ace-turn{max-width:100%}}
+
+/* Photo-assisted conversation and copy-ready response drafting. */
+#aceDialog .ace-chat-tools{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;color:#e8c9d2;font-size:12px}
+#aceDialog .ace-tone{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+#aceDialog .ace-tone .ace-label{margin:0}
+#aceDialog .ace-attachment-area{margin:10px 0 12px;border:1px solid #55313d;border-radius:8px;padding:10px 12px;background:#151015}
+#aceDialog .ace-attachment-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#aceDialog .ace-attachment-button{display:inline-flex!important;align-items:center;gap:7px;min-height:42px;padding:8px 12px;border:1px solid #916074;border-radius:6px;color:#f6dce4;background:#271621;cursor:pointer;font:500 12px/1.4 Poppins,sans-serif;margin:0}
+#aceDialog #acePhotos{position:absolute;width:1px!important;height:1px!important;opacity:0;overflow:hidden}
+#aceDialog .ace-attachment-toolbar:focus-within .ace-attachment-button{outline:2px solid #f3a1b0;outline-offset:2px}
+#aceDialog .ace-attachment-toolbar:has(input:disabled) .ace-attachment-button{opacity:.45;cursor:not-allowed}
+#aceDialog .ace-photo-count{margin-left:auto;color:#d5b7c3;font-size:11px}
+#aceDialog .ace-photo-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#aceDialog .ace-photo-previews:empty,#aceDialog #acePhotoStatus:empty{display:none}
+#aceDialog .ace-photo-card{display:grid;gap:4px;min-width:0;border:1px solid #62404c;border-radius:6px;overflow:hidden;background:#22141d}
+#aceDialog .ace-photo-card img{width:100%;height:100px;object-fit:contain;background:#100a0d}
+#aceDialog .ace-photo-card span{font-size:10px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aceDialog .ace-photo-card button{border:0;border-top:1px solid #62404c;border-radius:0;min-height:36px}
+#aceDialog .ace-copy{margin-top:10px}
+#aceDialog .ace-turn .ace-turn-meta{display:block;color:#c1a9b4;font-size:10px;margin-top:5px}
+#aceDialog #acePhotoStatus[data-error=true]{color:#ffb4a9}
+.admin-page #aceBriefing{background:linear-gradient(130deg,#271018,#160e14 68%);border:1px solid #774050;color:#f8e7ed;padding:20px 24px;margin:0 0 18px;border-radius:10px;box-shadow:0 12px 36px #0002}
+#aceBriefing .ace-briefing-heading{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#aceBriefing .ace-briefing-kicker{font:600 10px/1.4 Poppins,sans-serif;letter-spacing:.12em;color:#e9a6b6;margin:0 0 5px}
+#aceBriefing h2{font:500 clamp(21px,3vw,31px)/1.2 Raleway,sans-serif;color:#fff;margin:0}
+#aceBriefing #aceBriefingText{font:400 13px/1.7 Poppins,sans-serif;color:#e9d6df;margin:12px 0;white-space:pre-line}
+#aceBriefing .ace-briefing-actions,#aceBriefing .ace-briefing-footer,#aceBriefing .ace-briefing-links{display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap}
+#aceBriefing button{min-height:42px;border-radius:6px;padding:8px 14px;color:white;border:1px solid #ad6d80;background:#80263d;font:500 12px Poppins,sans-serif;cursor:pointer}
+#aceBriefing button:disabled{opacity:.5;cursor:not-allowed}
+#aceBriefing .ace-briefing-stop{background:#2c1922}
+#aceBriefing .ace-briefing-footer{font:400 11px/1.5 Poppins,sans-serif;color:#d1b3c0}
+#aceBriefing .ace-briefing-footer label{display:flex!important;align-items:center;gap:6px;margin:0;color:#f0dbe4}
+#aceBriefing input{width:16px!important;height:16px!important;accent-color:#ac4965}
+#aceBriefing .ace-briefing-links{margin-top:12px}
+#aceBriefing a{color:#f0acc0;font-size:11px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.admin-page #aceBriefing{padding:16px}.ace-briefing-actions{width:100%}#aceBriefing .ace-briefing-play{flex:1}#aceDialog .ace-photo-card img{height:72px}#aceDialog .ace-attachment-button{font-size:11px}}

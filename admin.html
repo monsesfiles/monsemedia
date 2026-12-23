@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-2">
 <link rel="stylesheet" href="studio-planner.css?v=20261219-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
-<link rel="stylesheet" href="ace.css?v=20261223-voice-1">
+<link rel="stylesheet" href="ace.css?v=20261223-chat-2">
 <link rel="stylesheet" href="studio-weather.css?v=20261223-1">
 </head>
 
@@ -117,7 +117,7 @@
             </p>
 
             <h1 id="studioPublicTitle">Studio <span>overview.</span></h1>
-            <h1 id="studioWelcome" class="noir-welcome" hidden><span class="noir-welcome-prefix">Welcome back,</span> <span class="noir-welcome-name">Monsé.</span></h1>
+            <h1 id="studioWelcome" class="noir-welcome" hidden><span class="noir-welcome-prefix" id="aceGreetingPrefix">Welcome back,</span> <span class="noir-welcome-name">ma’am.</span></h1>
 
             <p class="admin-muted">
                 Manage inquiries, review client information,
@@ -200,6 +200,12 @@
                  aria-labelledby="workspaceHeading">
 
 <aside class="noir-sidebar" aria-label="Studio navigation"><a href="index.html" class="noir-brand"><img src="images/monse-logo.jpg.gif" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><button class="noir-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" data-noir-collapse><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg></button><nav class="noir-sidebar-links"><a href="#studioOverview" data-noir-hash aria-current="page"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="#studioProjects" data-noir-hash><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Projects</span></a><a href="admin-deliveries.html" ><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><span>Galleries</span></a><a href="#studioPortfolio" data-noir-hash><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>Portfolio</span></a><a href="#studioPlanner" data-noir-hash><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5"/></svg><span>Studio Planner</span></a><a href="#studioAvailability" data-noir-hash data-open-hours><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"/></svg><span>Availability</span></a></nav><div class="noir-sidebar-footer"><a href="index.html" ><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7 M7 7h10v10"/></svg><span>View website</span></a><a href="client.html" ><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7 M7 7h10v10"/></svg><span>Client portal</span></a></div></aside><div class="noir-topbar"><div><p class="noir-kicker"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 13v4"/></svg> Private studio</p><h2 id="workspaceHeading">Your workspace</h2></div><div class="noir-topbar-actions"><button type="button" id="aceLaunch" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="4"/></svg> ACE</button><button type="button" id="refreshProjects" class="admin-button-outline">Refresh ↻</button><button type="button" id="logoutButton" class="admin-button-outline"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H3v16h7 M14 7l5 5-5 5 M8 12h11"/></svg> Sign out</button><a class="admin-button noir-primary" href="admin-deliveries.html#newGallery"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16 M4 12h16"/></svg> New gallery</a></div></div>
+<section id="aceBriefing" class="admin-panel ace-briefing" aria-labelledby="aceBriefingTitle">
+  <div class="ace-briefing-heading"><div><p class="ace-briefing-kicker">ACE · STUDIO BRIEFING</p><h2 id="aceBriefingTitle">Welcome back, ma’am.</h2></div><div class="ace-briefing-actions"><button type="button" id="aceHearBriefing" class="ace-briefing-play" disabled><span aria-hidden="true">◖))</span> Hear briefing</button><button type="button" id="aceStopBriefing" class="ace-briefing-stop" disabled>Stop</button></div></div>
+  <p id="aceBriefingText" role="status" aria-live="polite">Checking your studio activity…</p>
+  <div class="ace-briefing-footer"><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label><span id="aceBriefingAudio" role="status" aria-live="polite"></span></div>
+  <div class="ace-briefing-links"><a href="#studioProjects">Review inquiries →</a><a href="#studioPlanner">Open planner →</a></div>
+</section>
 <section class="noir-stat-grid" aria-label="Studio overview"><a class="noir-metric" href="#studioProjects"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3z M3 7l9 6 9-6"/></svg><div><span>New inquiries</span><strong id="studioInquiryCount">—</strong></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-metric" href="#studioProjects"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"/></svg><div><span>Upcoming sessions</span><strong id="studioUpcomingCount">—</strong></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-metric" href="#studioProjects"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><div><span>Active projects</span><strong id="studioActiveCount">—</strong></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-metric" href="admin-deliveries.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><div><span>Delivered galleries</span><strong id="studioGalleryCount">—</strong></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
 <section id="studioWeather" class="admin-panel studio-weather" aria-labelledby="studioWeatherHeading">
   <div class="weather-heading">
@@ -969,18 +975,26 @@
 })();
 </script>
 <script src="cinematic-noir.js?v=20261219-2" defer></script><dialog id="aceDialog" aria-labelledby="aceTitle">
-  <header class="ace-header"><div><h2 class="ace-title" id="aceTitle">ACE</h2><p class="ace-subtitle">Monse Media · Private website assistant</p></div><button id="aceClose" class="ace-close" type="button" aria-label="Close ACE">×</button></header>
+  <header class="ace-header"><div><h2 class="ace-title" id="aceTitle">ACE</h2><p class="ace-subtitle">Monse Media · Private studio assistant</p></div><button id="aceClose" class="ace-close" type="button" aria-label="Close ACE">×</button></header>
   <div class="ace-content">
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
-    <div id="aceSetup" hidden><p class="ace-note">ACE needs its server configuration before it can make real edits. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
+    <div id="aceSetup" hidden><p class="ace-note">ACE needs its server configuration before she can answer questions or make edit previews. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
     <form id="aceForm">
       <div class="ace-mode-row">
         <label for="aceMode" class="ace-label">Conversation mode</label>
-        <select id="aceMode" class="ace-mode"><option value="edit">Edit website</option><option value="ask">Talk to ACE</option></select>
+        <select id="aceMode" class="ace-mode"><option value="ask">Chat with ACE</option><option value="draft">Write a response</option><option value="edit">Edit website</option></select>
       </div>
-      <div id="aceConversation" class="ace-conversation" aria-label="Conversation with ACE" hidden></div>
+      <div class="ace-chat-tools" id="aceChatTools"><span>Conversation</span><button type="button" id="aceNewChat" class="ace-secondary">New chat</button></div>
+      <div id="aceConversation" class="ace-conversation" aria-label="Conversation with ACE" role="log" aria-live="polite"></div>
+      <div id="aceToneWrap" class="ace-tone" hidden><label for="aceTone" class="ace-label">Tone</label><select id="aceTone" class="ace-mode"><option value="professional">Professional</option><option value="kind">Kind &amp; warm</option><option value="friendly">Friendly</option><option value="firm">Firm &amp; respectful</option><option value="casual">Casual</option><option value="concise">Short &amp; direct</option></select></div>
       <label id="acePromptLabel" for="acePrompt" class="ace-label">What would you like to change?</label>
-      <textarea id="acePrompt" required maxlength="1600" placeholder="Make the homepage heading smaller on mobile…"></textarea>
+      <textarea id="acePrompt" required maxlength="1600" placeholder="Ask ACE a question…"></textarea>
+      <div class="ace-attachment-area">
+        <div class="ace-attachment-toolbar"><label class="ace-attachment-button" for="acePhotos"><span aria-hidden="true">＋</span> Attach photos or screenshots</label><input id="acePhotos" type="file" accept="image/*" multiple aria-describedby="acePhotoHelp"><button type="button" class="ace-secondary" id="aceClearPhotos" hidden>Remove all</button><span id="acePhotoCount" class="ace-photo-count">0 / 3</span></div>
+        <div id="acePhotoPreviews" class="ace-photo-previews" aria-label="Attached reference photos"></div>
+        <p class="ace-note" id="acePhotoHelp">Up to 3 photos per request. Photos are resized, sent to Cloudflare AI when you send, and stay attached for follow-up requests until removed. They are not saved to your galleries. Avoid sharing sensitive client details without permission.</p>
+        <p id="acePhotoStatus" class="ace-note" role="status" aria-live="polite"></p>
+      </div>
       <div class="ace-voice-controls" aria-label="ACE voice">
         <button id="aceMic" class="ace-mic" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span id="aceMicLabel">Speak to ACE</span></button>
         <label class="ace-voice-toggle"><input id="aceSpeakReplies" type="checkbox"> Speak replies</label>
@@ -998,14 +1012,15 @@
       <div class="ace-examples"><button type="button" class="ace-example" data-ace-example="Make the homepage typography more compact on mobile.">Mobile homepage</button><button type="button" class="ace-example" data-ace-example="Refine the website header with more elegant spacing and a smaller mobile layout.">Header styling</button><button type="button" class="ace-example" data-ace-example="Make the contact form buttons a deeper burgundy.">Contact styling</button></div>
       <details><summary>Target website files (automatically suggested)</summary><p class="ace-files-help">Select up to three presentation files. Authentication, backend, database and private client records are not accessible to ACE.</p><div id="aceFiles" class="ace-files"></div><button type="button" id="aceAutoFiles" class="ace-secondary">Use suggested files</button></details>
       </div>
-      <button class="ace-primary" id="aceGenerate" type="submit" disabled>Generate preview</button>
+      <button class="ace-primary" id="aceGenerate" type="submit" disabled>Send to ACE</button>
       <p class="ace-note" id="aceModeNote">A preview does not modify your website. The free AI allowance may be limited.</p>
     </form>
     <section id="aceProposal" class="ace-review" hidden><h3>Proposed changes</h3><p id="aceSummary"></p><div id="aceDiff" class="ace-diff"></div><div class="ace-actions"><button id="aceReview" type="button" class="ace-primary" disabled>Create review branch</button></div><p class="ace-note">Review and merge through GitHub before publishing. ACE does not directly edit the main branch.</p><div id="aceResult" hidden><a id="aceReviewLink" class="ace-link" target="_blank" rel="noopener noreferrer">Open review ↗</a></div></section>
   </div>
 </dialog>
-<script src="ace.js?v=20261223-voice-1" defer></script>
-<script src="ace-voice.js?v=20261223-voice-1" defer></script>
+<script src="ace.js?v=20261223-chat-2" defer></script>
+<script src="ace-voice.js?v=20261223-chat-2" defer></script>
+<script src="ace-briefing.js?v=20261223-chat-2" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
 <script src="studio-weather.js?v=20261223-2" defer></script>
 </body>

@@ -1,0 +1,97 @@
+/* A local, factual briefing of the studio's existing authenticated dashboard. No AI or new data requests. */
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id),workspace=$('workspace'),panel=$('aceBriefing');
+  if(!workspace||!panel)return;
+  const heading=$('aceBriefingTitle'),prefix=$('aceGreetingPrefix'),output=$('aceBriefingText'),
+    hear=$('aceHearBriefing'),stop=$('aceStopBriefing'),auto=$('aceAutoBriefing'),audio=$('aceBriefingAudio');
+  const ids={inquiries:'studioInquiryCount',sessions:'studioUpcomingCount',active:'studioActiveCount',galleries:'studioGalleryCount'};
+  const zone='America/Chicago',pref='monse-ace-auto-briefing-v1',snapshotKey='monse-ace-briefing-counts-v1';
+  let active=false,attempted=false,baseline=null,body='',greeting='',timer=0,deadline=0,loadingSince=0,voiceTimeout=0;
+  const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
+  const set=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
+  const settingsAvailable=!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function';
+  auto.checked=get(pref)!=='off';auto.disabled=!settingsAvailable;stop.disabled=true;
+  const plural=(n,singular,plural=singular+'s')=>n+' '+(n===1?singular:plural);
+  function timeGreeting(now=new Date()){
+    const hour=Number(new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',hourCycle:'h23'}).format(now));
+    return hour>=5&&hour<12?'Good morning':hour>=12&&hour<18?'Good afternoon':'Good night';
+  }
+  function count(id){const raw=$(id)?.textContent.trim();return /^\d+$/.test(raw||'')?Number(raw):null;}
+  function readBaseline(){
+    try{const b=JSON.parse(get(snapshotKey));return b&&typeof b==='object'?b:null;}catch{return null;}
+  }
+  function data(){
+    const counts=Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,count(id)]));
+    const tasksEl=$('plannerTasks'),fields=$('plannerFields'),plannerStatus=$('plannerStatus');
+    const rows=[...tasksEl.querySelectorAll('.studio-planner-task')];
+    // An empty list while the planner is loading is not a verified zero.
+    const tasksReady=!!tasksEl.children.length&&(!fields.disabled||/Saving|Unsaved|Planner saved/i.test(plannerStatus.textContent));
+    const tasks=tasksReady?rows.filter(row=>row.dataset.complete!=='true').map(row=>row.querySelector('input[type="text"]')?.value.trim()).filter(Boolean):null;
+    const next=$('plannerNextSession'),nextTime=next.querySelector('small')?.textContent.trim()||'';
+    const nextReady=!!nextTime||/No upcoming sessions\./i.test(next.textContent);
+    return {counts,tasks,nextTime,nextReady};
+  }
+  function refresh(){
+    if(!active||workspace.hidden)return;
+    const label=timeGreeting();greeting=label+', ma’am.';heading.textContent=greeting;prefix.textContent=label+',';
+    const {counts:c,tasks,nextTime,nextReady}=data(),notes=[];
+    if(c.inquiries!==null)notes.push(c.inquiries===0?'You have no new pending inquiries.':'You have '+plural(c.inquiries,'new pending inquiry','new pending inquiries')+' to review.');
+    if(c.sessions!==null)notes.push('There '+(c.sessions===1?'is ':'are ')+plural(c.sessions,'upcoming confirmed session')+'.');
+    if(nextTime)notes.push('Your next session is '+nextTime.replace(/\s*CT$/i,' Central time')+'.');
+    if(c.active!==null&&c.galleries!==null)notes.push('Your studio has '+plural(c.active,'active project')+' and '+plural(c.galleries,'delivered gallery','delivered galleries')+'.');
+    else if(c.active!==null)notes.push('You have '+plural(c.active,'active project')+'.');
+    else if(c.galleries!==null)notes.push('You have '+plural(c.galleries,'delivered gallery','delivered galleries')+'.');
+    if(tasks!==null){notes.push(tasks.length?'Your planner has '+plural(tasks.length,'unfinished task')+'. '+(tasks.slice(0,3).map((task,i)=>(i+1)+'. '+task+'.').join(' '))+(tasks.length>3?' Visit your planner for the rest.':''):'Your planner has no unfinished tasks.');}
+    const current={...c,tasks:tasks===null?null:tasks.length};
+    const labels={inquiries:'pending inquiries',sessions:'upcoming sessions',active:'active projects',galleries:'delivered galleries',tasks:'unfinished planner tasks'};
+    if(baseline){
+      const changes=Object.entries(current).filter(([k,v])=>Number.isInteger(v)&&Number.isInteger(baseline[k])&&v!==baseline[k]).map(([k,v])=>labels[k]+' '+(v>baseline[k]?'up':'down')+' '+Math.abs(v-baseline[k]));
+      if(changes.length)notes.push('Compared with the previous briefing on this device: '+changes.join(', ')+'.');
+    }
+    const ready=Object.values(c).every(v=>v!==null)&&tasks!==null&&nextReady;
+    const timedOut=Date.now()-loadingSince>=8000;
+    if(!ready)notes.push(timedOut?'Some studio information could not be confirmed yet. Refresh the dashboard to check it.':'I’m still checking the remaining studio information.');
+    body=notes.join(' ');
+    if(output.textContent!==body)output.textContent=body;
+    hear.disabled=!settingsAvailable||(!ready&&!timedOut);
+    if(!settingsAvailable)audio.textContent='Audio is unavailable in this browser.';
+    if(ready||timedOut){
+      // Only numeric dashboard counts are retained for comparison, never client names or task text.
+      const previous=readBaseline()||{};
+      for(const [k,v] of Object.entries(current))if(Number.isInteger(v))previous[k]=v;
+      if(Object.values(current).some(Number.isInteger))set(snapshotKey,JSON.stringify(previous));
+      if(auto.checked&&!attempted&&settingsAvailable&&!document.hidden){attempted=true;play(true);}
+    }
+  }
+  function report(state){
+    clearTimeout(voiceTimeout);stop.disabled=state!=='playing'&&state!=='pending';
+    if(!active||workspace.hidden){audio.textContent='';return;}
+    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',unavailable:'Audio unavailable on this device.',pending:'Starting ACE’s voice…'})[state]||'';
+  }
+  function play(automatic=false){
+    if(workspace.hidden||!active||!settingsAvailable)return;
+    report('pending');
+    // Some mobile browsers block unprompted audio. The button invokes speech directly in a user gesture.
+    voiceTimeout=setTimeout(()=>report('blocked'),3500);
+    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' '+body,report}}));
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(refresh,60);}
+  function sync(){
+    if(workspace.hidden){
+      active=false;attempted=false;clearTimeout(timer);clearTimeout(deadline);clearTimeout(voiceTimeout);
+      document.dispatchEvent(new Event('ace:briefing-stop'));body='';output.textContent='Checking your studio activity…';audio.textContent='';hear.disabled=true;stop.disabled=true;return;
+    }
+    if(!active){active=true;attempted=false;baseline=readBaseline();loadingSince=Date.now();deadline=setTimeout(refresh,8100);}
+    refresh();
+  }
+  auto.addEventListener('change',()=>{set(pref,auto.checked?'on':'off');if(!auto.checked){document.dispatchEvent(new Event('ace:briefing-stop'));}else if(!hear.disabled&&!attempted){attempted=true;play();}});
+  hear.addEventListener('click',()=>{attempted=true;refresh();play();});
+  stop.addEventListener('click',()=>document.dispatchEvent(new Event('ace:briefing-stop')));
+  new MutationObserver(sync).observe(workspace,{attributes:true,attributeFilter:['hidden']});
+  const observer=new MutationObserver(schedule);
+  for(const id of [...Object.values(ids),'plannerTasks','plannerNextSession','plannerFields','plannerStatus'])observer.observe($(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled','data-complete']});
+  $('plannerTasks').addEventListener('input',schedule);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)refresh();});
+  sync();
+})();
