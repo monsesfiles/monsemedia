@@ -66,10 +66,10 @@
       if(auto.checked&&!attempted&&settingsAvailable&&!document.hidden){attempted=true;play(true);}
     }
   }
-  function report(state){
+  function report(state,reason=''){
     clearTimeout(voiceTimeout);stop.disabled=state!=='playing'&&state!=='pending';
     if(!active||workspace.hidden){audio.textContent='';return;}
-    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',unavailable:'No compatible voice is available.',voice_missing:'No feminine British voice is available. Expand briefing for voice settings.',cloud_unavailable:'Natural voice needs the Cloudflare AI connection. Expand for voice settings.',pending:'Preparing ACE’s voice…'})[state]||'';
+    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',unavailable:'No compatible voice is available.',voice_missing:'No feminine British voice is available. Expand briefing for voice settings.',cloud_unavailable:(reason||'Natural voice could not play.')+' Expand for voice settings.',pending:'Preparing ACE’s voice…'})[state]||'';
   }
   function play(automatic=false){
     if(workspace.hidden||!active||!settingsAvailable)return;

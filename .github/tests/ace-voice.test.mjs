@@ -12,7 +12,7 @@ class Element {
  append(el){this.children.push(el);}
  requestSubmit(){this.submits++;}
 }
-function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false}={}){
+function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null}={}){
  const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
  const store=new Map(natural?[['monse-ace-natural-voice-v1','on']]:[]);const spoken=[],audio=[],requests=[];
@@ -24,7 +24,7 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();
  class Audio {constructor(){audio.push(this);}async play(){this.onplaying?.();}pause(){this.paused=true;}}
  const cloudAPI=cloud?{Audio,AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
- const context={window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body)});return new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
+ const context={window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body)});return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(script,context);
  return {el,document:doc,spoken,audio,requests,current:()=>current,cancelled:()=>cancelled};
 }
@@ -77,4 +77,12 @@ test('opt-in natural speech requests audio and replays cached audio without a se
 test('natural speech failure uses only recognised feminine device voice',async()=>{
  const f=fixture({natural:true,cloud:true,cloudFailure:true});f.el.aceVoiceTest.dispatchEvent({type:'click'});
  await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Serena');
+});
+
+test('briefing distinguishes a provider failure from a missing binding without using a male fallback',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_provider_unavailable',deviceVoices:[{name:'Daniel',lang:'en-GB',voiceURI:'daniel'}]});
+ f.el.aceDialog.open=false;const states=[];
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon, ma’am.',report:(state,reason)=>states.push({state,reason})}});
+ await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.spoken.length,0);assert.equal(states[0].state,'cloud_unavailable');assert.match(states[0].reason,/Cloudflare AI is connected/);
 });

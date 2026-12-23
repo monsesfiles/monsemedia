@@ -19,8 +19,8 @@ const MAX_PATCH = 30000;
 const MAX_REQUEST = 2300000;
 const MAX_IMAGE = 700000;
 const encoder = new TextEncoder();
-class HttpError extends Error {constructor(status,message){super(message);this.status=status;}}
-const fail = (status, message) => {throw new HttpError(status,message);};
+class HttpError extends Error {constructor(status,message,code){super(message);this.status=status;this.code=code;}}
+const fail = (status, message, code) => {throw new HttpError(status,message,code);};
 function reply(data,status=200) {
   return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 }
@@ -189,12 +189,19 @@ async function ask(env,body){
 async function speak(env,body){
   if(body.consent!==true)fail(400,'Enable natural voice before sending spoken text.');
   if(typeof body.text!=='string'||!body.text.trim()||body.text.length>2400)fail(400,'Spoken text must be between 1 and 2,400 characters.');
-  if(typeof env.AI?.run!=='function')fail(503,'Natural voice needs the Cloudflare AI binding.');
+  if(typeof env.AI?.run!=='function')fail(503,'Natural voice needs the Cloudflare AI binding.','voice_binding_missing');
   // Only spoken text is shared: never the bearer token or repository credential.
   let result;
   try{result=await env.AI.run(SPEECH_MODEL,{text:body.text.trim(),speaker:'athena',encoding:'mp3'});}
-  catch{fail(503,'Natural voice is unavailable or your daily free allowance is exhausted. Try the device voice.');}
-  if(!(result instanceof ReadableStream)&&!(result instanceof ArrayBuffer)&&!ArrayBuffer.isView(result))fail(502,'Voice service returned an unsupported response.');
+  catch(error){
+    // Log only numeric provider codes; never log a briefing, client details, or credentials.
+    const status=Number(error?.status??error?.statusCode??error?.response?.status);
+    const code=Number(error?.code);
+    console.warn('[ACE voice] AI request failed',{status:Number.isFinite(status)?status:null,code:Number.isFinite(code)?code:null});
+    if(status===429)fail(429,'Natural voice has reached a service limit. Try again later without upgrading.','voice_rate_limit');
+    fail(503,'The AI binding is connected, but the voice service did not complete the request. Try again later.','voice_provider_unavailable');
+  }
+  if(!(result instanceof ReadableStream)&&!(result instanceof ArrayBuffer)&&!ArrayBuffer.isView(result))fail(502,'Voice service returned an unsupported response.','voice_invalid_response');
   return new Response(result,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 }
 async function prepareReview(env,userId,body){
@@ -239,5 +246,5 @@ export async function onRequest(context) {
     if(body.action==='plan')return reply(await plan(env,userId,body));
     if(body.action==='review')return reply(await prepareReview(env,userId,body));
     fail(400,'Unknown ACE action.');
-  }catch(error){return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.'},error instanceof HttpError?error.status:500);}
+  }catch(error){return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.',...(error instanceof HttpError&&error.code?{code:error.code}:{})},error instanceof HttpError?error.status:500);}
 }

@@ -94,3 +94,10 @@ test('unconfigured natural voice reports a setup requirement and caps speech len
  assert.equal((await call({action:'speak',text:'Good afternoon',consent:true},{env:{}})).status,503);
  assert.equal((await call({action:'speak',text:'a'.repeat(2401),consent:true})).status,400);
 });
+
+test('natural voice reports separately whether the binding or provider is unavailable',async()=>{
+ const body={action:'speak',text:'Good afternoon.',consent:true};
+ const missing=await call(body,{env:{}});assert.equal((await missing.json()).code,'voice_binding_missing');
+ const unavailable=await call(body,{env:{AI:{run:async()=>{throw Error('provider failed')}}}});assert.equal((await unavailable.json()).code,'voice_provider_unavailable');
+ const limited=await call(body,{env:{AI:{run:async()=>{throw Object.assign(Error('limited'),{status:429})}}}});assert.equal(limited.status,429);assert.equal((await limited.json()).code,'voice_rate_limit');
+});

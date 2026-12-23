@@ -60,11 +60,11 @@
     if(abort){recognition=null;try{current.abort();}catch{}updateControls();}
     else {try{current.stop();}catch{recognition=null;updateControls();}}
   }
-  function speakDevice(text,briefing=null,cloudFailed=false){
-    if(!supportSpeak){briefing?.(cloudFailed?'cloud_unavailable':'voice_missing');inform('No feminine British device voice is available.',true);return false;}
+  function speakDevice(text,briefing=null,cloudError=''){
+    if(!supportSpeak){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British device voice is available.',true);return false;}
     loadVoices();
     const voice=voices.find(v=>voiceId(v)===selected)||voices[0];
-    if(!voice){briefing?.(cloudFailed?'cloud_unavailable':'voice_missing');inform('No feminine British voice is installed. Open Voice settings for help.',true);return false;}
+    if(!voice){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British voice is installed. Open Voice settings for help.',true);return false;}
     const utterance=new Utterance(text);
     utterance.lang='en-GB';utterance.voice=voice;
     // Let the chosen voice retain its natural timbre. Calm pacing without a synthetic pitch shift.
@@ -96,10 +96,22 @@
     (async()=>{
       try{
         const client=await window.MonseAPI.deliveryClient();const {data,error}=await client.auth.getSession();
-        if(error||!data?.session?.access_token)throw Error('Sign in to the studio again.');
+        if(error||!data?.session?.access_token)throw Error('Sign in to the studio again to restore ACE’s voice.');
         if(cloudOp!==op||workspace.hidden)return;
         const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak',text,consent:true}),signal:op.controller.signal});
-        if(!result.ok||!result.headers.get('content-type')?.startsWith('audio/'))throw Error('Natural voice needs Cloudflare AI or its available allowance.');
+        if(!result.ok){
+          let data=null;try{data=await result.json();}catch{}
+          const messages={
+            voice_binding_missing:'Cloudflare AI is not available in this deployment.',
+            voice_provider_unavailable:'Cloudflare AI is connected, but its voice service could not complete the request.',
+            voice_rate_limit:'The voice service has reached a limit. Please try again later.',
+            voice_invalid_response:'The voice service sent audio in an unsupported format.'
+          };
+          if(result.status===401)throw Error('Your studio session expired. Sign in again.');
+          if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
+          throw Error(messages[data?.code]||'ACE’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
+        }
+        if(!result.headers.get('content-type')?.startsWith('audio/'))throw Error('ACE’s voice endpoint did not return audio.');
         const blob=await result.blob();
         if(cloudOp!==op||workspace.hidden)return;
         if(!blob.size||blob.size>6*1024*1024)throw Error('Voice response was invalid.');
@@ -108,9 +120,10 @@
       }catch(error){
         if(cloudOp!==op)return;
         cloudOp=null;speaking=null;briefingState=null;updateControls();
-        inform('Natural voice is not available. Trying a feminine British device voice.',true);
-        speakDevice(text,briefing,true);
-        voiceAvailability('Natural voice could not connect. '+(voices.length?'Using '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+' instead.':'Connect Cloudflare AI or install a feminine British device voice.'));
+        const reason=error instanceof Error&&error.name!=='TypeError'?error.message:'Unable to reach ACE’s voice service. Check your connection and try again.';
+        inform(reason+' Trying a feminine British device voice.',true);
+        speakDevice(text,briefing,reason);
+        voiceAvailability(reason+' '+(voices.length?'Using '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+' instead.':'No compatible device voice is available.'));
       }
     })();
     return true;
