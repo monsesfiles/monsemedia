@@ -1,5 +1,7 @@
 // Public, fixed-city weather data only: no client or administrator information.
-const POINT='https://api.weather.gov/points/35.2220,-101.8313';
+const POINT='https://api.weather.gov/points/35.222,-101.8313';
+// Verified Amarillo city-centre grid. Used only if the live lookup cannot be reached.
+const LAST_KNOWN_GRID='https://api.weather.gov/gridpoints/AMA/48,26/forecast';
 const ORIGIN='https://api.weather.gov';
 const TTL=900;
 const headers={'Accept':'application/geo+json','User-Agent':'MonseMediaStudio/1.0 (+https://monsemedia.pages.dev/)'};
@@ -14,8 +16,9 @@ function forecastURL(raw,hourly=false){
 async function fetchJson(url,fetcher){
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),9000);
   try {
-    const response=await fetcher(url,{headers,signal:controller.signal,redirect:'error'});
+    const response=await fetcher(url,{headers,signal:controller.signal,redirect:'follow'});
     if(!response.ok)throw new Error('Forecast provider temporarily unavailable.');
+    if(response.url&&new URL(response.url).origin!==ORIGIN)throw new Error('Unexpected forecast origin.');
     return await response.json();
   } finally {clearTimeout(timeout);}
 }
@@ -30,9 +33,9 @@ function cleanPeriods(value,limit){
   }));
 }
 export async function loadForecast(fetcher=fetch,now=new Date()){
-  const point=await fetchJson(POINT,fetcher);
+  let point;try{point=await fetchJson(POINT,fetcher);}catch{point=null;}
   const p=point?.properties||{};
-  const dailyURL=forecastURL(p.forecast),hourlyURL=forecastURL(p.forecastHourly,true);
+  const dailyURL=point?forecastURL(p.forecast):LAST_KNOWN_GRID, hourlyURL=point?forecastURL(p.forecastHourly,true):LAST_KNOWN_GRID+'/hourly';
   const requests=[dailyURL,hourlyURL].map(url=>url?fetchJson(url,fetcher):Promise.reject(new Error('Unavailable forecast link.')));
   const [daily,hourly]=await Promise.allSettled(requests);
   const day=daily.status==='fulfilled'?daily.value?.properties:null;

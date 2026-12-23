@@ -35,7 +35,7 @@
     $('studioWeatherIcon').textContent=data.icon(d.condition,!d.day.length&&!!d.night.length);
     const metrics=$('studioWeatherMetrics');metrics.replaceChildren(
       metric('High',degrees(d.high),d.highFromHourly&&d.high!==null?'Available daytime hours':null),
-      metric('Low',degrees(d.low),d.lowFromHourly&&d.low!==null?'Available nighttime hours':'Overnight forecast'),
+      metric('Low',degrees(d.low),d.low===null?null:d.lowFromHourly?'Available nighttime hours':'Overnight forecast'),
       metric('Precipitation',percent(d.chance),'Highest forecast chance'),
       metric('Wind',d.wind||'—',d.wind?'Forecast direction & speed':null));
     const descriptions=$('studioWeatherDescriptions');descriptions.replaceChildren();
@@ -101,10 +101,11 @@
     }catch{return null;}
   }
   async function directForecast(){
-    // Fallback when a hosting deployment does not yet expose the Pages Function.
+    // Prefer the public NWS feed directly to avoid a shared server rate limit.
     // Only a fixed public city coordinate is transmitted; no account information.
-    const point=await request('https://api.weather.gov/points/35.2220,-101.8313',true,8000);
-    const props=point?.properties||{},url=safeURL(props.forecast,false),hourURL=safeURL(props.forecastHourly,true);
+    let point;try{point=await request('https://api.weather.gov/points/35.222,-101.8313',true,8000);}catch{point=null;}
+    const props=point?.properties||{},grid='https://api.weather.gov/gridpoints/AMA/48,26/forecast';
+    const url=point?safeURL(props.forecast,false):grid,hourURL=point?safeURL(props.forecastHourly,true):grid+'/hourly';
     const [daily,hourly]=await Promise.allSettled([url?request(url,true,8000):Promise.reject(),hourURL?request(hourURL,true,8000):Promise.reject()]);
     const d=daily.status==='fulfilled'?daily.value?.properties:{},h=hourly.status==='fulfilled'?hourly.value?.properties:{};
     return {periods:d?.periods||[],hours:h?.periods||[],updatedAt:d?.updateTime||h?.updateTime||null,fetchedAt:new Date().toISOString()};
@@ -117,9 +118,9 @@
     try{
       let payload;
       try{
-        payload=await request('/api/weather');
+        payload=await directForecast();
         if(!data.group(payload).length)throw new Error('No forecast days.');
-      }catch{payload=await directForecast();}
+      }catch{payload=await request('/api/weather');}
       if(run!==epoch||workspace.hidden)return;
       render(payload);save(payload);
     }catch{

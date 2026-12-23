@@ -6,7 +6,7 @@ const require=createRequire(import.meta.url);
 const data=require('../../studio-weather-data.js');
 const api=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../../functions/api/weather.js',import.meta.url),'utf8')).toString('base64'));
 const now=new Date('2026-12-23T17:00:00Z');
-const point='https://api.weather.gov/points/35.2220,-101.8313';
+const point='https://api.weather.gov/points/35.222,-101.8313';
 const daily='https://api.weather.gov/gridpoints/AMA/37,48/forecast';
 const hourly=daily+'/hourly';
 const forecast=[
@@ -53,4 +53,13 @@ test('rejects untrusted endpoint URLs and leaves the API GET-only',async()=>{
  const calls=[];await assert.rejects(api.loadForecast(async url=>{calls.push(url);return Response.json({properties:{forecast:'https://example.net/admin',forecastHourly:'https://example.org/forecast/hourly'}})},now));
  assert.deepEqual(calls,[point]);
  const result=await api.onRequest({request:new Request('https://monsemedia.pages.dev/api/weather',{method:'POST'})});assert.equal(result.status,405);
+});
+
+test('falls back to verified Amarillo grid if the points lookup is unavailable',async()=>{
+ const calls=[];
+ const lookup=async(url)=>{calls.push(url);if(url===point)return new Response('Unavailable',{status:503});
+ return Response.json({properties:{periods:url.endsWith('/hourly')?hours:forecast}});};
+ const result=await api.loadForecast(lookup,now);
+ assert.equal(result.periods.length,4);assert.equal(result.hours.length,5);
+ assert.ok(calls.includes('https://api.weather.gov/gridpoints/AMA/48,26/forecast'));
 });
