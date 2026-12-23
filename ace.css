@@ -1,0 +1,42 @@
+/* Scoped ACE styles; the studio's existing layout remains unchanged. */
+.admin-page #aceLaunch{display:inline-flex;align-items:center;gap:8px;color:#fff9f7;border:1px solid #c16b7c;background:#30121b;font:600 12px/1 Poppins,sans-serif;padding:12px 15px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.admin-page #aceLaunch:hover{background:#651b30}
+.admin-page #aceDialog{width:min(880px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;margin:auto;padding:0;background:#110d10;color:#fff9f7;border:1px solid #6b3d47;border-radius:14px;box-shadow:0 24px 90px #000c;font:400 13px/1.6 Poppins,Arial,sans-serif;overscroll-behavior:contain}
+.admin-page #aceDialog::backdrop{background:#080406c9;backdrop-filter:blur(7px)}
+.admin-page #aceDialog [hidden]{display:none!important}
+#aceDialog *{box-sizing:border-box}
+#aceDialog .ace-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 26px;background:linear-gradient(135deg,#35121d,#160d12 80%);border-bottom:1px solid #61323e}
+#aceDialog .ace-title{margin:0;color:white;font:500 30px/1.05 Raleway,Arial,sans-serif;letter-spacing:.08em}
+#aceDialog .ace-subtitle{margin:6px 0 0;color:#d5afb8;font-size:11px}
+#aceDialog .ace-content{padding:24px 26px;display:grid;gap:18px}
+#aceDialog .ace-close{font:400 25px/1 Arial;padding:9px 13px;background:transparent;border:1px solid #68424b;border-radius:5px;color:#fff;cursor:pointer}
+#aceDialog h3,#aceDialog h4{margin:0 0 10px;font:600 14px/1.3 Raleway,sans-serif;color:#fff}
+#aceDialog .ace-status{margin:0;padding:12px 14px;border-left:2px solid #cf7387;background:#20151d;color:#efe3e7;overflow-wrap:anywhere}
+#aceDialog .ace-status[data-error=true]{border-color:#ff887d;color:#ffb4a9}
+#aceDialog .ace-label{display:block;margin:0 0 7px;color:#e8c9d2;font-size:12px;font-weight:600}
+#aceDialog textarea{display:block;width:100%;min-height:110px;resize:vertical;background:#080609;color:#fff;border:1px solid #694550;border-radius:7px;padding:13px;font:400 14px/1.6 Poppins,sans-serif}
+#aceDialog textarea::placeholder{color:#ab939e}
+#aceDialog .ace-examples,#aceDialog .ace-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#aceDialog .ace-examples{margin:11px 0 16px}
+#aceDialog button,#aceDialog .ace-link{min-height:40px;text-decoration:none;cursor:pointer}
+#aceDialog .ace-example,#aceDialog .ace-secondary{background:#1d1218;border:1px solid #60404b;border-radius:6px;font:500 11px Poppins,sans-serif;padding:8px 11px;color:#f6dce4}
+#aceDialog .ace-primary{display:inline-flex;justify-content:center;align-items:center;background:#80263d;color:#fff;border:1px solid #bd7181;border-radius:6px;padding:11px 17px;font:600 12px Poppins,sans-serif}
+#aceDialog .ace-primary:hover{background:#a3314a}
+#aceDialog button:disabled{opacity:.45;cursor:not-allowed}
+#aceDialog :focus-visible{outline:2px solid #f3a1b0;outline-offset:3px}
+#aceDialog details{margin:12px 0 15px;border:1px solid #55313d;padding:12px 14px;border-radius:7px;background:#151015}
+#aceDialog details summary{cursor:pointer;color:#f1d6df;font-weight:600}
+#aceDialog .ace-files-help{font-size:11px;color:#c2adb6;margin:11px 0}
+#aceDialog .ace-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+#aceDialog .ace-files label{display:flex!important;gap:8px;align-items:center;min-width:0;color:#eadbe1;font:400 12px/1.4 Poppins,sans-serif;overflow-wrap:anywhere;margin:0}
+#aceDialog .ace-files input{width:17px!important;height:17px!important;flex:none;margin:0;accent-color:#a63753}
+#aceDialog .ace-review{padding-top:18px;border-top:1px solid #52323d}
+#aceDialog .ace-review>p{color:#decdd4;white-space:pre-wrap}
+#aceDialog .ace-diff{display:grid;gap:12px;margin:15px 0}
+#aceDialog .ace-diff section{border:1px solid #56343f;border-radius:8px;padding:12px}
+#aceDialog pre{margin:7px 0;padding:10px;overflow:auto;max-height:220px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;border-radius:5px}
+#aceDialog .ace-before{background:#381a22;color:#ffd3da}
+#aceDialog .ace-after{background:#112c23;color:#d1f5dc}
+#aceDialog .ace-link{display:inline-flex;align-items:center;color:#f7a3b6;border:1px solid #986172;padding:8px 12px;border-radius:6px}
+#aceDialog .ace-note{font-size:11px;color:#c5b1ba;margin:8px 0}
+@media(max-width:600px){.admin-page #aceDialog{max-width:96vw;width:96vw;max-height:92dvh}.admin-page #aceLaunch{padding:10px;font-size:11px}#aceDialog .ace-header,#aceDialog .ace-content{padding:16px}#aceDialog .ace-files{grid-template-columns:1fr}#aceDialog .ace-title{font-size:23px}#aceDialog .ace-actions>*{flex:1 1 auto}}
