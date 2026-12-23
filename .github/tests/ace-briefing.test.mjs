@@ -4,14 +4,15 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const script=await readFile(new URL('../../ace-briefing.js',import.meta.url),'utf8');
 class E {
- constructor(text=''){this.textContent=text;this.children=[];this.dataset={};this.handlers={};this.disabled=false;this.hidden=false;this.checked=false;}
+ constructor(text=''){this.textContent=text;this.children=[];this.dataset={};this.handlers={};this.disabled=false;this.hidden=false;this.checked=false;this.attrs={};}
+ setAttribute(k,v){this.attrs[k]=v;}
  addEventListener(type,fn){(this.handlers[type]??=[]).push(fn);}
  dispatchEvent(event){for(const fn of this.handlers[event.type]||[])fn(event);}
  querySelector(selector){return this.map?.[selector]||null;}
  querySelectorAll(selector){return this.map?.[selector]||[];}
 }
 function fixture({hour=15,hidden=false,missing=false,previous=null}={}){
- const ids=['workspace','aceBriefing','aceBriefingTitle','aceGreetingPrefix','aceBriefingText','aceHearBriefing','aceStopBriefing','aceAutoBriefing','aceBriefingAudio','studioInquiryCount','studioUpcomingCount','studioActiveCount','studioGalleryCount','plannerTasks','plannerNextSession','plannerFields','plannerStatus'];
+ const ids=['workspace','aceBriefing','aceBriefingTitle','aceBriefingToggle','aceBriefingDetails','aceBriefingText','aceHearBriefing','aceStopBriefing','aceAutoBriefing','aceBriefingAudio','studioInquiryCount','studioUpcomingCount','studioActiveCount','studioGalleryCount','plannerTasks','plannerNextSession','plannerFields','plannerStatus'];
  const els=Object.fromEntries(ids.map(id=>[id,new E()]));
  els.workspace.hidden=hidden;
  els.studioInquiryCount.textContent=missing?'—':'02';els.studioUpcomingCount.textContent='01';els.studioActiveCount.textContent='03';els.studioGalleryCount.textContent='04';
@@ -44,3 +45,13 @@ test('does not speak signed-out data or invent counts when dashboard is unavaila
  assert.match(partial.speech[0].text,/could not be confirmed/);assert.doesNotMatch(partial.speech[0].text,/no new pending inquiries/);
 });
 test('morning greeting is based on local Central time',()=>{const f=fixture({hour:8});assert.match(f.speech[0].text,/Good morning, ma’am/);});
+
+test('briefing opens collapsed by default and toggling does not affect audible briefing',()=>{
+ const f=fixture();
+ assert.equal(f.els.aceBriefingDetails.hidden,true);assert.equal(f.els.aceBriefingToggle.attrs['aria-expanded'],'false');
+ assert.equal(f.speech.length,1);
+ f.els.aceBriefingToggle.dispatchEvent({type:'click'});
+ assert.equal(f.els.aceBriefingDetails.hidden,false);assert.equal(f.els.aceBriefingToggle.attrs['aria-expanded'],'true');assert.equal(f.speech.length,1);
+ f.els.aceBriefingToggle.dispatchEvent({type:'click'});assert.equal(f.els.aceBriefingDetails.hidden,true);
+ assert.equal(f.store.get('monse-ace-briefing-expanded-v1'),'off');
+});

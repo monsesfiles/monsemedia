@@ -3,14 +3,16 @@
   'use strict';
   const $=id=>document.getElementById(id),workspace=$('workspace'),panel=$('aceBriefing');
   if(!workspace||!panel)return;
-  const heading=$('aceBriefingTitle'),prefix=$('aceGreetingPrefix'),output=$('aceBriefingText'),
+  const heading=$('aceBriefingTitle'),output=$('aceBriefingText'),fold=$('aceBriefingToggle'),details=$('aceBriefingDetails'),
     hear=$('aceHearBriefing'),stop=$('aceStopBriefing'),auto=$('aceAutoBriefing'),audio=$('aceBriefingAudio');
   const ids={inquiries:'studioInquiryCount',sessions:'studioUpcomingCount',active:'studioActiveCount',galleries:'studioGalleryCount'};
-  const zone='America/Chicago',pref='monse-ace-auto-briefing-v1',snapshotKey='monse-ace-briefing-counts-v1';
+  const zone='America/Chicago',pref='monse-ace-auto-briefing-v1',snapshotKey='monse-ace-briefing-counts-v1',foldKey='monse-ace-briefing-expanded-v1';
   let active=false,attempted=false,baseline=null,body='',greeting='',timer=0,deadline=0,loadingSince=0,voiceTimeout=0;
   const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const set=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
-  const settingsAvailable=!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function';
+  const settingsAvailable=(!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function')||typeof window.Audio==='function';
+  function expand(value){details.hidden=!value;fold.setAttribute('aria-expanded',String(value));}
+  expand(get(foldKey)==='on');fold.addEventListener('click',()=>{const value=details.hidden;expand(value);set(foldKey,value?'on':'off');});
   auto.checked=get(pref)!=='off';auto.disabled=!settingsAvailable;stop.disabled=true;
   const plural=(n,singular,plural=singular+'s')=>n+' '+(n===1?singular:plural);
   function timeGreeting(now=new Date()){
@@ -34,12 +36,12 @@
   }
   function refresh(){
     if(!active||workspace.hidden)return;
-    const label=timeGreeting();greeting=label+', ma’am.';heading.textContent=greeting;prefix.textContent=label+',';
+    const label=timeGreeting();greeting=label+', ma’am.';heading.textContent=greeting;
     const {counts:c,tasks,nextTime,nextReady}=data(),notes=[];
     if(c.inquiries!==null)notes.push(c.inquiries===0?'You have no new pending inquiries.':'You have '+plural(c.inquiries,'new pending inquiry','new pending inquiries')+' to review.');
-    if(c.sessions!==null)notes.push('There '+(c.sessions===1?'is ':'are ')+plural(c.sessions,'upcoming confirmed session')+'.');
+    if(c.sessions!==null)notes.push(c.sessions===0?'No sessions are currently scheduled.':c.sessions===1?'You have one confirmed session coming up.':'You have '+plural(c.sessions,'upcoming confirmed session')+'.');
     if(nextTime)notes.push('Your next session is '+nextTime.replace(/\s*CT$/i,' Central time')+'.');
-    if(c.active!==null&&c.galleries!==null)notes.push('Your studio has '+plural(c.active,'active project')+' and '+plural(c.galleries,'delivered gallery','delivered galleries')+'.');
+    if(c.active!==null&&c.galleries!==null)notes.push((c.active===0?'There are no active projects right now.':'You have '+plural(c.active,'active project')+'.')+' '+(c.galleries===0?'No galleries have been delivered yet.':c.galleries===1?'One gallery has been delivered.':plural(c.galleries,'gallery','galleries')+' have been delivered.'));
     else if(c.active!==null)notes.push('You have '+plural(c.active,'active project')+'.');
     else if(c.galleries!==null)notes.push('You have '+plural(c.galleries,'delivered gallery','delivered galleries')+'.');
     if(tasks!==null){notes.push(tasks.length?'Your planner has '+plural(tasks.length,'unfinished task')+'. '+(tasks.slice(0,3).map((task,i)=>(i+1)+'. '+task+'.').join(' '))+(tasks.length>3?' Visit your planner for the rest.':''):'Your planner has no unfinished tasks.');}
@@ -67,14 +69,14 @@
   function report(state){
     clearTimeout(voiceTimeout);stop.disabled=state!=='playing'&&state!=='pending';
     if(!active||workspace.hidden){audio.textContent='';return;}
-    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',unavailable:'Audio unavailable on this device.',pending:'Starting ACE’s voice…'})[state]||'';
+    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',unavailable:'No compatible voice is available.',voice_missing:'No feminine British voice is available. Expand briefing for voice settings.',cloud_unavailable:'Natural voice needs the Cloudflare AI connection. Expand for voice settings.',pending:'Preparing ACE’s voice…'})[state]||'';
   }
   function play(automatic=false){
     if(workspace.hidden||!active||!settingsAvailable)return;
     report('pending');
     // Some mobile browsers block unprompted audio. The button invokes speech directly in a user gesture.
-    voiceTimeout=setTimeout(()=>report('blocked'),3500);
-    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' '+body,report}}));
+    voiceTimeout=setTimeout(()=>{document.dispatchEvent(new Event('ace:briefing-stop'));report('blocked');},$('aceBriefingNatural')?.checked?30000:6000);
+    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' Here is your studio briefing. '+body,report}}));
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(refresh,60);}
   function sync(){

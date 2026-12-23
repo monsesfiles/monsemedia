@@ -3,6 +3,7 @@ const REPO = 'monsesfiles/monsemedia';
 const BASE = 'main';
 const MODEL = '@cf/zai-org/glm-4.7-flash';
 const VISION_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+const SPEECH_MODEL = '@cf/deepgram/aura-2-en';
 const SUPABASE = 'https://shbecujbizdpikbdgqgb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc';
 const FILES = new Set([
@@ -184,6 +185,18 @@ async function ask(env,body){
   if(!answer)fail(422,'ACE could not produce a reply. Try asking again.');
   return {answer};
 }
+// Natural speech uses the existing Workers AI binding and an original feminine UK voice.
+async function speak(env,body){
+  if(body.consent!==true)fail(400,'Enable natural voice before sending spoken text.');
+  if(typeof body.text!=='string'||!body.text.trim()||body.text.length>2400)fail(400,'Spoken text must be between 1 and 2,400 characters.');
+  if(typeof env.AI?.run!=='function')fail(503,'Natural voice needs the Cloudflare AI binding.');
+  // Only spoken text is shared: never the bearer token or repository credential.
+  let result;
+  try{result=await env.AI.run(SPEECH_MODEL,{text:body.text.trim(),speaker:'athena',encoding:'mp3'});}
+  catch{fail(503,'Natural voice is unavailable or your daily free allowance is exhausted. Try the device voice.');}
+  if(!(result instanceof ReadableStream)&&!(result instanceof ArrayBuffer)&&!ArrayBuffer.isView(result))fail(502,'Voice service returned an unsupported response.');
+  return new Response(result,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+}
 async function prepareReview(env,userId,body){
   ready(env,false);
   const proposal=body.proposal;
@@ -222,6 +235,7 @@ export async function onRequest(context) {
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
     if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:MODEL,visionModel:VISION_MODEL});
     if(body.action==='ask')return reply(await ask(env,body));
+    if(body.action==='speak')return await speak(env,body);
     if(body.action==='plan')return reply(await plan(env,userId,body));
     if(body.action==='review')return reply(await prepareReview(env,userId,body));
     fail(400,'Unknown ACE action.');

@@ -12,19 +12,21 @@ class Element {
  append(el){this.children.push(el);}
  requestSubmit(){this.submits++;}
 }
-function fixture(){
- const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate'];
+function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false}={}){
+ const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
- const store=new Map();const spoken=[];
- const voices=[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
+ const store=new Map(natural?[['monse-ace-natural-voice-v1','on']]:[]);const spoken=[],audio=[],requests=[];
+ const voices=deviceVoices||[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
  let current;let cancelled=0;
  class Recognition{constructor(){current=this;}start(){this.started=true;}stop(){this.onend?.();}abort(){this.aborted=true;this.onend?.();}}
  class Utterance{constructor(text){this.text=text;}}
  const synth={getVoices:()=>voices,speak:u=>spoken.push(u),cancel:()=>cancelled++,addEventListener(){}};
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();
- const context={window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
+ class Audio {constructor(){audio.push(this);}async play(){this.onplaying?.();}pause(){this.paused=true;}}
+ const cloudAPI=cloud?{Audio,AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
+ const context={window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body)});return new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(script,context);
- return {el,document:doc,spoken,current:()=>current,cancelled:()=>cancelled};
+ return {el,document:doc,spoken,audio,requests,current:()=>current,cancelled:()=>cancelled};
 }
 test('preview prefers a recognised feminine British device voice',()=>{
  const f=fixture();f.el.aceVoiceTest.dispatchEvent({type:'click'});
@@ -54,4 +56,25 @@ test('private spoken briefing works while ACE chat is closed and stops on demand
  f.spoken[0].onstart();assert.deepEqual(states,['playing']);
  f.document.dispatchEvent({type:'ace:briefing-stop'});assert.deepEqual(states,['playing','stopped']);assert.equal(f.cancelled(),1);
  f.el.workspace.hidden=true;f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Private information',report:s=>states.push(s)}});assert.equal(f.spoken.length,1);
+});
+
+test('never substitutes a male or unknown British voice automatically',()=>{
+ const f=fixture({deviceVoices:[{name:'Daniel',lang:'en-GB',voiceURI:'daniel'}]});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken.length,0);
+ assert.match(f.el.aceVoiceAvailability.textContent,/No recognised feminine/);
+});
+test('prefers enhanced feminine voice above compact feminine voice',()=>{
+ const f=fixture({deviceVoices:[{name:'Serena',lang:'en-GB',voiceURI:'serena'},{name:'Kate (Enhanced)',lang:'en-GB',voiceURI:'kate'}]});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken[0].voice.name,'Kate (Enhanced)');
+ assert.equal(f.spoken[0].pitch,1);
+});
+test('opt-in natural speech requests audio and replays cached audio without a second request',async()=>{
+ const f=fixture({natural:true,cloud:true});f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.requests.length,1);assert.equal(f.requests[0].body.action,'speak');assert.equal(f.requests[0].body.consent,true);assert.equal(f.spoken.length,0);assert.equal(f.audio.length,1);
+ f.audio[0].onended();f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,10));assert.equal(f.requests.length,1);
+});
+test('natural speech failure uses only recognised feminine device voice',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudFailure:true});f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Serena');
 });

@@ -81,3 +81,16 @@ test('image-assisted edit still reads source and returns only a signed review pr
  assert.match(model,/gemma-4/);assert.equal(input.messages[1].content[1].image_url.url,photo);
  assert.equal(d.proposal.edits[0].after,'color: red');assert.equal(JSON.stringify(d).includes(photo),false);assert.ok(fetches.every(x=>x.method==='GET'));
 });
+test('natural voice requires opt-in and verified admin, uses the fixed female British model and returns private audio',async()=>{
+ fetches=[];let called=0,model,params;
+ const env={AI:{run:async(m,p)=>{called++;model=m;params=p;return new ReadableStream({start(c){c.enqueue(new Uint8Array([1,2,3]));c.close();}});}}};
+ const bad=await call({action:'speak',text:'Good afternoon, ma’am.'},{env});assert.equal(bad.status,400);assert.equal(called,0);
+ adminAllowed=false;const denied=await call({action:'speak',text:'Good afternoon',consent:true},{env});adminAllowed=true;assert.equal(denied.status,403);assert.equal(called,0);
+ const r=await call({action:'speak',text:'Good afternoon, ma’am.',consent:true},{env});assert.equal(r.status,200,await r.clone().text());assert.match(model,/deepgram\/aura-2-en/);assert.deepEqual(params,{text:'Good afternoon, ma’am.',speaker:'athena',encoding:'mp3'});
+ assert.equal(r.headers.get('content-type'),'audio/mpeg');assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[1,2,3]);
+ assert.ok(fetches.every(x=>!x.path.startsWith('/repos/')));
+});
+test('unconfigured natural voice reports a setup requirement and caps speech length',async()=>{
+ assert.equal((await call({action:'speak',text:'Good afternoon',consent:true},{env:{}})).status,503);
+ assert.equal((await call({action:'speak',text:'a'.repeat(2401),consent:true})).status,400);
+});

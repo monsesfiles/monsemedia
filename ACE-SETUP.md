@@ -54,10 +54,10 @@ data.
   (some browsers process audio using their own speech servers). Only recognised
   text is submitted to ACE. If in-page recognition is unavailable, use the device
   keyboard dictation microphone and send the message manually.
-- Speech synthesis requests British English and prefers a recognisable feminine
-  voice provided by the device. Voice settings allow previewing and choosing any
-  available en-GB voice. The browser does not expose gender information, and the
-  exact voice depends on installed voices. Use Replay reply if automatic audio
+- Speech synthesis selects only a recognisable feminine British English voice
+  (prefer enhanced, premium or natural device variants). Voice settings allow previewing and choosing any
+  available en-GB voice. The browser does not expose gender information, so ACE will not use an
+  unknown or male fallback. Exact voice depends on the installed voices. Use Replay reply if automatic audio
   playback is restricted; speech stops when ACE is closed or the user signs out.
 - No additional speech API key or subscription is used. This does not grant new
   AI allowance; Cloudflare's existing free-tier limitations still apply.
@@ -90,3 +90,28 @@ data.
   browsers require a user tap: use **Hear briefing** in that case. The briefing
   runs locally without the Cloudflare AI binding and does not send dashboard
   records to the AI model.
+
+
+## Natural ACE voice and collapsible briefing
+- The studio hero retains “Welcome back, Monsé.” The briefing is collapsed
+  initially, remembers its open/closed preference on this device, and can
+  speak even while collapsed. The time-sensitive salutation remains in the
+  briefing only.
+- A calm, original feminine British voice is available through the existing
+  Cloudflare Workers AI binding using the Athena speaker of Deepgram Aura 2.
+  Enable **Natural female British voice** in the expanded briefing or ACE's
+  Voice settings. Enabling is an explicit preference: spoken text is sent
+  to Cloudflare for speech synthesis. The API requires verified admin access,
+  uses a fixed speaker, caps each text request and returns uncached MP3 audio;
+  replaying the last identical line uses the in-memory recording. Nothing is
+  saved to the repository or gallery. No additional API key or paid plan is
+  configured; voice generation consumes the existing daily AI free allowance.
+- Without the AI binding, the device voice remains the fallback. ACE prefers
+  enhanced/premium feminine en-GB voices and never automatically substitutes
+  a male or unknown voice. On iPhone, Settings → Accessibility → Read & Speak
+  (or Spoken Content) → Voices → English (UK), download an enhanced feminine
+  voice such as Serena or Kate if available; then reload the studio. Actual
+  voice availability depends on the device's browser. If playback is blocked,
+  tap Hear briefing again to play the prepared audio.
+- Unless you explicitly enable natural speech, the briefing remains local
+  and does not send its text to Cloudflare's speech model.
