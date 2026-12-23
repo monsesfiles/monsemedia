@@ -105,7 +105,9 @@
             voice_binding_missing:'Cloudflare AI is not available in this deployment.',
             voice_provider_unavailable:'Cloudflare AI is connected, but its voice service could not complete the request.',
             voice_rate_limit:'The voice service has reached a limit. Please try again later.',
-            voice_invalid_response:'The voice service sent audio in an unsupported format.'
+            voice_invalid_response:'The voice service sent audio in an unsupported format.',
+            auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
+            ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
           };
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');

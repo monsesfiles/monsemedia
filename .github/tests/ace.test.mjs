@@ -5,12 +5,17 @@ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(await 
 const user='12345678-1234-4567-89ab-123456789abc';
 const base='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40);
 const url='https://monsemedia.pages.dev/api/ace';
-let adminAllowed=true, fetches=[], generated=0;
+let adminAllowed=true, fetches=[], generated=0, authRedirect=false, authDown=false;
 const source='body { color: white; }';
 const env={ACE_GITHUB_TOKEN:'test-only-not-a-real-github-token',AI:{run:async()=>{generated++;return {response:JSON.stringify({summary:'Change homepage body color',edits:[{path:'style.css',before:'color: white',after:'color: red'}]})}}}};
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 globalThis.fetch=async (input, options={})=>{
- const u=new URL(input);fetches.push({path:u.pathname,method:options.method||'GET',data:options.body?JSON.parse(options.body):null});
+ const u=new URL(input);
+ // Model the deployed Workers runtime before the redirect:error compatibility flag.
+ if(options.redirect==='error')throw new TypeError('Unsupported redirect mode: error');
+ fetches.push({path:u.pathname,method:options.method||'GET',data:options.body?JSON.parse(options.body):null,redirect:options.redirect});
+ if(authDown&&u.pathname==='/auth/v1/user')throw new TypeError('network unavailable');
+ if(authRedirect&&u.pathname==='/auth/v1/user')return new Response(null,{status:302,headers:{Location:'https://untrusted.example/'}});
  if(u.pathname==='/auth/v1/user')return response({id:user,email_confirmed_at:'2026-12-01'});
  if(u.pathname==='/rest/v1/studio_admins')return response(adminAllowed?[{user_id:user}]:[]);
  let path=u.pathname.replace('/repos/monsesfiles/monsemedia','');
@@ -100,4 +105,18 @@ test('natural voice reports separately whether the binding or provider is unavai
  const missing=await call(body,{env:{}});assert.equal((await missing.json()).code,'voice_binding_missing');
  const unavailable=await call(body,{env:{AI:{run:async()=>{throw Error('provider failed')}}}});assert.equal((await unavailable.json()).code,'voice_provider_unavailable');
  const limited=await call(body,{env:{AI:{run:async()=>{throw Object.assign(Error('limited'),{status:429})}}}});assert.equal(limited.status,429);assert.equal((await limited.json()).code,'voice_rate_limit');
+});
+
+test('uses older Workers-compatible manual redirects and never forwards credentials',async()=>{
+ fetches=[];const r=await call({action:'status'});assert.equal(r.status,200);
+ assert.equal(fetches.length,2);assert.ok(fetches.every(f=>f.redirect==='manual'));
+ authRedirect=true;fetches=[];let redirected;
+ try{redirected=await call({action:'status'});}finally{authRedirect=false;}
+ assert.equal(redirected.status,502);assert.equal((await redirected.json()).code,'auth_service_unavailable');
+ assert.equal(fetches.length,1);assert.equal(fetches[0].path,'/auth/v1/user');
+});
+test('auth network error fails closed with clear diagnostic and makes no AI call',async()=>{
+ authDown=true;let result;const before=generated;
+ try{result=await call({action:'speak',text:'Good afternoon',consent:true});}finally{authDown=false;}
+ assert.equal(result.status,502);assert.equal((await result.json()).code,'auth_service_unavailable');assert.equal(generated,before);
 });

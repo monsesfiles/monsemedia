@@ -24,25 +24,37 @@ const fail = (status, message, code) => {throw new HttpError(status,message,code
 function reply(data,status=200) {
   return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 }
+// The project's Workers compatibility date predates support for redirect:'error'.
+// Manual redirect handling works on older runtimes and never forwards a
+// Supabase bearer token or GitHub credential to a redirected destination.
+async function upstream(url,options,service) {
+  let response;
+  try{response=await fetch(url,{...options,redirect:'manual'});}
+  catch{fail(502,service+' could not be reached. Please try again later.',service==='Studio authentication'?'auth_service_unavailable':'upstream_unavailable');}
+  if(response.status>=300&&response.status<400)fail(502,service+' returned an unexpected redirect.',service==='Studio authentication'?'auth_service_unavailable':'upstream_unavailable');
+  return response;
+}
 async function admin(request) {
   const token = request.headers.get('Authorization');
   if (!token || !/^Bearer [\w.-]+$/.test(token) || token.length>12000) fail(401,'Sign in to your studio again.');
   const headers = {apikey:PUBLIC_KEY,Authorization:token};
-  const userResponse=await fetch(SUPABASE+'/auth/v1/user',{headers,redirect:'error'});
+  const userResponse=await upstream(SUPABASE+'/auth/v1/user',{headers},'Studio authentication');
+  if(userResponse.status>=500||userResponse.status===429)fail(502,'Studio authentication is temporarily unavailable.','auth_service_unavailable');
   if (!userResponse.ok) fail(401,'Your studio session has expired. Sign in again.');
-  const user=await userResponse.json();
-  if (!user.id || !user.email_confirmed_at || !/^[a-f0-9-]{36}$/i.test(user.id)) fail(403,'Verified studio administrator access is required.');
-  const check=await fetch(SUPABASE+'/rest/v1/studio_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers,redirect:'error'});
+  let user;try{user=await userResponse.json();}catch{fail(502,'Studio authentication returned an invalid response.','auth_service_unavailable');}
+  if (!user?.id || !user.email_confirmed_at || !/^[a-f0-9-]{36}$/i.test(user.id)) fail(403,'Verified studio administrator access is required.');
+  const check=await upstream(SUPABASE+'/rest/v1/studio_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers},'Studio authentication');
+  if(check.status>=500||check.status===429)fail(502,'Studio authentication is temporarily unavailable.','auth_service_unavailable');
   if (!check.ok) fail(403,'Administrator access denied.');
-  const rows=await check.json();
+  let rows;try{rows=await check.json();}catch{fail(502,'Studio authentication returned an invalid response.','auth_service_unavailable');}
   if (!Array.isArray(rows) || !rows.some(row=>row.user_id===user.id)) fail(403,'Administrator access denied.');
   return user.id;
 }
 async function github(env, path, method='GET', data) {
-  const response=await fetch('https://api.github.com/repos/'+REPO+path,{method,redirect:'error',headers:{
+  const response=await upstream('https://api.github.com/repos/'+REPO+path,{method,headers:{
     'Authorization':'Bearer '+env.ACE_GITHUB_TOKEN,'Accept':'application/vnd.github+json',
     'X-GitHub-Api-Version':'2022-11-28','User-Agent':'Monse-Media-ACE','Content-Type':'application/json'
-  },...(data===undefined?{}:{body:JSON.stringify(data)})});
+  },...(data===undefined?{}:{body:JSON.stringify(data)})},'GitHub');
   if (!response.ok) {
     if ([401,403].includes(response.status)) fail(503,'GitHub could not authorize ACE. Check the repository token and its permissions.');
     fail(response.status===429?429:502,'GitHub could not complete this request. No changes have been published.');
@@ -235,16 +247,22 @@ export async function onRequest(context) {
   const origin=request.headers.get('Origin');
   if(origin!==new URL(request.url).origin)return reply({error:'Invalid request origin.'},403);
   if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Expected JSON.'},415);
+  let stage='administrator verification';
   try{
     const userId=await admin(request);
+    stage='request parsing';
     const raw=await readBody(request);
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
+    stage=['status','ask','speak','plan','review'].includes(body.action)?body.action:'unknown action';
     if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:MODEL,visionModel:VISION_MODEL});
     if(body.action==='ask')return reply(await ask(env,body));
     if(body.action==='speak')return await speak(env,body);
     if(body.action==='plan')return reply(await plan(env,userId,body));
     if(body.action==='review')return reply(await prepareReview(env,userId,body));
     fail(400,'Unknown ACE action.');
-  }catch(error){return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.',...(error instanceof HttpError&&error.code?{code:error.code}:{})},error instanceof HttpError?error.status:500);}
+  }catch(error){
+    if(!(error instanceof HttpError))console.error('[ACE] Unexpected error',{stage,type:error instanceof TypeError?'TypeError':error instanceof RangeError?'RangeError':'Error'});
+    return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.',...(error instanceof HttpError&&error.code?{code:error.code}:!(error instanceof HttpError)?{code:'ace_internal_error'}:{})},error instanceof HttpError?error.status:500);
+  }
 }
