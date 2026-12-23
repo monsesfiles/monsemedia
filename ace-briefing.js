@@ -67,16 +67,16 @@
     }
   }
   function report(state,reason=''){
-    clearTimeout(voiceTimeout);stop.disabled=state!=='playing'&&state!=='pending';
+    clearTimeout(voiceTimeout);stop.disabled=!['playing','pending','downloading'].includes(state);
     if(!active||workspace.hidden){audio.textContent='';return;}
-    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',unavailable:'No compatible voice is available.',voice_missing:'No feminine British voice is available. Expand briefing for voice settings.',cloud_unavailable:(reason||'Natural voice could not play.')+' Expand for voice settings.',pending:'Preparing ACE’s voice…'})[state]||'';
+    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',ready:'Audio is ready. Tap Hear briefing to play.',downloading:'Downloading ACE’s voice…',unavailable:'No compatible voice is available.',voice_missing:'No feminine British voice is available. Expand briefing for voice settings.',cloud_unavailable:(reason||'Natural voice could not play.')+' Expand for voice settings.',pending:'Preparing ACE’s voice…'})[state]||'';
   }
   function play(automatic=false){
     if(workspace.hidden||!active||!settingsAvailable)return;
     report('pending');
     // Some mobile browsers block unprompted audio. The button invokes speech directly in a user gesture.
-    voiceTimeout=setTimeout(()=>{document.dispatchEvent(new Event('ace:briefing-stop'));report('blocked');},$('aceBriefingNatural')?.checked?30000:6000);
-    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' Here is your studio briefing. '+body,report}}));
+    if(!$('aceBriefingNatural')?.checked)voiceTimeout=setTimeout(()=>{document.dispatchEvent(new Event('ace:briefing-stop'));report('blocked');},6000);
+    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' Here is your studio briefing. '+body,report,automatic}}));
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(refresh,60);}
   function sync(){

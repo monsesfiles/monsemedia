@@ -12,21 +12,23 @@ class Element {
  append(el){this.children.push(el);}
  requestSubmit(){this.submits++;}
 }
-function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null}={}){
+function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,requestDelay=0,blockFirstPlay=false,webAudio=false}={}){
  const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
- const store=new Map(natural?[['monse-ace-natural-voice-v1','on']]:[]);const spoken=[],audio=[],requests=[];
+ const store=new Map(natural?[['monse-ace-natural-voice-v1','on']]:[]);const spoken=[],audio=[],requests=[],sources=[],contexts=[];let plays=0;
  const voices=deviceVoices||[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
  let current;let cancelled=0;
  class Recognition{constructor(){current=this;}start(){this.started=true;}stop(){this.onend?.();}abort(){this.aborted=true;this.onend?.();}}
  class Utterance{constructor(text){this.text=text;}}
  const synth={getVoices:()=>voices,speak:u=>spoken.push(u),cancel:()=>cancelled++,addEventListener(){}};
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();
- class Audio {constructor(){audio.push(this);}async play(){this.onplaying?.();}pause(){this.paused=true;}}
- const cloudAPI=cloud?{Audio,AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
- const context={window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body)});return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
+ class Audio {constructor(){audio.push(this);}async play(){if(blockFirstPlay&&++plays===1)throw Error('NotAllowedError');this.onplaying?.();}pause(){this.paused=true;}}
+ class AudioContext {constructor(){contexts.push(this);this.state='suspended';this.destination={};}resume(){this.state='running';this.resumed=true;return Promise.resolve();}async decodeAudioData(){return {duration:1};}createBufferSource(){const node={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};sources.push(node);return node;}}
+ const cloudAPI=cloud?{Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
+ const timers=new Map();let timerSeq=0;
+ const context={setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(script,context);
- return {el,document:doc,spoken,audio,requests,current:()=>current,cancelled:()=>cancelled};
+ return {el,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
 }
 test('preview prefers a recognised feminine British device voice',()=>{
  const f=fixture();f.el.aceVoiceTest.dispatchEvent({type:'click'});
@@ -85,4 +87,37 @@ test('briefing distinguishes a provider failure from a missing binding without u
  f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon, ma’am.',report:(state,reason)=>states.push({state,reason})}});
  await new Promise(r=>setTimeout(r,20));
  assert.equal(f.spoken.length,0);assert.equal(states[0].state,'cloud_unavailable');assert.match(states[0].reason,/Cloudflare AI is connected/);
+});
+
+test('repeated manual tap while automatic briefing prepares does not cancel or duplicate a voice request',async()=>{
+ const f=fixture({natural:true,cloud:true,requestDelay:30});f.el.aceDialog.open=false;
+ const statuses=[];const detail={text:'Good afternoon, ma’am.',report:s=>statuses.push(s)};
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{...detail,automatic:true}});
+ await new Promise(r=>setTimeout(r,5));
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{...detail,automatic:false}});
+ await new Promise(r=>setTimeout(r,50));
+ assert.equal(f.requests.length,1);assert.equal(f.requests[0].signal.aborted,false);assert.ok(statuses.includes('playing'));
+});
+test('Safari-style autoplay rejection retains audio for the next manual tap',async()=>{
+ const f=fixture({natural:true,cloud:true,blockFirstPlay:true});f.el.aceDialog.open=false;
+ const states=[];const detail={text:'Good afternoon, ma’am.',report:s=>states.push(s)};
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{...detail,automatic:true}});
+ await new Promise(r=>setTimeout(r,20));assert.ok(states.includes('ready'));
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{...detail,automatic:false}});
+ await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.ok(states.includes('playing'));
+});
+test('manual tap immediately resumes an AudioContext, then plays returned audio buffer',async()=>{
+ const f=fixture({natural:true,cloud:true,webAudio:true,requestDelay:15});f.el.aceDialog.open=false;
+ const states=[];f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon, ma’am.',report:s=>states.push(s),automatic:false}});
+ assert.equal(f.contexts.length,1);assert.equal(f.contexts[0].resumed,true);
+ await new Promise(r=>setTimeout(r,30));assert.equal(f.sources[0].started,true);assert.ok(states.includes('playing'));assert.equal(f.audio.length,0);
+ f.document.dispatchEvent({type:'ace:briefing-stop'});assert.equal(f.sources[0].stopped,true);
+});
+test('stalled audio request resolves to retryable message and aborts once',async()=>{
+ const f=fixture({natural:true,cloud:true,requestDelay:30});f.el.aceDialog.open=false;const states=[];
+ f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon.',report:(state,reason)=>states.push({state,reason}),automatic:false}});
+ await new Promise(r=>setTimeout(r,5));
+ const timeout=[...f.timers.values()].find(t=>t.ms===24000);timeout.fn();assert.equal(f.requests[0].signal.aborted,true);
+ assert.equal(states.at(-1).state,'cloud_unavailable');assert.match(states.at(-1).reason,/timed out/);
+ await new Promise(r=>setTimeout(r,40));assert.equal(f.audio.length,0);
 });

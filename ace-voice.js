@@ -12,7 +12,7 @@
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
   const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
-  let voices=[],selected='',recognition=null,reply='',speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null;
+  let voices=[],selected='',recognition=null,reply='',speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
   const naturalPref='monse-ace-natural-voice-v1';
   const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
@@ -41,8 +41,17 @@
     voiceAvailability((useNatural()?'Natural voice selected. Requires the Cloudflare AI connection and available allowance. ':'')+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
+  function unlockAudio(){
+    // Must be called synchronously by a genuine Hear/Replay button press,
+    // not after the AI request. iOS Safari requires this user interaction.
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context)return;
+    try{audioContext??=new Context();if(audioContext.state!=='running')void Promise.resolve(audioContext.resume()).catch(()=>{});}catch{}
+  }
+  function stopSource(){if(sourceNode){sourceNode.onended=null;try{sourceNode.stop();sourceNode.disconnect();}catch{}sourceNode=null;}}
   function cancelCloud(){
-    if(cloudOp){cloudOp.controller?.abort();cloudOp=null;}
+    if(cloudOp){clearTimeout(cloudOp.timer);cloudOp.controller?.abort();cloudOp=null;}
+    stopSource();
     if(player){player.onended=null;player.onerror=null;player.onplaying=null;try{player.pause();}catch{}}
   }
   function updateControls(){
@@ -75,24 +84,64 @@
     utterance.onerror=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();if(briefing)briefing('blocked');else inform('Voice playback was interrupted. Tap Replay reply or Hear ACE’s voice to try again.',true);}};
     try{synth.speak(utterance);return true;}catch{speaking=null;briefingState=null;updateControls();briefing?.('blocked');return false;}
   }
-  function finishCloud(op,state){
+  function finishCloud(op,state,reason=''){
     if(cloudOp!==op)return;
-    cloudOp=null;speaking=null;briefingState=null;updateControls();op.report?.(state);
-    if(state==='blocked'&&!op.report)inform('Tap Replay reply or Hear ACE’s voice to play the prepared audio.',true);
+    clearTimeout(op.timer);
+    if(state!=='complete'){stopSource();if(player){player.onplaying=null;player.onended=null;player.onerror=null;try{player.pause();}catch{}}}
+    cloudOp=null;speaking=null;briefingState=null;updateControls();op.report?.(state,reason);
+    if(!op.report){
+      if(state==='ready'||state==='blocked')inform('Audio is ready. Tap Replay reply or Hear ACE’s voice to play it.',true);
+      if(reason)inform(reason,true);
+    }
   }
-  async function playCloud(op,url){
+  function playing(op){
+    if(cloudOp!==op)return;
+    clearTimeout(op.timer);op.phase='playing';
+    voiceAvailability('Natural female British voice is connected.');op.report?.('playing');
+  }
+  function playNative(op){
     if(cloudOp!==op||workspace.hidden)return;
-    player??=new window.Audio();player.preload='auto';player.src=url;
-    player.onplaying=()=>{if(cloudOp===op){voiceAvailability('Natural female British voice is connected.');op.report?.('playing');}};
+    op.phase='native-starting';
+    player??=new window.Audio();player.preload='auto';player.src=cached.url;
+    player.onplaying=()=>playing(op);
     player.onended=()=>finishCloud(op,'complete');
-    player.onerror=()=>finishCloud(op,'blocked');
-    try{await player.play();}catch{finishCloud(op,'blocked');}
+    player.onerror=()=>finishCloud(op,'cloud_unavailable','Your browser could not decode ACE’s audio. Tap Hear briefing to retry.');
+    // A delayed or disallowed autoplay never leaves the briefing waiting.
+    op.timer=setTimeout(()=>finishCloud(op,'ready'),6500);
+    try{Promise.resolve(player.play()).catch(()=>finishCloud(op,'ready'));}catch{finishCloud(op,'ready');}
   }
-  function speakCloud(text,briefing){
-    const op={controller:new window.AbortController(),report:briefing};cloudOp=op;speaking=op;briefingState=briefing;updateControls();
+  async function playCloud(op){
+    if(cloudOp!==op||workspace.hidden)return;
+    clearTimeout(op.timer);op.phase='starting';
+    // A resumed AudioContext can play decoded audio after the asynchronous
+    // network response, avoiding Safari's media-element gesture restriction.
+    if(audioContext?.state==='running'&&cached?.blob){
+      op.timer=setTimeout(()=>finishCloud(op,'ready'),6500);
+      try{
+        const current=cached;
+        const decoded=current.decoded||await audioContext.decodeAudioData(await current.blob.arrayBuffer());
+        if(cloudOp!==op||workspace.hidden||cached!==current)return;
+        current.decoded=decoded;
+        if(audioContext.state==='running'){
+          const source=audioContext.createBufferSource();source.buffer=decoded;
+          source.connect(audioContext.destination);sourceNode=source;
+          source.onended=()=>{if(sourceNode===source){sourceNode=null;try{source.disconnect();}catch{}finishCloud(op,'complete');}};
+          source.start();playing(op);return;
+        }
+      }catch{}
+      if(cloudOp!==op)return;
+      clearTimeout(op.timer);
+    }
+    // Try normal playback too; autoplay may succeed on desktop. A blocked
+    // attempt is kept ready in memory for the next genuine tap.
+    playNative(op);
+  }
+  function speakCloud(text,briefing,manual){
+    const op={controller:new window.AbortController(),report:briefing,text,manual,phase:'fetching',timer:0};cloudOp=op;speaking=op;briefingState=briefing;updateControls();
     // Repeating the same recent line uses the existing in-memory audio, not another AI request.
-    if(cached?.text===text){void playCloud(op,cached.url);return true;}
+    if(cached?.text===text){void playCloud(op);return true;}
     clearCache();
+    op.timer=setTimeout(()=>{if(cloudOp===op){op.controller.abort();finishCloud(op,'cloud_unavailable','ACE’s audio download timed out. Tap Hear briefing to try again.');}},24000);
     (async()=>{
       try{
         const client=await window.MonseAPI.deliveryClient();const {data,error}=await client.auth.getSession();
@@ -114,14 +163,15 @@
           throw Error(messages[data?.code]||'ACE’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
         }
         if(!result.headers.get('content-type')?.startsWith('audio/'))throw Error('ACE’s voice endpoint did not return audio.');
+        op.phase='downloading';op.report?.('downloading');
         const blob=await result.blob();
         if(cloudOp!==op||workspace.hidden)return;
         if(!blob.size||blob.size>6*1024*1024)throw Error('Voice response was invalid.');
-        cached={text,url:window.URL.createObjectURL(blob)};
-        await playCloud(op,cached.url);
+        cached={text,blob,url:window.URL.createObjectURL(blob),decoded:null};
+        await playCloud(op);
       }catch(error){
         if(cloudOp!==op)return;
-        cloudOp=null;speaking=null;briefingState=null;updateControls();
+        clearTimeout(op.timer);cloudOp=null;speaking=null;briefingState=null;updateControls();
         const reason=error instanceof Error&&error.name!=='TypeError'?error.message:'Unable to reach ACE’s voice service. Check your connection and try again.';
         inform(reason+' Trying a feminine British device voice.',true);
         speakDevice(text,briefing,reason);
@@ -130,16 +180,28 @@
     })();
     return true;
   }
-  function speak(text,briefing=null){
+  function speak(text,briefing=null,manual=false){
     if(!supportAny||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
     if(briefing&&dialog.open){briefing('blocked');return false;}
-    stopListening(true);cancelSpeech();
     const line=String(text).trim().slice(0,2400);
-    return useNatural()?speakCloud(line,briefing):speakDevice(line,briefing);
+    const cloud=useNatural();
+    if(cloud&&manual)unlockAudio();
+    if(cloud&&cloudOp&&['fetching','downloading','starting','native-starting'].includes(cloudOp.phase)&&(cloudOp.text===line||(briefing&&cloudOp.report))){
+      // A second tap while the same briefing loads unlocks playback but does
+      // not abort and regenerate audio. Preserve the latest status callback.
+      cloudOp.manual=cloudOp.manual||manual;
+      if(briefing){cloudOp.report=briefing;briefingState=briefing;briefing(cloudOp.phase==='downloading'?'downloading':'pending');}
+      if(manual&&cloudOp.phase==='native-starting'&&player){
+        const op=cloudOp;try{Promise.resolve(player.play()).catch(()=>finishCloud(op,'ready'));}catch{finishCloud(op,'ready');}
+      }
+      return true;
+    }
+    stopListening(true);cancelSpeech();
+    return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing);
   }
   document.addEventListener('ace:briefing-read',event=>{
     if(typeof event.detail?.text!=='string'||typeof event.detail?.report!=='function')return;
-    speak(event.detail.text,event.detail.report);
+    speak(event.detail.text,event.detail.report,event.detail.automatic===false);
   });
   document.addEventListener('ace:briefing-stop',()=>{if(briefingState)cancelSpeech();});
   if(supportAny){
@@ -154,8 +216,8 @@
     });
   }
   toggle.addEventListener('change',()=>{set(speakPref,toggle.checked?'on':'off');if(!toggle.checked)cancelSpeech();});
-  test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ace, at your service. Your studio is ready. What shall we work on today?'));
-  replay.addEventListener('click',()=>speak(reply));stop.addEventListener('click',cancelSpeech);
+  test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ace, at your service. Your studio is ready. What shall we work on today?',null,true));
+  replay.addEventListener('click',()=>speak(reply,null,true));stop.addEventListener('click',cancelSpeech);
   mic.addEventListener('click',()=>{
     if(workspace.hidden||!dialog.open||busy||!Recognition)return;
     if(recognition){stopListening();return;}

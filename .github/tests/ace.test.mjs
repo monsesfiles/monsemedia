@@ -120,3 +120,10 @@ test('auth network error fails closed with clear diagnostic and makes no AI call
  try{result=await call({action:'speak',text:'Good afternoon',consent:true});}finally{authDown=false;}
  assert.equal(result.status,502);assert.equal((await result.json()).code,'auth_service_unavailable');assert.equal(generated,before);
 });
+
+test('natural voice buffers a complete bounded MP3 and sets the exact content length',async()=>{
+ const env={AI:{run:async()=>new ReadableStream({start(c){c.enqueue(new Uint8Array([73,68,51]));c.enqueue(new Uint8Array([1,2]));c.close();}})}};
+ const r=await call({action:'speak',text:'Good afternoon.',consent:true},{env});
+ assert.equal(r.status,200);assert.equal(r.headers.get('content-length'),'5');assert.deepEqual([...new Uint8Array(await r.arrayBuffer())],[73,68,51,1,2]);
+ const empty=await call({action:'speak',text:'Good afternoon.',consent:true},{env:{AI:{run:async()=>new Uint8Array(0)}}});assert.equal(empty.status,502);assert.equal((await empty.json()).code,'voice_invalid_response');
+});

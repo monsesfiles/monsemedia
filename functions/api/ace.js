@@ -214,7 +214,28 @@ async function speak(env,body){
     fail(503,'The AI binding is connected, but the voice service did not complete the request. Try again later.','voice_provider_unavailable');
   }
   if(!(result instanceof ReadableStream)&&!(result instanceof ArrayBuffer)&&!ArrayBuffer.isView(result))fail(502,'Voice service returned an unsupported response.','voice_invalid_response');
-  return new Response(result,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+  // Deliver a complete, bounded MP3 rather than an open-ended stream. Safari
+  // can then decode or replay the same private audio without a new AI request.
+  const limit=6*1024*1024;
+  let bytes;
+  try{
+    if(result instanceof ReadableStream){
+      const reader=result.getReader(),chunks=[];let length=0;
+      try{
+        for(;;){
+          const {value,done}=await reader.read();if(done)break;
+          if(!(value instanceof Uint8Array))throw Error('Invalid audio chunk');
+          length+=value.byteLength;
+          if(length>limit){void reader.cancel().catch(()=>{});throw Error('Audio too large');}
+          chunks.push(value);
+        }
+      }finally{reader.releaseLock();}
+      bytes=new Uint8Array(length);let offset=0;
+      for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    }else bytes=result instanceof ArrayBuffer?new Uint8Array(result):new Uint8Array(result.buffer,result.byteOffset,result.byteLength);
+    if(!bytes.byteLength||bytes.byteLength>limit)throw Error('Invalid audio size');
+  }catch{fail(502,'The voice service did not deliver a complete audio file.','voice_invalid_response');}
+  return new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':String(bytes.byteLength),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 }
 async function prepareReview(env,userId,body){
   ready(env,false);
