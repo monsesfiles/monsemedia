@@ -44,3 +44,20 @@ data.
 - To disable ACE edits, remove/revoke ACE_GITHUB_TOKEN. Remove the AI binding
   to disable AI requests.
 - Keep the token scoped to this repository only and rotate it on expiration.
+
+## Voice conversation
+- **Talk to ACE** asks questions using the Cloudflare AI binding; it cannot inspect
+  private data or change files. **Edit website** creates a preview and still
+  requires a separate GitHub review. Talk mode only needs the AI binding; editing
+  additionally needs the repository credential.
+- The microphone button uses the browser's Web Speech recognition where supported
+  (some browsers process audio using their own speech servers). Only recognised
+  text is submitted to ACE. If in-page recognition is unavailable, use the device
+  keyboard dictation microphone and send the message manually.
+- Speech synthesis requests British English and prefers a recognisable feminine
+  voice provided by the device. Voice settings allow previewing and choosing any
+  available en-GB voice. The browser does not expose gender information, and the
+  exact voice depends on installed voices. Use Replay reply if automatic audio
+  playback is restricted; speech stops when ACE is closed or the user signs out.
+- No additional speech API key or subscription is used. This does not grant new
+  AI allowance; Cloudflare's existing free-tier limitations still apply.

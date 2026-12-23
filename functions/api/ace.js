@@ -122,6 +122,29 @@ async function plan(env, userId, body){
   const proposal={userId,base,paths,summary:output.summary.slice(0,900),edits,expires:Date.now()+20*60*1000,id:crypto.randomUUID()};
   return {proposal,signature:await signature(env,proposal)};
 }
+// Read-only conversation. No GitHub credentials, tools or website writes are used.
+async function ask(env,body){
+  if(typeof env.AI?.run!=='function')fail(503,'ACE needs its Cloudflare AI binding before you can talk to her.');
+  const raw=body.messages;
+  if(!Array.isArray(raw)||!raw.length||raw.length>7||raw.length%2===0)fail(400,'Ask one question at a time.');
+  const messages=[];
+  for(let i=0;i<raw.length;i++){
+    const message=raw[i],role=i%2===0?'user':'assistant';
+    if(!message||message.role!==role||typeof message.content!=='string'||!message.content.trim()||message.content.length>(role==='user'?1600:2400))fail(400,'The conversation is too long or invalid.');
+    messages.push({role,content:message.content.trim()});
+  }
+  let result;
+  try{result=await env.AI.run(MODEL,{messages:[
+    {role:'system',content:'You are ACE, the private, friendly Monse Media studio assistant. Reply warmly and naturally, using British English spelling, with concise sentences suited to reading aloud. Answer creative, design and website questions without claiming you inspected any files, live website, private client data or made changes. Talk mode cannot modify the website or access private data. If asked to make an edit, explain that the owner can switch to Edit website mode to generate a preview for approval. Do not request passwords, API keys or client private information. Speak in plain text, without Markdown tables or code fences.'},
+    ...messages
+  ],max_tokens:800,temperature:0.35});}
+  catch{fail(503,'Cloudflare AI could not respond. The free allowance may be used up or the model may be busy; try again later.');}
+  const rawText=typeof result==='string'?result:result?.choices?.[0]?.message?.content??result?.response??result?.result?.response;
+  if(typeof rawText!=='string')fail(422,'ACE could not produce a reply. Try asking again.');
+  const answer=rawText.replace(/^\s*<think>[\s\S]*?<\/think>\s*/,'').trim().slice(0,2400);
+  if(!answer)fail(422,'ACE could not produce a reply. Try asking again.');
+  return {answer};
+}
 async function prepareReview(env,userId,body){
   ready(env,false);
   const proposal=body.proposal;
@@ -160,6 +183,7 @@ export async function onRequest(context) {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
     if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:MODEL});
+    if(body.action==='ask')return reply(await ask(env,body));
     if(body.action==='plan')return reply(await plan(env,userId,body));
     if(body.action==='review')return reply(await prepareReview(env,userId,body));
     fail(400,'Unknown ACE action.');

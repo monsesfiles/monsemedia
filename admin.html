@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-2">
 <link rel="stylesheet" href="studio-planner.css?v=20261219-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
-<link rel="stylesheet" href="ace.css?v=20261223-1">
+<link rel="stylesheet" href="ace.css?v=20261223-voice-1">
 <link rel="stylesheet" href="studio-weather.css?v=20261223-1">
 </head>
 
@@ -974,17 +974,38 @@
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
     <div id="aceSetup" hidden><p class="ace-note">ACE needs its server configuration before it can make real edits. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
     <form id="aceForm">
-      <label for="acePrompt" class="ace-label">What would you like to change?</label>
+      <div class="ace-mode-row">
+        <label for="aceMode" class="ace-label">Conversation mode</label>
+        <select id="aceMode" class="ace-mode"><option value="edit">Edit website</option><option value="ask">Talk to ACE</option></select>
+      </div>
+      <div id="aceConversation" class="ace-conversation" aria-label="Conversation with ACE" hidden></div>
+      <label id="acePromptLabel" for="acePrompt" class="ace-label">What would you like to change?</label>
       <textarea id="acePrompt" required maxlength="1600" placeholder="Make the homepage heading smaller on mobile…"></textarea>
+      <div class="ace-voice-controls" aria-label="ACE voice">
+        <button id="aceMic" class="ace-mic" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span id="aceMicLabel">Speak to ACE</span></button>
+        <label class="ace-voice-toggle"><input id="aceSpeakReplies" type="checkbox"> Speak replies</label>
+        <button id="aceReplay" type="button" class="ace-secondary" disabled>Replay reply</button>
+        <button id="aceStopSpeech" type="button" class="ace-secondary" disabled>Stop audio</button>
+      </div>
+      <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to ACE.</p>
+      <details class="ace-voice-settings"><summary>Voice settings · British English</summary>
+        <label for="aceVoiceSelect" class="ace-label">Voice</label>
+        <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic British English</option></select>
+        <p id="aceVoiceAvailability" class="ace-note">Looking for British English voices on this device…</p>
+        <button id="aceVoiceTest" type="button" class="ace-secondary">Hear ACE's voice</button>
+      </details>
+      <div id="aceEditOptions">
       <div class="ace-examples"><button type="button" class="ace-example" data-ace-example="Make the homepage typography more compact on mobile.">Mobile homepage</button><button type="button" class="ace-example" data-ace-example="Refine the website header with more elegant spacing and a smaller mobile layout.">Header styling</button><button type="button" class="ace-example" data-ace-example="Make the contact form buttons a deeper burgundy.">Contact styling</button></div>
       <details><summary>Target website files (automatically suggested)</summary><p class="ace-files-help">Select up to three presentation files. Authentication, backend, database and private client records are not accessible to ACE.</p><div id="aceFiles" class="ace-files"></div><button type="button" id="aceAutoFiles" class="ace-secondary">Use suggested files</button></details>
+      </div>
       <button class="ace-primary" id="aceGenerate" type="submit" disabled>Generate preview</button>
-      <p class="ace-note">A preview does not modify your website. The free AI allowance may be limited.</p>
+      <p class="ace-note" id="aceModeNote">A preview does not modify your website. The free AI allowance may be limited.</p>
     </form>
     <section id="aceProposal" class="ace-review" hidden><h3>Proposed changes</h3><p id="aceSummary"></p><div id="aceDiff" class="ace-diff"></div><div class="ace-actions"><button id="aceReview" type="button" class="ace-primary" disabled>Create review branch</button></div><p class="ace-note">Review and merge through GitHub before publishing. ACE does not directly edit the main branch.</p><div id="aceResult" hidden><a id="aceReviewLink" class="ace-link" target="_blank" rel="noopener noreferrer">Open review ↗</a></div></section>
   </div>
 </dialog>
-<script src="ace.js?v=20261223-1" defer></script>
+<script src="ace.js?v=20261223-voice-1" defer></script>
+<script src="ace-voice.js?v=20261223-voice-1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
 <script src="studio-weather.js?v=20261223-1" defer></script>
 </body>

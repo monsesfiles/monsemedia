@@ -40,3 +40,27 @@
 #aceDialog .ace-link{display:inline-flex;align-items:center;color:#f7a3b6;border:1px solid #986172;padding:8px 12px;border-radius:6px}
 #aceDialog .ace-note{font-size:11px;color:#c5b1ba;margin:8px 0}
 @media(max-width:600px){.admin-page #aceDialog{max-width:96vw;width:96vw;max-height:92dvh}.admin-page #aceLaunch{padding:10px;font-size:11px}#aceDialog .ace-header,#aceDialog .ace-content{padding:16px}#aceDialog .ace-files{grid-template-columns:1fr}#aceDialog .ace-title{font-size:23px}#aceDialog .ace-actions>*{flex:1 1 auto}}
+
+/* Voice and conversation tools */
+#aceDialog .ace-mode-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+#aceDialog .ace-mode-row .ace-label{margin:0}
+#aceDialog .ace-mode{min-height:42px;padding:9px 13px;color:#f9e9ee;background:#1d1118;border:1px solid #6a4655;border-radius:6px;font:500 12px/1.4 Poppins,sans-serif;max-width:100%}
+#aceDialog .ace-voice-controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0 6px}
+#aceDialog .ace-mic{display:inline-flex;align-items:center;gap:8px;min-height:44px;background:#80263d;border:1px solid #bd7181;color:white;padding:10px 15px;border-radius:7px;font:600 12px/1.3 Poppins,sans-serif}
+#aceDialog .ace-mic:hover{background:#9c3049}
+#aceDialog .ace-mic[aria-pressed=true]{background:#ba2338;box-shadow:0 0 0 4px #ff56622c}
+#aceDialog .ace-voice-toggle{display:inline-flex!important;align-items:center;gap:7px;margin:0;color:#e7cdd6;font:500 12px/1.3 Poppins,sans-serif;white-space:nowrap}
+#aceDialog .ace-voice-toggle input{width:17px!important;height:17px!important;margin:0;accent-color:#a63753}
+#aceDialog .ace-voice-settings{padding:10px 12px;margin:10px 0 15px}
+#aceDialog .ace-voice-settings[open] summary{margin-bottom:12px}
+#aceDialog .ace-voice-settings .ace-mode{width:100%}
+#aceDialog .ace-voice-status{color:#bca7b2;font:400 11px/1.55 Poppins,sans-serif;margin:0;overflow-wrap:anywhere}
+#aceDialog .ace-voice-status[data-error=true]{color:#ffb6ae}
+#aceDialog .ace-conversation{display:grid;gap:10px;max-height:320px;overflow:auto;margin:0 0 15px;padding:10px 2px;overscroll-behavior:contain}
+#aceDialog .ace-conversation:empty{display:none}
+#aceDialog .ace-turn{max-width:92%;padding:12px 14px;border:1px solid #52313e;background:#23151d;border-radius:10px;overflow-wrap:anywhere}
+#aceDialog .ace-turn-user{justify-self:end;background:#451728;border-color:#774050}
+#aceDialog .ace-turn-assistant{justify-self:start}
+#aceDialog .ace-turn strong{color:#e8a6ba;font-size:11px}
+#aceDialog .ace-turn p{color:#f5e7ec;font:400 13px/1.6 Poppins,sans-serif;white-space:pre-wrap;margin:6px 0 0}
+@media(max-width:600px){#aceDialog .ace-voice-controls{gap:7px}#aceDialog .ace-mic{flex:1 1 100%;justify-content:center}#aceDialog .ace-mode-row{align-items:flex-start}#aceDialog .ace-turn{max-width:100%}}
