@@ -1,0 +1,48 @@
+/* Compact bilingual switch; fits the established noir header and sidebar. */
+body .monse-site-header .monse-header-actions {
+  display:flex;align-items:center;justify-content:flex-end;justify-self:end;
+  gap:10px;min-width:0;max-width:100%;white-space:nowrap;
+}
+body .monse-language-switch {
+  display:inline-flex;align-items:center;flex:0 0 auto;
+  border:1px solid #82494e;border-radius:5px;padding:2px;
+  background:#100b0e;color:#fff9f7;isolation:isolate;
+  font:600 11px/1.2 Raleway,Arial,sans-serif;letter-spacing:.04em;
+}
+body .monse-language-switch button {
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;
+  min-width:30px;min-height:40px;padding:0 5px;margin:0;border:0;border-radius:3px;
+  color:inherit;background:transparent;box-shadow:none;cursor:pointer;
+  font:inherit;letter-spacing:inherit;text-transform:none;white-space:nowrap;
+}
+body .monse-language-switch button[aria-pressed="true"] {
+  color:#fff;background:#8e1b2c;
+}
+body .monse-language-switch button:focus-visible {outline:2px solid #ff7775;outline-offset:2px;}
+body .monse-language-switch button:hover {color:#ffbbb7;}
+body .monse-header-actions .monse-header-action {flex:0 1 auto;}
+@media(max-width:1450px) and (min-width:1161px){
+ body .site-header.monse-site-header,body.delivery-page:has(#guestPhotos) header.monse-site-header{
+   grid-template-columns:minmax(145px,1fr) minmax(0,auto) minmax(max-content,1fr);
+   gap:18px;padding-inline:clamp(18px,3vw,44px);
+ }
+ body .site-header.monse-site-header .main-navigation ul{gap:14px;}
+ body .site-header.monse-site-header .main-navigation a{letter-spacing:.08em;}
+}
+@media(max-width:1160px){
+ body .monse-site-header .monse-header-actions{grid-column:2;grid-row:1;}
+}
+@media(max-width:760px){
+ body .monse-site-header .monse-header-actions{gap:5px;}
+ body .monse-language-switch{font-size:10px;padding:1px;}
+ body .monse-language-switch button{min-width:27px;min-height:40px;padding:0 3px;}
+ body .monse-site-header .monse-header-actions .monse-header-action{padding-inline:7px;letter-spacing:.025em;font-size:9px;}
+ html[lang="es"] body .site-header.monse-site-header .main-navigation a{letter-spacing:0;font-size:clamp(8px,2.35vw,11px);}
+}
+@media(max-width:350px){
+ body .monse-site-header .monse-header-wordmark{display:none;}
+ body .monse-site-header .header-logo-image{width:40px;height:32px;}
+ body .monse-site-header .monse-header-actions{gap:6px;}
+}
+body .monse-sidebar-language{align-self:center;margin:8px auto;}
+@media(max-width:1023px){body .monse-sidebar-language{display:none;}}
