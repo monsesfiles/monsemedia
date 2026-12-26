@@ -127,9 +127,9 @@
     $('financeCommandTotal').textContent=core.money(stats.total)+(stats.unknown?' + unknown':'');
     $('financeCommandUnknown').textContent=stats.active+' active account'+(stats.active===1?'':'s')+(stats.unknown?' · '+stats.unknown+' balance(s) unknown':'');
     $('financePaymentsTotal').textContent=core.money(stats.payments);$('financeClosedTotal').textContent=String(stats.closed);
-    const colors=['#f55f66','#a62a40','#df8c91','#b9869f','#e4af90','#907e89'];
+    const colors=['#d5bd90','#8b7654','#b5ac9d','#77787d','#e4d7bd','#4d4d54'];
     let start=0;const pieces=core.activeDebts(state).filter(d=>core.cents(d.balance)>0).map((d,i)=>{const end=start+core.cents(d.balance)/stats.total*100,segment=colors[i%colors.length]+' '+start+'% '+end+'%';start=end;return segment;});
-    $('financeDebtRing').style.background=pieces.length?'conic-gradient('+pieces.join(',')+')':'#36232c';
+    $('financeDebtRing').style.background=pieces.length?'conic-gradient('+pieces.join(',')+')':'#303035';
     $('financeSimulatorMonths').textContent=months===null?'—':months===0?'No balance':months+' month'+(months===1?'':'s');
     const date=new Date();if(months!==null&&months>0&&months<=1200){date.setDate(1);date.setMonth(date.getMonth()+months);$('financeSimulatorDate').textContent='Principal-only estimate: '+date.toLocaleDateString('en-US',{month:'short',year:'numeric'});}
     else $('financeSimulatorDate').textContent=months===0?'All entered balances are zero.':months===null?(stats.unknown?'Enter missing balances first.':'Enter a monthly amount.'):'Timeline exceeds 100 years.';
