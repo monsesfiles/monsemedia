@@ -1,0 +1,320 @@
+/* Monse Media · Private studio design system.
+   Only admin documents opt in. Public galleries, the client portal and booking are untouched. */
+body.studio-system{
+  --studio-bg:#080709;
+  --studio-surface:linear-gradient(145deg,#201014 0%,#120e11 48%,#0b090b 100%);
+  --studio-card:linear-gradient(145deg,#241319,#120d11 75%);
+  --studio-line:#693941;--studio-line-soft:#452b32;--studio-red:#e4201b;
+  --studio-accent:#ffa6a3;--studio-ink:#fff7f4;--studio-muted:#c8b9bd;
+  --studio-control:#160f13;--studio-primary:linear-gradient(135deg,#ad1725,#790d1d);
+  --studio-shadow:inset 0 1px 0 #ffc5bd0e,0 14px 32px #0004;
+  --studio-title:Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+body.studio-system.studio-command:has(#workspace:not([hidden])),
+body.studio-system:not(.studio-command){
+  background:radial-gradient(ellipse at 64% 0%,#321016 0%,transparent 42%),var(--studio-bg);
+  color:var(--studio-ink);
+}
+
+/* Preserve the home command module layout while bringing the working sections up to it. */
+body.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) :is(.admin-panel,.noir-quick){
+  border-color:var(--studio-line);border-radius:10px;background:var(--studio-surface);
+  box-shadow:var(--studio-shadow);
+}
+body.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) :is(.admin-panel,.noir-quick):not(:is(#studioPlanner,#projectPanel)){
+  min-width:0;
+}
+body.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) > :is(.admin-panel,.noir-workbench){
+  margin-bottom:clamp(14px,2vw,22px);
+}
+body.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) :is(.admin-panel>h2,.finance-head h2,.noir-section-heading h2,.studio-planner-heading h2){
+  font:400 clamp(26px,3vw,37px)/1.12 var(--studio-title);letter-spacing:-.035em;
+  color:var(--studio-ink);margin:0 0 9px;
+}
+body.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) :is(.admin-panel h3,.admin-panel h4,.ops-hub-group h3){
+  font-family:var(--studio-title);font-weight:400;letter-spacing:-.01em;color:var(--studio-ink);
+}
+body.studio-system #workspace :is(.admin-muted,.planning-note,.weather-muted,.studio-hours-help){color:var(--studio-muted);opacity:1;line-height:1.6}
+body.studio-system #workspace :is(.ops-section,.noir-workbench>.admin-panel,#studioPlanningTools,#studioCalendarPreview,#studioAvailability,#studioPlanner){
+  padding:clamp(17px,2.8vw,28px);
+}
+body.studio-system #workspace :is(.ops-section,.noir-workbench>.admin-panel,#studioPlanningTools,#studioCalendarPreview,#studioAvailability,#studioPlanner) > :is(h2,.finance-head,.noir-section-heading,.studio-planner-heading){
+  border-bottom:1px solid var(--studio-line-soft);padding-bottom:13px;margin-bottom:17px;
+}
+body.studio-system #workspace :is(.ops-section,.noir-workbench>.admin-panel,#studioPlanningTools,#studioCalendarPreview,#studioAvailability,#studioPlanner) > :is(.finance-head,.noir-section-heading,.studio-planner-heading) h2{border:0;padding:0;margin-bottom:6px}
+body.studio-system #workspace :is(#studioSchool,#studioPersonal,#studioAsh)>p.admin-muted{max-width:70ch;margin-top:0}
+body.studio-system #workspace .admin-title-row{gap:12px;flex-wrap:wrap}
+body.studio-system #workspace .admin-main :is(h2,h3){overflow-wrap:anywhere}
+
+/* Shared form and action language. Keep native inputs and all existing actions. */
+body.studio-system #workspace :is(.admin-button-outline,.finance-action,.weather-refresh,.studio-folder-close,.studio-folder-back),
+body.studio-system.studio-connected :is(.editor-btn:not(.primary),.delivery-button.secondary,button.secondary,.palette-btn:not(.primary),.palette-back,.editor-links a){
+  background:linear-gradient(145deg,#241319,#170f14);border-color:#78505a;color:var(--studio-ink);
+  border-radius:7px;box-shadow:inset 0 1px 0 #ffccbf0c;
+  font:500 12px/1.4 Poppins,Arial,sans-serif;min-height:44px;
+}
+body.studio-system #workspace :is(.admin-button-outline,.finance-action,.weather-refresh,.studio-folder-close,.studio-folder-back):hover:not(:disabled),
+body.studio-system.studio-connected :is(.editor-btn:not(.primary),.delivery-button.secondary,button.secondary,.palette-btn:not(.primary),.palette-back,.editor-links a):hover:not(:disabled){
+  background:#391822;border-color:var(--studio-accent);color:var(--studio-ink);
+}
+body.studio-system #workspace :is(.admin-button:not(.admin-danger),.finance-action.finance-primary,button.noir-primary),
+body.studio-system.studio-connected :is(.editor-btn.primary,.delivery-button:not(.secondary),.palette-btn.primary,button[type=submit]:not(.secondary)){
+  background:var(--studio-primary);border-color:#d85b61;color:#fff7f5;
+  box-shadow:inset 0 1px 0 #ffccbf27,0 0 16px #e4201b15;border-radius:7px;
+}
+body.studio-system #workspace :is(.admin-button:not(.admin-danger),.finance-action.finance-primary,button.noir-primary):hover:not(:disabled),
+body.studio-system.studio-connected :is(.editor-btn.primary,.delivery-button:not(.secondary),.palette-btn.primary,button[type=submit]:not(.secondary)):hover:not(:disabled){
+  background:linear-gradient(135deg,#d32835,#9a1223);border-color:#ff9c98;
+}
+body.studio-system :is(#workspace,.studio-connected-main,.studio-connected-header,#aceDialog) :focus-visible{
+  outline:2px solid var(--studio-accent)!important;outline-offset:3px;
+}
+body.studio-system #workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
+body.studio-system.studio-connected :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
+  background:var(--studio-control);color:var(--studio-ink);border:1px solid #704750;border-radius:7px;
+  min-width:0;max-width:100%;font-family:Poppins,Arial,sans-serif;
+}
+body.studio-system #workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea):focus,
+body.studio-system.studio-connected :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea):focus{
+  border-color:var(--studio-accent);box-shadow:0 0 0 3px #ec55552a;
+}
+body.studio-system #workspace input::placeholder,body.studio-system.studio-connected input::placeholder{color:#a78f97}
+body.studio-system #workspace :is(input[type=checkbox],input[type=radio],input[type=range]),
+body.studio-system.studio-connected :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#d52d3b}
+body.studio-system #workspace :is(label,legend),body.studio-system.studio-connected :is(label,legend){color:#e8d8da}
+body.studio-system #workspace textarea{resize:vertical}
+body.studio-system #workspace :is(button,a,input,select,textarea){max-width:100%}
+body.studio-system #workspace .admin-danger,body.studio-system.studio-connected .danger{color:#ffc0ba;border-color:#a75a63}
+
+/* Business tools, academic & personal workstations. */
+body.studio-system #workspace .ops-business-nav{display:flex;gap:8px;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid var(--studio-line-soft)}
+body.studio-system #workspace .ops-business-nav a{background:#170e13;border-color:var(--studio-line-soft);border-radius:6px;padding:10px 14px;min-height:44px}
+body.studio-system #workspace .ops-business-nav a[aria-current=page]{background:linear-gradient(90deg,#7d0c19,#321016);border-color:#aa3d48;box-shadow:inset 2px 0 #ff434b}
+body.studio-system #workspace .ops-business-nav a:hover{border-color:var(--studio-accent)}
+body.studio-system #workspace .ops-hub-groups{gap:20px;margin-top:12px}
+body.studio-system #workspace .ops-hub-group h3{font:400 clamp(19px,2.2vw,24px)/1.25 var(--studio-title)}
+body.studio-system #workspace .ops-links{gap:10px}
+body.studio-system #workspace .ops-links a{background:var(--studio-card);border:1px solid var(--studio-line);box-shadow:var(--studio-shadow);border-radius:8px;padding:15px;min-width:0;transition:border-color .2s,background .2s}
+body.studio-system #workspace .ops-hub-group .ops-links a{min-height:93px}
+body.studio-system #workspace .ops-links a strong{color:var(--studio-ink);font-weight:500;line-height:1.4}
+body.studio-system #workspace .ops-links a small{color:var(--studio-muted);line-height:1.55}
+body.studio-system #workspace .ops-links a:hover{border-color:var(--studio-accent);background:linear-gradient(130deg,#391722,#171015)}
+body.studio-system #workspace .ops-website-links{border-color:var(--studio-line-soft);margin-top:4px}
+body.studio-system #workspace #studioPlanningTools .planning-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:15px;align-items:start}
+body.studio-system #workspace #studioPlanningTools article{
+  padding:clamp(15px,2.2vw,22px);border:1px solid var(--studio-line);background:var(--studio-card);border-radius:8px;box-shadow:inset 0 1px 0 #ffc5bd0b;min-width:0;
+}
+body.studio-system #workspace #studioPlanningTools article h3{font:400 23px/1.2 var(--studio-title);margin:0 0 13px}
+body.studio-system #workspace #studioPlanningTools article summary{font-weight:500;color:var(--studio-ink);cursor:pointer}
+body.studio-system #workspace #studioPlanningTools article :is(output,pre):not(:empty),
+body.studio-system #workspace #opsAshResult:not(:empty){
+  border:1px solid var(--studio-line);border-left:2px solid #ff6467;background:#1e1117;border-radius:6px;
+  padding:13px 14px;margin:14px 0 5px;color:#ffe1df;line-height:1.55;overflow-wrap:anywhere;
+}
+body.studio-system #workspace #studioPlanningTools .planning-note{font-size:12px}
+body.studio-system #workspace #planningTasks{display:grid;gap:6px;margin-top:14px}
+body.studio-system #workspace #planningTasks label{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px;border-top:1px solid var(--studio-line-soft);line-height:1.5;overflow-wrap:anywhere}
+body.studio-system #workspace #planningTasks input[type=checkbox]{flex:none;margin-top:3px}
+body.studio-system #workspace #planningPrint{margin-top:16px}
+body.studio-system #workspace #opsAshForm{gap:12px}
+body.studio-system #workspace #opsAshForm label{flex:0 1 240px}
+
+/* Project review, calendars, weather and availability. */
+body.studio-system #workspace :is(.admin-info-grid>div,.studio-planner-calendar,.studio-planner-next,.studio-override-row,.studio-week-row,.studio-override-fields,.noir-calendar-button){
+  background:#140e12;border-color:var(--studio-line);border-radius:7px;
+}
+body.studio-system #workspace :is(.noir-project-row,.admin-project-list button,.admin-project-item,.admin-private-gallery){
+  border-color:var(--studio-line-soft);background:#171014;border-radius:7px;
+}
+body.studio-system #workspace :is(.noir-project-row,.admin-project-list button,.admin-project-item,.admin-private-gallery):hover{
+  border-color:#c16b70;background:#2b141b;
+}
+body.studio-system #workspace .admin-info-grid>div{padding:15px}
+body.studio-system #workspace .noir-project-filters{gap:10px}
+body.studio-system #workspace .noir-project-head{border-color:var(--studio-line)}
+body.studio-system #workspace .studio-planner-month{border-bottom:1px solid var(--studio-line-soft);padding-bottom:12px}
+body.studio-system #workspace .studio-planner-day[aria-pressed=true]{background:linear-gradient(135deg,#81202c,#46121d);border-color:#f2817e}
+body.studio-system #workspace .studio-planner-day[aria-current=date]{border-color:#db686c}
+body.studio-system #workspace .studio-planner-task{border-color:var(--studio-line-soft)}
+body.studio-system #workspace .studio-planner-task input[type=text]{background:transparent;border-color:transparent}
+body.studio-system #workspace .studio-availability summary strong{font:400 clamp(23px,3vw,29px)/1.2 var(--studio-title)}
+body.studio-system #workspace .studio-availability :is(.studio-week-row,.studio-override-fields){padding:10px;margin:7px 0}
+body.studio-system #workspace .studio-availability fieldset{min-width:0}
+body.studio-system #studioWeather :is(.weather-day,.weather-detail,.weather-metric,.weather-description,.weather-hour){
+  border-color:var(--studio-line);background:var(--studio-card);border-radius:8px;
+}
+body.studio-system #studioWeather .weather-day[aria-pressed=true]{background:linear-gradient(130deg,#6b1722,#2d1118);border-color:#d96668}
+body.studio-system #studioWeather :is(h2,h3){font-family:var(--studio-title);font-weight:400}
+body.studio-system #workspace :is(.studio-folder-dialog,#financePaymentDialog),body.studio-system #aceDialog,
+body.studio-system.studio-connected :is(.editor-dialog,.delivery-page dialog){
+  background:var(--studio-surface);border:1px solid #9c5a65;border-radius:12px;box-shadow:0 22px 66px #000b;color:var(--studio-ink);
+}
+body.studio-system #workspace .studio-folder-paper{background:#170f13;border-color:var(--studio-line);color:var(--studio-ink)}
+body.studio-system #workspace .studio-folder-dialog :is(h2,strong,.studio-folder-count,.admin-muted){color:var(--studio-ink)}
+body.studio-system #aceDialog .ace-header{background:linear-gradient(135deg,#34131c,#140d12);border-color:var(--studio-line)}
+body.studio-system #aceDialog :is(.ace-title,h3,h4){font-family:var(--studio-title);font-weight:400}
+body.studio-system #aceDialog :is(.ace-secondary,.ace-example,.ace-voice-settings,.ace-mode,details){background:#170f13;border-color:var(--studio-line);color:var(--studio-ink)}
+body.studio-system #aceDialog :is(.ace-primary,.ace-mic){background:var(--studio-primary);border-color:#d85b61}
+body.studio-system #aceDialog :is(textarea,input:not([type=checkbox])){background:var(--studio-control);border-color:#704750;color:var(--studio-ink)}
+
+/* Financial tools use the same command-center visual language, with green kept for completed accounts. */
+body.studio-system #workspace .finance-debt-command{
+  --fd-cyan:var(--studio-accent);--fd-ink:var(--studio-ink);--fd-muted:var(--studio-muted);
+  --fd-edge:var(--studio-line);--fd-panel:#1c1016;
+  background:radial-gradient(ellipse at 30% 0%,#35131c 0%,transparent 58%),#100c10;
+  border:1px solid #8c424d;box-shadow:var(--studio-shadow);border-radius:10px;
+}
+body.studio-system #workspace .finance-head{align-items:center}
+body.studio-system #workspace .finance-metrics>div,body.studio-system #workspace .finance-checks>section,
+body.studio-system #workspace :is(.finance-review,.finance-block,.finance-entry,.finance-debt-stats>div,.finance-simulator,.finance-debt-history,.finance-debt-card,.finance-sim-result){
+  background:var(--studio-card);border-color:var(--studio-line);border-radius:8px;box-shadow:inset 0 1px 0 #ffc5bd0a;
+}
+body.studio-system #workspace .finance-debt-head h3{font:400 clamp(26px,3.4vw,38px)/1.13 var(--studio-title);letter-spacing:-.025em}
+body.studio-system #workspace :is(.finance-debt-inventory h4,.finance-simulator h4,.finance-debt-history h4){font:400 20px/1.2 var(--studio-title)}
+body.studio-system #workspace :is(.finance-debt-stats strong,.finance-sim-result strong){font:400 clamp(23px,3vw,34px)/1.2 var(--studio-title);color:var(--studio-ink)}
+body.studio-system #workspace .finance-debt-ring{box-shadow:0 0 21px #e4201b30}
+body.studio-system #workspace .finance-debt-ring:before{background:#1d1016;border-color:var(--studio-line)}
+body.studio-system #workspace .finance-debt-ring span{color:#ffe0da}
+body.studio-system #workspace .finance-debt-cardhead .finance-debt-balance{color:#fff0eb}
+body.studio-system #workspace .finance-debt-card[data-overdue=true]{border-color:#b5616c}
+body.studio-system #workspace .finance-debt-bar{background:#38252c}
+body.studio-system #workspace .finance-debt-bar>span{background:linear-gradient(90deg,#b61b2c,#ff7774)}
+body.studio-system #workspace :is(.finance-debt-fields summary,.finance-debt-history summary,.finance-history-value){color:#f5d6d4}
+body.studio-system #workspace .finance-debt-fields .finance-entry{background:#140e12}
+body.studio-system #workspace .finance-sim-chart{border-color:var(--studio-line);background:repeating-linear-gradient(to top,transparent 0,transparent 26px,#70444d55 27px,#70444d55 28px)}
+body.studio-system #workspace .finance-sim-chart span{background:linear-gradient(#ff8f86,#8b1529)}
+body.studio-system #workspace .finance-debt-command :is(input:not([type=range]),select,textarea),
+body.studio-system #workspace .finance-payment-dialog input{background:var(--studio-control);border-color:#704750;color:var(--studio-ink)}
+body.studio-system #workspace .finance-debt-command :is(label,summary),body.studio-system #workspace .finance-payment-dialog label{color:#e8d8da}
+body.studio-system #workspace .finance-debt-command input[type=range]{accent-color:#e53c45}
+body.studio-system #workspace .finance-payment-dialog h3{color:var(--studio-ink);font:400 25px/1.2 var(--studio-title)}
+body.studio-system #workspace .finance-payment-dialog p{color:var(--studio-muted)}
+body.studio-system #workspace .finance-payment-dialog #financePaymentError{color:#ffb6bc}
+body.studio-system #workspace .finance-paid-badge{color:#8be8c2;background:#16352e;border-color:#2e735e}
+
+/* Linked private studio pages: a shared header instead of the public-facing navigation. */
+body.studio-system.studio-connected{
+  --page:var(--studio-bg);--panel:#170f13;--line:var(--studio-line);--ink:var(--studio-ink);
+  --muted:var(--studio-muted);--accent:#b51e2d;--rose:var(--studio-accent);--wine:#a2182a;
+  font-family:Poppins,Arial,sans-serif;
+}
+body.studio-system.studio-connected .studio-connected-header{
+  display:flex;align-items:center;gap:20px;justify-content:space-between;position:relative;z-index:12;
+  flex-wrap:wrap;padding:14px clamp(15px,3.5vw,45px);background:#0e090d;
+  border-bottom:1px solid var(--studio-line);box-shadow:0 8px 26px #0005;
+}
+body.studio-system .studio-connected-brand{
+  display:flex;align-items:center;gap:11px;min-width:0;color:var(--studio-ink);
+  text-decoration:none;font:400 20px/1.2 var(--studio-title);letter-spacing:.025em;white-space:nowrap;
+}
+.studio-connected-brand img{width:45px;height:37px;object-fit:contain;mix-blend-mode:screen}
+.studio-connected-brand small{display:block;color:#dcaeaf;font:500 9px/1.3 Poppins,Arial,sans-serif;letter-spacing:.19em;margin-top:3px}
+.studio-connected-nav{display:flex;justify-content:flex-end;align-items:center;gap:5px;flex:1;min-width:0;flex-wrap:wrap}
+body.studio-system .studio-connected-nav a,.studio-sites-menu summary{
+  display:flex;align-items:center;min-height:44px;border:1px solid transparent;border-radius:6px;
+  padding:8px 12px;color:#ebdcdd;text-decoration:none;font:500 12px/1.3 Poppins,Arial,sans-serif;white-space:nowrap;
+}
+body.studio-system .studio-connected-nav a:is(:hover,[aria-current=page]){
+  background:linear-gradient(90deg,#751320,#2c1219);border-color:#9d343e;color:#fff7f4;
+  box-shadow:inset 2px 0 #f44b50;
+}
+.studio-sites-menu{position:relative;flex:none;max-width:100%}
+.studio-sites-menu summary{cursor:pointer;border-color:var(--studio-line)}
+.studio-sites-menu summary::marker{content:""}
+.studio-sites-menu summary::after{content:"▾";margin-left:7px;color:var(--studio-accent)}
+.studio-sites-menu nav{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:162px;display:grid;gap:3px;padding:7px;background:#1c1016;border:1px solid var(--studio-line);border-radius:7px;box-shadow:0 12px 28px #0008}
+body.studio-system .studio-sites-menu nav a{display:block;color:var(--studio-ink);text-decoration:none;padding:8px 10px;font-size:12px;border-radius:4px;min-height:38px}
+body.studio-system .studio-sites-menu nav a:hover{background:#3b1822}
+body.studio-system.studio-connected .studio-connected-main{
+  max-width:1300px;margin:0 auto;padding:clamp(24px,4vw,46px) clamp(15px,4vw,48px) 64px;
+}
+body.studio-system.studio-connected .studio-connected-main>h1,
+body.studio-system.studio-connected .palette-page-title{
+  font:400 clamp(32px,5vw,54px)/1.1 var(--studio-title);letter-spacing:-.04em;color:var(--studio-ink);margin:0 0 14px;
+}
+body.studio-system.studio-connected .studio-connected-main :is(h2,h3),
+body.studio-system.studio-connected .palette-intro h2{font-family:var(--studio-title);font-weight:400;letter-spacing:-.02em;color:var(--studio-ink)}
+body.studio-system.studio-connected .studio-connected-main :is(.delivery-panel,.editor-toolbar,.slot-card,.reorder-toolbar,.portfolio-savebar,.placement-row,.portfolio-tile,.delivery-list article,.delivery-metrics>div,.photo-privacy,.palette-board,.swatch){
+  background:var(--studio-surface);border-color:var(--studio-line);border-radius:9px;box-shadow:var(--studio-shadow);min-width:0;
+}
+body.studio-system.studio-connected .studio-connected-main .delivery-panel>h2,
+body.studio-system.studio-connected .studio-connected-main #galleryEditor>h2{
+  font:400 clamp(23px,3vw,30px)/1.2 var(--studio-title);padding-bottom:12px;margin:0 0 17px;border-bottom:1px solid var(--studio-line-soft);
+}
+body.studio-system.studio-connected .studio-connected-main #galleryEditor>h2:not(:first-child){margin-top:25px}
+body.studio-system.studio-connected .studio-connected-main :is(.delivery-grid,.editor-grid,.portfolio-picker){gap:14px}
+body.studio-system.studio-connected .studio-connected-main :is(.delivery-status,.editor-status,.delivery-note){color:#e9b5b5}
+body.studio-system.studio-connected .studio-connected-main :is(.delivery-note.error,.editor-status.error){color:#ffb0ad}
+body.studio-system.studio-connected .studio-connected-main .editor-status.success{color:#91e6bd}
+body.studio-system.studio-connected .studio-connected-main .portfolio-slot{border-color:#80535b;background:#1b1117;color:#ddc9cc}
+body.studio-system.studio-connected .studio-connected-main :is(.portfolio-slot.filled,.placement-legend i.filled){background:#831c2b;border-color:#e18a85;color:#fff}
+body.studio-system.studio-connected .studio-connected-main :is(.portfolio-slot.occupied,.placement-legend i.occupied){background:#40363c;color:#c5b7bb}
+body.studio-system.studio-connected .studio-connected-main .portfolio-tile.selected{background:#32141d;border-color:#ee7777}
+body.studio-system.studio-connected .studio-connected-main :is(.slot-card.selected,.slot-card.drop-target){border-color:#ffa49f;box-shadow:0 0 0 2px #eb7074}
+body.studio-system.studio-connected .studio-connected-main .slot-image.empty{background:linear-gradient(140deg,#1e1217,#100c10);border-color:var(--studio-line)}
+body.studio-system.studio-connected .studio-connected-main .slot-number{background:#140d12e8;border-color:var(--studio-line)}
+body.studio-system.studio-connected #photoDialog.editor-dialog{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 28px));height:max-content;max-height:90dvh;max-width:calc(100vw - 28px);padding:clamp(16px,3vw,24px);overflow:auto}
+body.studio-system.studio-connected #photoDialog.editor-dialog[open]{display:block}
+body.studio-system.studio-connected #photoDialog.editor-dialog img{max-width:100%;max-height:240px;object-fit:contain}
+body.studio-system.studio-connected :is(.palette-board,.palette-tools select,.swatch button){border-color:var(--studio-line)}
+body.studio-system.studio-connected .palette-board{background:var(--studio-surface)}
+body.studio-system.studio-connected .swatch{border-radius:7px}
+body.studio-system.studio-connected .swatch button{background:#25131b;color:var(--studio-ink)}
+body.studio-system.studio-connected .swatch button[aria-pressed=true]{background:#7d1a2a;border-color:#e99193}
+body.studio-system.studio-connected .palette-intro h2 span{color:var(--studio-accent)}
+/* Do not tint or recolor the user's generated swatches. */
+
+/* Tablet/mobile: the same compact navigation and touch-friendly cards, with space for fixed rails. */
+@media(max-width:1023px){
+  body.studio-system.studio-command:has(#workspace:not([hidden])){--ops-mobile-header:calc(70px + env(safe-area-inset-top,0px))}
+  body.studio-system.studio-command:has(#workspace:not([hidden])) .admin-main{padding-top:calc(var(--ops-mobile-header) + 13px);padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  body.studio-system.studio-command #workspace .noir-sidebar>.noir-sidebar-links a{flex-basis:92px;min-height:51px;padding:6px 5px;justify-content:center;gap:4px}
+  body.studio-system.studio-command #workspace .ops-mobile-footer{background:#100b0ff5;border-color:#693941;gap:2px}
+  body.studio-system.studio-command #workspace .ops-mobile-footer a{padding:5px 2px;min-height:49px;gap:4px;border-radius:5px}
+  body.studio-system.studio-command #workspace .ops-mobile-footer a span{font-size:9px;line-height:1.15;white-space:normal}
+  body.studio-system #workspace .noir-topbar{background:#100b0ff2;backdrop-filter:blur(8px)}
+  body.studio-system.studio-connected .studio-connected-header{gap:9px 14px}
+  .studio-connected-nav{justify-content:flex-start;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+  .studio-connected-nav a{flex:none}
+  .studio-sites-menu{position:absolute;right:15px;top:14px}
+}
+@media(max-width:600px){
+  body.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) .noir-topbar{position:static;backdrop-filter:none}
+  body.studio-system #workspace :is(.ops-section,.noir-workbench>.admin-panel,#studioPlanningTools,#studioCalendarPreview,#studioAvailability,#studioPlanner){padding:15px}
+  body.studio-system #workspace .ops-business-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:10px;scrollbar-width:thin}
+  body.studio-system #workspace .ops-business-nav a{flex:none;white-space:nowrap;font-size:11px;padding:8px 10px}
+  body.studio-system #workspace .ops-links a{min-height:66px;padding:12px}
+  body.studio-system #workspace .ops-hub-group .ops-links a{min-height:78px}
+  body.studio-system #workspace #studioPlanningTools .planning-grid{grid-template-columns:minmax(0,1fr)}
+  body.studio-system #workspace #opsAshForm label,body.studio-system #workspace #opsAshForm button{flex:1 1 100%}
+  body.studio-system #workspace :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
+  body.studio-system.studio-connected :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){font-size:16px}
+  body.studio-system #workspace .studio-availability :is(.studio-week-row,.studio-override-fields){padding:8px}
+  body.studio-system #workspace .finance-debt-command{padding:11px}
+  body.studio-system #workspace .finance-metrics{gap:8px}
+  body.studio-system #workspace .finance-metrics>div{padding:12px}
+  body.studio-system #workspace .finance-metrics strong{font-size:clamp(20px,5vw,30px)}
+  body.studio-system.studio-connected .studio-connected-main{padding:23px 14px 50px}
+  body.studio-system .studio-connected-brand{font-size:18px}
+  body.studio-system.studio-connected .studio-connected-main :is(.delivery-panel,.editor-toolbar,.palette-board){padding:15px}
+  body.studio-system.studio-connected .studio-connected-main :is(.delivery-grid,.editor-grid,.portfolio-picker){gap:9px}
+  body.studio-system.studio-connected .studio-connected-main .delivery-actions>*{min-height:44px;max-width:100%;white-space:normal}
+  body.studio-system.studio-connected .studio-connected-main .slot-add{flex-wrap:wrap}
+  body.studio-system.studio-connected .studio-connected-main .slot-add button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){body.studio-system :is(.ops-links a,.finance-debt-bar>span,.finance-sim-chart span){transition:none}}
+@media(max-width:360px){
+  body.studio-system.studio-connected .studio-connected-header{padding-inline:10px}
+  body.studio-system .studio-connected-brand{font-size:16px;gap:7px}
+  .studio-connected-brand img{width:33px;height:32px}
+  .studio-sites-menu{right:10px}
+  .studio-sites-menu summary{padding:7px 9px;font-size:11px}
+}
+@media print{
+  body.studio-system.printing-planning #studioPlanningTools,
+  body.studio-system.printing-planning #studioPlanningTools :is(article,output,pre,input,select,textarea){
+    background:#fff!important;color:#111!important;border-color:#aaa!important;box-shadow:none!important;color-scheme:light;
+  }
+  body.studio-system.printing-planning #studioPlanningTools :is(h2,h3,p,label,summary){color:#111!important}
+}
