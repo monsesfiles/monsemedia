@@ -145,10 +145,17 @@ document.addEventListener("DOMContentLoaded", () => {
         clearTimeout(settleTimer);
         settleTimer = setTimeout(settle, 170);
     }, { passive: true });
-    track.addEventListener("pointerdown", () => {
-        setPaused(true);
-        requested = null;
+    let touchStart = null;
+    track.addEventListener("pointerdown", event => {
+        touchStart = {x:event.clientX,y:event.clientY};
+        if(event.pointerType === "mouse") {setPaused(true);requested=null;}
     }, { passive: true });
+    track.addEventListener("pointermove", event => {
+        if(!touchStart || event.pointerType === "mouse") return;
+        const dx=Math.abs(event.clientX-touchStart.x),dy=Math.abs(event.clientY-touchStart.y);
+        if(dx>12 && dx>dy){setPaused(true);requested=null;touchStart=null;}
+    }, {passive:true});
+    for(const name of ["pointerup","pointercancel"]) track.addEventListener(name,()=>{touchStart=null;},{passive:true});
     track.addEventListener("wheel", event => {
         if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey) {
             setPaused(true);
@@ -156,7 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }, { passive: true });
     track.addEventListener("pointerenter", event => {
-        if (event.pointerType === "mouse") { hovered = true; updateClock(); }
+        if (event.pointerType === "mouse" && matchMedia("(hover: hover) and (pointer: fine)").matches) { hovered = true; updateClock(); }
     }, { passive: true });
     track.addEventListener("pointerleave", event => {
         if (event.pointerType === "mouse") { hovered = false; updateClock(); }
@@ -181,9 +188,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // scrolls down to the inquiry form. Resume the same remaining time.
     if (window.IntersectionObserver) {
         new IntersectionObserver(entries => {
-            visible = entries[0].isIntersecting && entries[0].intersectionRatio >= .35;
+            const entry = entries[0];
+            visible = entry.isIntersecting && entry.intersectionRect.height >= Math.min(entry.boundingClientRect.height, window.innerHeight) * .20;
             updateClock();
-        }, { threshold: [0, .35] }).observe(track);
+        }, { threshold: [0, .05, .1, .15, .2, .25, .35, .5] }).observe(track);
     } else {
         const checkVisibility = () => {
             const rect = track.getBoundingClientRect();
