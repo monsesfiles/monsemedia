@@ -20,7 +20,23 @@
 #workspace #opsAshForm label{display:grid;gap:6px}
 #workspace #studioPlanner{position:static;width:100%;max-width:none;margin:0 0 16px}
 #workspace .noir-topbar{position:sticky;top:0;z-index:20;background:#100b0ef5;padding:8px 0}
+#workspace .ops-mobile-footer{display:none}
 @media(max-width:1023px){
- body.studio-command #workspace .noir-sidebar-links{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:4px;padding:2px 0}
- body.studio-command #workspace .noir-sidebar-links a{flex:0 0 92px;scroll-snap-align:start;min-height:58px;line-height:1.15}
+ body.studio-command:has(#workspace:not([hidden])){--ops-mobile-header:calc(78px + env(safe-area-inset-top,0px))}
+ body.studio-command:has(#workspace:not([hidden])) .admin-main{padding-top:calc(var(--ops-mobile-header) + 13px)}
+ body.studio-command #workspace .noir-sidebar{
+  inset:0 0 auto;width:100%;height:var(--ops-mobile-header);min-height:0;padding:calc(7px + env(safe-area-inset-top,0px)) 6px 7px;
+  border:0;border-bottom:1px solid #a65258;border-radius:0;box-shadow:0 7px 25px #0008;overflow:hidden
+ }
+ body.studio-command #workspace .noir-sidebar>.noir-sidebar-links{display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:4px;padding:2px 0;min-width:0;height:100%}
+ body.studio-command #workspace .noir-sidebar>.noir-sidebar-links a{flex:0 0 92px;scroll-snap-align:start;min-height:54px;line-height:1.15}
+ body.studio-command #workspace .ops-mobile-footer{
+  position:fixed;z-index:150;inset:auto 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px));border-top:1px solid #a65258;
+  background:linear-gradient(180deg,#1f1117ee,#100b0eee);backdrop-filter:blur(18px);box-shadow:0 -10px 30px #0008
+ }
+ body.studio-command #workspace .ops-mobile-footer a{min-width:0;min-height:54px;overflow-wrap:anywhere}
+ body.studio-command #workspace .noir-topbar{top:var(--ops-mobile-header)}
+ body.studio-command #workspace [id]{scroll-margin-top:calc(var(--ops-mobile-header) + 130px)}
+ body.studio-command #studioOverview{scroll-margin-top:calc(var(--ops-mobile-header) + 8px)}
 }
