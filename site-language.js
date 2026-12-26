@@ -61,6 +61,17 @@ const ES = {
   "THE CREATION": "LA CREACIÓN",
   "Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.": "Una vez definidos los detalles y el acuerdo, comienzo a dar vida a tu visión a través de la fotografía, el cine, el diseño o el desarrollo digital.",
   "THE DELIVERY": "LA ENTREGA",
+  "Introduction": "Introducción",
+  "Services": "Servicios",
+  "Process": "Proceso",
+  "Contact overview": "Información de contacto",
+  "Contact sections": "Secciones de contacto",
+  "Previous section": "Sección anterior",
+  "Next section": "Siguiente sección",
+  "Swipe to explore": "Desliza para explorar",
+  "Creative services": "Servicios creativos",
+  "The creative process": "El proceso creativo",
+  "Standard delivery is a downloadable gallery through the Monse Media Client Portal on this website, included at no extra charge. Your completed work will be available in the agreed timeframe.": "La entrega estándar es una galería descargable a través del portal de clientes de Monse Media en este sitio web, incluida sin costo adicional. Tu trabajo terminado estará disponible en el plazo acordado.",
   "Receive your completed creative work according to the deliverables and timeline established for your project.": "Recibe tu trabajo creativo terminado según las entregas y los plazos establecidos para tu proyecto.",
   "READY TO BRING YOUR VISION TO LIFE?": "¿LISTO PARA DAR VIDA A TU VISIÓN?",
   "GOOD IDEAS": "LAS BUENAS IDEAS",
@@ -781,3 +792,4 @@ function init() {
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init,{once:true});
 else init();
 })();
+

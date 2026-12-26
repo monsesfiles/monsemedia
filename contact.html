@@ -73,7 +73,8 @@
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="contact-monochrome.css?v=20261220-2">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261223-1" defer></script>
+<link rel="stylesheet" href="contact-carousel.css?v=20261226-1">
+<script src="site-language.js?v=20261226-contact-1" defer></script>
 <style id="monse-quote-styles">
 /* Monse Media | Quote builder – preserves the existing inquiry transport. */
 .contact-page .mq-tabs[hidden],.contact-page .mq-steps[hidden],.contact-page .mq-project[hidden],.contact-page .mq-details[hidden],.contact-page .mq-next[hidden],.contact-page .mq-actions[hidden],.contact-page .mq-back[hidden],.contact-page .mq-estimate[hidden],.contact-page .mq-compact[hidden],.contact-page .mq-message[hidden],.contact-page .contact-identity-fields[hidden],.contact-page .contact-service-fieldset[hidden],.contact-page .mq-hourly[hidden],.contact-page .mq-addons[hidden],.contact-page .mq-estimate-row[hidden]{display:none!important}
@@ -169,7 +170,18 @@
 
     <main>
 
-        <section class="contact-hero">
+        <section class="contact-story" aria-label="Contact overview">
+            <div class="contact-story-controls" role="group" aria-label="Contact sections" hidden>
+                <button class="contact-story-arrow contact-story-prev" type="button" aria-label="Previous section" aria-controls="contact-story-track"><span aria-hidden="true"></span></button>
+                <div class="contact-story-tabs">
+                    <button type="button" data-story-index="0" aria-controls="contact-story-intro" aria-pressed="true">Introduction</button>
+                    <button type="button" data-story-index="1" aria-controls="contact-story-services" aria-pressed="false">Services</button>
+                    <button type="button" data-story-index="2" aria-controls="contact-story-process" aria-pressed="false">Process</button>
+                </div>
+                <button class="contact-story-arrow contact-story-next" type="button" aria-label="Next section" aria-controls="contact-story-track"><span aria-hidden="true"></span></button>
+            </div>
+            <div class="contact-story-track" id="contact-story-track" tabindex="0" role="region" aria-label="Swipe to explore">
+        <section class="contact-hero contact-story-slide" id="contact-story-intro" aria-label="Introduction">
 
             <div class="contact-hero-content">
 
@@ -192,6 +204,10 @@
 
             </div>
 
+        </section>
+                <section class="contact-process contact-story-slide" id="contact-story-services" aria-label="Creative services"><div class="statement-services"><p class="process-kicker">WHAT I OFFER</p><h2>CREATIVE SERVICES.</h2><a href="portfolio.html?category=photography#my-work"><span>01</span> Photography <b>↗</b></a><a href="portfolio.html?category=videography#my-work"><span>02</span> Videography <b>↗</b></a><a href="portfolio.html?category=graphic-design#my-work"><span>03</span> Graphic Design <b>↗</b></a><a href="webdesign.html"><span>04</span> Web Design <b>↗</b></a><a href="#contact"><span>05</span> Creative Direction <b>↗</b></a></div></section>
+                <section class="contact-process contact-story-slide" id="contact-story-process" aria-label="The creative process"><div class="process-left"><p class="process-kicker">THE PROCESS</p><h2>HOW IT WORKS.</h2><div class="process-step"><span>01</span><div><h3>THE INQUIRY</h3><p>Submit an inquiry through my contact page. Tell me about your project, your ideas, and the creative experience you are looking for.</p></div></div><div class="process-step"><span>02</span><div><h3>THE VISION</h3><p>We discuss your creative direction, inspiration, expectations, project requirements, and personalized pricing.</p></div></div><div class="process-step"><span>03</span><div><h3>THE CREATION</h3><p>Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.</p></div></div><div class="process-step"><span>04</span><div><h3>THE DELIVERY</h3><p>Standard delivery is a downloadable gallery through the Monse Media Client Portal on this website, included at no extra charge. Your completed work will be available in the agreed timeframe.</p></div></div></div></section>
+            </div>
         </section>
 
 
@@ -323,7 +339,7 @@
                                 <strong id="mq-locations-price">+$20</strong>
                             </div>
                         </section>
-                        <p class="mq-details-note" id="mq-standard-delivery" hidden data-mq-en="Standard digital delivery: 2–3 weeks, included at no charge." data-mq-es="Entrega digital estándar: 2–3 semanas, sin costo adicional.">Standard digital delivery: 2–3 weeks, included at no charge.</p>
+                        <p class="mq-details-note" id="mq-standard-delivery" hidden data-mq-en="Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge." data-mq-es="Entrega estándar: una galería descargable en el portal de clientes de este sitio web, lista en 2–3 semanas sin costo adicional.">Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge.</p>
                         <section class="mq-priced-options" id="mq-delivery-options" aria-labelledby="mq-delivery-heading" hidden>
                             <h3 class="mq-priced-title" id="mq-delivery-heading" data-mq-en="EXPEDITED DELIVERY" data-mq-es="ENTREGA URGENTE">EXPEDITED DELIVERY</h3>
                             <div class="mq-field">
@@ -567,7 +583,7 @@
 
         </section>
 
-<section class="contact-process" aria-label="Creative process and services"><div class="statement-services"><p class="process-kicker">WHAT I OFFER</p><h2>CREATIVE SERVICES.</h2><a href="portfolio.html?category=photography#my-work"><span>01</span> Photography <b>↗</b></a><a href="portfolio.html?category=videography#my-work"><span>02</span> Videography <b>↗</b></a><a href="portfolio.html?category=graphic-design#my-work"><span>03</span> Graphic Design <b>↗</b></a><a href="webdesign.html"><span>04</span> Web Design <b>↗</b></a><a href="#contact"><span>05</span> Creative Direction <b>↗</b></a></div><div class="process-left"><p class="process-kicker">THE PROCESS</p><h2>HOW IT WORKS.</h2><div class="process-step"><span>01</span><div><h3>THE INQUIRY</h3><p>Submit an inquiry through my contact page. Tell me about your project, your ideas, and the creative experience you are looking for.</p></div></div><div class="process-step"><span>02</span><div><h3>THE VISION</h3><p>We discuss your creative direction, inspiration, expectations, project requirements, and personalized pricing.</p></div></div><div class="process-step"><span>03</span><div><h3>THE CREATION</h3><p>Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.</p></div></div><div class="process-step"><span>04</span><div><h3>THE DELIVERY</h3><p>Receive your completed creative work according to the deliverables and timeline established for your project.</p></div></div></div></section>
+
 
 
 
@@ -1002,7 +1018,7 @@
         return { total, additional: total - 1, price: (total - 1) * 20 };
     }
     const deliveryOptions = {
-        standard: { name: ["Standard (2–3 weeks)", "Estándar (2–3 semanas)"], price: 0 },
+        standard: { name: ["Online gallery (2–3 weeks)", "Galería en línea (2–3 semanas)"], price: 0 },
         week: { name: ["Within 1 week", "En 1 semana"], price: 100 },
         days: { name: ["Within 3 days", "En 3 días"], price: 150 }
     };
@@ -1436,6 +1452,7 @@
 
     <script src="booking.js?v=20261220-contact-1" defer></script>
     <script src="contact-monochrome.js?v=20261219-1" defer></script>
+    <script src="contact-carousel.js?v=20261226-1" defer></script>
 
 <footer class="site-footer">
 
@@ -1514,3 +1531,4 @@
 </body>
 
 </html>
+

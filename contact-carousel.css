@@ -1,0 +1,122 @@
+/* The original introduction, service list, and process share one horizontal
+   scroll-snap section. Natural panel height prevents clipping or nested
+   vertical scrolling on small screens and with enlarged/translated text. */
+.contact-page .contact-story {
+    min-width: 0;
+    max-width: 100%;
+    background: #000;
+    color: #fff;
+    border-bottom: 1px solid #54262e;
+}
+.contact-page .contact-story-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #8e414b #13090c;
+    -webkit-overflow-scrolling: touch;
+}
+.contact-page .contact-story-track:focus-visible {
+    outline: 2px solid #ff7775;
+    outline-offset: -2px;
+}
+.contact-page .contact-story-slide {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+body.contact-page .contact-story .contact-hero {
+    min-height: clamp(430px, 49vw, 690px);
+}
+body.contact-page .contact-story .contact-process {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0;
+    padding: clamp(32px, 4vw, 64px) 8%;
+}
+body.contact-page .contact-story .contact-process::before {
+    display: none;
+}
+body.contact-page .contact-story .contact-process > div {
+    width: 100%;
+    max-width: 900px;
+    margin-inline: auto;
+}
+body.contact-page .contact-story .statement-services a {
+    padding-block: clamp(14px, 2vw, 22px);
+}
+body.contact-page .contact-story .process-step {
+    padding-bottom: 18px;
+}
+body.contact-page .contact-story .process-step:last-child {
+    padding-bottom: 0;
+}
+.contact-page .contact-story-controls[hidden] { display: none !important; }
+.contact-page .contact-story-controls {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: clamp(4px, 1.5vw, 20px);
+    align-items: center;
+    padding: 5px 8%;
+    background: #0b0809;
+    border-bottom: 1px solid #54262e;
+}
+.contact-page .contact-story-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-self: center;
+    width: min(100%, 540px);
+    gap: 4px;
+}
+.contact-page .contact-story-controls button {
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: #d8b9be;
+    cursor: pointer;
+    font: 600 clamp(10px, 1.3vw, 13px)/1.3 Raleway, Arial, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.contact-page .contact-story-tabs button {
+    padding: 7px 3px;
+    border-bottom: 2px solid transparent;
+    overflow-wrap: anywhere;
+}
+.contact-page .contact-story-tabs button[aria-pressed="true"] {
+    color: #fff;
+    border-bottom-color: #ff7775;
+}
+.contact-page .contact-story-controls button:hover:not(:disabled) { color: #fff; }
+.contact-page .contact-story-controls button:focus-visible { outline: 2px solid #ff7775; outline-offset: -3px; }
+.contact-page .contact-story-arrow {
+    display: grid;
+    place-items: center;
+}
+.contact-page .contact-story-arrow span {
+    width: 11px;
+    height: 11px;
+    border-right: 1.5px solid currentColor;
+    border-top: 1.5px solid currentColor;
+    transform: rotate(45deg);
+}
+.contact-page .contact-story-prev span { transform: rotate(-135deg); }
+.contact-page .contact-story-arrow:disabled { opacity: .3; cursor: default; }
+@media (max-width: 760px) {
+    .contact-page .contact-story-controls { padding-inline: 3%; }
+    .contact-page .contact-story-tabs { gap: 0; }
+    body.contact-page .contact-story .contact-process { padding: 30px 7%; }
+    body.contact-page .contact-story .contact-process h2 { margin-bottom: 19px; }
+    body.contact-page .contact-story .process-step { gap: 13px; padding-bottom: 17px; }
+    body.contact-page .contact-story .process-step p { line-height: 1.55; }
+    body.contact-page .contact-story .contact-hero { padding: 55px 6%; }
+}
