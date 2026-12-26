@@ -1169,19 +1169,22 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         const price = Math.round([usb, locations, delivery, second, prints, graduation].reduce((sum, entry) => sum + (entry?.price || 0), 0) * 100) / 100;
         return { usb, locations, delivery, second, prints, graduation, price };
     }
-    function startingEstimate(service, hours) {
+    function hourlyRate(service, category) {
+        return service === "photography" && category === "Commercial / Business" ? 150 : serviceCatalog[service]?.hourly;
+    }
+    function startingEstimate(service, hours, category) {
         const item = serviceCatalog[service];
         if (!item) return null;
         if (item.hourly) {
             const duration = Number(hours);
-            return Number.isInteger(duration) && duration >= 1 && duration <= 12 ? item.hourly * duration : null;
+            return Number.isInteger(duration) && duration >= 1 && duration <= 12 ? hourlyRate(service, category) * duration : null;
         }
         return item.base || null;
     }
     function quoteText(inquiry) {
         const item = serviceCatalog[inquiry.service];
         const { usb, locations, delivery, second, prints, graduation, price } = priceAddons(inquiry);
-        const base = startingEstimate(inquiry.service, inquiry.hours);
+        const base = startingEstimate(inquiry.service, inquiry.hours, inquiry.category);
         const amount = base === null ? null : base + price;
         const lines = [
             "QUOTE REQUEST — ESTIMATE ONLY; NOT A CONFIRMED BOOKING",
@@ -1189,7 +1192,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             "Project type: " + inquiry.category
         ];
         if (item.hourly) {
-            lines.push("Coverage: " + inquiry.hours + " hour(s) at " + money(item.hourly) + "/hour",
+            lines.push("Coverage: " + inquiry.hours + " hour(s) at " + money(hourlyRate(inquiry.service, inquiry.category)) + "/hour",
                 "Number of people: " + inquiry.people);
         }
         lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"));
@@ -1635,7 +1638,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             const key = service();
             const item = serviceCatalog[key];
             if (!item) return;
-            const base = startingEstimate(key, hours.value);
+            const base = startingEstimate(key, hours.value, category.value);
             const amount = base === null ? null : base + priceAddons({
                 service: key, category: category.value, hours: hours.value, people: people.value, extras: chosenExtras(), usb, locations, delivery: deliverySpeed.value,
                 second, prints: selectedPrintQuantities()
@@ -1645,7 +1648,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-compact-value").textContent = estimate;
             id("mq-dock-value").textContent = estimate;
             id("mq-rate").textContent = item.hourly
-                ? tr("Starting at " + money(item.hourly) + "/hour.","Desde " + money(item.hourly) + "/hora.")
+                ? tr("Starting at " + money(hourlyRate(key, category.value)) + "/hour.","Desde " + money(hourlyRate(key, category.value)) + "/hora.")
                 : item.base ? tr("Starting website package.","Paquete inicial de sitio web.") : tr("Based on project scope.","Según el alcance del proyecto.");
             id("mq-compact-rate").textContent = id("mq-rate").textContent;
             id("mq-summary-service").textContent = pair(item.name);
@@ -1884,4 +1887,5 @@ window.addEventListener("resize",resize);resize();
 </body>
 
 </html>
+
 
