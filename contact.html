@@ -172,6 +172,29 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 @media(max-width:390px){.contact-page .mq-addon-name{font-size:13px}.contact-page .mq-addon-amount{font-size:13px}.contact-page .mq-addon-head{gap:0}.contact-page .mq-addon-trigger{padding-right:9px;gap:8px}.contact-page .mq-print-item{grid-template-columns:minmax(0,1fr) 55px 34px;gap:5px;padding:7px}.contact-page .mq-print-remove{min-width:34px}.contact-page .mq-dock strong{font-size:18px}}
 </style>
 
+<style>
+/* Contact chapters: cinematic masks, staggered rules, monochrome progress. */
+.contact-page .contact-story-controls{background:#080808;border-color:#333}
+.contact-page .contact-story-controls button{color:#aaa}
+.contact-page .contact-story-tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:#444}
+.contact-page .contact-story-tabs button[aria-pressed="true"]::after{background:#fff}
+.contact-page .contact-story-toggle{border-left-color:#333!important}
+.contact-page .contact-story-track{transition:opacity .4s ease;scrollbar-color:#777 #111}
+.contact-page .contact-story .chapter-line{display:block;overflow:hidden}
+.contact-page .contact-story .chapter-line>span{display:block}
+.contact-page .contact-story .statement-services a,.contact-page .contact-story .process-step{position:relative}
+.contact-page .contact-story .statement-services a:hover{translate:5px 0;transition:translate .25s ease}
+@media(prefers-reduced-motion:no-preference){
+.contact-page .contact-story-slide.is-story-active h1{animation:none}
+.contact-page .contact-story-slide.is-story-active .chapter-line>span{animation:chapter-rise .85s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.12s + var(--line)*.18s)}
+.contact-page .contact-story-slide.is-story-active .contact-hero-description{animation-delay:.85s}
+.contact-page .contact-story-slide.is-story-active :is(.statement-services a,.process-step)::after{content:"";position:absolute;top:0;left:0;width:100%;height:1px;background:#aaa;transform-origin:left;animation:chapter-rule .9s ease both;animation-delay:inherit;pointer-events:none}
+.contact-page .contact-story-slide.is-story-active :is(.statement-services a,.process-step){animation-name:chapter-row}
+}
+@keyframes chapter-rise{from{transform:translateY(105%);opacity:.2}to{transform:translateY(0);opacity:1}}
+@keyframes chapter-rule{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:.65}}
+@keyframes chapter-row{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
 </head>
 
 
@@ -1755,7 +1778,7 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 
     <script src="booking.js?v=20261220-contact-1" defer></script>
     <script src="contact-monochrome.js?v=20261219-1" defer></script>
-    <script src="contact-carousel.js?v=20261226-2" defer></script>
+    <script src="contact-carousel.js?v=20261226-3" defer></script>
 
 <footer class="site-footer">
 
@@ -1831,6 +1854,15 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 </footer>
 <script src="site-music.js?v=20261216-1" defer></script>
 <script src="footer-video.js?v=20261216-mobile-2" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+const h=document.querySelector("#contact-story-intro h1");
+if(!h||!h.querySelector("br"))return;
+const lines=h.innerHTML.split(/<br\s*\/?\s*>/i);
+if(lines.length!==3)return;
+h.replaceChildren(...lines.map((line,i)=>{const outer=document.createElement("span"),inner=document.createElement("span");outer.className="chapter-line";outer.style.setProperty("--line",i);inner.textContent=line.trim();outer.append(inner);return outer;}));
+});
+</script>
 </body>
 
 </html>
