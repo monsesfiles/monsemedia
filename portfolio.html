@@ -55,10 +55,32 @@
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
 <script src="site-language.js?v=20261223-1" defer></script>
+<style>
+#portfolio-intro{position:fixed;inset:0;z-index:99999;background:#080608;color:#fff;overflow:hidden;isolation:isolate;font-family:Raleway,sans-serif}
+#portfolio-intro[hidden]{display:none!important}
+#portfolio-intro .pi-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.65;filter:contrast(1.12);animation:pi-zoom 2.4s ease-out both}
+#portfolio-intro .pi-shade{position:absolute;inset:0;background:linear-gradient(90deg,#080608e8,transparent 85%),linear-gradient(0deg,#080608b0,transparent 60%);pointer-events:none}
+#portfolio-intro .pi-scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 5px,#fff1 6px 7px);opacity:.22;pointer-events:none}
+#portfolio-intro .pi-copy{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);animation:pi-reveal .55s ease-out both}
+#portfolio-intro .pi-kicker{font:500 12px Poppins,sans-serif;letter-spacing:.25em;color:#ff6666}
+#portfolio-intro .pi-title{font:600 clamp(36px,9vw,120px)/1 Raleway,sans-serif;letter-spacing:-.04em;margin:18px 0;text-transform:uppercase;overflow-wrap:anywhere}
+#portfolio-intro .pi-meta{position:absolute;top:max(24px,env(safe-area-inset-top));left:8%;font:12px Poppins,sans-serif;letter-spacing:.15em}
+#portfolio-intro .pi-skip{position:absolute;right:5%;top:max(20px,env(safe-area-inset-top));background:#080608d9;color:white;border:1px solid #fff7;padding:12px 18px;font:500 12px Poppins,sans-serif;cursor:pointer}
+#portfolio-intro .pi-progress{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:8%;right:8%;height:2px;background:#fff4}
+#portfolio-intro .pi-progress span{display:block;height:100%;background:#e4201b;transform-origin:left;animation:pi-progress var(--pi-duration) linear both}
+#portfolio-intro .pi-brand{font-family:gunter,Raleway,sans-serif}
+.pi-replay{display:block;margin:16px auto;background:transparent;color:inherit;border:1px solid currentColor;padding:9px 15px;font:500 11px Poppins,sans-serif;letter-spacing:.13em;cursor:pointer}
+@keyframes pi-zoom{from{transform:scale(1.09)}to{transform:scale(1)}}
+@keyframes pi-reveal{from{opacity:0;clip-path:inset(0 100% 0 0);translate:0 12px}to{opacity:1;clip-path:inset(0);translate:0 0}}
+@keyframes pi-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:760px){#portfolio-intro .pi-title{font-size:clamp(35px,11vw,72px)}#portfolio-intro .pi-image{object-position:center}#portfolio-intro .pi-meta{font-size:9px}}
+@media(prefers-reduced-motion:reduce){#portfolio-intro *{animation:none!important}}
+</style>
 </head>
 
 
 <body class="portfolio-page">
+<div id="portfolio-intro" hidden role="dialog" aria-modal="true" aria-label="Portfolio introduction"><img class="pi-image" alt=""><div class="pi-shade"></div><div class="pi-scan"></div><div class="pi-meta">MONSE MEDIA / CREATIVE ARCHIVE</div><div class="pi-copy"><div class="pi-kicker"></div><div class="pi-title"></div></div><button class="pi-skip" type="button">SKIP INTRO</button><div class="pi-progress"><span></span></div></div>
 
 
     <!-- ==========================================
@@ -1500,6 +1522,17 @@
 
 <script src="site-music.js?v=20261216-1" defer></script>
 <script src="footer-video.js?v=20261216-mobile-2" defer></script>
+<script>
+(()=>{const intro=document.getElementById('portfolio-intro'),hero=document.querySelector('.portfolio-hero'),image=intro.querySelector('.pi-image'),copy=intro.querySelector('.pi-copy'),title=intro.querySelector('.pi-title'),kicker=intro.querySelector('.pi-kicker'),skip=intro.querySelector('.pi-skip'),progress=intro.querySelector('.pi-progress span');const replay=document.createElement('button');replay.type='button';replay.className='pi-replay';replay.textContent='REPLAY INTRO';hero.append(replay);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:760px)');
+const frames=[['01 / CREATIVE DOSSIER','MONSE MONTES','images/portfolio-banner.jpg'],['02 / SELECTED WORK','VISUAL STORIES','images/portfolio-01.jpg'],['03 / THE ARCHIVE','IMAGE & EMOTION','images/portfolio-04.jpg'],['04 / CREATIVE DIRECTION','BEYOND THE FRAME','images/portfolio-08.jpg'],['05 / SELECTED WORK','THE COLLECTION','images/portfolio-12.jpg'],['06 / ACCESS GRANTED','MONSE MEDIA','images/portfolio-20.jpg']];
+let timers=[],oldOverflow='',focus=null,active=false;const clear=()=>{timers.forEach(clearTimeout);timers=[];};function close(){if(!active)return;active=false;clear();intro.hidden=true;document.body.style.overflow=oldOverflow;for(const el of blocked)el.inert=false;focus?.focus({preventScroll:true});}
+const blocked=[...document.body.children].filter(el=>['HEADER','MAIN','FOOTER'].includes(el.tagName));
+function start(){if(active||reduce.matches)return;active=true;focus=document.activeElement;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';intro.hidden=false;blocked.forEach(el=>el.inert=true);skip.focus({preventScroll:true});const sequence=mobile.matches?[frames[0],frames[1],frames[3],frames[5]]:frames;const duration=mobile.matches?8000:14000;intro.style.setProperty('--pi-duration',duration+'ms');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';sequence.forEach((f,i)=>{const show=()=>{image.src=f[2];kicker.textContent=f[0];title.textContent=f[1];title.classList.toggle('pi-brand',i===sequence.length-1);for(const el of [copy,image]){el.style.animation='none';void el.offsetWidth;el.style.animation='';}};if(i===0)show();else timers.push(setTimeout(show,i*duration/sequence.length));});timers.push(setTimeout(close,duration));}
+skip.addEventListener('click',close);replay.addEventListener('click',start);document.addEventListener('keydown',e=>{if(active&&e.key==='Escape')close();if(active&&e.key==='Tab'){e.preventDefault();skip.focus();}});reduce.addEventListener?.('change',()=>{if(reduce.matches)close();replay.hidden=reduce.matches;});replay.hidden=reduce.matches;
+try{if(!sessionStorage.getItem('monse-portfolio-intro-v1')&&!location.hash&&!location.search&&!reduce.matches){sessionStorage.setItem('monse-portfolio-intro-v1','1');start();}}catch{}
+})();
+</script>
 </body>
 
 </html>
