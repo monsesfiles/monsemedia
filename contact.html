@@ -120,6 +120,13 @@
   .contact-page .mq-field select{font-size:16px}
 }
 @media(max-width:390px){.contact-page .mq-addons-grid,.contact-page .mq-two{grid-template-columns:1fr}.contact-page .mq-steps{gap:6px}.contact-page .mq-steps span{white-space:normal;font-size:11px}.contact-page .mq-actions{flex-wrap:wrap}.contact-page .mq-compact{flex-wrap:wrap}}
+/* USB delivery: reveal the capacity and connector only when the add-on is selected. */
+.contact-page .mq-usb-options[hidden],.contact-page .mq-usb-compact[hidden]{display:none!important}
+.contact-page .mq-usb-options{display:grid;gap:12px;min-width:0;padding:15px;border:1px solid #a44d57;border-radius:9px;background:linear-gradient(145deg,#33131b,#150b0f)}
+.contact-page .mq-usb-title{margin:0;color:#f8e1e5;font:600 11px/1.5 Raleway,Arial,sans-serif;letter-spacing:.12em}
+.contact-page .mq-usb-price-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #673640;padding-top:11px;color:#f8e1e5;font-size:13px}
+.contact-page .mq-usb-price-row strong{font:500 23px/1.25 Raleway,Arial,sans-serif;white-space:nowrap}
+.contact-page .mq-usb-compact{font-size:12px;color:#f3d4da;margin:5px 0 0}
 </style>
 
 </head>
@@ -295,6 +302,33 @@
                             <legend data-mq-en="OPTIONAL ADD-ONS" data-mq-es="SERVICIOS ADICIONALES">OPTIONAL ADD-ONS</legend>
                             <div class="mq-addons-grid" id="mq-extras"></div>
                         </fieldset>
+                        <section class="mq-usb-options" id="mq-usb-options" aria-labelledby="mq-usb-heading" hidden>
+                            <h3 class="mq-usb-title" id="mq-usb-heading" data-mq-en="USB DELIVERY OPTIONS" data-mq-es="OPCIONES DE ENTREGA EN USB">USB DELIVERY OPTIONS</h3>
+                            <p class="mq-details-note" data-mq-en="Choose the storage capacity and connection for your flash drive." data-mq-es="Elige la capacidad y el tipo de conexión de tu memoria USB.">Choose the storage capacity and connection for your flash drive.</p>
+                            <div class="mq-two">
+                                <div class="mq-field">
+                                    <label for="mq-usb-capacity" data-mq-en="STORAGE CAPACITY" data-mq-es="CAPACIDAD">STORAGE CAPACITY</label>
+                                    <select id="mq-usb-capacity" disabled>
+                                        <option value="32">32 GB</option>
+                                        <option value="64" selected>64 GB</option>
+                                        <option value="128">128 GB</option>
+                                    </select>
+                                </div>
+                                <div class="mq-field">
+                                    <label for="mq-usb-type" data-mq-en="CONNECTION TYPE" data-mq-es="TIPO DE CONEXIÓN">CONNECTION TYPE</label>
+                                    <select id="mq-usb-type" disabled>
+                                        <option value="a" data-mq-en="Standard USB-A" data-mq-es="USB-A estándar">Standard USB-A</option>
+                                        <option value="c" data-mq-en="USB-C only" data-mq-es="Solo USB-C">USB-C only</option>
+                                        <option value="dual" data-mq-en="Dual USB-A + USB-C" data-mq-es="USB-A + USB-C doble">Dual USB-A + USB-C</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mq-usb-price-row" aria-live="polite">
+                                <span data-mq-en="USB delivery add-on" data-mq-es="Adicional de entrega en USB">USB delivery add-on</span>
+                                <strong id="mq-usb-price">+$20</strong>
+                            </div>
+                            <p class="mq-details-note" data-mq-en="This amount is included in your starting estimate. Storage needs are confirmed before booking." data-mq-es="Este importe se incluye en tu precio inicial estimado. La capacidad necesaria se confirma antes de reservar.">This amount is included in your starting estimate. Storage needs are confirmed before booking.</p>
+                        </section>
                     </div>
                     <div class="mq-details" id="mq-details" hidden data-no-translate>
                         <div class="mq-two">
@@ -341,7 +375,7 @@
                     </div>
 
                     <div class="mq-compact" id="mq-compact" hidden data-no-translate aria-live="polite">
-                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
+                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
                         <strong id="mq-compact-value">$100+</strong>
                     </div>
                     <button type="button" class="contact-submit mq-next" id="mq-next" hidden data-no-translate data-mq-en="CONTINUE TO YOUR DETAILS →" data-mq-es="CONTINUAR A TUS DATOS →">CONTINUE TO YOUR DETAILS →</button>
@@ -397,8 +431,9 @@
                             <div class="mq-estimate-row"><span data-mq-en="Project" data-mq-es="Proyecto">Project</span><strong id="mq-summary-category">Graduation</strong></div>
                             <div class="mq-estimate-row" id="mq-summary-coverage"><span data-mq-en="Coverage" data-mq-es="Cobertura">Coverage</span><strong id="mq-summary-hours">1 hour</strong></div>
                             <div class="mq-estimate-row"><span data-mq-en="Add-ons" data-mq-es="Adicionales">Add-ons</span><strong id="mq-summary-addons">None selected</strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-usb" hidden><span data-mq-en="USB delivery" data-mq-es="Entrega en USB">USB delivery</span><strong id="mq-summary-usb-value"></strong></div>
                         </div>
-                        <p class="mq-estimate-note" data-mq-en="No payment is required to request a quote. Add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking." data-mq-es="No se requiere pago para solicitar una cotización. Los servicios adicionales, los viajes, la complejidad y el precio final se revisan individualmente. Esto no es una reserva confirmada.">No payment is required to request a quote. Add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking.</p>
+                        <p class="mq-estimate-note" data-mq-en="No payment is required to request a quote. Selected USB delivery is included; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking." data-mq-es="No se requiere pago para solicitar una cotización. La entrega en USB seleccionada está incluida; los demás servicios adicionales, viajes, complejidad y precio final se revisan individualmente. Esto no es una reserva confirmada.">No payment is required to request a quote. Selected USB delivery is included; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking.</p>
                     </div>
                 </section>
 
@@ -880,6 +915,21 @@
             extras: [["Additional consultation","Consulta adicional"]]
         }
     };
+    // Client-facing USB delivery add-on prices (USD), not retail costs.
+    const usbPrices = {
+        "32": { a: 15, c: 40, dual: 25 },
+        "64": { a: 20, c: 25, dual: 35 },
+        "128": { a: 30, c: 30, dual: 40 }
+    };
+    const usbNames = {
+        a: ["Standard USB-A", "USB-A estándar"],
+        c: ["USB-C only", "Solo USB-C"],
+        dual: ["Dual USB-A + USB-C", "USB-A + USB-C doble"]
+    };
+    function usbOption(capacity, type) {
+        if (!Object.hasOwn(usbPrices, capacity) || !Object.hasOwn(usbNames, type)) return null;
+        return { capacity: String(capacity), type, name: usbNames[type], price: usbPrices[capacity][type] };
+    }
     const money = amount => "$" + amount.toLocaleString("en-US");
     function startingEstimate(service, hours) {
         const item = serviceCatalog[service];
@@ -892,7 +942,10 @@
     }
     function quoteText(inquiry) {
         const item = serviceCatalog[inquiry.service];
-        const amount = startingEstimate(inquiry.service, inquiry.hours);
+        const usb = inquiry.extras.includes("USB delivery") && inquiry.usb
+            ? usbOption(inquiry.usb.capacity, inquiry.usb.type) : null;
+        const base = startingEstimate(inquiry.service, inquiry.hours);
+        const amount = base === null ? null : base + (usb?.price || 0);
         const lines = [
             "QUOTE REQUEST — ESTIMATE ONLY; NOT A CONFIRMED BOOKING",
             "Service: " + item.name[0],
@@ -902,8 +955,10 @@
             lines.push("Coverage: " + inquiry.hours + " hour(s) at " + money(item.hourly) + "/hour",
                 "Number of people: " + inquiry.people);
         }
-        lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"),
-            "Add-ons (individually quoted): " + (inquiry.extras.join(", ") || "None selected"));
+        lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"));
+        if (usb) lines.push("USB delivery: " + usb.capacity + " GB, " + usb.name[0] + " — " + money(usb.price) + " (included in starting estimate)");
+        const otherExtras = inquiry.extras.filter(extra => extra !== "USB delivery" || !usb);
+        lines.push("Other add-ons (individually quoted): " + (otherExtras.join(", ") || "None selected"));
         if (inquiry.date) lines.push("Preferred date: " + inquiry.date);
         if (inquiry.time) lines.push("Preferred time: " + inquiry.time + " (Amarillo, Central Time)");
         if (inquiry.location) lines.push("Preferred location: " + inquiry.location);
@@ -928,6 +983,9 @@
         const hours = id("mq-hours");
         const people = id("mq-people");
         const extras = id("mq-extras");
+        const usbPanel = id("mq-usb-options");
+        const usbCapacity = id("mq-usb-capacity");
+        const usbType = id("mq-usb-type");
         const payload = id("mq-message-payload");
         const details = id("mq-details");
         const normalSubject = subject.value;
@@ -940,6 +998,25 @@
         const pair = values => values[language === "es" ? 1 : 0];
         const service = () => radios.find(radio => radio.checked)?.value || "";
         const chosenExtras = () => [...extras.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
+        function selectedUsb() {
+            return mode === "quote" && chosenExtras().includes("USB delivery")
+                ? usbOption(usbCapacity.value, usbType.value) : null;
+        }
+        function syncUsbControls() {
+            const usb = selectedUsb();
+            usbPanel.hidden = !usb;
+            usbCapacity.disabled = !usb;
+            usbType.disabled = !usb;
+            id("mq-summary-usb").hidden = !usb;
+            id("mq-usb-compact").hidden = !usb;
+            if (usb) {
+                id("mq-usb-price").textContent = "+" + money(usb.price);
+                const description = usb.capacity + " GB · " + pair(usb.name) + " · +" + money(usb.price);
+                id("mq-summary-usb-value").textContent = description;
+                id("mq-usb-compact").textContent = tr("USB delivery: ", "Entrega en USB: ") + description;
+            }
+            return usb;
+        }
         const localizeElement = element => {
             element.textContent = tr(element.dataset.mqEn, element.dataset.mqEs);
         };
@@ -990,11 +1067,13 @@
             }));
         }
         function updateEstimate() {
+            const usb = syncUsbControls();
             if (mode !== "quote") return;
             const key = service();
             const item = serviceCatalog[key];
             if (!item) return;
-            const amount = startingEstimate(key, hours.value);
+            const base = startingEstimate(key, hours.value);
+            const amount = base === null ? null : base + (usb?.price || 0);
             const estimate = amount === null ? tr("Custom quote","Cotización personalizada") : money(amount) + "+";
             id("mq-total").textContent = estimate;
             id("mq-compact-value").textContent = estimate;
@@ -1075,7 +1154,7 @@
         radios.forEach(input => input.addEventListener("change", () => {
             if (mode === "quote") sync();
         }));
-        [category,hours,people,extras].forEach(element => element.addEventListener("change", updateEstimate));
+        [category,hours,people,extras,usbCapacity,usbType].forEach(element => element.addEventListener("change", updateEstimate));
 
         // Capture before booking.js collects FormData; never send a second request.
         form.addEventListener("submit", event => {
@@ -1092,6 +1171,7 @@
                 hours: hours.value,
                 people: people.value,
                 extras: chosenExtras(),
+                usb: selectedUsb(),
                 date: id("mq-date").value,
                 time: id("mq-time").value,
                 location: id("mq-location").value.trim(),
