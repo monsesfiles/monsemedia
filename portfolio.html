@@ -204,6 +204,29 @@ body.portfolio-page .portfolio-outro h2{font-size:clamp(34px,9vw,52px);margin:18
 #portfolio-intro[data-scene="5"] .pi-media{font-size:13px;letter-spacing:.55em}
 }
 </style>
+<style>
+@media(max-width:760px){
+body.portfolio-page .portfolio-gallery{padding:12px 4% 36px;gap:14px 9px;align-items:start}
+body.portfolio-page .portfolio-card:nth-child(n){aspect-ratio:auto;grid-column:span 1;background:transparent;overflow:visible}
+body.portfolio-page .portfolio-card:nth-child(5n+1){grid-column:span 2}
+body.portfolio-page .portfolio-card>a{position:relative;inset:auto;display:block;overflow:hidden}
+body.portfolio-page .portfolio-card>a::before,body.portfolio-page .portfolio-card>a::after{display:none}
+body.portfolio-page .portfolio-card img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain;max-height:78svh;background:#101010}
+body.portfolio-page .portfolio-card-content{position:static;display:flex;align-items:center;justify-content:space-between;padding:7px 1px 0;opacity:1;transform:none}
+body.portfolio-page .portfolio-card-number{font:400 13px/1.4 Raleway,sans-serif;color:#aaa}
+body.portfolio-page .portfolio-card-label{font-size:0;letter-spacing:0}
+body.portfolio-page .portfolio-card-label::after{content:"";display:inline-block;width:10px;height:10px;background:linear-gradient(#eee,#eee) right top/7px 1px no-repeat,linear-gradient(#eee,#eee) right top/1px 7px no-repeat,linear-gradient(135deg,transparent 46%,#eee 47% 54%,transparent 55%);opacity:.8}
+body.portfolio-page .portfolio-filters{gap:18px;padding:6px 4%;scrollbar-width:none;border-bottom:1px solid #ffffff15}
+body.portfolio-page .portfolio-filters::-webkit-scrollbar{display:none}
+body.portfolio-page .portfolio-filter{position:relative;min-height:48px;font-size:10px}
+body.portfolio-page .portfolio-filter.active{color:#fff}
+body.portfolio-page .portfolio-filter::after{transition:transform .25s ease,opacity .25s ease}
+body.portfolio-page .portfolio-card>a:active img{transform:scale(.985);filter:none}
+body.portfolio-page .portfolio-card>a.has-missing-image{display:none}
+body.portfolio-page .portfolio-card:has(>a.has-missing-image){display:none}
+}
+@media(prefers-reduced-motion:reduce){body.portfolio-page .portfolio-card>a:active img{transform:none}}
+</style>
 </head>
 
 
