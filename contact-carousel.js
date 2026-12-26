@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const toggle = story.querySelector(".contact-story-toggle");
     if (!track || !controls || tabs.length !== slides.length || tabs.length !== 3 || !previous || !next || !toggle) return;
 
-    const durations = [12000, 15000, 24000];
+    const durations = [8000, 10000, 16000];
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let active = 0;
     let requested = null;
@@ -107,7 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
             wrapTimer = null;
             go(0, true);
             story.classList.remove("is-story-wrapping");
-        }, 260);
+        }, 400);
         updateClock();
     }
     function tick(now) {
@@ -173,6 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.addEventListener("visibilitychange", updateClock);
+    document.querySelector("#inquiry-form")?.addEventListener("focusin", () => setPaused(true));
     if (motion.addEventListener) motion.addEventListener("change", () => {
         if (motion.matches) setPaused(true);
     });
