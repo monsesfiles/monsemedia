@@ -120,13 +120,18 @@
   .contact-page .mq-field select{font-size:16px}
 }
 @media(max-width:390px){.contact-page .mq-addons-grid,.contact-page .mq-two{grid-template-columns:1fr}.contact-page .mq-steps{gap:6px}.contact-page .mq-steps span{white-space:normal;font-size:11px}.contact-page .mq-actions{flex-wrap:wrap}.contact-page .mq-compact{flex-wrap:wrap}}
-/* USB delivery: reveal the capacity and connector only when the add-on is selected. */
-.contact-page .mq-usb-options[hidden],.contact-page .mq-usb-compact[hidden]{display:none!important}
-.contact-page .mq-usb-options{display:grid;gap:12px;min-width:0;padding:15px;border:1px solid #a44d57;border-radius:9px;background:linear-gradient(145deg,#33131b,#150b0f)}
-.contact-page .mq-usb-title{margin:0;color:#f8e1e5;font:600 11px/1.5 Raleway,Arial,sans-serif;letter-spacing:.12em}
-.contact-page .mq-usb-price-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #673640;padding-top:11px;color:#f8e1e5;font-size:13px}
-.contact-page .mq-usb-price-row strong{font:500 23px/1.25 Raleway,Arial,sans-serif;white-space:nowrap}
-.contact-page .mq-usb-compact{font-size:12px;color:#f3d4da;margin:5px 0 0}
+/* Priced add-ons: reveal details only when selected. */
+.contact-page .mq-usb-options[hidden],.contact-page .mq-priced-options[hidden],.contact-page .mq-usb-compact[hidden],.contact-page .mq-priced-compact[hidden],.contact-page #mq-standard-delivery[hidden]{display:none!important}
+.contact-page .mq-usb-options,.contact-page .mq-priced-options{display:grid;gap:12px;min-width:0;padding:15px;border:1px solid #a44d57;border-radius:9px;background:linear-gradient(145deg,#33131b,#150b0f)}
+.contact-page .mq-usb-title,.contact-page .mq-priced-title{margin:0;color:#f8e1e5;font:600 11px/1.5 Raleway,Arial,sans-serif;letter-spacing:.12em}
+.contact-page .mq-usb-price-row,.contact-page .mq-priced-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #673640;padding-top:11px;color:#f8e1e5;font-size:13px}
+.contact-page .mq-usb-price-row strong,.contact-page .mq-priced-row strong{font:500 23px/1.25 Raleway,Arial,sans-serif;white-space:nowrap}
+.contact-page .mq-usb-compact,.contact-page .mq-priced-compact{font-size:12px;color:#f3d4da;margin:5px 0 0}
+.contact-page .mq-print-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.contact-page .mq-print-item{display:grid;gap:6px;padding:10px;border:1px solid #673640;border-radius:7px;background:#150b0f}
+.contact-page .mq-print-item label{display:block;font:500 13px/1.4 Raleway,Arial,sans-serif;color:#f8e1e5;letter-spacing:0}
+.contact-page .mq-print-item input{box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:8px;color:white;background:#090708;border:1px solid #75454e;border-radius:6px;color-scheme:dark;font-size:16px}
+.contact-page .mq-print-item label span{display:block;font-size:12px;color:#d6b7bd}
 </style>
 
 </head>
@@ -302,6 +307,59 @@
                             <legend data-mq-en="OPTIONAL ADD-ONS" data-mq-es="SERVICIOS ADICIONALES">OPTIONAL ADD-ONS</legend>
                             <div class="mq-addons-grid" id="mq-extras"></div>
                         </fieldset>
+                        <section class="mq-priced-options" id="mq-locations-options" aria-labelledby="mq-locations-heading" hidden>
+                            <h3 class="mq-priced-title" id="mq-locations-heading" data-mq-en="ADDITIONAL LOCATIONS" data-mq-es="LUGARES ADICIONALES">ADDITIONAL LOCATIONS</h3>
+                            <p class="mq-details-note" data-mq-en="Your first location is included. Each additional location is $20, up to four locations total." data-mq-es="El primer lugar está incluido. Cada lugar adicional cuesta $20, hasta cuatro lugares en total.">Your first location is included. Each additional location is $20, up to four locations total.</p>
+                            <div class="mq-field">
+                                <label for="mq-location-count" data-mq-en="TOTAL LOCATIONS" data-mq-es="TOTAL DE LUGARES">TOTAL LOCATIONS</label>
+                                <select id="mq-location-count" disabled>
+                                    <option value="2" selected data-mq-en="2 locations total (+$20)" data-mq-es="2 lugares en total (+$20)">2 locations total (+$20)</option>
+                                    <option value="3" data-mq-en="3 locations total (+$40)" data-mq-es="3 lugares en total (+$40)">3 locations total (+$40)</option>
+                                    <option value="4" data-mq-en="4 locations total (+$60)" data-mq-es="4 lugares en total (+$60)">4 locations total (+$60)</option>
+                                </select>
+                            </div>
+                            <div class="mq-priced-row" aria-live="polite">
+                                <span data-mq-en="Additional location fee" data-mq-es="Cargo por lugares adicionales">Additional location fee</span>
+                                <strong id="mq-locations-price">+$20</strong>
+                            </div>
+                        </section>
+                        <p class="mq-details-note" id="mq-standard-delivery" hidden data-mq-en="Standard digital delivery: 2–3 weeks, included at no charge." data-mq-es="Entrega digital estándar: 2–3 semanas, sin costo adicional.">Standard digital delivery: 2–3 weeks, included at no charge.</p>
+                        <section class="mq-priced-options" id="mq-delivery-options" aria-labelledby="mq-delivery-heading" hidden>
+                            <h3 class="mq-priced-title" id="mq-delivery-heading" data-mq-en="EXPEDITED DELIVERY" data-mq-es="ENTREGA URGENTE">EXPEDITED DELIVERY</h3>
+                            <div class="mq-field">
+                                <label for="mq-delivery-speed" data-mq-en="DELIVERY SPEED" data-mq-es="PLAZO DE ENTREGA">DELIVERY SPEED</label>
+                                <select id="mq-delivery-speed" disabled>
+                                    <option value="week" selected data-mq-en="Within 1 week (+$100)" data-mq-es="En 1 semana (+$100)">Within 1 week (+$100)</option>
+                                    <option value="days" data-mq-en="Within 3 days (+$150)" data-mq-es="En 3 días (+$150)">Within 3 days (+$150)</option>
+                                </select>
+                            </div>
+                            <p class="mq-details-note" data-mq-en="Turnaround is subject to confirmed availability." data-mq-es="El plazo está sujeto a disponibilidad confirmada.">Turnaround is subject to confirmed availability.</p>
+                            <div class="mq-priced-row" aria-live="polite">
+                                <span data-mq-en="Expedited delivery fee" data-mq-es="Cargo de entrega urgente">Expedited delivery fee</span>
+                                <strong id="mq-delivery-price">+$100</strong>
+                            </div>
+                        </section>
+                        <section class="mq-priced-options" id="mq-second-options" aria-labelledby="mq-second-heading" hidden>
+                            <h3 class="mq-priced-title" id="mq-second-heading" data-mq-en="SECOND PHOTOGRAPHER" data-mq-es="SEGUNDO FOTÓGRAFO">SECOND PHOTOGRAPHER</h3>
+                            <p class="mq-details-note" data-mq-en="Add a second photographer at $100 per hour, subject to availability." data-mq-es="Agrega un segundo fotógrafo por $100 la hora, sujeto a disponibilidad.">Add a second photographer at $100 per hour, subject to availability.</p>
+                            <div class="mq-field">
+                                <label for="mq-second-hours" data-mq-en="SECOND PHOTOGRAPHER HOURS" data-mq-es="HORAS DEL SEGUNDO FOTÓGRAFO">SECOND PHOTOGRAPHER HOURS</label>
+                                <select id="mq-second-hours" disabled></select>
+                            </div>
+                            <div class="mq-priced-row" aria-live="polite">
+                                <span data-mq-en="Second photographer fee" data-mq-es="Cargo del segundo fotógrafo">Second photographer fee</span>
+                                <strong id="mq-second-price">+$100</strong>
+                            </div>
+                        </section>
+                        <section class="mq-priced-options" id="mq-prints-options" aria-labelledby="mq-prints-heading" hidden>
+                            <h3 class="mq-priced-title" id="mq-prints-heading" data-mq-en="PRINTED PHOTOS" data-mq-es="FOTOGRAFÍAS IMPRESAS">PRINTED PHOTOS</h3>
+                            <p class="mq-details-note" data-mq-en="Choose quantities for each print size (in inches). Prices are per print; large sizes are photo posters. Final print availability is confirmed before booking." data-mq-es="Elige la cantidad de cada tamaño (en pulgadas). Precios por impresión; los tamaños grandes son pósteres. La disponibilidad se confirma antes de reservar.">Choose quantities for each print size (in inches). Prices are per print; large sizes are photo posters. Final print availability is confirmed before booking.</p>
+                            <div class="mq-print-list" id="mq-print-list"></div>
+                            <div class="mq-priced-row" aria-live="polite">
+                                <span data-mq-en="Prints subtotal" data-mq-es="Subtotal de impresiones">Prints subtotal</span>
+                                <strong id="mq-prints-price">+$0</strong>
+                            </div>
+                        </section>
                         <section class="mq-usb-options" id="mq-usb-options" aria-labelledby="mq-usb-heading" hidden>
                             <h3 class="mq-usb-title" id="mq-usb-heading" data-mq-en="USB DELIVERY OPTIONS" data-mq-es="OPCIONES DE ENTREGA EN USB">USB DELIVERY OPTIONS</h3>
                             <p class="mq-details-note" data-mq-en="Choose the storage capacity and connection for your flash drive." data-mq-es="Elige la capacidad y el tipo de conexión de tu memoria USB.">Choose the storage capacity and connection for your flash drive.</p>
@@ -375,7 +433,7 @@
                     </div>
 
                     <div class="mq-compact" id="mq-compact" hidden data-no-translate aria-live="polite">
-                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
+                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-priced-compact" id="mq-locations-compact" hidden></p><p class="mq-priced-compact" id="mq-delivery-compact" hidden></p><p class="mq-priced-compact" id="mq-second-compact" hidden></p><p class="mq-priced-compact" id="mq-prints-compact" hidden></p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
                         <strong id="mq-compact-value">$100+</strong>
                     </div>
                     <button type="button" class="contact-submit mq-next" id="mq-next" hidden data-no-translate data-mq-en="CONTINUE TO YOUR DETAILS →" data-mq-es="CONTINUAR A TUS DATOS →">CONTINUE TO YOUR DETAILS →</button>
@@ -431,9 +489,13 @@
                             <div class="mq-estimate-row"><span data-mq-en="Project" data-mq-es="Proyecto">Project</span><strong id="mq-summary-category">Graduation</strong></div>
                             <div class="mq-estimate-row" id="mq-summary-coverage"><span data-mq-en="Coverage" data-mq-es="Cobertura">Coverage</span><strong id="mq-summary-hours">1 hour</strong></div>
                             <div class="mq-estimate-row"><span data-mq-en="Add-ons" data-mq-es="Adicionales">Add-ons</span><strong id="mq-summary-addons">None selected</strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-locations" hidden><span data-mq-en="Locations" data-mq-es="Lugares">Locations</span><strong id="mq-summary-locations-value"></strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-delivery" hidden><span data-mq-en="Delivery" data-mq-es="Entrega">Delivery</span><strong id="mq-summary-delivery-value"></strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-second" hidden><span data-mq-en="Second photographer" data-mq-es="Segundo fotógrafo">Second photographer</span><strong id="mq-summary-second-value"></strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-prints" hidden><span data-mq-en="Printed photos" data-mq-es="Fotografías impresas">Printed photos</span><strong id="mq-summary-prints-value"></strong></div>
                             <div class="mq-estimate-row" id="mq-summary-usb" hidden><span data-mq-en="USB delivery" data-mq-es="Entrega en USB">USB delivery</span><strong id="mq-summary-usb-value"></strong></div>
                         </div>
-                        <p class="mq-estimate-note" data-mq-en="No payment is required to request a quote. Selected USB delivery is included; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking." data-mq-es="No se requiere pago para solicitar una cotización. La entrega en USB seleccionada está incluida; los demás servicios adicionales, viajes, complejidad y precio final se revisan individualmente. Esto no es una reserva confirmada.">No payment is required to request a quote. Selected USB delivery is included; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking.</p>
+                        <p class="mq-estimate-note" data-mq-en="No payment is required to request a quote. Selected priced add-ons are included in your estimate; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking." data-mq-es="No se requiere pago para solicitar una cotización. Los servicios adicionales con precio seleccionado están incluidos en el estimado; los demás servicios, viajes, complejidad y precio final se revisan individualmente. Esto no es una reserva confirmada.">No payment is required to request a quote. Selected priced add-ons are included in your estimate; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking.</p>
                     </div>
                 </section>
 
@@ -892,12 +954,12 @@
         photography: {
             name: ["Photography", "Fotografía"], hourly: 100,
             categories: [["Graduation","Graduación"],["Wedding","Boda"],["Event","Evento"],["Portrait","Retrato"],["Couples / Engagement","Parejas / Compromiso"],["Family","Familia"],["Maternity","Maternidad"],["Commercial / Business","Comercial / Negocios"],["Product","Producto"],["Fashion / Editorial","Moda / Editorial"],["Concert / Live","Concierto / En vivo"],["Creative / Conceptual","Creativa / Conceptual"],["Real estate","Bienes raíces"],["Automotive","Automotriz"],["Restaurants","Restaurantes"],["Other","Otro"]],
-            extras: [["Additional locations","Lugares adicionales"],["Expedited editing","Edición urgente"],["USB delivery","Entrega en USB"],["Second photographer","Segundo fotógrafo"],["Printed photos","Fotografías impresas"],["Photo album","Álbum de fotos"]]
+            extras: [["Additional locations","Lugares adicionales"],["Expedited delivery","Entrega urgente"],["USB delivery","Entrega en USB"],["Second photographer","Segundo fotógrafo"],["Printed photos","Fotografías impresas"],["Photo album","Álbum de fotos"]]
         },
         videography: {
             name: ["Videography", "Videografía"], hourly: 150,
             categories: [["Promotional video","Video promocional"],["Wedding","Boda"],["Event","Evento"],["Music video","Video musical"],["Social media","Redes sociales"],["Interview","Entrevista"],["Other","Otro"]],
-            extras: [["Additional locations","Lugares adicionales"],["Expedited editing","Edición urgente"],["USB delivery","Entrega en USB"],["Second videographer","Segundo videógrafo"]]
+            extras: [["Additional locations","Lugares adicionales"],["Expedited delivery","Entrega urgente"],["USB delivery","Entrega en USB"],["Second videographer","Segundo videógrafo"]]
         },
         "graphic-design": {
             name: ["Graphic Design","Diseño Gráfico"],
@@ -930,7 +992,58 @@
         if (!Object.hasOwn(usbPrices, capacity) || !Object.hasOwn(usbNames, type)) return null;
         return { capacity: String(capacity), type, name: usbNames[type], price: usbPrices[capacity][type] };
     }
-    const money = amount => "$" + amount.toLocaleString("en-US");
+    const money = amount => "$" + amount.toLocaleString("en-US", {
+        minimumFractionDigits: Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2,
+        maximumFractionDigits: 2
+    });
+    function locationOption(value) {
+        const total = Number(value);
+        if (!Number.isInteger(total) || total < 2 || total > 4) return null;
+        return { total, additional: total - 1, price: (total - 1) * 20 };
+    }
+    const deliveryOptions = {
+        standard: { name: ["Standard (2–3 weeks)", "Estándar (2–3 semanas)"], price: 0 },
+        week: { name: ["Within 1 week", "En 1 semana"], price: 100 },
+        days: { name: ["Within 3 days", "En 3 días"], price: 150 }
+    };
+    function deliveryOption(value) {
+        return Object.hasOwn(deliveryOptions, value) ? deliveryOptions[value] : null;
+    }
+    function secondOption(value, coverage) {
+        const duration = Number(value);
+        if (!Number.isInteger(duration) || duration < 1 || duration > Number(coverage) || duration > 12) return null;
+        return { hours: duration, price: duration * 100 };
+    }
+    // Walmart Photo listed cost + $5 per print; availability and final prices subject to review.
+    const printPrices = {
+        "4x6": 518, "5x7": 628, "8x10": 794, "4x4": 526, "4x5.3": 518, "5x5": 598,
+        "8x8": 784, "Wallet": 578, "11x14": 1286, "12x18": 1586, "16x20": 1986, "20x30": 2586, "24x36": 2786
+    };
+    function printOption(quantities) {
+        const items = Object.entries(printPrices).flatMap(([size, cents]) => {
+            const quantity = Number(quantities?.[size]);
+            return Number.isInteger(quantity) && quantity >= 1 && quantity <= 999
+                ? [{ size, quantity, price: cents / 100, total: cents * quantity / 100 }] : [];
+        });
+        if (!items.length) return null;
+        return { items, count: items.reduce((sum, item) => sum + item.quantity, 0),
+            price: Math.round(items.reduce((sum, item) => sum + item.total, 0) * 100) / 100 };
+    }
+    function priceAddons(inquiry) {
+        const hourly = Boolean(serviceCatalog[inquiry.service]?.hourly);
+        const photo = inquiry.service === "photography";
+        const extras = inquiry.extras || [];
+        const usb = hourly && extras.includes("USB delivery") && inquiry.usb
+            ? usbOption(inquiry.usb.capacity, inquiry.usb.type) : null;
+        const locations = hourly && extras.includes("Additional locations") && inquiry.locations
+            ? locationOption(inquiry.locations.total) : null;
+        const delivery = hourly ? deliveryOption(extras.includes("Expedited delivery") ? inquiry.delivery : "standard") : null;
+        const second = photo && extras.includes("Second photographer") && inquiry.second
+            ? secondOption(inquiry.second.hours, inquiry.hours) : null;
+        const prints = photo && extras.includes("Printed photos") ? printOption(inquiry.prints) : null;
+        const price = Math.round([usb, locations, delivery, second, prints].reduce((sum, entry) => sum + (entry?.price || 0), 0) * 100) / 100;
+        return { usb, locations, delivery, second, prints, price };
+    }
     function startingEstimate(service, hours) {
         const item = serviceCatalog[service];
         if (!item) return null;
@@ -942,10 +1055,9 @@
     }
     function quoteText(inquiry) {
         const item = serviceCatalog[inquiry.service];
-        const usb = inquiry.extras.includes("USB delivery") && inquiry.usb
-            ? usbOption(inquiry.usb.capacity, inquiry.usb.type) : null;
+        const { usb, locations, delivery, second, prints, price } = priceAddons(inquiry);
         const base = startingEstimate(inquiry.service, inquiry.hours);
-        const amount = base === null ? null : base + (usb?.price || 0);
+        const amount = base === null ? null : base + price;
         const lines = [
             "QUOTE REQUEST — ESTIMATE ONLY; NOT A CONFIRMED BOOKING",
             "Service: " + item.name[0],
@@ -957,7 +1069,12 @@
         }
         lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"));
         if (usb) lines.push("USB delivery: " + usb.capacity + " GB, " + usb.name[0] + " — " + money(usb.price) + " (included in starting estimate)");
-        const otherExtras = inquiry.extras.filter(extra => extra !== "USB delivery" || !usb);
+        if (locations) lines.push("Locations: " + locations.total + " total (" + locations.additional + " additional) — " + money(locations.price));
+        if (delivery) lines.push("Digital delivery: " + delivery.name[0] + " — " + (delivery.price ? money(delivery.price) : "Included"));
+        if (second) lines.push("Second photographer: " + second.hours + " hour(s) at $100/hour — " + money(second.price));
+        if (prints) lines.push("Printed photos: " + prints.items.map(item => item.quantity + "× " + item.size + " at " + money(item.price)).join("; ") + " — " + money(prints.price));
+        const priced = { "USB delivery": usb, "Additional locations": locations, "Expedited delivery": delivery && delivery.price > 0, "Second photographer": second, "Printed photos": prints };
+        const otherExtras = inquiry.extras.filter(extra => !priced[extra]);
         lines.push("Other add-ons (individually quoted): " + (otherExtras.join(", ") || "None selected"));
         if (inquiry.date) lines.push("Preferred date: " + inquiry.date);
         if (inquiry.time) lines.push("Preferred time: " + inquiry.time + " (Amarillo, Central Time)");
@@ -986,6 +1103,40 @@
         const usbPanel = id("mq-usb-options");
         const usbCapacity = id("mq-usb-capacity");
         const usbType = id("mq-usb-type");
+        const locationCount = id("mq-location-count");
+        const deliverySpeed = id("mq-delivery-speed");
+        const secondHours = id("mq-second-hours");
+        const printList = id("mq-print-list");
+        const printInputs = Object.entries(printPrices).map(([size, cents], index) => {
+            const cell = document.createElement("div");
+            cell.className = "mq-print-item";
+            const label = document.createElement("label");
+            label.htmlFor = "mq-print-" + index;
+            label.textContent = size === "Wallet" ? "Wallet" : size.replace("x"," × ") + " in";
+            if (size === "Wallet") {
+                label.textContent = "";
+                const name = document.createElement("span");
+                name.dataset.mqEn = "Wallet";
+                name.dataset.mqEs = "Cartera";
+                label.append(name);
+            }
+            const cost = document.createElement("span");
+            cost.textContent = money(cents / 100);
+            cost.dataset.mqEn = money(cents / 100) + " each";
+            cost.dataset.mqEs = money(cents / 100) + " c/u";
+            label.append(cost);
+            const input = document.createElement("input");
+            input.type = "number";
+            input.id = label.htmlFor;
+            input.min = "0";
+            input.max = "999";
+            input.step = "1";
+            input.defaultValue = "0";
+            input.disabled = true;
+            cell.append(label, input);
+            printList.append(cell);
+            return [size, input];
+        });
         const payload = id("mq-message-payload");
         const details = id("mq-details");
         const normalSubject = subject.value;
@@ -998,6 +1149,65 @@
         const pair = values => values[language === "es" ? 1 : 0];
         const service = () => radios.find(radio => radio.checked)?.value || "";
         const chosenExtras = () => [...extras.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
+        const selected = name => mode === "quote" && chosenExtras().includes(name);
+        const selectedPrintQuantities = () => Object.fromEntries(printInputs.map(([size, input]) => [size, input.value]));
+        function selectedLocations() {
+            return selected("Additional locations") ? locationOption(locationCount.value) : null;
+        }
+        let previousCoverage = 1;
+        function syncSecondHours() {
+            const coverage = Number(hours.value) || 1;
+            const previous = Number(secondHours.value) || previousCoverage;
+            if (secondHours.options.length !== coverage) {
+                const selectedHours = previous === previousCoverage ? coverage : Math.min(previous, coverage);
+                secondHours.replaceChildren(...Array.from({length: coverage}, (_, index) => {
+                    const n = index + 1;
+                    return bilingualOption([n + (n === 1 ? " hour" : " hours"), n + (n === 1 ? " hora" : " horas")], String(n));
+                }));
+                secondHours.value = String(selectedHours);
+            }
+            previousCoverage = coverage;
+        }
+        function selectedSecond() {
+            return selected("Second photographer") ? secondOption(secondHours.value, hours.value) : null;
+        }
+        function syncPricedControls() {
+            syncSecondHours();
+            const hourly = mode === "quote" && Boolean(serviceCatalog[service()]?.hourly);
+            const locations = selectedLocations();
+            const expedited = hourly && selected("Expedited delivery");
+            const delivery = hourly ? deliveryOption(expedited ? deliverySpeed.value : "standard") : null;
+            const second = selectedSecond();
+            const wantsPrints = selected("Printed photos");
+            const prints = wantsPrints ? printOption(selectedPrintQuantities()) : null;
+            const panels = [
+                ["locations", locations, locationCount],
+                ["delivery", expedited, deliverySpeed],
+                ["second", second, secondHours],
+                ["prints", wantsPrints, null]
+            ];
+            panels.forEach(([name, show, field]) => {
+                id("mq-" + name + "-options").hidden = !show;
+                if (field) field.disabled = !show;
+            });
+            id("mq-standard-delivery").hidden = !hourly || expedited;
+            printInputs.forEach(([,input]) => { input.disabled = !wantsPrints; input.setCustomValidity(""); });
+            function summary(name, entry, description, label) {
+                id("mq-summary-" + name).hidden = !entry;
+                id("mq-" + name + "-compact").hidden = !entry;
+                if (entry) {
+                    id("mq-" + name + "-price").textContent = "+" + money(entry.price);
+                    id("mq-summary-" + name + "-value").textContent = description;
+                    id("mq-" + name + "-compact").textContent = label + ": " + description;
+                }
+            }
+            summary("locations", locations, locations && locations.total + tr(" total", " en total") + " · +" + money(locations.price), tr("Locations", "Lugares"));
+            summary("delivery", delivery, delivery && pair(delivery.name) + " · " + (delivery.price ? "+" + money(delivery.price) : tr("Included","Incluida")), tr("Delivery", "Entrega"));
+            summary("second", second, second && second.hours + tr(second.hours === 1 ? " hour" : " hours", second.hours === 1 ? " hora" : " horas") + " · +" + money(second.price), tr("Second photographer", "Segundo fotógrafo"));
+            summary("prints", prints, prints && prints.count + tr(" print(s)", " impresión(es)") + " · +" + money(prints.price), tr("Printed photos", "Fotografías impresas"));
+            if (!prints) id("mq-prints-price").textContent = "+$0";
+            return { locations, delivery, second, prints };
+        }
         function selectedUsb() {
             return mode === "quote" && chosenExtras().includes("USB delivery")
                 ? usbOption(usbCapacity.value, usbType.value) : null;
@@ -1068,12 +1278,16 @@
         }
         function updateEstimate() {
             const usb = syncUsbControls();
+            const { locations, delivery, second, prints } = syncPricedControls();
             if (mode !== "quote") return;
             const key = service();
             const item = serviceCatalog[key];
             if (!item) return;
             const base = startingEstimate(key, hours.value);
-            const amount = base === null ? null : base + (usb?.price || 0);
+            const amount = base === null ? null : base + priceAddons({
+                service: key, hours: hours.value, extras: chosenExtras(), usb, locations, delivery: deliverySpeed.value,
+                second, prints: selectedPrintQuantities()
+            }).price;
             const estimate = amount === null ? tr("Custom quote","Cotización personalizada") : money(amount) + "+";
             id("mq-total").textContent = estimate;
             id("mq-compact-value").textContent = estimate;
@@ -1117,7 +1331,7 @@
             id("mq-message").hidden = project;
             textarea.disabled = project;
             textarea.required = !quote;
-            textarea.maxLength = quote ? 3500 : 5000;
+            textarea.maxLength = quote ? 3000 : 5000;
             textarea.name = quote ? "quote_vision" : "message";
             payload.disabled = !quote;
             if (!quote) payload.value = "";
@@ -1132,6 +1346,16 @@
         }
         function goToDetails() {
             if (submit.disabled || !serviceCatalog[service()]) return;
+            if (selected("Printed photos")) {
+                const invalid = printInputs.map(([,input]) => input).find(input => !input.checkValidity());
+                if (invalid) { invalid.reportValidity(); return; }
+                if (!printOption(selectedPrintQuantities())) {
+                    const first = printInputs[0][1];
+                    first.setCustomValidity(tr("Choose at least one print.", "Elige al menos una impresión."));
+                    first.reportValidity();
+                    return;
+                }
+            }
             stage = 2;
             sync();
             id("contact-name").focus();
@@ -1154,7 +1378,9 @@
         radios.forEach(input => input.addEventListener("change", () => {
             if (mode === "quote") sync();
         }));
-        [category,hours,people,extras,usbCapacity,usbType].forEach(element => element.addEventListener("change", updateEstimate));
+        [category,hours,people,extras,usbCapacity,usbType,locationCount,deliverySpeed,secondHours].forEach(element => element.addEventListener("change", updateEstimate));
+        printList.addEventListener("input", updateEstimate);
+        printList.addEventListener("change", updateEstimate);
 
         // Capture before booking.js collects FormData; never send a second request.
         form.addEventListener("submit", event => {
@@ -1172,6 +1398,10 @@
                 people: people.value,
                 extras: chosenExtras(),
                 usb: selectedUsb(),
+                locations: selectedLocations(),
+                delivery: deliverySpeed.value,
+                second: selectedSecond(),
+                prints: selectedPrintQuantities(),
                 date: id("mq-date").value,
                 time: id("mq-time").value,
                 location: id("mq-location").value.trim(),
@@ -1183,6 +1413,7 @@
             stage = 1;
             currentService = "";
             hours.value = "1";
+            secondHours.value = "1";
             if (mode === "quote") {
                 if (!service()) radios[0].checked = true;
                 populate(true);
