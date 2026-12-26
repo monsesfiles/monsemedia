@@ -5,13 +5,16 @@
   if(!w)return;
   const tabs=[...w.querySelectorAll('[data-ops-tab]')];
   const names={overview:'Command center',business:'Monse Media',school:'Academics',finances:'Financial Intelligence',ash:'Operation: Ash',personal:'Personal Operations',calendar:'Calendar'};
-  const routes={studioOverview:'overview',aceBriefing:'overview',studioWeather:'overview',studioBusiness:'business',studioProjects:'business',studioFiles:'business',studioProjectReview:'business',studioPortfolio:'business',studioPalette:'business',studioAvailability:'calendar',studioPlanner:'calendar',studioPlanningTools:'calendar',studioSchool:'school',studioFinances:'finances',studioAsh:'ash',studioPersonal:'personal'};
+  const routes={studioOverview:'overview',aceBriefing:'overview',studioWeather:'overview',studioBusiness:'business',studioProjects:'business',studioFiles:'business',studioProjectReview:'business',studioPortfolio:'business',studioPalette:'business',studioEstimates:'business',studioCalendarPreview:'calendar',studioAvailability:'calendar',studioPlanner:'calendar',studioPlanningTools:'calendar',studioSchool:'school',studioFinances:'finances',studioAsh:'ash',studioPersonal:'personal'};
   const show=(id,sections)=>{const el=$(id);if(el)el.dataset.opsShow=sections;};
   show('studioWeather','overview');show('studioProjects','business');show('studioPortfolio','business');show('studioFiles','business');show('studioAvailability','calendar');show('studioPlanner','calendar');show('studioPlanningTools','business school finances ash personal calendar');
   w.querySelector('.command-grid').dataset.opsShow='overview';
-  function select(key){
+  const businessViews={studioProjects:'projects',studioFiles:'projects',studioProjectReview:'projects',studioPortfolio:'portfolio',studioEstimates:'estimates'};
+  function select(key,target=''){
     if(!Object.hasOwn(names,key))key='overview';
     w.dataset.opsSection=key;
+    w.dataset.opsBusinessView=key==='business'?(businessViews[target]||'hub'):'hub';
+    for(const a of w.querySelectorAll('[data-business-view]')){if(key==='business'&&a.dataset.businessView===w.dataset.opsBusinessView)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
     for(const el of w.querySelectorAll('[data-ops-show]'))el.classList.toggle('ops-inactive',!el.dataset.opsShow.split(' ').includes(key));
     for(const a of tabs){if(a.dataset.opsTab===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
     $('workspaceHeading').textContent=names[key];
@@ -19,15 +22,31 @@
     const category={school:'School',ash:'Ash',personal:'Personal',business:'Business',finances:'Finances'}[key];
     if(category)$('planningTaskCategory').value=category;
   }
-  function fromHash(){const id=location.hash.slice(1);select(routes[id]||'overview');}
+  function fromHash(){
+    const id=location.hash.slice(1), query=new URLSearchParams(location.search||'').get('section');
+    const key=routes[id]||(Object.hasOwn(names,query)?query:'overview');
+    select(key,id);
+    if(routes[id]&&query!==key)history.replaceState(null,'','?section='+key+location.hash);
+  }
   w.addEventListener('click',event=>{
+    const tab=event.target.closest('[data-ops-tab]');
+    if(tab&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&event.button===0){
+      event.preventDefault();
+      const key=tab.dataset.opsTab;
+      if(!Object.hasOwn(names,key))return;
+      if(location.search!=='?section='+key||location.hash)history.pushState(null,'','?section='+key);
+      select(key);
+      window.scrollTo({top:0,behavior:'instant'});
+      return;
+    }
     const a=event.target.closest('a[href^="#"]');
-    if(a && routes[a.hash.slice(1)])select(routes[a.hash.slice(1)]);
+    if(a && routes[a.hash.slice(1)])select(routes[a.hash.slice(1)],a.hash.slice(1));
     if(event.target.closest('#commandInquiryRecords button,#commandActiveRecords button')){
-      select('business');history.replaceState(null,'','#studioProjects');
+      select('business','studioProjects');history.replaceState(null,'','?section=business#studioProjects');
     }
   },true);
   window.addEventListener('hashchange',fromHash);
+  window.addEventListener('popstate',fromHash);
   new MutationObserver(()=>{if(w.hidden){select('overview');$('opsAshResult').textContent='';$('opsAshForm').reset();}else fromHash();}).observe(w,{attributes:true,attributeFilter:['hidden']});
   $('opsAshForm').addEventListener('submit',event=>{
     event.preventDefault();if(w.hidden)return;

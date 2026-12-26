@@ -4,9 +4,6 @@
 #workspace .ops-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px;margin-top:14px}
 #workspace .ops-links a{display:flex;align-items:center;min-height:46px;border:1px solid #694048;border-radius:6px;padding:10px 14px;color:#fff;text-decoration:none;background:#251218}
 #workspace .ops-links a:hover{border-color:#ee7678;background:#49141e}
-#workspace #studioPalette{padding:clamp(14px,2vw,26px);min-height:0;margin:0 0 18px;max-width:none}
-#workspace #studioPalette .palette-intro{margin-bottom:16px}
-#workspace #studioPalette .palette-intro h2{font-size:clamp(24px,3vw,40px)}
 #workspace .studio-review-layout{display:block;grid-template-columns:minmax(0,1fr)}
 #workspace[data-ops-section]:not([data-ops-section=business]) [data-planning-panel=business],
 #workspace[data-ops-section]:not([data-ops-section=school]) [data-planning-panel=school],
@@ -40,3 +37,20 @@
  body.studio-command #workspace [id]{scroll-margin-top:calc(var(--ops-mobile-header) + 130px)}
  body.studio-command #studioOverview{scroll-margin-top:calc(var(--ops-mobile-header) + 8px)}
 }
+/* One main section/page at a time; business page has a compact sub-navigation. */
+#workspace .ops-business-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+#workspace .ops-business-nav a{display:flex;align-items:center;min-height:42px;padding:8px 12px;border:1px solid #644048;border-radius:6px;color:#f4e7e8;text-decoration:none;font-size:13px}
+#workspace .ops-business-nav a[aria-current=page]{background:#681520;border-color:#da565a}
+#workspace .ops-hub-groups{display:grid;gap:18px;margin-top:20px}
+#workspace .ops-hub-group h3{font:500 17px/1.4 Raleway,sans-serif;margin:0}
+#workspace .ops-hub-group .ops-links{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin-top:9px}
+#workspace .ops-hub-group .ops-links a{flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:78px}
+#workspace .ops-hub-group .ops-links small{color:#d4bec2;font-size:12px;line-height:1.4}
+#workspace .ops-website-links{border-top:1px solid #694048;padding-top:12px}
+#workspace .ops-website-links summary{cursor:pointer;padding:8px 0;color:#f3e0e2}
+#workspace[data-ops-section=business]:not([data-ops-business-view=hub]) .ops-hub-groups,
+#workspace[data-ops-section=business]:not([data-ops-business-view=projects]) :is(#studioProjects,#studioFiles),
+#workspace[data-ops-section=business]:not([data-ops-business-view=portfolio]) #studioPortfolio,
+#workspace[data-ops-section=business]:not([data-ops-business-view=estimates]) #studioPlanningTools{display:none!important}
+#workspace #studioProjects{grid-template-columns:minmax(0,1fr)}
+#workspace #studioCalendarPreview{margin:0 0 16px}

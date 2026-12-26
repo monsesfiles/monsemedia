@@ -30,4 +30,17 @@
 
     @media(max-width:900px){.palette-swatches{gap:8px}.swatch-meta{padding:10px}.swatch-controls button{padding:8px}.swatch-hex{font-size:14px}}
     @media(max-width:640px){.palette-studio{padding:30px 5% 42px}.palette-intro h2{font-size:clamp(25px,7vw,38px)}.palette-tools{width:100%}.palette-tools label{flex:1 1 130px}.palette-tools select{width:100%;font-size:16px}.palette-tools .palette-btn{flex:1 1 130px}.palette-swatches{grid-template-columns:1fr;gap:8px}.swatch{display:grid;grid-template-columns:minmax(90px,1fr) minmax(130px,1fr);min-height:103px}.swatch-color{min-height:103px}.swatch-meta{align-content:center;padding:12px}.swatch-controls{gap:6px}.swatch-controls button{min-height:44px}.palette-actions .palette-copy{width:100%}}
-  
+  /* Dedicated studio page. */
+body.palette-page{margin:0;min-height:100vh;background:radial-gradient(ellipse at top right,#300e19,transparent 60%),#090809}
+.palette-page *{box-sizing:border-box}
+.palette-page [hidden]{display:none!important}
+.palette-page-title{font:400 clamp(35px,7vw,76px)/1.05 Raleway,Arial,sans-serif;letter-spacing:-.045em;margin:0 0 24px}
+.palette-admin-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(16px,5vw,72px);border-bottom:1px solid #65404a;background:#100b0e}
+.palette-admin-brand{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:600 12px Raleway,sans-serif;letter-spacing:.12em}
+.palette-admin-brand img{width:43px;height:32px;object-fit:contain}
+.palette-back{color:#fff;text-decoration:none;padding:10px 12px;border:1px solid #79525e;border-radius:5px;font:600 13px Raleway,sans-serif}
+.palette-back:hover{background:#541b28}
+.palette-page .palette-studio{padding-top:clamp(20px,5vw,55px)}
+.palette-page .palette-intro p{margin:0;font-size:14px}
+.palette-page .swatch-color{min-height:clamp(140px,24vw,350px)}
+@media(max-width:640px){.palette-page .swatch-color{min-height:103px}.palette-admin-brand{letter-spacing:0;font-size:10px}.palette-admin-brand img{width:30px}.palette-back{padding:10px 8px;font-size:12px}}

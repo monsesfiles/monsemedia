@@ -72,7 +72,7 @@
   $("copyAll").addEventListener("click",()=>copy(colors.join(", "),"Palette"));
   $("harmony").addEventListener("change",generate);
   document.addEventListener("keydown",event=>{
-    if(document.getElementById("workspace").hidden || document.getElementById("workspace").dataset.opsSection!=="business" || event.code!=="Space"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
+    if(document.getElementById("paletteWorkspace").hidden || event.code!=="Space"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
       event.target.closest("input,select,textarea,button,a,[contenteditable]"))return;
     event.preventDefault();generate();
   });

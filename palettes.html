@@ -1,2 +1,28 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=admin.html#studioPalette"><title>Color palette studio · Monse Media</title></head><body><p>Color palette studio has moved to the <a href="admin.html#studioPalette">admin dashboard</a>.</p></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Color Palette Studio | Monse Media</title><link rel="icon" href="images/monse-logo.jpg.gif">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="studio-palette.css?v=2">
+</head><body class="palette-page">
+<header class="palette-admin-header"><a href="admin.html#studioBusiness" class="palette-back">← Studio dashboard</a><a href="admin.html#studioBusiness" class="palette-admin-brand"><img src="images/monse-logo.jpg.gif" alt=""> MONSE MEDIA</a></header>
+<main class="palette-studio"><h1 class="palette-page-title">Color palette studio</h1>
+<p id="paletteAccessStatus" role="status" aria-live="polite">Checking studio access…</p>
+<p id="paletteAccessLink" hidden><a class="palette-back" href="admin.html#studioBusiness">Return to studio sign-in →</a></p>
+<section id="paletteWorkspace" hidden aria-label="Palette generator">
+  <section class="palette-intro">
+    <div><p>Find a coordinated palette for your next design. Press Space to generate a new combination, or lock the colors you love.</p></div>
+    <div class="palette-tools">
+      <label>Color harmony<select id="harmony"><option value="surprise">Surprise me</option><option value="analogous">Analogous</option><option value="complementary">Complementary</option><option value="split-complementary">Split-complementary</option><option value="triadic">Triadic</option><option value="tetradic">Tetradic</option><option value="square">Square</option><option value="monochrome">Monochromatic</option></select></label>
+      <button class="palette-btn primary" type="button" id="generate">Generate palette →</button>
+    </div>
+  </section>
+  <section class="palette-board" aria-label="Generated color palette">
+    <div class="palette-swatches" id="swatches"></div>
+    <div class="palette-actions"><p class="palette-status" id="paletteStatus" role="status" aria-live="polite">Choose Copy to save an individual HEX color.</p><button id="copyAll" type="button" class="palette-btn palette-copy">Copy all HEX codes</button></div>
+  </section>
+</section></main>
+<script src="supabase.js?v=20261219-category" defer></script>
+<script src="studio-palette.js?v=2" defer></script>
+<script src="studio-palette-access.js?v=1" defer></script>
+</body></html>
