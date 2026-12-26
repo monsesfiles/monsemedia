@@ -227,6 +227,15 @@ body.portfolio-page .portfolio-card:has(>a.has-missing-image){display:none}
 }
 @media(prefers-reduced-motion:reduce){body.portfolio-page .portfolio-card>a:active img{transform:none}}
 </style>
+<style>
+@media(max-width:760px){
+body.portfolio-page .portfolio-gallery{display:block;column-count:2;column-gap:9px;padding:12px 4% 36px}
+body.portfolio-page .portfolio-card:nth-child(n){display:inline-block;width:100%;vertical-align:top;break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 9px;aspect-ratio:auto}
+body.portfolio-page .portfolio-card-content{display:none}
+body.portfolio-page .portfolio-card img{max-height:none;width:100%;height:auto;object-fit:contain}
+body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:has(>a.has-missing-image){display:none!important}
+}
+</style>
 </head>
 
 
