@@ -45,9 +45,9 @@
   taskForm.addEventListener('submit',e=>{
     e.preventDefault();if(workspace.hidden||!taskForm.reportValidity())return;
     const label=document.createElement('label'),box=document.createElement('input'),span=document.createElement('span');
-    box.type='checkbox';span.textContent=val('planningTask')+' — '+val('planningDue');label.append(box,span);
+    box.type='checkbox';label.dataset.category=val('planningTaskCategory');label.dataset.task=val('planningTask');label.dataset.due=val('planningDue');span.textContent=label.dataset.category+' · '+label.dataset.task+' — '+label.dataset.due;label.append(box,span);
     taskList.append(label);box.addEventListener('change',()=>{span.style.textDecoration=box.checked?'line-through':'';updateSummary();});
-    taskForm.reset();updateSummary();
+    const category=val('planningTaskCategory');taskForm.reset();$('planningTaskCategory').value=category;updateSummary();
   });
   function updateSummary(){
     const pending=[...taskList.querySelectorAll('input')].filter(el=>!el.checked).length;

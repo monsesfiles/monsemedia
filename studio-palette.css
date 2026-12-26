@@ -1,0 +1,33 @@
+
+    body.palette-page {background:#090809;color:#fff;font-family:Raleway,Arial,sans-serif}
+
+    .palette-studio{max-width:1440px;margin:auto;padding:clamp(28px,7vw,85px) 6% 64px;min-height:70vh}
+    .palette-intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:22px;margin-bottom:30px}
+    .palette-intro h2{font:300 clamp(27px,4vw,48px)/.96 Raleway,Arial,sans-serif;letter-spacing:-.045em;margin:0;color:#fff}
+    .palette-intro h2 span{color:#e6a6b7}
+    .palette-intro p{font-size:15px;color:#c5b9bf;line-height:1.7;margin-top:18px;max-width:570px}
+    .palette-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+    .palette-tools label{display:grid;gap:7px;color:#d6c6ce;font-size:12px}
+    .palette-tools select,.palette-btn{min-height:48px;padding:12px 16px;border:1px solid #77676c;border-radius:3px;background:#181416;color:#fff;font:600 14px/1.25 Raleway,Arial,sans-serif;cursor:pointer}
+    .palette-btn.primary{background:#842440;border-color:#bd7a8f;color:#fff}
+    .palette-btn:hover{background:#fff;color:#160f13;border-color:#fff}
+    .palette-btn.primary:hover{background:#a63352;color:#fff;border-color:#f1b9c8}
+    .palette-btn:focus-visible,.palette-tools select:focus-visible,.swatch button:focus-visible{outline:2px solid #f5b8cb;outline-offset:4px}
+    .palette-board{border:1px solid #463b40;background:#131013;padding:clamp(12px,2vw,22px);border-radius:5px}
+    .palette-swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+    .swatch{min-width:0;border:1px solid #ffffff21;border-radius:4px;overflow:hidden;background:#151215}
+    .swatch-color{min-height:clamp(120px,18vw,250px);display:grid;place-items:center;position:relative;isolation:isolate}
+    .swatch-meta{display:grid;gap:12px;padding:15px}
+    .swatch-hex{font:600 16px/1.1 Raleway,Arial,sans-serif;letter-spacing:.8px;color:#fff;overflow-wrap:anywhere}
+    .swatch-controls{display:flex;gap:7px;flex-wrap:wrap}
+    .swatch button{min-height:40px;padding:8px 12px;background:#21191f;color:#fff;border:1px solid #65535e;border-radius:3px;font:600 12px/1.2 Raleway,Arial,sans-serif;cursor:pointer}
+    .swatch button:hover{background:#fff;color:#171116}
+    .swatch button[aria-pressed="true"]{background:#842440;border-color:#e6a6b7;color:white}
+    .palette-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:17px}
+    .palette-status{color:#d2cbd0;font-size:13px;line-height:1.5}
+    .palette-copy{white-space:nowrap}
+
+
+    @media(max-width:900px){.palette-swatches{gap:8px}.swatch-meta{padding:10px}.swatch-controls button{padding:8px}.swatch-hex{font-size:14px}}
+    @media(max-width:640px){.palette-studio{padding:30px 5% 42px}.palette-intro h2{font-size:clamp(25px,7vw,38px)}.palette-tools{width:100%}.palette-tools label{flex:1 1 130px}.palette-tools select{width:100%;font-size:16px}.palette-tools .palette-btn{flex:1 1 130px}.palette-swatches{grid-template-columns:1fr;gap:8px}.swatch{display:grid;grid-template-columns:minmax(90px,1fr) minmax(130px,1fr);min-height:103px}.swatch-color{min-height:103px}.swatch-meta{align-content:center;padding:12px}.swatch-controls{gap:6px}.swatch-controls button{min-height:44px}.palette-actions .palette-copy{width:100%}}
+  
