@@ -186,7 +186,7 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 .contact-page .contact-story .statement-services a:hover{translate:5px 0;transition:translate .25s ease}
 @media(prefers-reduced-motion:no-preference){
 .contact-page .contact-story-slide.is-story-active h1{animation:none}
-.contact-page .contact-story-slide.is-story-active .chapter-line>span{animation:chapter-rise .85s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.12s + var(--line)*.18s)}
+.contact-page .contact-story-slide.is-story-active .chapter-line>span{animation:chapter-rise .85s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.25s + var(--line,0)*.32s)}
 .contact-page .contact-story-slide.is-story-active .contact-hero-description{animation-delay:.85s}
 .contact-page .contact-story-slide.is-story-active :is(.statement-services a,.process-step)::after{content:"";position:absolute;top:0;left:0;width:100%;height:1px;background:#aaa;transform-origin:left;animation:chapter-rule .9s ease both;animation-delay:inherit;pointer-events:none}
 .contact-page .contact-story-slide.is-story-active :is(.statement-services a,.process-step){animation-name:chapter-row}
@@ -202,6 +202,19 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 .contact-page .contact-story .chapter-line{overflow:hidden;line-height:1.12}
 .contact-page .contact-story .contact-hero-content{width:100%;max-width:100%}
 }
+</style>
+<style>
+@media(max-width:760px){
+body.contact-page .contact-story-track{align-items:start;grid-template-rows:auto}
+body.contact-page .contact-story .contact-hero{min-height:clamp(360px,58svh,500px);height:auto;padding:48px 6%;align-items:center}
+body.contact-page .contact-story .contact-process{min-height:0;height:auto;padding:32px 6%}
+body.contact-page .contact-story-track{transition:height .35s ease,opacity .4s ease}
+}
+@media(prefers-reduced-motion:no-preference){
+body.contact-page .contact-story-slide.is-story-active .chapter-line>span{animation:chapter-rise 1.15s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.25s + var(--line,0)*.32s)}
+body.contact-page .contact-story-slide.is-story-active .contact-hero-description{animation-delay:1.35s}
+}
+@media(prefers-reduced-motion:reduce){body.contact-page .contact-story-track{transition:none}}
 </style>
 </head>
 
@@ -258,11 +271,7 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
                     GET IN TOUCH
                 </p>
 
-                <h1>
-                    LET'S<br>
-                    CREATE<br>
-                    TOGETHER.
-                </h1>
+                <h1><span class="chapter-line"><span style="--line:0">LET'S</span></span><span class="chapter-line"><span style="--line:1">CREATE</span></span><span class="chapter-line"><span style="--line:2">TOGETHER.</span></span></h1>
 
                 <p class="contact-hero-description">
                     Have a project in mind, a question to ask,
@@ -1864,11 +1873,12 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 <script src="footer-video.js?v=20261216-mobile-2" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
-const h=document.querySelector("#contact-story-intro h1");
-if(!h||!h.querySelector("br"))return;
-const lines=h.innerHTML.split(/<br\s*\/?\s*>/i);
-if(lines.length!==3)return;
-h.replaceChildren(...lines.map((line,i)=>{const outer=document.createElement("span"),inner=document.createElement("span");outer.className="chapter-line";outer.style.setProperty("--line",i);inner.textContent=line.trim();outer.append(inner);return outer;}));
+const track=document.querySelector(".contact-story-track");if(!track)return;
+const mobile=matchMedia("(max-width:760px)");
+const resize=()=>{const active=track.querySelector(".is-story-active")||track.firstElementChild;track.style.height=mobile.matches&&active?Math.ceil(active.getBoundingClientRect().height)+"px":"";};
+new MutationObserver(resize).observe(track,{subtree:true,attributes:true,attributeFilter:["class"]});
+if(window.ResizeObserver){const observer=new ResizeObserver(resize);Array.from(track.children).forEach(slide=>observer.observe(slide));}
+window.addEventListener("resize",resize);resize();
 });
 </script>
 </body>
