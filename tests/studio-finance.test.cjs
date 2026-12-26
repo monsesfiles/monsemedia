@@ -7,3 +7,30 @@ test('deficit and missing income are explicitly identified',()=>{let r=f.recomme
 test('debt answer derives from saved figures and labels them reported',()=>{const t=f.answer(example,'How much debt do I owe?');a.match(t,/350\.00/);a.match(t,/not live bank balances/);});
 test('finance intent matches common questions without AI',()=>{a.equal(f.matches('How much do I owe?'),true);a.equal(f.matches('Make this header smaller'),false);});
 test('signed-out or unloaded plan never returns private detail',()=>{a.match(f.answer(null,'my debt'),/cannot read/);});
+test('logging a payment uses the confirmed balance rather than assuming all cash reduced principal',()=>{
+  const d={name:'Example',balance:100,apr:20,minimum:12};
+  const next=f.recordPayment(d,{amount:25,balance:80,date:'2026-12-26'});
+  a.equal(d.balance,100);a.equal(next.balance,80);a.equal(next.history[0].amount,25);
+  a.equal(next.apr,20);a.equal(f.debtStats({debts:[next]}).payments,2500);
+});
+test('zero after payment archives the debt and retains payment history',()=>{
+  const d=f.recordPayment({name:'Example',balance:25},{amount:27,balance:0,date:'2026-12-26'});
+  a.equal(f.isPaid(d),true);a.equal(d.paidOffAt,'2026-12-26');a.equal(f.debtStats({debts:[d]}).closed,1);
+  a.equal(f.debtStats({debts:[d]}).payments,2700);a.equal(f.activeDebts({debts:[d]}).length,0);
+});
+test('manual payoff preserves history without falsely logging cash',()=>{
+  const d=f.closeDebt({name:'Example',balance:45,history:[]},'2026-12-26');
+  a.equal(d.balance,0);a.equal(d.history[0].type,'closed');a.equal(f.debtStats({debts:[d]}).payments,0);
+  const reopened=f.reopenDebt(d,60,'2026-12-27');
+  a.equal(reopened.balance,60);a.equal(f.isPaid(reopened),false);a.equal(reopened.history.length,2);
+});
+test('unknown balances suppress payoff timeline and new entries update totals',()=>{
+  a.equal(f.payoffEstimate({debts:[{balance:100},{balance:null}]},50),null);
+  a.equal(f.payoffEstimate({debts:[{balance:100},{balance:20}]},50),3);
+  a.equal(f.payoffEstimate({debts:[{balance:0}]},50),0);
+});
+test('invalid payment fields and zero reopened balance fail',()=>{
+  a.throws(()=>f.recordPayment({balance:80},{amount:0,balance:40,date:'2026-12-26'}));
+  a.throws(()=>f.recordPayment({balance:80},{amount:40,balance:null,date:'2026-12-26'}));
+  a.throws(()=>f.reopenDebt({balance:0},0,'2026-12-26'));
+});

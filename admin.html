@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="studio-command.css?v=20261226-music-1">
 <link rel="stylesheet" href="studio-planning.css?v=1">
 <link rel="stylesheet" href="studio-operations.css?v=3">
-<link rel="stylesheet" href="studio-finance.css?v=1">
+<link rel="stylesheet" href="studio-finance.css?v=20261226-debt-1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command">
@@ -314,17 +314,32 @@
       <form id="financeAsk"><label>Ask ACE about your budget, debt or savings<input id="financeQuestion" required maxlength="250" placeholder="What does my paycheck cover?"></label><button class="admin-button-outline" type="submit">Ask ACE privately</button></form><p id="financeAnswer" role="status" aria-live="polite"></p>
     </section>
     <form id="financePlan">
+      <section class="finance-debt-command" aria-labelledby="financeDebtHeading">
+        <header class="finance-debt-head"><div><p class="finance-debt-kicker">ACE / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button><button type="submit" class="finance-action finance-primary" id="financeDebtSave">Save private plan</button></div></header>
+        <div class="finance-debt-stats">
+          <div class="finance-debt-total"><div class="finance-debt-ring" id="financeDebtRing" aria-hidden="true"><span>DEBT</span></div><div><span>Outstanding balance</span><strong id="financeCommandTotal">—</strong><small id="financeCommandUnknown"></small></div></div>
+          <div><span>Payments logged</span><strong id="financePaymentsTotal">—</strong><small>Actual amounts entered</small></div>
+          <div><span>Accounts paid off</span><strong id="financeClosedTotal">—</strong><small>Retained in your history</small></div>
+        </div>
+        <p id="financeDebtNotice" class="finance-debt-notice" role="status" aria-live="polite"></p>
+        <div class="finance-debt-layout">
+          <div class="finance-debt-inventory"><h4>Active accounts</h4><div id="financeDebts" class="finance-entries"></div></div>
+          <section class="finance-simulator" aria-labelledby="financeSimulatorHeading"><h4 id="financeSimulatorHeading">Payoff simulator</h4><label>Hypothetical monthly payment ($)<input type="number" id="financeSimulatorBudget" min="1" max="9999999" step=".01" value="600"></label><input id="financeSimulatorRange" type="range" min="150" max="1500" step="25" value="600" aria-label="Adjust hypothetical monthly payment"><div class="finance-sim-ends"><span>$150</span><span>$1,500</span></div><div class="finance-sim-result" aria-live="polite"><span>Principal-only timeline</span><strong id="financeSimulatorMonths">—</strong><small id="financeSimulatorDate"></small></div><div id="financeSimulatorChart" class="finance-sim-chart" aria-hidden="true"></div><p class="finance-sim-note" id="financeSimulatorNote">Illustration only; excludes interest, fees and required payment schedules. This is not a payment recommendation.</p></section>
+        </div>
+        <details class="finance-debt-history" open><summary>Paid-off accounts &amp; payment history</summary><div id="financePaidDebts"></div><div id="financePaymentHistory"></div></details>
+        <details class="finance-debt-history"><summary>Credit score &amp; extra repayment allocation</summary><p class="admin-muted">Add required minimums to monthly expenses to budget them; do not count the same payment twice.</p><div class="finance-extra"><label>Credit score (self-reported)<input id="financeCreditScore" type="number" min="300" max="850" step="1" placeholder="Not entered"></label><label>Score checked on<input id="financeCreditDate" type="date"></label></div><div class="finance-extra"><label>Extra debt allocation ($)<input id="financeExtraDebt" type="number" min="0" max="9999999" step=".01"></label><label>Fund extra payment from<select id="financeExtraCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label></div></details>
+      </section>
       <label class="finance-date">Figures last reviewed <input id="financeAsOf" type="date"></label>
       <div class="finance-checks">
         <section><h3>First paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome0" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation0">—</strong></div><p id="financeRemainder0"></p></section>
         <section><h3>Second paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome1" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation1">—</strong></div><p id="financeRemainder1"></p></section>
       </div>
       <details class="finance-block" open><summary>Monthly expenses &amp; paycheck split</summary><p class="admin-muted">Choose first, second or split equally for each expense.</p><div id="financeBills" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="bills">+ Add expense</button></details>
-      <details class="finance-block"><summary>Debt &amp; repayment tracking</summary><p class="admin-muted">Enter current balances, due dates, APR and minimums. Add required minimums to monthly expenses to budget them; do not count the same payment twice.</p><div class="finance-extra"><label>Credit score (self-reported)<input id="financeCreditScore" type="number" min="300" max="850" step="1" placeholder="Not entered"></label><label>Score checked on<input id="financeCreditDate" type="date"></label></div><div class="finance-extra"><label>Extra debt allocation ($)<input id="financeExtraDebt" type="number" min="0" max="9999999" step=".01"></label><label>Fund extra payment from<select id="financeExtraCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label></div><div id="financeDebts" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="debts">+ Add debt</button></details>
       <details class="finance-block"><summary>Savings, car &amp; move-out goals</summary><p class="admin-muted">Unknown amounts stay blank. Monthly contributions are allocated to the second paycheck; no money is moved automatically.</p><div id="financeGoals" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="goals">+ Add goal</button></details>
       <details class="finance-block"><summary>Planning notes</summary><label>Private notes<textarea id="financeNotes" rows="5" maxlength="4000"></textarea></label></details>
       <div class="finance-save"><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
     </form>
+    <dialog class="finance-payment-dialog" id="financePaymentDialog"><form id="financePaymentForm"><header><h3>Log a payment</h3><button type="button" class="finance-action" id="financePaymentCancel" aria-label="Cancel payment">Close</button></header><p id="financePaymentAccount"></p><label>Actual amount paid ($)<input id="financePaymentAmount" type="number" min=".01" max="9999999" step=".01" required></label><label>Confirmed remaining balance ($)<input id="financePaymentBalance" type="number" min="0" max="9999999" step=".01" required placeholder="Check your account statement"></label><p>Enter the new balance shown by your lender after the payment. It may differ because of interest or fees.</p><label>Payment date<input id="financePaymentDate" type="date" required></label><label>Optional note<input id="financePaymentNote" maxlength="120"></label><p id="financePaymentError" role="alert"></p><button type="submit" class="finance-action finance-primary">Record payment</button></form></dialog>
   </div>
 </section>
 <section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Track personal goals, appointments, vehicle projects and moving plans as dated tasks.</p></section>
@@ -1173,8 +1188,8 @@
     <section id="aceProposal" class="ace-review" hidden><h3>Proposed changes</h3><p id="aceSummary"></p><div id="aceDiff" class="ace-diff"></div><div class="ace-actions"><button id="aceReview" type="button" class="ace-primary" disabled>Create review branch</button></div><p class="ace-note">Review and merge through GitHub before publishing. ACE does not directly edit the main branch.</p><div id="aceResult" hidden><a id="aceReviewLink" class="ace-link" target="_blank" rel="noopener noreferrer">Open review ↗</a></div></section>
   </div>
 </dialog>
-<script src="studio-finance-core.js?v=1" defer></script>
-<script src="studio-finance-ui.js?v=1" defer></script>
+<script src="studio-finance-core.js?v=20261226-debt-1" defer></script>
+<script src="studio-finance-ui.js?v=20261226-debt-1" defer></script>
 <script src="ace.js?v=20261226-finance-1" defer></script>
 <script src="ace-voice.js?v=20261226-shared-audio-2" defer></script>
 <script src="ace-briefing.js?v=20261226-planning-1" defer></script>

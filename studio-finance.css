@@ -27,3 +27,68 @@
 .finance-remove{justify-self:start;min-height:44px}
 .finance-save{display:flex;justify-content:flex-end;padding-top:8px}
 @media(max-width:600px){.finance-checks{grid-template-columns:1fr}.finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-metrics>div:first-child{grid-column:1/-1}.finance-entry{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-entry label:first-child{grid-column:1/-1}.finance-save button{width:100%}}
+
+/* Personal financial command center — isolated from business finance and the public site. */
+#workspace .finance-debt-command{--fd-cyan:#68e1fc;--fd-ink:#eaf8ff;--fd-muted:#a8c0cd;--fd-edge:#305565;--fd-panel:#102532;position:relative;min-width:0;color:var(--fd-ink);border:1px solid var(--fd-edge);border-radius:12px;padding:clamp(13px,2.7vw,25px);margin:18px 0 24px;background:radial-gradient(ellipse at 40% 0%,#142e3e,#08151f 72%);box-shadow:0 12px 35px #0004}
+#workspace .finance-debt-command *{box-sizing:border-box}
+.finance-debt-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.finance-debt-head h3{font-size:clamp(23px,3vw,37px);line-height:1.12;margin:3px 0 8px;color:var(--fd-ink)}
+.finance-debt-head p{margin:0;font-size:12px;color:var(--fd-muted)}
+.finance-debt-head .finance-debt-kicker{color:var(--fd-cyan);font-size:11px;letter-spacing:.16em;font-weight:600}
+.finance-debt-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#workspace .finance-action{font:500 13px/1.35 Poppins,sans-serif;color:#cdebf4;background:#132c39;border:1px solid #3d6879;min-width:0;min-height:44px;padding:9px 12px;border-radius:6px;cursor:pointer;white-space:normal}
+#workspace .finance-action.finance-primary{color:#071d26;background:#68e1fc;border-color:#68e1fc;font-weight:600}
+#workspace .finance-action:disabled{opacity:.55;cursor:not-allowed}
+#workspace .finance-action:focus-visible{outline:2px solid #bdf9ff;outline-offset:3px}
+.finance-debt-stats{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:10px}
+.finance-debt-stats>div,.finance-simulator,.finance-debt-history{padding:15px;min-width:0;border:1px solid var(--fd-edge);border-radius:8px;background:linear-gradient(145deg,#102632,#0d1b26)}
+.finance-debt-stats span,.finance-debt-stats small,.finance-sim-result small,.finance-sim-result span{display:block;color:var(--fd-muted);font-size:12px;line-height:1.45}
+.finance-debt-stats strong,.finance-sim-result strong{display:block;font:600 clamp(20px,2.5vw,30px)/1.2 Poppins,sans-serif;color:var(--fd-cyan);margin:7px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finance-debt-total{display:flex;align-items:center;gap:12px}
+.finance-debt-ring{aspect-ratio:1;width:clamp(55px,7vw,91px);border-radius:50%;position:relative;display:grid;place-items:center;flex-shrink:0;box-shadow:0 0 22px #68e1fc22;background:#173442}
+.finance-debt-ring:before{content:"";position:absolute;inset:8px;background:#102532;border-radius:50%;border:1px solid #305565}
+.finance-debt-ring span{position:relative;color:#bdf9ff;letter-spacing:.10em;font-size:9px}
+.finance-debt-notice{min-height:1.5em;color:var(--fd-muted);font-size:12px;margin:10px 0 15px}
+.finance-debt-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+.finance-debt-inventory h4,.finance-simulator h4,.finance-debt-history h4{color:var(--fd-ink);font-size:15px;font-weight:600;margin:0 0 12px}
+.finance-debt-inventory .finance-entries{margin:0;gap:9px}
+.finance-debt-card{border:1px solid var(--fd-edge);background:#0d202c;border-radius:8px;padding:13px;min-width:0}
+.finance-debt-card[data-overdue=true]{border-color:#b5616c}
+.finance-debt-cardhead{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.finance-debt-cardhead>div{min-width:0}
+.finance-debt-cardhead strong{font-size:14px;overflow-wrap:anywhere;font-weight:600;display:block}
+.finance-debt-cardhead small{display:block;font-size:11px;line-height:1.45;color:var(--fd-muted);margin-top:4px;overflow-wrap:anywhere}
+.finance-debt-card[data-overdue=true] .finance-debt-cardhead small{color:#ffb6bc}
+.finance-debt-cardhead .finance-debt-balance{font-variant-numeric:tabular-nums;color:#bdf9ff;white-space:nowrap;flex-shrink:0}
+.finance-debt-bar{height:4px;background:#263d48;margin:10px 0;border-radius:4px;overflow:hidden}
+.finance-debt-bar>span{display:block;height:100%;background:#68e1fc;border-radius:4px;transition:width .25s ease}
+.finance-debt-card .finance-debt-actions .finance-action{font-size:12px;padding:7px 10px}
+.finance-debt-fields{margin:9px 0 0;color:var(--fd-muted)}
+.finance-debt-fields summary,.finance-debt-history summary{cursor:pointer;color:#c5e8f1;font-size:13px;padding:8px 0;font-weight:600}
+.finance-debt-fields .finance-entry{background:#102532;border-color:var(--fd-edge);margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#workspace .finance-debt-command :is(input:not([type=range]),select,textarea),#workspace .finance-payment-dialog input{background:#081923;border:1px solid #436778;color:#eaf8ff}
+#workspace .finance-debt-command label,#workspace .finance-payment-dialog label{color:#c9e0eb;font-size:12px}
+#workspace .finance-debt-command input[type=range]{display:block;accent-color:#68e1fc;width:100%;background:transparent;padding:0;min-height:38px;border:0}
+.finance-sim-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--fd-muted);margin-bottom:14px}
+.finance-sim-result{background:#102e3b;border:1px solid var(--fd-edge);padding:14px;border-radius:7px;margin:14px 0}
+.finance-sim-chart{height:84px;display:flex;align-items:flex-end;gap:5px;padding:0 4px 3px;border-bottom:1px solid #426373;background:repeating-linear-gradient(to top,transparent 0,transparent 26px,#36526055 27px,#36526055 28px)}
+.finance-sim-chart span{flex:1;min-width:0;max-width:30px;background:linear-gradient(#68e1fc,#2382a0);border-radius:4px 4px 0 0;transition:height .25s ease}
+.finance-sim-note{color:var(--fd-muted);line-height:1.45;font-size:12px;margin:12px 0 0}
+.finance-debt-history{margin-top:13px}
+.finance-debt-history h4{margin:10px 0 4px}
+.finance-history-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--fd-edge);padding:10px 0;font-size:13px}
+.finance-history-row:last-child{border-bottom:0}
+.finance-history-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.finance-history-meta,.finance-history-value,.finance-empty{font-size:12px;color:var(--fd-muted);margin:4px 0;overflow-wrap:anywhere}
+.finance-history-value{color:#d1f0f7}
+.finance-paid-badge{color:#75edbd;background:#163b32;border:1px solid #2a6f5a;font-size:10px;letter-spacing:.06em;padding:4px 7px;border-radius:4px;white-space:nowrap}
+#workspace .finance-payment-dialog{color:#eaf8ff;background:#0e202e;border:1px solid #3b6777;border-radius:12px;width:min(450px,calc(100% - 26px));max-height:calc(100% - 26px);padding:20px;overflow:auto;box-shadow:0 16px 64px #000a}
+.finance-payment-dialog::backdrop{background:#000b}
+.finance-payment-dialog form{display:grid;gap:12px}
+.finance-payment-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.finance-payment-dialog h3{color:#bdf9ff;margin:0;font-size:21px}
+.finance-payment-dialog p{margin:0;color:#9ebaca;font-size:12px}
+.finance-payment-dialog #financePaymentError{color:#ffb6bc}
+@media(max-width:960px){.finance-debt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-debt-total{grid-column:1/-1}.finance-debt-layout{grid-template-columns:1fr}.finance-simulator{grid-row:1}}
+@media(max-width:480px){.finance-debt-stats>div,.finance-simulator,.finance-debt-history{padding:12px}.finance-debt-head .finance-debt-actions{width:100%}.finance-debt-head .finance-action{flex:1;min-width:120px}.finance-debt-cardhead{flex-wrap:wrap}.finance-debt-cardhead .finance-debt-balance{white-space:normal}.finance-debt-card .finance-debt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.finance-debt-fields .finance-entry{grid-template-columns:1fr}.finance-history-value{width:100%}}
+@media(prefers-reduced-motion:reduce){.finance-debt-bar>span,.finance-sim-chart span{transition:none}}
