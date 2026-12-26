@@ -74,6 +74,54 @@
 <link rel="stylesheet" href="contact-monochrome.css?v=20261220-2">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
 <script src="site-language.js?v=20261223-1" defer></script>
+<style id="monse-quote-styles">
+/* Monse Media | Quote builder – preserves the existing inquiry transport. */
+.contact-page .mq-tabs[hidden],.contact-page .mq-steps[hidden],.contact-page .mq-project[hidden],.contact-page .mq-details[hidden],.contact-page .mq-next[hidden],.contact-page .mq-actions[hidden],.contact-page .mq-back[hidden],.contact-page .mq-estimate[hidden],.contact-page .mq-compact[hidden],.contact-page .mq-message[hidden],.contact-page .contact-identity-fields[hidden],.contact-page .contact-service-fieldset[hidden],.contact-page .mq-hourly[hidden],.contact-page .mq-addons[hidden],.contact-page .mq-estimate-row[hidden]{display:none!important}
+.contact-page .mq-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #71333e;gap:6px;margin-bottom:4px}
+.contact-page .mq-tabs button{font:600 11px/1.4 Raleway,Arial,sans-serif;letter-spacing:.07em;color:#e2cbd1;border:0;border-bottom:2px solid transparent;background:transparent;padding:13px 10px;min-height:46px;cursor:pointer;white-space:normal}
+.contact-page .mq-tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:#e4201b}
+.contact-page .mq-steps{display:flex;align-items:center;gap:10px;color:#c9aeb5;font-size:12px;padding:3px 0 7px}
+.contact-page .mq-steps span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.contact-page .mq-steps b{display:grid;place-items:center;width:24px;height:24px;border:1px solid #75454e;background:#221016;border-radius:50%;font-size:11px;font-weight:500}
+.contact-page .mq-steps [aria-current="step"]{color:#fff;font-weight:600}
+.contact-page .mq-steps [aria-current="step"] b{background:#8b1015;border-color:#e06e73}
+.contact-page .mq-steps i{height:1px;background:#653640;flex:1}
+.contact-page .mq-project,.contact-page .mq-details,.contact-page .mq-message{display:grid;gap:14px;min-width:0}
+.contact-page .mq-field{display:grid;gap:7px;min-width:0}
+.contact-page .mq-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.contact-page .mq-field select{appearance:auto!important;width:100%;box-sizing:border-box;border:1px solid #75454e!important;border-radius:8px;background:#090708!important;color:#fafafa;font:400 14px/1.5 Raleway,Arial,sans-serif;min-height:48px;padding:12px;color-scheme:dark}
+.contact-page .mq-details input[type="date"],.contact-page .mq-details input[type="url"]{color-scheme:dark}
+.contact-page .mq-addons{min-width:0;display:grid;gap:10px;border:0;padding:0;margin:0}
+.contact-page .mq-addons legend{padding:0 0 8px;font:600 11px/1.5 Raleway,Arial,sans-serif;letter-spacing:.12em;color:#e1e1e1}
+.contact-page .mq-addons-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.contact-page .mq-addons .mq-extra{display:flex;gap:9px;align-items:center;border:1px solid #65353f;background:#130b0e;padding:10px;min-height:46px;border-radius:7px;letter-spacing:0;font:400 13px/1.35 Raleway,Arial,sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.contact-page .mq-addons .mq-extra:has(input:checked){border-color:#db757c;background:#43191f}
+.contact-page .mq-addons input[type="checkbox"]{appearance:auto!important;display:block!important;accent-color:#d02c34;width:16px!important;height:16px!important;min-height:0!important;flex:0 0 16px;margin:0!important;padding:0!important}
+.contact-page .mq-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.contact-page .mq-actions .contact-submit,.contact-page .mq-next{min-height:48px;margin:0;flex:1}
+.contact-page .mq-back{min-height:48px;background:transparent;border:1px solid #75454e;color:#f3e4e8;border-radius:8px;padding:12px 16px;font:500 13px Raleway,Arial,sans-serif;cursor:pointer}
+.contact-page .mq-estimate{--mq-ink:#fdf6f7;margin-bottom:36px}
+.contact-page .mq-estimate h2{margin-bottom:10px}
+.contact-page .mq-estimate-card{border:1px solid #71333e;border-radius:15px;background:linear-gradient(140deg,#35151d,#160b0e 56%,#090708);padding:clamp(17px,2.3vw,30px);color:var(--mq-ink);box-shadow:inset 0 1px 0 #ffffff0b,0 20px 52px #0006}
+.contact-page .mq-estimate-kicker{font:600 11px/1.5 Raleway,Arial,sans-serif;letter-spacing:.14em;color:#edabb2;margin:0}
+.contact-page .mq-estimate-value{font:400 clamp(34px,5vw,58px)/1.15 Raleway,Arial,sans-serif;letter-spacing:-.045em;color:white;margin:8px 0;overflow-wrap:anywhere}
+.contact-page .mq-estimate-note{font:400 13px/1.65 Raleway,Arial,sans-serif;color:#d6b7bd;margin:0}
+.contact-page .mq-estimate-lines{border-top:1px solid #61333e;border-bottom:1px solid #61333e;margin:18px 0;padding:14px 0;display:grid;gap:9px}
+.contact-page .mq-estimate-row{display:flex;justify-content:space-between;align-items:start;gap:14px;font-size:13px;color:#ecdce0}
+.contact-page .mq-estimate-row strong{display:block;text-align:right;overflow-wrap:anywhere;font-weight:600;min-width:0}
+.contact-page .mq-compact{display:none;align-items:center;justify-content:space-between;gap:12px;padding:15px;border:1px solid #71333e;border-radius:8px;background:#2b1117}
+.contact-page .mq-compact strong{font:500 24px/1.2 Raleway,Arial,sans-serif;text-align:right;overflow-wrap:anywhere}
+.contact-page .mq-details-note{color:#d6b7bd;font-size:12px;line-height:1.6;margin:0}
+.contact-page .mq-tabs button:focus-visible,.contact-page .mq-back:focus-visible,.contact-page .mq-field select:focus-visible,.contact-page .mq-extra:focus-within{outline:2px solid #ff7775;outline-offset:3px}
+@media(max-width:760px){
+  .contact-page .mq-estimate{display:none!important}
+  .contact-page .mq-compact:not([hidden]){display:flex}
+  .contact-page .mq-tabs button{font-size:12px;letter-spacing:.02em}
+  .contact-page .mq-field select{font-size:16px}
+}
+@media(max-width:390px){.contact-page .mq-addons-grid,.contact-page .mq-two{grid-template-columns:1fr}.contact-page .mq-steps{gap:6px}.contact-page .mq-steps span{white-space:normal;font-size:11px}.contact-page .mq-actions{flex-wrap:wrap}.contact-page .mq-compact{flex-wrap:wrap}}
+</style>
+
 </head>
 
 
@@ -173,6 +221,18 @@
                         value="New Monse Media Project Inquiry">
 
 
+                    <!-- Quote and standard inquiries share one existing Formspree form. -->
+                    <div class="mq-tabs" id="mq-tabs" role="group" aria-label="Inquiry type" hidden data-no-translate>
+                        <button type="button" id="mq-quote-tab" aria-pressed="true" data-mq-en="BUILD A QUOTE" data-mq-es="COTIZAR PROYECTO">BUILD A QUOTE</button>
+                        <button type="button" id="mq-message-tab" aria-pressed="false" data-mq-en="SEND A MESSAGE" data-mq-es="ENVIAR MENSAJE">SEND A MESSAGE</button>
+                    </div>
+                    <div class="mq-steps" id="mq-steps" hidden data-no-translate>
+                        <span id="mq-step-one" aria-current="step"><b>1</b><span data-mq-en="Your project" data-mq-es="Tu proyecto">Your project</span></span>
+                        <i aria-hidden="true"></i>
+                        <span id="mq-step-two"><b>2</b><span data-mq-en="Your details" data-mq-es="Tus datos">Your details</span></span>
+                    </div>
+                    <input type="hidden" id="mq-message-payload" name="message" disabled>
+
                     <div class="contact-identity-fields">
                         <div class="contact-field">
                             <label for="contact-name">YOUR NAME *</label>
@@ -210,22 +270,85 @@
                         </div>
                     </fieldset>
                     
-                    <!-- PROJECT MESSAGE -->
+                    <div class="mq-project" id="mq-project" hidden data-no-translate>
+                        <div class="mq-field">
+                            <label for="mq-category" data-mq-en="WHAT KIND OF PROJECT?" data-mq-es="¿QUÉ TIPO DE PROYECTO?">WHAT KIND OF PROJECT?</label>
+                            <select id="mq-category" name="event_type" disabled></select>
+                        </div>
+                        <div class="mq-two mq-hourly" id="mq-hourly">
+                            <div class="mq-field">
+                                <label for="mq-hours" data-mq-en="COVERAGE DURATION" data-mq-es="DURACIÓN DE COBERTURA">COVERAGE DURATION</label>
+                                <select id="mq-hours" disabled></select>
+                            </div>
+                            <div class="mq-field">
+                                <label for="mq-people" data-mq-en="NUMBER OF PEOPLE" data-mq-es="NÚMERO DE PERSONAS">NUMBER OF PEOPLE</label>
+                                <select id="mq-people" disabled>
+                                    <option value="1–5">1–5</option>
+                                    <option value="6–25">6–25</option>
+                                    <option value="26–100">26–100</option>
+                                    <option value="101–200">101–200</option>
+                                    <option value="201+">201+</option>
+                                </select>
+                            </div>
+                        </div>
+                        <fieldset class="mq-addons">
+                            <legend data-mq-en="OPTIONAL ADD-ONS" data-mq-es="SERVICIOS ADICIONALES">OPTIONAL ADD-ONS</legend>
+                            <div class="mq-addons-grid" id="mq-extras"></div>
+                        </fieldset>
+                    </div>
+                    <div class="mq-details" id="mq-details" hidden data-no-translate>
+                        <div class="mq-two">
+                            <div class="mq-field">
+                                <label for="mq-date" data-mq-en="PREFERRED DATE (OPTIONAL)" data-mq-es="FECHA PREFERIDA (OPCIONAL)">PREFERRED DATE (OPTIONAL)</label>
+                                <input type="date" id="mq-date" name="event_date" disabled>
+                            </div>
+                            <div class="mq-field">
+                                <label for="mq-time" data-mq-en="PREFERRED TIME (OPTIONAL)" data-mq-es="HORA PREFERIDA (OPCIONAL)">PREFERRED TIME (OPTIONAL)</label>
+                                <select id="mq-time" disabled>
+                                    <option value="" data-mq-en="Contact me" data-mq-es="Contáctame">Contact me</option>
+                                    <option value="Morning" data-mq-en="Morning" data-mq-es="Mañana">Morning</option>
+                                    <option value="Afternoon" data-mq-en="Afternoon" data-mq-es="Tarde">Afternoon</option>
+                                    <option value="Evening" data-mq-en="Evening" data-mq-es="Noche">Evening</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="mq-details-note" data-mq-en="Preferred dates and times are requests, not confirmed availability." data-mq-es="Las fechas y horas preferidas son solicitudes, no disponibilidad confirmada.">Preferred dates and times are requests, not confirmed availability.</p>
+                        <div class="mq-field">
+                            <label for="mq-location" data-mq-en="PREFERRED LOCATION (OPTIONAL)" data-mq-es="LUGAR PREFERIDO (OPCIONAL)">PREFERRED LOCATION (OPTIONAL)</label>
+                            <input type="text" id="mq-location" name="event_location" maxlength="200" placeholder="Location or address" data-mq-placeholder-en="Location or address" data-mq-placeholder-es="Lugar o dirección" disabled>
+                        </div>
+                        <div class="mq-field">
+                            <label for="mq-pinterest" data-mq-en="INSPIRATION LINK (OPTIONAL)" data-mq-es="ENLACE DE INSPIRACIÓN (OPCIONAL)">INSPIRATION LINK (OPTIONAL)</label>
+                            <input type="url" id="mq-pinterest" maxlength="500" placeholder="https://pin.it/..." disabled>
+                        </div>
+                    </div>
 
-                    <label for="contact-message">
+                    <!-- PROJECT MESSAGE -->
+                    <div class="mq-message" id="mq-message">
+
+                    <label for="contact-message" data-no-translate>
                         YOUR MESSAGE *
                     </label>
 
                     <textarea
                         id="contact-message"
+                        data-no-translate
                         name="message"
                         rows="6"
                         maxlength="5000"
                         placeholder="Tell me about your vision, timeline, and what you're looking to create."
                         required></textarea>
+                    </div>
 
+                    <div class="mq-compact" id="mq-compact" hidden data-no-translate aria-live="polite">
+                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
+                        <strong id="mq-compact-value">$100+</strong>
+                    </div>
+                    <button type="button" class="contact-submit mq-next" id="mq-next" hidden data-no-translate data-mq-en="CONTINUE TO YOUR DETAILS →" data-mq-es="CONTINUAR A TUS DATOS →">CONTINUE TO YOUR DETAILS →</button>
 
                     <!-- SEND MESSAGE BUTTON -->
+                    <div class="mq-actions" id="mq-actions">
+                        <button class="mq-back" type="button" id="mq-back" hidden data-no-translate data-mq-en="← Back" data-mq-es="← Atrás">← Back</button>
 
                     <button
                         type="submit"
@@ -236,6 +359,8 @@
 
                     </button>
 
+
+                    </div>
 
                     <!-- BOOKING CONFIRMATION -->
 
@@ -260,6 +385,23 @@
                  ========================================== -->
 
             <aside class="contact-info-column">
+                <section class="mq-estimate" id="mq-estimate" hidden data-no-translate aria-labelledby="mq-estimate-title">
+                    <h2 id="mq-estimate-title" data-mq-en="YOUR ESTIMATE." data-mq-es="TU COTIZACIÓN.">YOUR ESTIMATE.</h2>
+                    <p class="contact-subheading" data-mq-en="PERSONALIZED PRICING" data-mq-es="PRECIOS PERSONALIZADOS">PERSONALIZED PRICING</p>
+                    <div class="mq-estimate-card" aria-live="polite" aria-atomic="true">
+                        <p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p>
+                        <p class="mq-estimate-value" id="mq-total">$100+</p>
+                        <p class="mq-estimate-note" id="mq-rate">Starting at $100/hour.</p>
+                        <div class="mq-estimate-lines">
+                            <div class="mq-estimate-row"><span data-mq-en="Service" data-mq-es="Servicio">Service</span><strong id="mq-summary-service">Photography</strong></div>
+                            <div class="mq-estimate-row"><span data-mq-en="Project" data-mq-es="Proyecto">Project</span><strong id="mq-summary-category">Graduation</strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-coverage"><span data-mq-en="Coverage" data-mq-es="Cobertura">Coverage</span><strong id="mq-summary-hours">1 hour</strong></div>
+                            <div class="mq-estimate-row"><span data-mq-en="Add-ons" data-mq-es="Adicionales">Add-ons</span><strong id="mq-summary-addons">None selected</strong></div>
+                        </div>
+                        <p class="mq-estimate-note" data-mq-en="No payment is required to request a quote. Add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking." data-mq-es="No se requiere pago para solicitar una cotización. Los servicios adicionales, los viajes, la complejidad y el precio final se revisan individualmente. Esto no es una reserva confirmada.">No payment is required to request a quote. Add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking.</p>
+                    </div>
+                </section>
+
 
                 <h2>OTHER WAYS TO CONNECT.</h2>
 
@@ -706,6 +848,281 @@
 
     <script src="supabase.js" defer></script>
     <script src="contact-fireworks-mobile.js?v=20261220-1" defer></script>
+<script id="monse-quote-script">
+/* Public quote requests use the existing booking.js Formspree transport.
+   Only a starting estimate is generated; no booking, payment or availability is confirmed. */
+(() => {
+    "use strict";
+    const serviceCatalog = {
+        photography: {
+            name: ["Photography", "Fotografía"], hourly: 100,
+            categories: [["Graduation","Graduación"],["Wedding","Boda"],["Event","Evento"],["Portrait","Retrato"],["Couples / Engagement","Parejas / Compromiso"],["Family","Familia"],["Maternity","Maternidad"],["Commercial / Business","Comercial / Negocios"],["Product","Producto"],["Fashion / Editorial","Moda / Editorial"],["Concert / Live","Concierto / En vivo"],["Creative / Conceptual","Creativa / Conceptual"],["Real estate","Bienes raíces"],["Automotive","Automotriz"],["Restaurants","Restaurantes"],["Other","Otro"]],
+            extras: [["Additional locations","Lugares adicionales"],["Expedited editing","Edición urgente"],["USB delivery","Entrega en USB"],["Second photographer","Segundo fotógrafo"],["Printed photos","Fotografías impresas"],["Photo album","Álbum de fotos"]]
+        },
+        videography: {
+            name: ["Videography", "Videografía"], hourly: 150,
+            categories: [["Promotional video","Video promocional"],["Wedding","Boda"],["Event","Evento"],["Music video","Video musical"],["Social media","Redes sociales"],["Interview","Entrevista"],["Other","Otro"]],
+            extras: [["Additional locations","Lugares adicionales"],["Expedited editing","Edición urgente"],["USB delivery","Entrega en USB"],["Second videographer","Segundo videógrafo"]]
+        },
+        "graphic-design": {
+            name: ["Graphic Design","Diseño Gráfico"],
+            categories: [["Brand identity","Identidad de marca"],["Logo","Logotipo"],["Business card","Tarjeta de presentación"],["Poster / Flyer","Cartel / Volante"],["Social media","Redes sociales"],["Other","Otro"]],
+            extras: [["Additional design concepts","Conceptos de diseño adicionales"],["Print-ready files","Archivos listos para imprimir"],["Expedited delivery","Entrega urgente"]]
+        },
+        "web-design": {
+            name: ["Web Design","Diseño Web"], base: 500,
+            categories: [["Business website","Sitio web empresarial"],["Portfolio","Portafolio"],["E-commerce","Tienda en línea"],["Other","Otro"]],
+            extras: [["Online booking","Reservas en línea"],["Client portal","Portal del cliente"],["E-commerce","Comercio electrónico"],["Custom domain setup","Configuración de dominio personalizado"]]
+        },
+        other: {
+            name: ["Something Else","Algo Más"],
+            categories: [["Creative direction","Dirección creativa"],["Collaboration","Colaboración"],["Other","Otro"]],
+            extras: [["Additional consultation","Consulta adicional"]]
+        }
+    };
+    const money = amount => "$" + amount.toLocaleString("en-US");
+    function startingEstimate(service, hours) {
+        const item = serviceCatalog[service];
+        if (!item) return null;
+        if (item.hourly) {
+            const duration = Number(hours);
+            return Number.isInteger(duration) && duration >= 1 && duration <= 12 ? item.hourly * duration : null;
+        }
+        return item.base || null;
+    }
+    function quoteText(inquiry) {
+        const item = serviceCatalog[inquiry.service];
+        const amount = startingEstimate(inquiry.service, inquiry.hours);
+        const lines = [
+            "QUOTE REQUEST — ESTIMATE ONLY; NOT A CONFIRMED BOOKING",
+            "Service: " + item.name[0],
+            "Project type: " + inquiry.category
+        ];
+        if (item.hourly) {
+            lines.push("Coverage: " + inquiry.hours + " hour(s) at " + money(item.hourly) + "/hour",
+                "Number of people: " + inquiry.people);
+        }
+        lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"),
+            "Add-ons (individually quoted): " + (inquiry.extras.join(", ") || "None selected"));
+        if (inquiry.date) lines.push("Preferred date: " + inquiry.date);
+        if (inquiry.time) lines.push("Preferred time: " + inquiry.time + " (Amarillo, Central Time)");
+        if (inquiry.location) lines.push("Preferred location: " + inquiry.location);
+        if (inquiry.inspiration) lines.push("Inspiration link: " + inquiry.inspiration);
+        lines.push("Final price and availability require review; no payment or booking has been confirmed.");
+        if (inquiry.vision) lines.push("", "Client vision / additional details:", inquiry.vision);
+        return lines.join("\n");
+    }
+
+    function init() {
+        const id = name => document.getElementById(name);
+        const form = id("inquiry-form");
+        if (!form || !id("mq-tabs")) return;
+        const serviceFields = form.querySelector(".contact-service-fieldset");
+        const identity = form.querySelector(".contact-identity-fields");
+        const radios = [...form.querySelectorAll('[name="service"]')];
+        const textarea = id("contact-message");
+        const messageLabel = form.querySelector('label[for="contact-message"]');
+        const submit = id("contact-submit-button");
+        const subject = form.querySelector('[name="_subject"]');
+        const category = id("mq-category");
+        const hours = id("mq-hours");
+        const people = id("mq-people");
+        const extras = id("mq-extras");
+        const payload = id("mq-message-payload");
+        const details = id("mq-details");
+        const normalSubject = subject.value;
+        let mode = "quote";
+        let stage = 1;
+        let currentService = "";
+        let language = document.documentElement.lang === "es" ? "es" : "en";
+        try { if (localStorage.getItem("monse-media.language") === "es") language = "es"; } catch {}
+        const tr = (en, es) => language === "es" ? es : en;
+        const pair = values => values[language === "es" ? 1 : 0];
+        const service = () => radios.find(radio => radio.checked)?.value || "";
+        const chosenExtras = () => [...extras.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
+        const localizeElement = element => {
+            element.textContent = tr(element.dataset.mqEn, element.dataset.mqEs);
+        };
+        const localize = () => {
+            document.querySelectorAll("[data-mq-en][data-mq-es]").forEach(localizeElement);
+            document.querySelectorAll("[data-mq-placeholder-en]").forEach(element => {
+                element.placeholder = tr(element.dataset.mqPlaceholderEn, element.dataset.mqPlaceholderEs);
+            });
+            id("mq-tabs").setAttribute("aria-label", tr("Inquiry type","Tipo de consulta"));
+            messageLabel.textContent = mode === "quote" ? tr("YOUR VISION (OPTIONAL)","TU VISIÓN (OPCIONAL)") : tr("YOUR MESSAGE *","TU MENSAJE *");
+            textarea.placeholder = tr("Tell me about your vision, timeline, and what you're looking to create.",
+                "Cuéntame sobre tu visión, tus fechas y lo que deseas crear.");
+            if (!submit.disabled) submit.textContent = mode === "quote" ? tr("REQUEST MY QUOTE","SOLICITAR COTIZACIÓN") : tr("SEND MY MESSAGE","ENVIAR MI MENSAJE");
+        };
+        function bilingualOption(values, value = values[0]) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.dataset.mqEn = values[0];
+            option.dataset.mqEs = values[1];
+            localizeElement(option);
+            return option;
+        }
+        for (let duration = 1; duration <= 12; duration++) {
+            const option = bilingualOption([duration + (duration === 1 ? " hour" : " hours"),duration + (duration === 1 ? " hora" : " horas")], String(duration));
+            option.defaultSelected = duration === 1;
+            hours.append(option);
+        }
+        hours.value = "1";
+
+        function populate(force = false) {
+            const key = service();
+            if (!serviceCatalog[key] || (!force && key === currentService)) return;
+            currentService = key;
+            const item = serviceCatalog[key];
+            category.replaceChildren(...item.categories.map(values => bilingualOption(values)));
+            extras.replaceChildren(...item.extras.map(values => {
+                const label = document.createElement("label");
+                label.className = "mq-extra";
+                const input = document.createElement("input");
+                input.type = "checkbox";
+                input.value = values[0];
+                const text = document.createElement("span");
+                text.dataset.mqEn = values[0];
+                text.dataset.mqEs = values[1];
+                localizeElement(text);
+                label.append(input, text);
+                return label;
+            }));
+        }
+        function updateEstimate() {
+            if (mode !== "quote") return;
+            const key = service();
+            const item = serviceCatalog[key];
+            if (!item) return;
+            const amount = startingEstimate(key, hours.value);
+            const estimate = amount === null ? tr("Custom quote","Cotización personalizada") : money(amount) + "+";
+            id("mq-total").textContent = estimate;
+            id("mq-compact-value").textContent = estimate;
+            id("mq-rate").textContent = item.hourly
+                ? tr("Starting at " + money(item.hourly) + "/hour.","Desde " + money(item.hourly) + "/hora.")
+                : item.base ? tr("Starting website package.","Paquete inicial de sitio web.") : tr("Based on project scope.","Según el alcance del proyecto.");
+            id("mq-compact-rate").textContent = id("mq-rate").textContent;
+            id("mq-summary-service").textContent = pair(item.name);
+            const selectedCategory = category.selectedOptions[0];
+            id("mq-summary-category").textContent = selectedCategory ? selectedCategory.textContent : "";
+            id("mq-summary-coverage").hidden = !item.hourly;
+            const duration = Number(hours.value);
+            id("mq-summary-hours").textContent = duration + tr(duration === 1 ? " hour" : " hours",duration === 1 ? " hora" : " horas");
+            const count = chosenExtras().length;
+            id("mq-summary-addons").textContent = count ? count + tr(" selected"," seleccionados") : tr("None selected","Ninguno");
+        }
+        function sync() {
+            const quote = mode === "quote";
+            if (quote && !service()) radios[0].checked = true;
+            if (quote) populate();
+            const project = quote && stage === 1;
+            const information = quote && stage === 2;
+            id("mq-quote-tab").setAttribute("aria-pressed", String(quote));
+            id("mq-message-tab").setAttribute("aria-pressed", String(!quote));
+            id("mq-steps").hidden = !quote;
+            id("mq-step-one").toggleAttribute("aria-current", project);
+            id("mq-step-two").toggleAttribute("aria-current", information);
+            if (project) id("mq-step-one").setAttribute("aria-current","step");
+            if (information) id("mq-step-two").setAttribute("aria-current","step");
+            identity.hidden = project;
+            identity.querySelectorAll("input").forEach(input => input.disabled = project);
+            serviceFields.hidden = information;
+            id("mq-project").hidden = !project;
+            id("mq-details").hidden = !information;
+            id("mq-hourly").hidden = !serviceCatalog[service()]?.hourly;
+            category.disabled = !quote;
+            hours.disabled = !quote || !serviceCatalog[service()]?.hourly;
+            people.disabled = hours.disabled;
+            extras.querySelectorAll("input").forEach(input => input.disabled = !quote);
+            details.querySelectorAll("input,select").forEach(input => input.disabled = !quote);
+            id("mq-message").hidden = project;
+            textarea.disabled = project;
+            textarea.required = !quote;
+            textarea.maxLength = quote ? 3500 : 5000;
+            textarea.name = quote ? "quote_vision" : "message";
+            payload.disabled = !quote;
+            if (!quote) payload.value = "";
+            subject.value = quote ? "New Monse Media Quote Request" : normalSubject;
+            id("mq-next").hidden = !project;
+            id("mq-actions").hidden = project;
+            id("mq-back").hidden = !information;
+            id("mq-estimate").hidden = !quote;
+            id("mq-compact").hidden = !quote;
+            localize();
+            updateEstimate();
+        }
+        function goToDetails() {
+            if (submit.disabled || !serviceCatalog[service()]) return;
+            stage = 2;
+            sync();
+            id("contact-name").focus();
+        }
+        function setMode(next) {
+            if (submit.disabled) return;
+            mode = next;
+            stage = 1;
+            sync();
+        }
+        id("mq-quote-tab").addEventListener("click", () => setMode("quote"));
+        id("mq-message-tab").addEventListener("click", () => setMode("message"));
+        id("mq-next").addEventListener("click", goToDetails);
+        id("mq-back").addEventListener("click", () => {
+            if (submit.disabled) return;
+            stage = 1;
+            sync();
+            radios.find(input => input.checked)?.focus();
+        });
+        radios.forEach(input => input.addEventListener("change", () => {
+            if (mode === "quote") sync();
+        }));
+        [category,hours,people,extras].forEach(element => element.addEventListener("change", updateEstimate));
+
+        // Capture before booking.js collects FormData; never send a second request.
+        form.addEventListener("submit", event => {
+            if (mode !== "quote") return;
+            if (stage === 1) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                goToDetails();
+                return;
+            }
+            payload.value = quoteText({
+                service: service(),
+                category: category.value,
+                hours: hours.value,
+                people: people.value,
+                extras: chosenExtras(),
+                date: id("mq-date").value,
+                time: id("mq-time").value,
+                location: id("mq-location").value.trim(),
+                inspiration: id("mq-pinterest").value.trim(),
+                vision: textarea.value.trim()
+            });
+        }, true);
+        form.addEventListener("reset", () => queueMicrotask(() => {
+            stage = 1;
+            currentService = "";
+            hours.value = "1";
+            if (mode === "quote") {
+                if (!service()) radios[0].checked = true;
+                populate(true);
+            }
+            sync();
+        }));
+        window.addEventListener("monse-language-change", event => {
+            language = event.detail?.language === "es" ? "es" : "en";
+            localize();
+            updateEstimate();
+        });
+        sync();
+        id("mq-tabs").hidden = false;
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+    else init();
+})();
+</script>
+
     <script src="booking.js?v=20261220-contact-1" defer></script>
     <script src="contact-monochrome.js?v=20261219-1" defer></script>
 
