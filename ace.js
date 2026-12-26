@@ -18,8 +18,9 @@
   function voiceReply(message){
     if(dialog.open&&!workspace.hidden)dialog.dispatchEvent(new CustomEvent('ace:reply',{detail:{text:String(message)}}));
   }
+  function localFinance(){return asking()&&!drafting()&&!!window.MonseFinanceLocal?.matches(prompt.value);}
   function buttons(){
-    generate.disabled=busy||processing||!prompt.value.trim()||(asking()?!chatReady:!ready||!selected().length);
+    generate.disabled=busy||processing||!prompt.value.trim()||(asking()?(!chatReady&&!localFinance()):!ready||!selected().length);
     review.disabled=busy||!proposal;
     mode.disabled=busy;
     tone.disabled=busy;photoInput.disabled=busy||processing||photos.length>=3;clearPhotos.disabled=busy;newChat.disabled=busy||processing;
@@ -155,6 +156,13 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(generate.disabled||workspace.hidden)return;
     const question=prompt.value.trim(),isChat=asking(),isDraft=drafting(),images=photos.map(p=>p.url);
+    if(localFinance()){
+      // Keep both the question and answer out of the cloud history and voice API.
+      const answer=window.MonseFinanceLocal.answer(question);
+      renderTurn('user',question,'Private financial review');
+      renderTurn('assistant',answer+(images.length?'\nImages are not processed in private financial mode.':''));
+      prompt.value='';resetPhotos();inform('Private financial review · no cloud AI request.');buttons();return;
+    }
     clearProposal();setBusy(true);const run=epoch;
     inform(isChat?'ACE is thinking…':'Reviewing the selected files and preparing a proposed edit…');
     try{
@@ -201,3 +209,4 @@
   new MutationObserver(()=>{if(workspace.hidden)clearSession();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   syncMode();buttons();
 })();
+

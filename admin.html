@@ -83,6 +83,7 @@
 <link rel="stylesheet" href="studio-command.css?v=20261226-music-1">
 <link rel="stylesheet" href="studio-planning.css?v=1">
 <link rel="stylesheet" href="studio-operations.css?v=3">
+<link rel="stylesheet" href="studio-finance.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command">
@@ -232,7 +233,7 @@
       <p id="aceBriefingVoiceAvailability" class="ace-voice-help" role="status"></p>
       <button type="button" class="ace-briefing-stop" id="aceBriefingVoiceSettings">Voice settings &amp; preview</button>
     </div>
-    <p id="planningBriefingSummary">No unfinished tasks entered in this session.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">All dated tasks →</a><a href="#studioProjects">Review inquiries →</a><a href="#studioPlanner">Open planner →</a></div>
+    <p id="financeBriefingSummary"></p><p id="planningBriefingSummary">No unfinished tasks entered in this session.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">All dated tasks →</a><a href="#studioProjects">Review inquiries →</a><a href="#studioPlanner">Open planner →</a></div>
   </div>
 </section>
 
@@ -304,7 +305,28 @@
 <a href="index.html">Home</a><a href="about.html">About</a><a href="portfolio.html">Public portfolio</a><a href="contact.html">Contact &amp; booking</a><a href="client.html">Client portal</a>
 </nav></details></div></section>
 <section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p class="admin-muted">Calculate assignment targets and track dated coursework below.</p></section>
-<section class="admin-panel ops-section" id="studioFinances" data-ops-show="finances"><h2>Financial Intelligence</h2><p class="admin-muted">Plan bills, rent, debt and savings by paycheck. Estimates only.</p></section>
+<section class="admin-panel ops-section finance-dashboard" id="studioFinances" data-ops-show="finances">
+  <div class="finance-head"><div><h2>Financial Intelligence</h2><p class="admin-muted">Your private plan · Reported figures, not linked bank balances.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
+  <p id="financeStatus" role="status" aria-live="polite">Checking studio access…</p>
+  <div id="financeContent" hidden>
+    <div class="finance-metrics"><div><span>Monthly planned bills &amp; spending</span><strong id="financeMonthly">—</strong></div><div><span>Reported outstanding debt</span><strong id="financeDebtTotal">—</strong></div><div><span>Monthly savings allocation</span><strong id="financeSavingsTotal">—</strong></div></div>
+    <section class="finance-review"><h3>ACE · Financial review</h3><ul id="financeRecommendations"></ul><p class="admin-muted admin-small">Local analysis of your entered plan, not a bank connection or credit recommendation. No financial details are sent to cloud AI.</p>
+      <form id="financeAsk"><label>Ask ACE about your budget, debt or savings<input id="financeQuestion" required maxlength="250" placeholder="What does my paycheck cover?"></label><button class="admin-button-outline" type="submit">Ask ACE privately</button></form><p id="financeAnswer" role="status" aria-live="polite"></p>
+    </section>
+    <form id="financePlan">
+      <label class="finance-date">Figures last reviewed <input id="financeAsOf" type="date"></label>
+      <div class="finance-checks">
+        <section><h3>First paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome0" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation0">—</strong></div><p id="financeRemainder0"></p></section>
+        <section><h3>Second paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome1" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation1">—</strong></div><p id="financeRemainder1"></p></section>
+      </div>
+      <details class="finance-block" open><summary>Monthly expenses &amp; paycheck split</summary><p class="admin-muted">Choose first, second or split equally for each expense.</p><div id="financeBills" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="bills">+ Add expense</button></details>
+      <details class="finance-block"><summary>Debt &amp; repayment tracking</summary><p class="admin-muted">Enter current balances, due dates, APR and minimums. Add required minimums to monthly expenses to budget them; do not count the same payment twice.</p><div class="finance-extra"><label>Credit score (self-reported)<input id="financeCreditScore" type="number" min="300" max="850" step="1" placeholder="Not entered"></label><label>Score checked on<input id="financeCreditDate" type="date"></label></div><div class="finance-extra"><label>Extra debt allocation ($)<input id="financeExtraDebt" type="number" min="0" max="9999999" step=".01"></label><label>Fund extra payment from<select id="financeExtraCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label></div><div id="financeDebts" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="debts">+ Add debt</button></details>
+      <details class="finance-block"><summary>Savings, car &amp; move-out goals</summary><p class="admin-muted">Unknown amounts stay blank. Monthly contributions are allocated to the second paycheck; no money is moved automatically.</p><div id="financeGoals" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="goals">+ Add goal</button></details>
+      <details class="finance-block"><summary>Planning notes</summary><label>Private notes<textarea id="financeNotes" rows="5" maxlength="4000"></textarea></label></details>
+      <div class="finance-save"><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
+    </form>
+  </div>
+</section>
 <section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Track personal goals, appointments, vehicle projects and moving plans as dated tasks.</p></section>
 <section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>Operation: Ash</h2><p class="admin-muted">Monthly care planner</p>
 <form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
@@ -336,13 +358,13 @@
       <output id="planningGradeResult" aria-live="polite"></output>
       <p class="planning-note">Assumes the current grade represents the remaining weight. Use the actual syllabus.</p>
     </form></article>
-    <article data-planning-panel="finances"><h3>Paycheck planner</h3><form id="planningBudget">
+    <article data-planning-panel="finances"><details><summary>Quick one-off paycheck calculator</summary><form id="planningBudget">
       <label>Take-home pay ($)<input id="planningIncome" type="number" min="0" step=".01" value="0"></label>
       <label>Bills &amp; rent contribution ($)<input id="planningBills" type="number" min="0" step=".01" value="0"></label>
       <label>Emergency, vehicle &amp; other savings ($)<input id="planningSavings" type="number" min="0" step=".01" value="0"></label>
       <label>Other required payments ($)<input id="planningDebts" type="number" min="0" step=".01" value="0"></label>
       <output id="planningBudgetResult" aria-live="polite"></output>
-    </form></article>
+    </form></details></article>
     <article data-planning-panel="personal"><h3>Dated tasks &amp; reminders</h3><form id="planningTaskForm">
       <label>Category<select id="planningTaskCategory"><option>School</option><option>Personal</option><option>Ash</option><option>Business</option><option>Finances</option></select></label><label>Task or assignment<input id="planningTask" required maxlength="150"></label>
       <label>Due date<input id="planningDue" type="date" required></label>
@@ -1151,7 +1173,9 @@
     <section id="aceProposal" class="ace-review" hidden><h3>Proposed changes</h3><p id="aceSummary"></p><div id="aceDiff" class="ace-diff"></div><div class="ace-actions"><button id="aceReview" type="button" class="ace-primary" disabled>Create review branch</button></div><p class="ace-note">Review and merge through GitHub before publishing. ACE does not directly edit the main branch.</p><div id="aceResult" hidden><a id="aceReviewLink" class="ace-link" target="_blank" rel="noopener noreferrer">Open review ↗</a></div></section>
   </div>
 </dialog>
-<script src="ace.js?v=20261223-chat-2" defer></script>
+<script src="studio-finance-core.js?v=1" defer></script>
+<script src="studio-finance-ui.js?v=1" defer></script>
+<script src="ace.js?v=20261226-finance-1" defer></script>
 <script src="ace-voice.js?v=20261226-shared-audio-2" defer></script>
 <script src="ace-briefing.js?v=20261226-planning-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
