@@ -62,6 +62,8 @@ const ES = {
   "Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.": "Una vez definidos los detalles y el acuerdo, comienzo a dar vida a tu visión a través de la fotografía, el cine, el diseño o el desarrollo digital.",
   "THE DELIVERY": "LA ENTREGA",
   "Introduction": "Introducción",
+  "Pause slideshow": "Pausar presentación",
+  "Play slideshow": "Reproducir presentación",
   "Services": "Servicios",
   "Process": "Proceso",
   "Contact overview": "Información de contacto",

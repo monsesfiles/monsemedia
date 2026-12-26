@@ -120,3 +120,103 @@ body.contact-page .contact-story .process-step:last-child {
     body.contact-page .contact-story .process-step p { line-height: 1.55; }
     body.contact-page .contact-story .contact-hero { padding: 55px 6%; }
 }
+
+/* Editorial slideshow: a quiet countdown, staggered entrances and a
+   short dip to black when looping back to the floral introduction. */
+.contact-page .contact-story-controls {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+    gap: clamp(2px, 1vw, 12px);
+}
+.contact-page .contact-story-tabs button {
+    position: relative;
+}
+.contact-page .contact-story-tabs button[aria-pressed="true"] {
+    border-bottom-color: #6b3039;
+}
+.contact-page .contact-story-tabs button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: #ff7775;
+    transform: scaleX(var(--story-progress, 0));
+    transform-origin: left;
+    pointer-events: none;
+}
+.contact-page .contact-story[data-story-paused="true"] .contact-story-tabs button[aria-pressed="true"] {
+    border-bottom-color: #ff7775;
+}
+.contact-page .contact-story-toggle {
+    display: grid;
+    place-items: center;
+    border-left: 1px solid #54262e !important;
+}
+.contact-page .contact-story-toggle span {
+    display: block;
+    box-sizing: border-box;
+    width: 10px;
+    height: 13px;
+    border-inline: 2px solid currentColor;
+}
+.contact-page .contact-story-toggle[data-paused="true"] span {
+    width: 0;
+    height: 0;
+    border: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 10px solid currentColor;
+}
+.contact-page .contact-story-track {
+    transition: opacity .25s ease;
+}
+.contact-page .contact-story.is-story-wrapping .contact-story-track {
+    opacity: 0;
+}
+.contact-page .contact-story-slide.is-story-active :is(.contact-eyebrow,.process-kicker) {
+    animation: contact-story-enter .7s ease-out both;
+}
+.contact-page .contact-story-slide.is-story-active :is(h1,h2) {
+    animation: contact-story-heading 1.15s cubic-bezier(.22,.72,.22,1) .15s both;
+}
+.contact-page .contact-story-slide.is-story-active .contact-hero-description {
+    animation: contact-story-enter .8s ease-out .6s both;
+}
+.contact-page .contact-story-slide.is-story-active .statement-services a {
+    animation: contact-story-enter .75s ease-out both;
+    animation-delay: .46s;
+}
+.contact-page .contact-story-slide.is-story-active .statement-services a:nth-of-type(2) { animation-delay: .58s; }
+.contact-page .contact-story-slide.is-story-active .statement-services a:nth-of-type(3) { animation-delay: .70s; }
+.contact-page .contact-story-slide.is-story-active .statement-services a:nth-of-type(4) { animation-delay: .82s; }
+.contact-page .contact-story-slide.is-story-active .statement-services a:nth-of-type(5) { animation-delay: .94s; }
+.contact-page .contact-story-slide.is-story-active .process-step {
+    animation: contact-story-enter .85s ease-out .45s both;
+}
+.contact-page .contact-story-slide.is-story-active .process-step:nth-of-type(2) { animation-delay: .63s; }
+.contact-page .contact-story-slide.is-story-active .process-step:nth-of-type(3) { animation-delay: .81s; }
+.contact-page .contact-story-slide.is-story-active .process-step:nth-of-type(4) { animation-delay: .99s; }
+@keyframes contact-story-enter {
+    from { opacity: .15; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes contact-story-heading {
+    from { opacity: .2; clip-path: inset(0 100% 0 0); transform: translateX(-9px); }
+    to { opacity: 1; clip-path: inset(0); transform: translateX(0); }
+}
+@media (max-width: 760px) {
+    .contact-page .contact-story-controls {
+        padding-inline: 5px;
+        gap: 1px;
+    }
+    .contact-page .contact-story-tabs button {
+        font-size: clamp(9px, 2.45vw, 12px);
+        letter-spacing: .025em;
+        padding-inline: 1px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .contact-page .contact-story-track { transition: none; }
+    .contact-page .contact-story-slide.is-story-active :is(.contact-eyebrow,.process-kicker,h1,h2,.contact-hero-description,.statement-services a,.process-step) {
+        animation: none;
+    }
+}
