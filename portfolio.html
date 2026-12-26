@@ -128,11 +128,33 @@ body.portfolio-page .portfolio-outro h2{font-size:clamp(34px,9vw,52px);margin:18
 }
 @media(prefers-reduced-motion:reduce){#portfolio-intro{transition:none}}
 </style>
+<style>
+#portfolio-intro .pi-grid{position:absolute;inset:8% 4%;border:1px solid #e4201b66;background:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+#portfolio-intro .pi-cross{position:absolute;right:12%;top:22%;font:300 70px/1 Raleway,sans-serif;color:#e4201b99}
+#portfolio-intro .pi-file{position:absolute;bottom:10%;left:8%;font:500 10px Poppins,sans-serif;letter-spacing:.2em;color:#ff7777}
+#portfolio-intro .pi-strip{position:absolute;right:5%;bottom:17%;display:flex;gap:6px;width:34%;transform:rotate(-5deg);pointer-events:none}
+#portfolio-intro .pi-strip img{width:32%;aspect-ratio:3/4;object-fit:cover;filter:grayscale(1) contrast(1.2);border:1px solid #ffffff70;box-shadow:0 8px 24px #000}
+#portfolio-intro .pi-sweep{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 47%,#e4201b33 49%,#e4201b99 50%,transparent 51%);background-size:100% 200%;animation:pi-sweep 3s linear infinite}
+#portfolio-intro .pi-copy{z-index:3;text-shadow:0 4px 25px #000;animation:pi-impact .65s cubic-bezier(.15,.8,.2,1) both}
+#portfolio-intro .pi-skip{z-index:5}
+#portfolio-intro .pi-title{font-weight:700}
+#portfolio-intro[data-scene="1"] .pi-title,#portfolio-intro[data-scene="3"] .pi-title{color:#ff4545}
+#portfolio-intro[data-scene="2"] .pi-image,#portfolio-intro[data-scene="4"] .pi-image{filter:grayscale(1) contrast(1.25)}
+#portfolio-intro[data-scene="4"] .pi-strip{width:55%;right:4%;bottom:15%}
+#portfolio-intro[data-scene="5"] .pi-image{opacity:.12}
+#portfolio-intro[data-scene="5"] .pi-strip,#portfolio-intro[data-scene="5"] .pi-cross{display:none}
+#portfolio-intro[data-scene="5"] .pi-copy{text-align:center}
+#portfolio-intro[data-scene="5"] .pi-title{font-family:gunter,Raleway,sans-serif;font-weight:400}
+@keyframes pi-impact{0%{opacity:0;transform:translateY(-50%) translateX(-28px) scale(1.07);clip-path:inset(0 95% 0 0)}100%{opacity:1;transform:translateY(-50%);clip-path:inset(0)}}
+@keyframes pi-sweep{from{background-position:0 100%}to{background-position:0 -100%}}
+@media(max-width:760px){#portfolio-intro .pi-copy{top:43%}#portfolio-intro .pi-strip,#portfolio-intro[data-scene="4"] .pi-strip{width:76%;right:12%;bottom:18%}#portfolio-intro .pi-title{font-size:clamp(30px,9.5vw,68px)}#portfolio-intro .pi-file{font-size:8px;bottom:9%}#portfolio-intro .pi-cross{font-size:42px}}
+@media(prefers-reduced-motion:reduce){#portfolio-intro .pi-sweep,#portfolio-intro .pi-copy{animation:none}}
+</style>
 </head>
 
 
 <body class="portfolio-page">
-<div id="portfolio-intro" hidden role="dialog" aria-modal="true" aria-label="Portfolio introduction"><img class="pi-image" alt=""><div class="pi-shade"></div><div class="pi-scan"></div><div class="pi-meta">MONSE MEDIA / CREATIVE ARCHIVE</div><div class="pi-copy"><div class="pi-kicker"></div><div class="pi-title"></div></div><button class="pi-skip" type="button">SKIP INTRO</button><div class="pi-progress"><span></span></div></div>
+<div id="portfolio-intro" hidden role="dialog" aria-modal="true" aria-label="Portfolio introduction"><img class="pi-image" alt=""><div class="pi-shade"></div><div class="pi-scan"></div><div class="pi-grid" aria-hidden="true"></div><div class="pi-cross" aria-hidden="true">+</div><div class="pi-file" aria-hidden="true"></div><div class="pi-strip" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div><div class="pi-sweep" aria-hidden="true"></div><div class="pi-meta">MONSE MEDIA / CREATIVE ARCHIVE</div><div class="pi-copy"><div class="pi-kicker"></div><div class="pi-title"></div></div><button class="pi-skip" type="button">SKIP INTRO</button><div class="pi-progress"><span></span></div></div>
 
 
     <!-- ==========================================
@@ -1575,10 +1597,10 @@ body.portfolio-page .portfolio-outro h2{font-size:clamp(34px,9vw,52px);margin:18
 <script>
 (()=>{const intro=document.getElementById('portfolio-intro'),hero=document.querySelector('.portfolio-hero'),image=intro.querySelector('.pi-image'),copy=intro.querySelector('.pi-copy'),title=intro.querySelector('.pi-title'),kicker=intro.querySelector('.pi-kicker'),skip=intro.querySelector('.pi-skip'),progress=intro.querySelector('.pi-progress span');const replay=document.createElement('button');replay.type='button';replay.className='pi-replay';replay.textContent='REPLAY INTRO';hero.append(replay);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:760px)');
-const frames=[['01 / CREATIVE DOSSIER','MONSE MONTES','images/portfolio-banner.jpg'],['02 / SELECTED WORK','VISUAL STORIES','images/portfolio-01.jpg'],['03 / THE ARCHIVE','IMAGE & EMOTION','images/portfolio-04.jpg'],['04 / CREATIVE DIRECTION','BEYOND THE FRAME','images/portfolio-08.jpg'],['05 / SELECTED WORK','THE COLLECTION','images/portfolio-12.jpg'],['06 / ACCESS GRANTED','MONSE MEDIA','images/portfolio-20.jpg']];
+const frames=[['01 / IDENTITY FILE','MONSE MONTES','images/finals.jpg'],['02 / DISCIPLINE','THE PHOTOGRAPHER.','images/portfolio-01.jpg'],['03 / DISCIPLINE','THE FILMMAKER.','images/portfolio-04.jpg'],['04 / DISCIPLINE','THE DESIGNER.','images/portfolio-08.jpg'],['05 / VISUAL INTELLIGENCE','THE ARCHIVE.','images/portfolio-12.jpg'],['06 / ACCESS GRANTED','MONSE MEDIA','images/portfolio-20.jpg']];
 let timers=[],oldOverflow='',focus=null,active=false;const clear=()=>{timers.forEach(clearTimeout);timers=[];};function close(){if(!active)return;active=false;clear();intro.classList.add('pi-exit');setTimeout(()=>{if(!active){intro.hidden=true;intro.classList.remove('pi-exit');}},450);document.body.style.overflow=oldOverflow;for(const el of blocked)el.inert=false;focus?.focus({preventScroll:true});}
 const blocked=[...document.body.children].filter(el=>['HEADER','MAIN','FOOTER'].includes(el.tagName));
-function start(){if(active||reduce.matches)return;active=true;intro.classList.remove('pi-exit');focus=document.activeElement;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';intro.hidden=false;blocked.forEach(el=>el.inert=true);skip.focus({preventScroll:true});const sequence=mobile.matches?[frames[0],frames[1],frames[3],frames[5]]:frames;const duration=mobile.matches?8000:14000;intro.style.setProperty('--pi-duration',duration+'ms');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';sequence.forEach((f,i)=>{const show=()=>{image.src=f[2];kicker.textContent=f[0];title.textContent=f[1];title.classList.toggle('pi-brand',i===sequence.length-1);for(const el of [copy,image]){el.style.animation='none';void el.offsetWidth;el.style.animation='';}};if(i===0)show();else timers.push(setTimeout(show,i*duration/sequence.length));});timers.push(setTimeout(close,duration));}
+function start(){if(active||reduce.matches)return;active=true;intro.classList.remove('pi-exit');focus=document.activeElement;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';intro.hidden=false;blocked.forEach(el=>el.inert=true);skip.focus({preventScroll:true});const sequence=frames;const duration=mobile.matches?10000:14000;intro.style.setProperty('--pi-duration',duration+'ms');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';sequence.forEach((f,i)=>{const show=()=>{intro.dataset.scene=String(i);image.src=f[2];kicker.textContent=f[0];title.textContent=f[1];intro.querySelector('.pi-file').textContent='MM / FILE '+String(i+1).padStart(2,'0')+' — '+(i===5?'ACCESS GRANTED':'ARCHIVE ACTIVE');intro.querySelectorAll('.pi-strip img').forEach((el,j)=>{el.src='images/portfolio-'+String(1+(i*4+j*3)%30).padStart(2,'0')+'.jpg';});title.classList.toggle('pi-brand',i===sequence.length-1);for(const el of [copy,image]){el.style.animation='none';void el.offsetWidth;el.style.animation='';}};if(i===0)show();else timers.push(setTimeout(show,i*duration/sequence.length));});timers.push(setTimeout(close,duration));}
 skip.addEventListener('click',close);replay.addEventListener('click',start);document.addEventListener('keydown',e=>{if(active&&e.key==='Escape')close();if(active&&e.key==='Tab'){e.preventDefault();skip.focus();}});reduce.addEventListener?.('change',()=>{if(reduce.matches)close();replay.hidden=reduce.matches;});replay.hidden=reduce.matches;
 try{if(!location.hash&&!new URLSearchParams(location.search).has('category')&&!reduce.matches){start();}}catch{}
 })();
