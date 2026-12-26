@@ -57,7 +57,7 @@
     // not after the AI request. iOS Safari requires this user interaction.
     const Context=window.AudioContext||window.webkitAudioContext;
     if(!Context)return;
-    try{audioContext??=new Context();if(audioContext.state!=='running')void Promise.resolve(audioContext.resume()).catch(()=>{});}catch{}
+    try{audioContext??=window.MonseAdminSound?.unlockContext?.()||new Context();if(audioContext.state!=='running')void Promise.resolve(audioContext.resume()).catch(()=>{});}catch{}
   }
   function stopSource(){if(sourceNode){sourceNode.onended=null;try{sourceNode.stop();sourceNode.disconnect();}catch{}sourceNode=null;}}
   function cancelCloud(){
@@ -126,6 +126,7 @@
     clearTimeout(op.timer);op.phase='starting';
     // A resumed AudioContext can play decoded audio after the asynchronous
     // network response, avoiding Safari's media-element gesture restriction.
+    audioContext??=window.MonseAdminSound?.getContext?.()||null;
     if(audioContext?.state==='running'&&cached?.blob){
       op.timer=setTimeout(()=>finishCloud(op,'ready'),6500);
       try{
@@ -280,3 +281,4 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}});
   updateControls();
 })();
+
