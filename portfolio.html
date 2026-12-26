@@ -96,6 +96,38 @@ body.portfolio-page .portfolio-outro{background:#090909;border-top:1px solid #54
 @media(max-width:760px){body.portfolio-page .portfolio-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 3% 32px}body.portfolio-page .portfolio-hero{min-height:420px;padding:40px 6%}body.portfolio-page .portfolio-card-content{opacity:1;transform:none}body.portfolio-page .portfolio-card>a::after{opacity:.65}}
 @media(prefers-reduced-motion:reduce){.portfolio-page .portfolio-hero h1{animation:none}.portfolio-page .portfolio-hero::before{transition:none}}
 </style>
+<style>
+#portfolio-intro{transition:opacity .45s ease}
+#portfolio-intro.pi-exit{opacity:0;pointer-events:none}
+@media(max-width:760px){
+body.portfolio-page .portfolio-hero{min-height:clamp(390px,66svh,560px);padding:36px 6%;align-items:center;text-align:center;justify-content:center}
+body.portfolio-page .portfolio-hero::before{background:linear-gradient(0deg,#080608c9,#08060840 65%,#08060880),var(--featured-image,url("images/portfolio-banner.jpg")) center/cover}
+body.portfolio-page .portfolio-hero h1{font-size:clamp(42px,12vw,90px);line-height:1.05;letter-spacing:-.045em}
+body.portfolio-page .portfolio-hero-eyebrow{margin-bottom:16px}
+body.portfolio-page .portfolio-hero-categories{justify-content:center;gap:7px;letter-spacing:1.5px;font-size:9px;margin-top:14px}
+body.portfolio-page .portfolio-hero-description{margin:18px auto 0;max-width:310px}
+body.portfolio-page .portfolio-explore{border-radius:0;margin-top:18px}
+body.portfolio-page .pi-replay{margin:12px auto 0}
+body.portfolio-page .portfolio-collection-heading{padding:30px 5% 8px}
+body.portfolio-page .portfolio-filters{padding:10px 5%;gap:20px;justify-content:flex-start;scroll-snap-type:x proximity}
+body.portfolio-page .portfolio-filter{scroll-snap-align:start;min-height:44px;letter-spacing:1px}
+body.portfolio-page .portfolio-gallery{padding:6px 0 28px;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.portfolio-page .portfolio-card:nth-child(n){grid-column:span 1;aspect-ratio:3/4}
+body.portfolio-page .portfolio-card:nth-child(5n+1){grid-column:span 2;aspect-ratio:16/10}
+body.portfolio-page .portfolio-outro{padding:60px 7%;text-align:left}
+body.portfolio-page .portfolio-outro h2{font-size:clamp(34px,9vw,52px);margin:18px 0 25px}
+#portfolio-intro .pi-copy{left:7%;right:7%;text-align:center}
+#portfolio-intro .pi-image{object-fit:cover;object-position:center}
+#portfolio-intro .pi-shade{background:linear-gradient(0deg,#080608b0,#08060830 50%,#080608b0)}
+#portfolio-intro .pi-title{font-size:clamp(36px,12vw,72px)}
+#portfolio-intro .pi-kicker{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:760px){
+.portfolio-card.pi-visible{animation:portfolio-card-in .55s ease-out both}
+@keyframes portfolio-card-in{from{opacity:.45;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){#portfolio-intro{transition:none}}
+</style>
 </head>
 
 
@@ -1544,9 +1576,9 @@ body.portfolio-page .portfolio-outro{background:#090909;border-top:1px solid #54
 (()=>{const intro=document.getElementById('portfolio-intro'),hero=document.querySelector('.portfolio-hero'),image=intro.querySelector('.pi-image'),copy=intro.querySelector('.pi-copy'),title=intro.querySelector('.pi-title'),kicker=intro.querySelector('.pi-kicker'),skip=intro.querySelector('.pi-skip'),progress=intro.querySelector('.pi-progress span');const replay=document.createElement('button');replay.type='button';replay.className='pi-replay';replay.textContent='REPLAY INTRO';hero.append(replay);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:760px)');
 const frames=[['01 / CREATIVE DOSSIER','MONSE MONTES','images/portfolio-banner.jpg'],['02 / SELECTED WORK','VISUAL STORIES','images/portfolio-01.jpg'],['03 / THE ARCHIVE','IMAGE & EMOTION','images/portfolio-04.jpg'],['04 / CREATIVE DIRECTION','BEYOND THE FRAME','images/portfolio-08.jpg'],['05 / SELECTED WORK','THE COLLECTION','images/portfolio-12.jpg'],['06 / ACCESS GRANTED','MONSE MEDIA','images/portfolio-20.jpg']];
-let timers=[],oldOverflow='',focus=null,active=false;const clear=()=>{timers.forEach(clearTimeout);timers=[];};function close(){if(!active)return;active=false;clear();intro.hidden=true;document.body.style.overflow=oldOverflow;for(const el of blocked)el.inert=false;focus?.focus({preventScroll:true});}
+let timers=[],oldOverflow='',focus=null,active=false;const clear=()=>{timers.forEach(clearTimeout);timers=[];};function close(){if(!active)return;active=false;clear();intro.classList.add('pi-exit');setTimeout(()=>{if(!active){intro.hidden=true;intro.classList.remove('pi-exit');}},450);document.body.style.overflow=oldOverflow;for(const el of blocked)el.inert=false;focus?.focus({preventScroll:true});}
 const blocked=[...document.body.children].filter(el=>['HEADER','MAIN','FOOTER'].includes(el.tagName));
-function start(){if(active||reduce.matches)return;active=true;focus=document.activeElement;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';intro.hidden=false;blocked.forEach(el=>el.inert=true);skip.focus({preventScroll:true});const sequence=mobile.matches?[frames[0],frames[1],frames[3],frames[5]]:frames;const duration=mobile.matches?8000:14000;intro.style.setProperty('--pi-duration',duration+'ms');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';sequence.forEach((f,i)=>{const show=()=>{image.src=f[2];kicker.textContent=f[0];title.textContent=f[1];title.classList.toggle('pi-brand',i===sequence.length-1);for(const el of [copy,image]){el.style.animation='none';void el.offsetWidth;el.style.animation='';}};if(i===0)show();else timers.push(setTimeout(show,i*duration/sequence.length));});timers.push(setTimeout(close,duration));}
+function start(){if(active||reduce.matches)return;active=true;intro.classList.remove('pi-exit');focus=document.activeElement;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';intro.hidden=false;blocked.forEach(el=>el.inert=true);skip.focus({preventScroll:true});const sequence=mobile.matches?[frames[0],frames[1],frames[3],frames[5]]:frames;const duration=mobile.matches?8000:14000;intro.style.setProperty('--pi-duration',duration+'ms');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';sequence.forEach((f,i)=>{const show=()=>{image.src=f[2];kicker.textContent=f[0];title.textContent=f[1];title.classList.toggle('pi-brand',i===sequence.length-1);for(const el of [copy,image]){el.style.animation='none';void el.offsetWidth;el.style.animation='';}};if(i===0)show();else timers.push(setTimeout(show,i*duration/sequence.length));});timers.push(setTimeout(close,duration));}
 skip.addEventListener('click',close);replay.addEventListener('click',start);document.addEventListener('keydown',e=>{if(active&&e.key==='Escape')close();if(active&&e.key==='Tab'){e.preventDefault();skip.focus();}});reduce.addEventListener?.('change',()=>{if(reduce.matches)close();replay.hidden=reduce.matches;});replay.hidden=reduce.matches;
 try{if(!location.hash&&!new URLSearchParams(location.search).has('category')&&!reduce.matches){start();}}catch{}
 })();
@@ -1556,6 +1588,9 @@ try{if(!location.hash&&!new URLSearchParams(location.search).has('category')&&!r
 const photos=['images/portfolio-banner.jpg','images/portfolio-01.jpg','images/portfolio-04.jpg','images/portfolio-08.jpg'];let i=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');setInterval(()=>{if(document.hidden||reduce.matches||hero.getBoundingClientRect().bottom<0||!document.getElementById('portfolio-intro').hidden)return;const src=photos[++i%photos.length];const img=new Image();img.onload=()=>hero.style.setProperty('--featured-image','url("'+src+'")');img.src=src;},6000);
 const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.innerHTML='<button type="button" aria-label="Previous project">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next project">›</button>';dialog.append(nav);const [prev,next]=nav.querySelectorAll('button'),count=nav.querySelector('span');let current=null,pending=null;const links=()=>Array.from(gallery.querySelectorAll('.portfolio-card:not([hidden]) > a[href]:not([aria-disabled="true"])'));gallery.addEventListener('click',e=>{const a=e.target.closest('.portfolio-card > a');if(a){current=a;update();}},true);function update(){const list=links();let n=list.indexOf(current);count.textContent=n>=0?(n+1)+' / '+list.length:'';prev.disabled=n<=0;next.disabled=n<0||n>=list.length-1;}function move(d){const list=links(),target=list[list.indexOf(current)+d];if(!target)return;pending=target;dialog.close();}dialog.addEventListener('close',()=>{if(pending){const target=pending;pending=null;target.click();}});prev.onclick=()=>move(-1);next.onclick=()=>move(1);dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}});let x=0,y=0;dialog.addEventListener('touchstart',e=>{x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;},{passive:true});dialog.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);},{passive:true});
 })();
+</script>
+<script>
+(()=>{const gallery=document.getElementById('my-work');if(!gallery||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const seen=new WeakSet();const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){e.target.classList.add('pi-visible');observer.unobserve(e.target);}},{threshold:.12});function observe(){for(const card of gallery.querySelectorAll('.portfolio-card:not([hidden])'))if(!seen.has(card)){seen.add(card);observer.observe(card);}}new MutationObserver(observe).observe(gallery,{childList:true});observe();})();
 </script>
 </body>
 
