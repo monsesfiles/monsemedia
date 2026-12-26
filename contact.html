@@ -317,6 +317,7 @@
                                     <option value="101–200">101–200</option>
                                     <option value="201+">201+</option>
                                 </select>
+                                <p class="mq-details-note" id="mq-graduation-note" hidden data-mq-en="Your first person is included. Each additional person is $10 per graduation session (maximum 10 people)." data-mq-es="La primera persona está incluida. Cada persona adicional cuesta $10 por sesión de graduación (máximo 10 personas).">Your first person is included. Each additional person is $10 per graduation session (maximum 10 people).</p>
                             </div>
                         </div>
                         <fieldset class="mq-addons">
@@ -457,7 +458,7 @@
                     </div>
 
                     <div class="mq-compact" id="mq-compact" hidden data-no-translate aria-live="polite">
-                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-priced-compact" id="mq-locations-compact" hidden></p><p class="mq-priced-compact" id="mq-delivery-compact" hidden></p><p class="mq-priced-compact" id="mq-second-compact" hidden></p><p class="mq-priced-compact" id="mq-prints-compact" hidden></p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
+                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-priced-compact" id="mq-graduation-compact" hidden></p><p class="mq-priced-compact" id="mq-locations-compact" hidden></p><p class="mq-priced-compact" id="mq-delivery-compact" hidden></p><p class="mq-priced-compact" id="mq-second-compact" hidden></p><p class="mq-priced-compact" id="mq-prints-compact" hidden></p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
                         <strong id="mq-compact-value">$100+</strong>
                     </div>
                     <button type="button" class="contact-submit mq-next" id="mq-next" hidden data-no-translate data-mq-en="CONTINUE TO YOUR DETAILS →" data-mq-es="CONTINUAR A TUS DATOS →">CONTINUE TO YOUR DETAILS →</button>
@@ -511,6 +512,7 @@
                         <div class="mq-estimate-lines">
                             <div class="mq-estimate-row"><span data-mq-en="Service" data-mq-es="Servicio">Service</span><strong id="mq-summary-service">Photography</strong></div>
                             <div class="mq-estimate-row"><span data-mq-en="Project" data-mq-es="Proyecto">Project</span><strong id="mq-summary-category">Graduation</strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-graduation" hidden><span data-mq-en="Graduation group" data-mq-es="Grupo de graduación">Graduation group</span><strong id="mq-summary-graduation-value"></strong></div>
                             <div class="mq-estimate-row" id="mq-summary-coverage"><span data-mq-en="Coverage" data-mq-es="Cobertura">Coverage</span><strong id="mq-summary-hours">1 hour</strong></div>
                             <div class="mq-estimate-row"><span data-mq-en="Add-ons" data-mq-es="Adicionales">Add-ons</span><strong id="mq-summary-addons">None selected</strong></div>
                             <div class="mq-estimate-row" id="mq-summary-locations" hidden><span data-mq-en="Locations" data-mq-es="Lugares">Locations</span><strong id="mq-summary-locations-value"></strong></div>
@@ -1057,6 +1059,15 @@
             subtotal: subtotalCents / 100, handling: printHandlingCents / 100,
             price: (subtotalCents + printHandlingCents) / 100 };
     }
+    function isGraduation(service, category) {
+        return service === "photography" && category === "Graduation";
+    }
+    function graduationOption(service, category, value) {
+        if (!isGraduation(service, category)) return null;
+        const total = Number(value);
+        if (!Number.isInteger(total) || total < 1 || total > 10) return null;
+        return { total, additional: total - 1, price: (total - 1) * 10 };
+    }
     function priceAddons(inquiry) {
         const hourly = Boolean(serviceCatalog[inquiry.service]?.hourly);
         const photo = inquiry.service === "photography";
@@ -1069,8 +1080,9 @@
         const second = photo && extras.includes("Second photographer") && inquiry.second
             ? secondOption(inquiry.second.hours, inquiry.hours) : null;
         const prints = photo && extras.includes("Printed photos") ? printOption(inquiry.prints) : null;
-        const price = Math.round([usb, locations, delivery, second, prints].reduce((sum, entry) => sum + (entry?.price || 0), 0) * 100) / 100;
-        return { usb, locations, delivery, second, prints, price };
+        const graduation = graduationOption(inquiry.service, inquiry.category, inquiry.people);
+        const price = Math.round([usb, locations, delivery, second, prints, graduation].reduce((sum, entry) => sum + (entry?.price || 0), 0) * 100) / 100;
+        return { usb, locations, delivery, second, prints, graduation, price };
     }
     function startingEstimate(service, hours) {
         const item = serviceCatalog[service];
@@ -1083,7 +1095,7 @@
     }
     function quoteText(inquiry) {
         const item = serviceCatalog[inquiry.service];
-        const { usb, locations, delivery, second, prints, price } = priceAddons(inquiry);
+        const { usb, locations, delivery, second, prints, graduation, price } = priceAddons(inquiry);
         const base = startingEstimate(inquiry.service, inquiry.hours);
         const amount = base === null ? null : base + price;
         const lines = [
@@ -1096,6 +1108,7 @@
                 "Number of people: " + inquiry.people);
         }
         lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"));
+        if (graduation) lines.push("Graduation group fee: " + graduation.total + " person(s), first included, " + graduation.additional + " additional at $10 each — " + money(graduation.price));
         if (usb) lines.push("USB delivery: " + usb.capacity + " GB, " + usb.name[0] + " — " + money(usb.price) + " (included in starting estimate)");
         if (locations) lines.push("Locations: " + locations.total + " total (" + locations.additional + " additional) — " + money(locations.price));
         if (delivery) lines.push("Digital delivery: " + delivery.name[0] + " — " + (delivery.price ? money(delivery.price) : "Included"));
@@ -1306,7 +1319,45 @@
                 return label;
             }));
         }
+        let peopleMode = "range";
+        function syncPeopleOptions() {
+            const graduation = mode === "quote" && isGraduation(service(), category.value);
+            const nextMode = graduation ? "graduation" : "range";
+            if (peopleMode !== nextMode) {
+                if (graduation) {
+                    people.replaceChildren(...Array.from({length: 10}, (_, index) => {
+                        const n = index + 1;
+                        const suffixEn = n === 1 ? " (included)" : " (+" + money(index * 10) + ")";
+                        const suffixEs = n === 1 ? " (incluida)" : " (+" + money(index * 10) + ")";
+                        const option = bilingualOption([n + (n === 1 ? " person" : " people") + suffixEn,
+                            n + (n === 1 ? " persona" : " personas") + suffixEs], String(n));
+                        option.defaultSelected = n === 1;
+                        return option;
+                    }));
+                } else {
+                    people.replaceChildren(...["1–5","6–25","26–100","101–200","201+"].map((range, index) => {
+                        const option = bilingualOption([range, range], range);
+                        option.defaultSelected = index === 0;
+                        return option;
+                    }));
+                }
+                people.value = graduation ? "1" : "1–5";
+                peopleMode = nextMode;
+            }
+            id("mq-graduation-note").hidden = !graduation;
+            const group = graduation ? graduationOption(service(), category.value, people.value) : null;
+            id("mq-summary-graduation").hidden = !group;
+            id("mq-graduation-compact").hidden = !group;
+            if (group) {
+                const description = group.total + tr(group.total === 1 ? " person" : " people", group.total === 1 ? " persona" : " personas")
+                    + " · " + (group.price ? "+" + money(group.price) : tr("Included", "Incluida"));
+                id("mq-summary-graduation-value").textContent = description;
+                id("mq-graduation-compact").textContent = tr("Graduation group: ", "Grupo de graduación: ") + description;
+            }
+            return group;
+        }
         function updateEstimate() {
+            syncPeopleOptions();
             const usb = syncUsbControls();
             const { locations, delivery, second, prints } = syncPricedControls();
             if (mode !== "quote") return;
@@ -1315,7 +1366,7 @@
             if (!item) return;
             const base = startingEstimate(key, hours.value);
             const amount = base === null ? null : base + priceAddons({
-                service: key, hours: hours.value, extras: chosenExtras(), usb, locations, delivery: deliverySpeed.value,
+                service: key, category: category.value, hours: hours.value, people: people.value, extras: chosenExtras(), usb, locations, delivery: deliverySpeed.value,
                 second, prints: selectedPrintQuantities()
             }).price;
             const estimate = amount === null ? tr("Custom quote","Cotización personalizada") : money(amount) + "+";
