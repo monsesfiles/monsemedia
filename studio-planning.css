@@ -1,0 +1,12 @@
+#studioPlanningTools{margin-block:18px;color:inherit}
+#studioPlanningTools .planning-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#studioPlanningTools button{cursor:pointer}
+#studioPlanningTools .planning-tabs button[aria-pressed=true]{background:#e4201b;color:white;border-color:#e4201b}
+#studioPlanningTools .planning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+#studioPlanningTools article{padding:18px;border:1px solid #7775;border-radius:8px;min-width:0}
+#studioPlanningTools input:not([type=checkbox]),#studioPlanningTools select{width:100%;box-sizing:border-box;margin-top:5px}
+#studioPlanningTools label{display:block;margin:10px 0}
+#studioPlanningTools input[type=checkbox]{margin-right:8px}
+#studioPlanningTools output{display:block;margin-top:10px;color:inherit;font-weight:600;overflow-wrap:anywhere}
+#studioPlanningTools .planning-note{font-size:.85rem;opacity:.8}
+@media(print){body.printing-planning *{visibility:hidden!important}body.printing-planning #studioPlanningTools,body.printing-planning #studioPlanningTools *{visibility:visible!important}body.printing-planning #studioPlanningTools{position:absolute;left:0;top:0;width:100%;color:#111;background:white}body.printing-planning #studioPlanningTools button{display:none!important}body.printing-planning #studioPlanningTools article{break-inside:avoid}}

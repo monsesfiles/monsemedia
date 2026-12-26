@@ -81,6 +81,7 @@
 <link rel="stylesheet" href="ace.css?v=20261223-polish-1">
 <link rel="stylesheet" href="studio-weather.css?v=20261223-1">
 <link rel="stylesheet" href="studio-command.css?v=20261226-music-1">
+<link rel="stylesheet" href="studio-planning.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command">
@@ -233,14 +234,14 @@
   <span id="aceBriefingAudio" class="ace-briefing-audio" role="status" aria-live="polite"></span>
   <div id="aceBriefingDetails" hidden>
     <p id="aceBriefingText" role="status" aria-live="polite">Checking your studio activity…</p>
-    <div class="ace-briefing-footer"><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label></div>
+    <div class="ace-briefing-footer"><label>Greeting preference <select id="aceGreetingName"><option value="ma’am">Ma’am</option><option value="Menace">Menace</option><option value="Monse">Monse</option><option value="Mindy">Mindy</option><option value="love">Love</option><option value="rotate">Rotate names</option></select></label><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label></div>
     <div class="ace-briefing-voice"><p class="ace-briefing-voice-label">ACE's voice</p>
       <label><input type="checkbox" id="aceBriefingNatural"> Natural female British voice</label>
       <p class="ace-voice-help">Uses your existing Cloudflare AI allowance and sends spoken text to Cloudflare only when enabled. Private device voice remains available.</p>
       <p id="aceBriefingVoiceAvailability" class="ace-voice-help" role="status"></p>
       <button type="button" class="ace-briefing-stop" id="aceBriefingVoiceSettings">Voice settings &amp; preview</button>
     </div>
-    <div class="ace-briefing-links"><a href="#studioProjects">Review inquiries →</a><a href="#studioPlanner">Open planner →</a></div>
+    <p id="planningBriefingSummary">No unfinished tasks entered in this session.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">Overall planning overview →</a><a href="#studioProjects">Review inquiries →</a><a href="#studioPlanner">Open planner →</a></div>
   </div>
 </section>
 
@@ -282,12 +283,60 @@
   <div id="studioWeatherDays" class="weather-days" aria-label="Choose a forecast day"></div>
   <div id="studioWeatherDetail" class="weather-detail" hidden>
     <div class="weather-detail-heading"><div><h3 id="studioWeatherDate"></h3><p id="studioWeatherCondition"></p></div><span id="studioWeatherIcon" class="weather-large-icon" aria-hidden="true"></span></div>
-    <div id="studioWeatherMetrics" class="weather-metrics"></div>
+    <div id="studioWeatherMetrics" class="weather-metrics"></div><p id="studioWeatherClothing" class="weather-muted" aria-live="polite"></p>
     <div id="studioWeatherDescriptions" class="weather-descriptions"></div>
     <div class="weather-hourly-heading"><h4>Hourly forecast</h4><span>Central Time</span></div>
     <div id="studioWeatherHours" class="weather-hours" aria-label="Hourly forecast"></div>
   </div>
   <div class="weather-footer"><span id="studioWeatherUpdated"></span><a href="https://www.weather.gov/ama/" target="_blank" rel="noopener noreferrer">National Weather Service ↗</a></div>
+</section>
+<section class="admin-panel" id="studioPlanningTools">
+  <h2>ACE · Planning workspace</h2>
+  <p class="planning-note">Private session calculators. Entries are not saved or sent to ACE's cloud service, and clear on sign-out or refresh. No actual project status, contract, payment or reminder is created.</p>
+  <div class="planning-tabs" aria-label="Planning categories">
+    <button type="button" class="admin-button-outline" data-planning-tab="overall" aria-pressed="true">Overall overview</button>
+    <button type="button" class="admin-button-outline" data-planning-tab="business" aria-pressed="false">Business</button>
+    <button type="button" class="admin-button-outline" data-planning-tab="school" aria-pressed="false">School</button>
+    <button type="button" class="admin-button-outline" data-planning-tab="finances" aria-pressed="false">Finances</button>
+    <button type="button" class="admin-button-outline" data-planning-tab="personal" aria-pressed="false">Personal</button>
+  </div>
+  <div class="planning-grid">
+    <article data-planning-panel="business"><h3>Deposit &amp; payment estimate</h3><form id="planningQuote">
+      <label>Project price ($)<input id="planningPrice" type="number" min="0" step=".01" value="0"></label>
+      <label><input id="planningPrivacy" type="checkbox"> Proposed private session (+$20)</label>
+      <label>Deposit percentage<input id="planningRate" type="number" min="0" max="100" value="25"></label>
+      <label>Fixed deposit override ($)<input id="planningFixed" type="number" min="0" step=".01" placeholder="Optional"></label>
+      <label>Verified payments (manual estimate only)<input id="planningPaid" type="number" min="0" step=".01" value="0"></label>
+      <output id="planningQuoteResult" aria-live="polite"></output>
+    </form></article>
+    <article data-planning-panel="business"><h3>Service agreement draft</h3><p class="planning-note">For legal review only. Not a contract, signature request or payment authorization.</p><form id="planningContract">
+<label>Service<select id="planningContractService"><option>Photography</option><option>Videography</option></select></label>
+<label>Project category<input id="planningContractCategory" maxlength="100" placeholder="Wedding, graduation, business…"></label>
+<label>Scope and agreed deliverables<textarea id="planningContractScope" rows="3" maxlength="2000"></textarea></label>
+<label>Language<select id="planningContractLang"><option value="en">English</option><option value="es">Español</option></select></label>
+<button type="submit" class="admin-button-outline">Prepare review draft</button>
+</form><pre id="planningContractResult" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre></article>
+<article data-planning-panel="school"><h3>Grade recovery</h3><form id="planningGrade">
+      <label>Current grade (%)<input id="planningCurrent" type="number" min="0" max="100" value="75"></label>
+      <label>Assignment weight in resulting grade (%)<input id="planningWeight" type="number" min="1" max="100" value="30"></label>
+      <label>Desired grade (%)<input id="planningTarget" type="number" min="0" max="100" value="80"></label>
+      <output id="planningGradeResult" aria-live="polite"></output>
+      <p class="planning-note">Assumes the current grade represents the remaining weight. Use the actual syllabus.</p>
+    </form></article>
+    <article data-planning-panel="finances"><h3>Paycheck planner</h3><form id="planningBudget">
+      <label>Take-home pay ($)<input id="planningIncome" type="number" min="0" step=".01" value="0"></label>
+      <label>Bills &amp; rent contribution ($)<input id="planningBills" type="number" min="0" step=".01" value="0"></label>
+      <label>Emergency, vehicle &amp; other savings ($)<input id="planningSavings" type="number" min="0" step=".01" value="0"></label>
+      <label>Other required payments ($)<input id="planningDebts" type="number" min="0" step=".01" value="0"></label>
+      <output id="planningBudgetResult" aria-live="polite"></output>
+    </form></article>
+    <article data-planning-panel="personal"><h3>School &amp; personal tasks</h3><form id="planningTaskForm">
+      <label>Task or assignment<input id="planningTask" required maxlength="150"></label>
+      <label>Due date<input id="planningDue" type="date" required></label>
+      <button type="submit" class="admin-button-outline">Add to session checklist</button>
+    </form><div id="planningTasks"></div></article>
+  </div>
+  <button type="button" class="admin-button-outline" id="planningPrint">Print current planning view</button>
 </section>
 <div class="noir-workbench" id="studioProjects"><section class="admin-panel noir-project-overview"><div class="noir-section-heading"><div><h2>Projects</h2><p class="admin-muted">Review projects and manage their next steps.</p></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg></div><div class="noir-project-filters"><label>Search projects<input id="studioProjectSearch" type="search" placeholder="Name, service or date" autocomplete="off"></label><label>Status<select id="studioProjectFilter"><option value="all">All projects</option><option value="active">Active projects</option><option value="inquiry">Inquiries</option><option value="approved">Approved</option><option value="signed">Signed</option><option value="delivered">Delivered</option><option value="declined">Declined</option></select></label></div><div class="noir-project-head" aria-hidden="true"><span>Project / client</span><span>Date</span><span>Status</span></div><div id="studioProjectOverview" class="noir-project-overview-list"><p class="admin-muted">Loading your projects…</p></div><p id="studioOverviewResult" class="admin-muted admin-small" aria-live="polite"></p><a class="noir-text-action" href="#studioFiles">Browse studio files <svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
 <section class="admin-panel noir-calendar"><div class="noir-section-heading"><h2>Availability</h2><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"/></svg></div><div class="noir-calendar-toolbar"><button class="admin-button-outline" id="studioWeekPrev" type="button" aria-label="Previous week" disabled>‹</button><strong id="studioWeekTitle">This week</strong><button class="admin-button-outline" id="studioWeekNext" type="button" aria-label="Next week" disabled>›</button></div><div id="studioWeekPreview" class="noir-week" aria-label="Choose a date"></div><div id="studioDayPreview" class="noir-day-preview" aria-live="polite">Loading studio hours…</div><button id="studioEditSelectedDate" type="button" class="admin-button-outline noir-calendar-button" disabled><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"/></svg> Edit selected date</button><a href="#studioAvailability" class="noir-text-action" data-open-hours>Manage weekly hours <svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section></div>
@@ -1089,13 +1138,16 @@
 </dialog>
 <script src="ace.js?v=20261223-chat-2" defer></script>
 <script src="ace-voice.js?v=20261226-shared-audio-2" defer></script>
-<script src="ace-briefing.js?v=20261223-audio-playback-4" defer></script>
+<script src="ace-briefing.js?v=20261226-planning-1" defer></script>
+<script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
-<script src="studio-weather.js?v=20261223-2" defer></script>
+<script src="studio-weather.js?v=20261226-planning-1" defer></script>
 <script src="studio-command.js?v=20261225-1" defer></script>
 <script src="admin-entrance-music.js?v=20261226-playback-2" defer></script>
+<script src="studio-planning-ui.js?v=1" defer></script>
 </body>
 </html>
+
 
 
 

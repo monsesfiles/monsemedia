@@ -7,10 +7,13 @@
     hear=$('aceHearBriefing'),stop=$('aceStopBriefing'),auto=$('aceAutoBriefing'),audio=$('aceBriefingAudio');
   const ids={inquiries:'studioInquiryCount',sessions:'studioUpcomingCount',active:'studioActiveCount',galleries:'studioGalleryCount'};
   const zone='America/Chicago',pref='monse-ace-auto-briefing-v1',snapshotKey='monse-ace-briefing-counts-v1',foldKey='monse-ace-briefing-expanded-v1';
-  let active=false,attempted=false,baseline=null,body='',greeting='',timer=0,deadline=0,loadingSince=0,voiceTimeout=0;
+  let chosenName='ma’am', active=false,attempted=false,baseline=null,body='',greeting='',timer=0,deadline=0,loadingSince=0,voiceTimeout=0;
   const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const set=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
   const settingsAvailable=(!!window.speechSynthesis&&typeof window.SpeechSynthesisUtterance==='function')||typeof window.Audio==='function';
+  const nameSelect=$('aceGreetingName'),names=['ma’am','Menace','Monse','Mindy','love'],nameKey='monse-ace-greeting-name-v1';
+  function chooseName(){const v=get(nameKey);chosenName=v==='rotate'?names[Math.floor(Math.random()*names.length)]:names.includes(v)?v:'ma’am';}
+  if(nameSelect){const v=get(nameKey);nameSelect.value=v==='rotate'||names.includes(v)?v:'ma’am';nameSelect.addEventListener('change',()=>{set(nameKey,nameSelect.value);chooseName();refresh();});}
   function expand(value){details.hidden=!value;fold.setAttribute('aria-expanded',String(value));}
   expand(get(foldKey)==='on');fold.addEventListener('click',()=>{const value=details.hidden;expand(value);set(foldKey,value?'on':'off');});
   auto.checked=get(pref)!=='off';auto.disabled=!settingsAvailable;stop.disabled=true;
@@ -36,7 +39,7 @@
   }
   function refresh(){
     if(!active||workspace.hidden)return;
-    const label=timeGreeting();greeting=label+', ma’am.';heading.textContent=greeting;
+    const label=timeGreeting();greeting=label+', '+chosenName+'.';heading.textContent=greeting;
     const {counts:c,tasks,nextTime,nextReady}=data(),notes=[];
     if(c.inquiries!==null)notes.push(c.inquiries===0?'You have no new pending inquiries.':'You have '+plural(c.inquiries,'new pending inquiry','new pending inquiries')+' to review.');
     if(c.sessions!==null)notes.push(c.sessions===0?'No sessions are currently scheduled.':c.sessions===1?'You have one confirmed session coming up.':'You have '+plural(c.sessions,'upcoming confirmed session')+'.');
@@ -54,6 +57,8 @@
     const ready=Object.values(c).every(v=>v!==null)&&tasks!==null&&nextReady;
     const timedOut=Date.now()-loadingSince>=8000;
     if(!ready)notes.push(timedOut?'Some studio information could not be confirmed yet. Refresh the dashboard to check it.':'I’m still checking the remaining studio information.');
+    const clothing=$('studioWeatherClothing')?.textContent?.trim();
+    if(clothing&&/^Today/.test($('studioWeatherDate')?.textContent||'')){notes.push('Weather: '+clothing);if(/saved forecast/i.test($('studioWeatherStatus')?.textContent||''))notes.push('This is based on a saved forecast.');}
     body=notes.join(' ');
     if(output.textContent!==body)output.textContent=body;
     hear.disabled=!settingsAvailable||(!ready&&!timedOut);
@@ -84,7 +89,7 @@
       active=false;attempted=false;clearTimeout(timer);clearTimeout(deadline);clearTimeout(voiceTimeout);
       document.dispatchEvent(new Event('ace:briefing-stop'));body='';output.textContent='Checking your studio activity…';audio.textContent='';hear.disabled=true;stop.disabled=true;return;
     }
-    if(!active){active=true;attempted=false;baseline=readBaseline();loadingSince=Date.now();deadline=setTimeout(refresh,8100);}
+    if(!active){chooseName();active=true;attempted=false;baseline=readBaseline();loadingSince=Date.now();deadline=setTimeout(refresh,8100);}
     refresh();
   }
   auto.addEventListener('change',()=>{set(pref,auto.checked?'on':'off');if(!auto.checked){document.dispatchEvent(new Event('ace:briefing-stop'));}else if(!hear.disabled&&!attempted){attempted=true;play();}});
@@ -92,8 +97,9 @@
   stop.addEventListener('click',()=>document.dispatchEvent(new Event('ace:briefing-stop')));
   new MutationObserver(sync).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   const observer=new MutationObserver(schedule);
-  for(const id of [...Object.values(ids),'plannerTasks','plannerNextSession','plannerFields','plannerStatus'])observer.observe($(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled','data-complete']});
+  for(const id of [...Object.values(ids),'plannerTasks','plannerNextSession','plannerFields','plannerStatus','studioWeatherClothing','studioWeatherDate','studioWeatherStatus'])if($(id))observer.observe($(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled','data-complete']});
   $('plannerTasks').addEventListener('input',schedule);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)refresh();});
   sync();
 })();
+

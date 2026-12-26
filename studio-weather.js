@@ -64,6 +64,8 @@
         node('span','weather-hour-humidity','Humidity '+percent(data.percent(h.relativeHumidity?.value))));
       hourly.append(item);
     }
+    const clothing=$('studioWeatherClothing');
+    if(clothing&&window.MonsePlanning)clothing.textContent=window.MonsePlanning.clothing(d.high,d.low,d.wind);
     detail.hidden=false;
   }
   function render(payload,{stale=false}={}){
@@ -141,3 +143,4 @@
   window.addEventListener('online',()=>{if(!workspace.hidden&&!lastPayload)void load();});
   sync();
 })();
+
