@@ -369,10 +369,18 @@
                         </section>
                         <section class="mq-priced-options" id="mq-prints-options" aria-labelledby="mq-prints-heading" hidden>
                             <h3 class="mq-priced-title" id="mq-prints-heading" data-mq-en="PRINTED PHOTOS" data-mq-es="FOTOGRAFÍAS IMPRESAS">PRINTED PHOTOS</h3>
-                            <p class="mq-details-note" data-mq-en="Choose quantities for each print size (in inches). Prices are per print; large sizes are photo posters. Final print availability is confirmed before booking." data-mq-es="Elige la cantidad de cada tamaño (en pulgadas). Precios por impresión; los tamaños grandes son pósteres. La disponibilidad se confirma antes de reservar.">Choose quantities for each print size (in inches). Prices are per print; large sizes are photo posters. Final print availability is confirmed before booking.</p>
+                            <p class="mq-details-note" data-mq-en="Choose quantities for each print size (in inches). A single $5 handling fee applies to your entire print order. Large sizes are photo posters. Final print availability is confirmed before booking." data-mq-es="Elige la cantidad de cada tamaño (en pulgadas). Se aplica un solo cargo de gestión de $5 a todo tu pedido de impresiones. Los tamaños grandes son pósteres. La disponibilidad se confirma antes de reservar.">Choose quantities for each print size (in inches). A single $5 handling fee applies to your entire print order. Large sizes are photo posters. Final print availability is confirmed before booking.</p>
                             <div class="mq-print-list" id="mq-print-list"></div>
-                            <div class="mq-priced-row" aria-live="polite">
+                            <div class="mq-estimate-row">
                                 <span data-mq-en="Prints subtotal" data-mq-es="Subtotal de impresiones">Prints subtotal</span>
+                                <strong id="mq-prints-subtotal">$0</strong>
+                            </div>
+                            <div class="mq-estimate-row">
+                                <span data-mq-en="One-time handling fee" data-mq-es="Cargo único de gestión">One-time handling fee</span>
+                                <strong id="mq-prints-handling">$0</strong>
+                            </div>
+                            <div class="mq-priced-row" aria-live="polite">
+                                <span data-mq-en="Total print add-on" data-mq-es="Total de impresiones">Total print add-on</span>
                                 <strong id="mq-prints-price">+$0</strong>
                             </div>
                         </section>
@@ -1030,11 +1038,13 @@
         if (!Number.isInteger(duration) || duration < 1 || duration > Number(coverage) || duration > 12) return null;
         return { hours: duration, price: duration * 100 };
     }
-    // Walmart Photo listed cost + $5 per print; availability and final prices subject to review.
+    // Walmart Photo listed costs in cents; a single $5 handling fee per nonempty print order.
+    // Availability and final print prices are subject to review.
     const printPrices = {
-        "4x6": 518, "5x7": 628, "8x10": 794, "4x4": 526, "4x5.3": 518, "5x5": 598,
-        "8x8": 784, "Wallet": 578, "11x14": 1286, "12x18": 1586, "16x20": 1986, "20x30": 2586, "24x36": 2786
+        "4x6": 18, "5x7": 128, "8x10": 294, "4x4": 26, "4x5.3": 18, "5x5": 98,
+        "8x8": 284, "Wallet": 78, "11x14": 786, "12x18": 1086, "16x20": 1486, "20x30": 2086, "24x36": 2286
     };
+    const printHandlingCents = 500;
     function printOption(quantities) {
         const items = Object.entries(printPrices).flatMap(([size, cents]) => {
             const quantity = Number(quantities?.[size]);
@@ -1042,8 +1052,10 @@
                 ? [{ size, quantity, price: cents / 100, total: cents * quantity / 100 }] : [];
         });
         if (!items.length) return null;
+        const subtotalCents = items.reduce((sum, item) => sum + printPrices[item.size] * item.quantity, 0);
         return { items, count: items.reduce((sum, item) => sum + item.quantity, 0),
-            price: Math.round(items.reduce((sum, item) => sum + item.total, 0) * 100) / 100 };
+            subtotal: subtotalCents / 100, handling: printHandlingCents / 100,
+            price: (subtotalCents + printHandlingCents) / 100 };
     }
     function priceAddons(inquiry) {
         const hourly = Boolean(serviceCatalog[inquiry.service]?.hourly);
@@ -1088,7 +1100,7 @@
         if (locations) lines.push("Locations: " + locations.total + " total (" + locations.additional + " additional) — " + money(locations.price));
         if (delivery) lines.push("Digital delivery: " + delivery.name[0] + " — " + (delivery.price ? money(delivery.price) : "Included"));
         if (second) lines.push("Second photographer: " + second.hours + " hour(s) at $100/hour — " + money(second.price));
-        if (prints) lines.push("Printed photos: " + prints.items.map(item => item.quantity + "× " + item.size + " at " + money(item.price)).join("; ") + " — " + money(prints.price));
+        if (prints) lines.push("Printed photos: " + prints.items.map(item => item.quantity + "× " + item.size + " at " + money(item.price)).join("; ") + " — " + money(prints.subtotal) + " + " + money(prints.handling) + " one-time handling = " + money(prints.price));
         const priced = { "USB delivery": usb, "Additional locations": locations, "Expedited delivery": delivery && delivery.price > 0, "Second photographer": second, "Printed photos": prints };
         const otherExtras = inquiry.extras.filter(extra => !priced[extra]);
         lines.push("Other add-ons (individually quoted): " + (otherExtras.join(", ") || "None selected"));
@@ -1221,6 +1233,8 @@
             summary("delivery", delivery, delivery && pair(delivery.name) + " · " + (delivery.price ? "+" + money(delivery.price) : tr("Included","Incluida")), tr("Delivery", "Entrega"));
             summary("second", second, second && second.hours + tr(second.hours === 1 ? " hour" : " hours", second.hours === 1 ? " hora" : " horas") + " · +" + money(second.price), tr("Second photographer", "Segundo fotógrafo"));
             summary("prints", prints, prints && prints.count + tr(" print(s)", " impresión(es)") + " · +" + money(prints.price), tr("Printed photos", "Fotografías impresas"));
+            id("mq-prints-subtotal").textContent = money(prints?.subtotal || 0);
+            id("mq-prints-handling").textContent = money(prints?.handling || 0);
             if (!prints) id("mq-prints-price").textContent = "+$0";
             return { locations, delivery, second, prints };
         }
