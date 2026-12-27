@@ -8,7 +8,7 @@
   const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'});
   const E=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
   function message(t){status.textContent=t;document.querySelectorAll('[data-owner-status]').forEach(x=>x.textContent=t);}
-  function edit(){dirty=true;message('Unsaved changes · Save private workspace.');summary();}
+  function edit(){dirty=true;message('Unsaved changes · Save private workspace.');summary();notifyDesktop();}
   function button(t,fn){const b=E('button','admin-button-outline',t);b.type='button';b.addEventListener('click',fn);return b;}
   function field(label,value,type,fn,options){
     const l=E('label','',label),i=E(options?'select':'input');
@@ -22,6 +22,8 @@
     $('ownerTaskSummary').textContent=$('planningBriefingSummary').textContent;
     const g=core.gpa(state.courses.filter(x=>!$('ownerSemester').value||x.term===$('ownerSemester').value));$('ownerGPA').textContent=g.value===null?'Enter credit hours and grade points.':'Estimated GPA '+g.value.toFixed(2)+' · '+g.credits+' credits'+(g.excluded?' · '+g.excluded+' incomplete course(s) excluded':'');
   }
+  function toggleTask(t,done){if(!state||w.hidden)return;t.done=done;if(t.done){const next=core.nextDue(t.due,t.repeat);if(next&&state.tasks.length<500&&!state.tasks.some(x=>x.parent===t.id)){state.tasks.push({...t,id:crypto.randomUUID(),due:next,done:false,parent:t.id});}}renderTasks();edit();}
+  function notifyDesktop(){window.dispatchEvent(new Event('monse-owner-workspace-change'));}
   function renderTasks(){
     list.replaceChildren();if(!state)return;
     const pageCategory={school:'School',ash:'Ash',personal:'Personal'}[w.dataset.opsSection];const filter=pageCategory||$('ownerTaskFilter').value;$('ownerTaskFilter').disabled=Boolean(pageCategory);
@@ -30,9 +32,10 @@
     for(const t of items){
       const wrapper=E('div','owner-task-row'),label=E('label'),check=E('input'),s=E('span','',t.category+' · '+t.title+' — '+t.due+(t.repeat!=='none'?' · '+t.repeat:''));
       label.dataset.category=t.category;label.dataset.task=t.title;label.dataset.due=t.due;check.type='checkbox';check.checked=t.done;s.style.textDecoration=t.done?'line-through':'';if(!t.done&&t.due<today())s.textContent+=' · Overdue';
-      check.addEventListener('change',()=>{t.done=check.checked;if(t.done){const next=core.nextDue(t.due,t.repeat);if(next&&state.tasks.length<500&&!state.tasks.some(x=>x.parent===t.id)){state.tasks.push({...t,id:crypto.randomUUID(),due:next,done:false,parent:t.id});}}renderTasks();edit();});
+      check.addEventListener('change',()=>toggleTask(t,check.checked));
       label.append(check,s);wrapper.append(label,button('Remove',()=>{if(!confirm('Remove this saved task?'))return;state.tasks=state.tasks.filter(x=>x.id!==t.id);renderTasks();edit();}));list.append(wrapper);
     }
+    notifyDesktop();
   }
   const specs={
     courses:{host:'ownerCourses',empty:{name:'',term:'',credits:null,points:null,current:null,target:null},fields:[['name','Course','text'],['term','Semester','text'],['credits','Credit hours','number'],['points','Grade points per credit (0–4)','number'],['current','Current grade (%)','number'],['target','Goal grade (%)','number']]},
@@ -53,7 +56,7 @@
       host.append(card);
     });
   }
-  function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();}
+  function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();notifyDesktop();}
   form.addEventListener('submit',e=>{e.preventDefault();if(!state||w.hidden||!form.reportValidity())return;const category=$('planningTaskCategory').value,title=$('planningTask').value.trim(),due=$('planningDue').value,repeat=$('ownerTaskRepeat').value;if(!title||!due||state.tasks.length>=500)return message('Enter a valid task; maximum 500 tasks.');if(state.tasks.some(t=>t.title===title&&t.category===category&&t.due===due&&!t.done))return message('This task already exists.');state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat,done:false});form.reset();$('planningTaskCategory').value=category;renderTasks();edit();});
   $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
   document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
@@ -66,6 +69,7 @@
   save.addEventListener('click',persist);document.querySelectorAll('[data-owner-save]').forEach(b=>b.addEventListener('click',persist));$('ownerPlanReload').addEventListener('click',()=>{if(!dirty||confirm('Discard unsaved workspace edits and reload?'))load();});
   const importForm=$('ownerInquiryImport'),importStatus=$('ownerInquiryStatus');
   importForm.addEventListener('submit',async e=>{e.preventDefault();if(w.hidden||!importForm.reportValidity()||!confirm('Create a private pending project from this previous inquiry? No email will be sent.'))return;const btn=importForm.querySelector('button[type=submit]');btn.disabled=true;importStatus.textContent='Importing…';try{const data=Object.fromEntries(new FormData(importForm));const r=await window.MonseAPI.request('/api/admin/inquiries/import','POST',data);if(w.hidden)return;importStatus.textContent=r.existing?'This inquiry is already in Studio.':'Imported into pending Studio inquiries.';importForm.reset();$('refreshProjects').click();}catch(e){if(!w.hidden)importStatus.textContent=e.message;}finally{btn.disabled=false;}});
-  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');}else load();}
+  window.MonseDesktopWorkspace=Object.freeze({snapshot(){return !w.hidden&&state?{tasks:state.tasks.map(t=>({...t})),goals:state.goals.map(g=>({...g}))}:null;},toggle(id,done){if(!state||w.hidden)return;const t=state.tasks.find(x=>x.id===id);if(t)toggleTask(t,Boolean(done));}});
+  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
   new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(state)renderTasks();}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();

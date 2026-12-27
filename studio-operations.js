@@ -4,8 +4,8 @@
   const $=id=>document.getElementById(id), w=$('workspace');
   if(!w)return;
   const tabs=[...w.querySelectorAll('[data-ops-tab]')];
-  const names={overview:'Command center',business:'Monse Media',school:'Academics',finances:'Financial Intelligence',ash:'Operation: Ash',personal:'Personal Operations',calendar:'Calendar'};
-  const routes={studioOverview:'overview',aceBriefing:'overview',studioWeather:'overview',studioBusiness:'business',studioProjects:'business',studioFiles:'business',studioProjectReview:'business',studioPortfolio:'business',studioPalette:'business',studioEstimates:'business',studioCalendarPreview:'calendar',studioAvailability:'calendar',studioPlanner:'calendar',studioPlanningTools:'calendar',studioSchool:'school',studioFinances:'finances',studioAsh:'ash',studioPersonal:'personal'};
+  const names={overview:'Monse OS',business:'Monse Media',school:'Academics',finances:'Financial Intelligence',ash:'Operation: Ash',personal:'Personal Operations',calendar:'Calendar'};
+  const routes={studioOverview:'overview',studioDesktop:'overview',desktopToolbar:'overview',aceBriefing:'overview',studioWeather:'overview',studioBusiness:'business',studioProjects:'business',studioFiles:'business',studioProjectReview:'business',studioPortfolio:'business',studioPalette:'business',studioEstimates:'business',studioCalendarPreview:'calendar',studioAvailability:'calendar',studioPlanner:'calendar',studioPlanningTools:'calendar',studioSchool:'school',studioFinances:'finances',studioAsh:'ash',studioPersonal:'personal'};
   const show=(id,sections)=>{const el=$(id);if(el)el.dataset.opsShow=sections;};
   show('studioWeather','overview');show('studioProjects','business');show('studioPortfolio','business');show('studioFiles','business');show('studioAvailability','calendar');show('studioPlanner','calendar');show('studioPlanningTools','business school finances ash personal calendar');
   w.querySelector('.command-grid').dataset.opsShow='overview';

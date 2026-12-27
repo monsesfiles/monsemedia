@@ -85,6 +85,7 @@
 <link rel="stylesheet" href="studio-operations.css?v=3">
 <link rel="stylesheet" href="studio-finance.css?v=20261226-owner-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
+<link rel="stylesheet" href="studio-desktop.css?v=20261226-1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -203,8 +204,25 @@
   </button>
   <label class="command-music-volume"><span>Volume</span><input id="adminMusicVolume" type="range" min="0" max="100" value="55" aria-label="Admin soundtrack volume"></label>
 </section>
-<div class="command-grid" aria-label="Studio command center">
-<section id="aceBriefing" class="admin-panel ace-briefing" aria-labelledby="aceBriefingTitle">
+<section id="desktopToolbar" class="desktop-toolbar" data-ops-show="overview" aria-label="Desktop customization">
+  <div class="desktop-toolbar-main"><div><h2 class="desktop-screen-name">My desktop</h2><p class="desktop-toolbar-sub">Your studio, life and next moves.</p></div>
+    <div class="desktop-tools"><label>Appearance <select id="desktopTheme"><option value="ivory">Ivory</option><option value="onyx">Onyx</option><option value="burgundy">Burgundy</option></select></label><button id="desktopFocus" type="button" aria-pressed="false">Focus mode</button><button id="desktopCustomize" type="button" aria-expanded="false" aria-controls="desktopSettings">Customize</button></div>
+  </div>
+  <div id="desktopSettings" hidden><div class="desktop-settings-head"><p>Show or hide widgets. Drag their handles, or use the move and size controls.</p><button type="button" id="desktopReset">Reset layout</button></div><div id="desktopWidgetPicker" class="desktop-picker"></div><p id="desktopSaveStatus" role="status" aria-live="polite"></p></div>
+</section>
+<div class="command-grid studio-desktop" id="studioDesktop" aria-label="Monse OS desktop widgets">
+<section class="desktop-widget desktop-folder-widget" data-desktop-widget="folders" data-desktop-cols="4" aria-labelledby="desktopFoldersHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopFoldersHeading">Folders</h2><span>MONSE OS</span></div>
+  <div class="desktop-folder-grid">
+    <button type="button" data-desktop-folder="business"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Monse Media</strong></button>
+    <button type="button" data-desktop-folder="school"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Academics</strong></button>
+    <button type="button" data-desktop-folder="finances"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Finances</strong></button>
+    <button type="button" data-desktop-folder="ash"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Operation: Ash</strong></button>
+    <button type="button" data-desktop-folder="personal"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Personal</strong></button>
+    <button type="button" data-desktop-folder="calendar"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Calendar</strong></button>
+  </div>
+</section>
+<section id="aceBriefing" data-desktop-widget="ace" data-desktop-cols="5" class="admin-panel ace-briefing" aria-labelledby="aceBriefingTitle">
   <div class="command-intelligence">
     <p class="command-ai-label">STUDIO INTELLIGENCE <span class="command-ai-status" id="commandAceState">Standby</span></p>
     <div class="command-core" aria-hidden="true">
@@ -237,37 +255,59 @@
     <p id="financeBriefingSummary"></p><p id="planningBriefingSummary">Private task status will appear after sign-in.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">All dated tasks →</a><a href="#studioProjects">Review inquiries →</a><a href="#studioPlanner">Open planner →</a></div>
   </div>
 </section>
+<section class="desktop-widget desktop-ash-widget" data-desktop-widget="ash" data-desktop-cols="3" data-desktop-decorative aria-labelledby="desktopAshHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopAshHeading">Operation: Ash</h2><a href="#studioAsh">Open ↗</a></div>
+  <div class="desktop-ash-frame"><img id="desktopAshImage" alt="Ash, Monse’s grey tabby cat" hidden><p id="desktopAshStatus" role="status">Loading Ash’s private portrait…</p></div>
+</section>
+<section class="desktop-widget desktop-calendar-widget" data-desktop-widget="calendar" data-desktop-cols="4" aria-labelledby="desktopCalendarHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopCalendarHeading">Calendar</h2><a href="#studioPlanner">Planner ↗</a></div>
+  <div class="desktop-calendar-toolbar"><button type="button" id="desktopCalendarPrev" aria-label="Previous month">‹</button><strong id="desktopCalendarMonth">—</strong><button type="button" id="desktopCalendarNext" aria-label="Next month">›</button></div>
+  <div class="desktop-calendar-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div id="desktopCalendarDays" class="desktop-calendar-days" aria-label="Studio calendar"></div>
+  <p id="desktopCalendarSelected" class="desktop-detail" role="status">Loading calendar…</p><div id="desktopCalendarAppointments" class="desktop-appointments"></div>
+</section>
+<section class="desktop-widget desktop-task-widget" data-desktop-widget="tasks" data-desktop-cols="5" aria-labelledby="desktopTasksHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopTasksHeading">Priorities</h2><a href="#studioPlanningTools">All tasks ↗</a></div>
+  <div id="desktopTasks" class="desktop-tasks"><p>Loading saved tasks…</p></div><div class="desktop-task-actions"><button type="button" id="desktopSaveTasks" disabled>Save checklist</button><a href="#studioPlanningTools">Add a task +</a></div><p id="desktopTaskStatus" role="status"></p>
+</section>
+<section class="desktop-widget desktop-music-widget" data-desktop-widget="music" data-desktop-cols="3" data-desktop-decorative aria-labelledby="desktopMusicHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopMusicHeading">Soundtrack</h2></div>
+  <div class="desktop-record" aria-hidden="true"><span></span><i></i></div><p id="desktopMusicStatus" role="status">Admin soundtrack</p>
+  <div class="desktop-music-controls"><button type="button" id="desktopPlay" aria-pressed="false" aria-label="Play admin soundtrack">▶</button><label>Volume <input id="desktopVolume" type="range" min="0" max="100" value="55"></label></div>
+</section>
+<section class="desktop-widget desktop-vision-widget" data-desktop-widget="vision" data-desktop-cols="3" data-desktop-decorative aria-labelledby="desktopVisionHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopVisionHeading">Vision board</h2><a href="#studioPersonal">Goals ↗</a></div>
+  <div class="desktop-vision-photo"><img src="studio-amaryllis-poster.jpg" loading="lazy" alt="Dramatic amaryllis flower from the Monse Media studio artwork"><span>2027</span></div><div id="desktopGoals"><p>Save a goal in Personal Operations to see it here.</p></div>
+</section>
 
-<section class="admin-panel command-module command-inquiries" id="studioInquiries" aria-labelledby="studioInquiriesTitle">
+<section class="admin-panel command-module command-inquiries" id="studioInquiries" data-desktop-widget="inquiries" data-desktop-cols="3" aria-labelledby="studioInquiriesTitle">
   <a class="command-module-header" href="#studioProjects" data-command-filter="inquiry">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 7l9 6 9-6"/></svg>
     <h2 id="studioInquiriesTitle">New inquiries</h2><strong id="studioInquiryCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
-  <div id="commandInquiryRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
+  <div id="commandInquiryRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div><a class="desktop-edit-inbox" href="admin-deliveries.html#studioEditRequests"><span>Client photo edits</span><strong id="desktopEditCount">—</strong><span aria-hidden="true">↗</span></a>
 </section>
-<section class="admin-panel command-module command-upcoming" id="studioUpcoming" aria-labelledby="studioUpcomingTitle">
+<section class="admin-panel command-module command-upcoming" id="studioUpcoming" data-desktop-widget="upcoming" data-desktop-cols="3" aria-labelledby="studioUpcomingTitle">
   <a class="command-module-header" href="#studioPlanner">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg>
     <h2 id="studioUpcomingTitle">Upcoming sessions</h2><strong id="studioUpcomingCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
   <div id="commandUpcomingRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
 </section>
-<section class="admin-panel command-module command-active" id="studioActive" aria-labelledby="studioActiveTitle">
+<section class="admin-panel command-module command-active" id="studioActive" data-desktop-widget="projects" data-desktop-cols="3" aria-labelledby="studioActiveTitle">
   <a class="command-module-header" href="#studioProjects" data-command-filter="active">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg>
     <h2 id="studioActiveTitle">Active projects</h2><strong id="studioActiveCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
   <div id="commandActiveRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
 </section>
-<section class="admin-panel command-module command-galleries" id="studioGalleries" aria-labelledby="studioGalleriesTitle">
+<section class="admin-panel command-module command-galleries" id="studioGalleries" data-desktop-widget="galleries" data-desktop-cols="3" aria-labelledby="studioGalleriesTitle">
   <a class="command-module-header" href="admin-deliveries.html">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg>
     <h2 id="studioGalleriesTitle">Delivered galleries</h2><strong id="studioGalleryCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
   <div id="commandGalleryRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
 </section>
-</div>
-<section id="studioWeather" class="admin-panel studio-weather" aria-labelledby="studioWeatherHeading">
+<section id="studioWeather" data-desktop-widget="weather" data-desktop-cols="9" class="admin-panel studio-weather" aria-labelledby="studioWeatherHeading">
   <div class="weather-heading">
     <div><p class="weather-location">AMARILLO, TX · STUDIO FORECAST</p><h2 id="studioWeatherHeading">Weather outlook</h2></div>
     <button type="button" class="weather-refresh" id="studioWeatherRefresh" aria-label="Refresh Amarillo forecast"><span aria-hidden="true">↻</span> Refresh</button>
@@ -283,6 +323,8 @@
   </div>
   <div class="weather-footer"><span id="studioWeatherUpdated"></span><a href="https://www.weather.gov/ama/" target="_blank" rel="noopener noreferrer">National Weather Service ↗</a></div>
 </section>
+</div>
+<dialog id="desktopFolderDialog" class="desktop-folder-dialog" aria-labelledby="desktopFolderTitle"><div class="desktop-folder-dialog-head"><h2 id="desktopFolderTitle"></h2><button type="button" id="desktopFolderClose" aria-label="Close folder">×</button></div><div id="desktopFolderLinks" class="desktop-folder-links"></div></dialog>
 <section class="admin-panel ops-section ops-business-hub" id="studioBusiness" data-ops-show="business">
 <h2>Studio management</h2>
 <nav class="ops-business-nav" aria-label="Business tools">
@@ -351,7 +393,7 @@
   </div>
 </section>
 <section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Save goals, car maintenance, moving plans and target dates.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
-<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>Operation: Ash</h2><p class="admin-muted">Monthly care planner</p>
+<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>Operation: Ash</h2><div class="studio-ash-walk"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Private studio companion</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><div class="studio-ash-walk-track"><div id="studioAshMotion" aria-hidden="true"><img id="studioAshWalker" alt="" hidden></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div></div><p class="admin-muted">Monthly care planner</p>
 <form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
 <p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. Monthly deep clean and fountain filter checks can be added to your private checklist. Save the workspace to retain them. No automatic notifications yet.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerCare" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
 
@@ -1209,14 +1251,10 @@
 <script src="admin-entrance-music.js?v=20261226-playback-2" defer></script>
 <script src="studio-planning-ui.js?v=20261226-private-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
-<script src="studio-owner-workspace.js?v=20261226-1" defer></script>
-<script src="studio-operations.js?v=2" defer></script>
+<script src="studio-owner-workspace.js?v=20261226-desktop-1" defer></script>
+<script src="studio-operations.js?v=3" defer></script>
+<script src="studio-desktop-core.js?v=1" defer></script>
+<script src="studio-desktop.js?v=20261226-1" defer></script>
 
 </body>
 </html>
-
-
-
-
-
-
