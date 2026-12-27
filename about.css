@@ -2182,9 +2182,10 @@ html {
 
 
 /* =========================================================
-   23 | ANIMATED WALKING BEAR
+   23 | ANIMATED WALKING ASH
    ========================================================= */
 
+/* Keep the original tiny studio-access strip and link footprint. */
 .monse-bear-strip {
     position: relative;
     width: 100%;
@@ -2197,77 +2198,42 @@ html {
     position: absolute;
     left: 0;
     bottom: 5px;
-
     width: 0.25in;
     cursor: pointer;
-
-    animation: monseBearCross 15s linear infinite;
-
+    animation: monseAshCross 15s linear infinite;
     will-change: left, transform;
 }
 
-.monse-bear-art {
+.monse-ash-frame {
     display: block;
     width: 100%;
-    height: auto;
+    aspect-ratio: 1;
+    overflow: hidden;
 }
 
-.monse-leg {
-    transform-box: view-box;
+.monse-ash-art {
+    display: block;
+    height: 100%;
+    width: 1200%;
+    max-width: none !important;
+    animation: monseAshSteps 1.2s steps(12, end) infinite;
+    pointer-events: none;
 }
 
-.monse-leg.far-rear {
-    transform-origin: 112px 150px;
-    animation:
-        monseBearStep .8s ease-in-out infinite alternate;
-}
-
-.monse-leg.far-front {
-    transform-origin: 274px 146px;
-    animation:
-        monseBearStep .8s ease-in-out infinite alternate-reverse;
-}
-
-.monse-leg.near-rear {
-    transform-origin: 129px 155px;
-    animation:
-        monseBearStep .8s ease-in-out infinite alternate-reverse;
-}
-
-.monse-leg.near-front {
-    transform-origin: 286px 147px;
-    animation:
-        monseBearStep .8s ease-in-out infinite alternate;
-}
-
-/* BEAR WALKS ACROSS THE PAGE */
-
-@keyframes monseBearCross {
-
+@keyframes monseAshCross {
     from {
         left: 0;
         transform: translateX(-100%);
     }
-
     to {
         left: 100%;
         transform: translateX(0);
     }
-
 }
 
-/* BEAR LEG MOVEMENT */
-
-@keyframes monseBearStep {
-
-    from {
-        transform: rotate(-10deg);
-    }
-
-    to {
-        transform: rotate(10deg);
-    }
-
+@keyframes monseAshSteps {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
 }
 
 
@@ -2802,7 +2768,7 @@ html {
         font-size: 10px;
     }
 
-    /* MOBILE WALKING BEAR */
+    /* MOBILE WALKING ASH */
 
     .monse-bear-strip {
         height: 32px;
@@ -2898,10 +2864,10 @@ html {
         will-change: auto;
     }
 
-    /* WALKING BEAR */
+    /* WALKING ASH */
 
     .monse-bear-mover,
-    .monse-leg {
+    .monse-ash-art {
         animation: none !important;
     }
 
@@ -3372,8 +3338,9 @@ html {
 /* =========================================================
    END OF MONSE MEDIA ABOUT PAGE STYLESHEET
    ========================================================= */
-/* Keep the walking bear small and easy to activate. */
+/* Keep Ash at the original shortcut size and pause when interacted with. */
 .monse-bear-strip { height: 32px; }
 .monse-bear-mover { width: 0.25in; cursor: pointer; }
-.monse-bear-mover:hover, .monse-bear-mover:focus-visible { animation-play-state: paused; }
+.monse-bear-mover:hover, .monse-bear-mover:focus-visible,
+.monse-bear-mover:hover .monse-ash-art, .monse-bear-mover:focus-visible .monse-ash-art { animation-play-state: paused; }
 .monse-bear-mover:focus-visible { outline: 2px solid #733a43; outline-offset: 1px; }
