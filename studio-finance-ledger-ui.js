@@ -109,10 +109,55 @@
         const weekly=[...period.lines.map(x=>({...x,amount:x.actual})),...period.extras].filter(x=>x.date>=start&&x.date<=end).reduce((a,x)=>a+core.cents(x.amount),0);
         $('financeLedgerWeek').textContent='Past 7 days: '+fmt(weekly)+' recorded outflow in this month (by last payment / expense date).';
       }
+      function statementPanel(){
+        const api=window.MonseStatementImport;if(!api)return el('p','','Statement import is unavailable.');
+        const target=period,section=el('details','finance-ledger-group');
+        section.append(el('summary','','Review statement or receipt CSV'));
+        section.append(el('p','finance-ledger-muted','Use a CSV with Date, Description and Amount columns. Dates may be YYYY-MM-DD or MM/DD/YYYY. The file is read locally. Nothing is added automatically. Skip transfers, duplicates and expenses already recorded in your payment checklist.'));
+        const scope=el('select');for(const name of scopes){const o=el('option','',name);o.value=name;scope.append(o);}
+        const scopeLabel=el('label','','Personal / business');scopeLabel.append(scope);
+        const sign=el('select');for(const [v,t] of [['negative','Negative amounts are expenses'],['positive','Positive amounts are expenses']]){const o=el('option','',t);o.value=v;sign.append(o);}
+        const signLabel=el('label','','Statement amount convention');signLabel.append(sign);
+        const file=el('input');file.type='file';file.accept='.csv,text/csv';const fileLabel=el('label','','CSV file');fileLabel.append(file);
+        const settings=el('div','finance-ledger-fields');settings.append(fileLabel,signLabel,scopeLabel);section.append(settings);
+        const status=el('p','finance-ledger-muted');status.setAttribute('role','status');const list=el('div','finance-ledger-group');let selected=[],version=0;
+        function clearPreview(){version++;selected=[];list.replaceChildren();status.textContent='';apply.disabled=true;}
+        const apply=button('Add checked entries to this month',()=>{
+          const plan=getPlan();if(!plan||period!==target||section.isConnected===false)return;
+          const checked=selected.filter(x=>x.check.checked).map(x=>x.record);if(!checked.length)return;
+          const income=checked.filter(x=>x.kind==='income'),expenses=checked.filter(x=>x.kind==='expense');
+          if(target.income.length+income.length>80||target.extras.length+expenses.length>80){status.textContent='This would exceed the 80-entry limit in one ledger section. Select fewer rows.';return;}
+          if(!window.confirm('Add '+checked.length+' reviewed transactions as actual income or unplanned spending? Existing planned payments are not changed.'))return;
+          income.forEach(x=>target.income.push({name:x.name,planned:null,actual:x.cents/100,date:x.date,scope:scope.value}));
+          expenses.forEach(x=>target.extras.push({name:x.name,amount:x.cents/100,date:x.date,scope:scope.value,category:'Other'}));
+          clearPreview();render();changed();setNotice(checked.length+' reviewed entries added. Check classification and save your private plan.');
+        },true);apply.disabled=true;
+        function existing(){
+          const set=new Set();
+          for(const x of [...target.lines.map(r=>({...r,amount:r.actual})),...target.extras])if(core.known(x.amount)&&x.date)set.add(api.key({kind:'expense',date:x.date,name:x.name||'',cents:core.cents(x.amount)}));
+          for(const x of target.income)if(core.known(x.actual)&&x.date)set.add(api.key({kind:'income',date:x.date,name:x.name||'',cents:core.cents(x.actual)}));
+          return set;
+        }
+        async function preview(){
+          clearPreview();const run=version,chosen=file.files?.[0];if(!chosen)return;if(chosen.size>500000){status.textContent='Use a CSV under 500 KB.';return;}
+          try{
+            const result=api.parse(await chosen.text(),target.month,sign.value);
+            if(run!==version||!getPlan()||period!==target||section.isConnected===false)return;
+            const seen=existing();for(const record of result.items){
+              const duplicate=seen.has(api.key(record));seen.add(api.key(record));
+              const row=el('label','finance-ledger-paid'),check=el('input');check.type='checkbox';check.disabled=duplicate;check.checked=false;
+              check.addEventListener('change',()=>apply.disabled=!selected.some(x=>x.check.checked));
+              row.append(check,document.createTextNode(record.date+' · '+record.name+' · '+(record.kind==='expense'?'Expense ':'Income ')+fmt(record.cents)+(duplicate?' · Possible duplicate (skipped)':'')));list.append(row);selected.push({record,check});
+            }
+            status.textContent=result.items.length+' matching rows; '+result.otherMonth+' outside this month; '+result.invalid+' invalid rows. Review and check only transactions that should be recorded.';
+          }catch(error){if(run===version)status.textContent=error.message||'CSV could not be read.';}
+        }
+        file.addEventListener('change',preview);sign.addEventListener('change',preview);section.append(status,list,apply);return section;
+      }
       function render(){
         body.replaceChildren();
         if(!period){body.append(el('p','finance-ledger-muted','Start a month to copy your expected paychecks and recurring expenses, then record actual payments.'));return;}
-        const top=el('div','finance-ledger-fields');top.append(field('Starting cash / rollover ($)',period.carry,'number',v=>period.carry=v),field('Minimum money to keep ($)',period.reserve,'number',v=>period.reserve=v),button('Use previous month balance',previous),button('Download private CSV report',report));body.append(top);
+        const top=el('div','finance-ledger-fields');top.append(field('Starting cash / rollover ($)',period.carry,'number',v=>period.carry=v),field('Minimum money to keep ($)',period.reserve,'number',v=>period.reserve=v),button('Use previous month balance',previous),button('Download private CSV report',report));body.append(top,statementPanel());
         const metrics=el('div','finance-ledger-metrics');metrics.id='financeLedgerMetrics';body.append(metrics);
         const status=el('p','finance-ledger-muted');status.id='financeLedgerProgress';const bar=el('progress');bar.id='financeLedgerProgressBar';bar.max=1;const warnings=el('p','finance-ledger-warnings');warnings.id='financeLedgerWarnings';body.append(status,bar,warnings);
         body.append(section('Income received','income',period.income,()=>({name:'',planned:null,actual:null,date:'',scope:'Personal'})));
