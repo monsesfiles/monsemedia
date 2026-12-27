@@ -115,3 +115,27 @@ data.
   tap Hear briefing again to play the prepared audio.
 - Unless you explicitly enable natural speech, the briefing remains local
   and does not send its text to Cloudflare's speech model.
+
+
+### Local studio mode and daily allowance
+
+ACE's briefing, read-only studio commands (briefing, reminders, pending inquiries,
+next session and active projects), and compatible on-device feminine British
+speech do not use Workers AI. Local command text and replies are not added to
+cloud conversation history or sent to the natural speech endpoint. The existing
+private finance review remains separate and does not send financial answers to
+the cloud voice service.
+
+Natural cloud voice, advanced chat, image analysis, response drafts and edit
+previews share the free Workers AI allowance. When the provider explicitly
+reports daily depletion, the browser records only the reset timestamp (not
+private content), pauses further generation requests until midnight UTC, and
+shows the reset in Amarillo time (6 PM CST / 7 PM CDT). Transient rate limits do
+not trigger that daily pause. Existing cached audio can be replayed; otherwise
+natural voice falls back to a compatible installed device voice. If no such
+voice is installed, the written briefing and local commands still work.
+Voice settings can be opened directly from the collapsed briefing.
+This is a browser-side convenience guard, not a replacement for Cloudflare's
+server-side quota enforcement. No paid service is enabled. Tasks and reminders
+shown locally come from the signed-in dashboard; these commands do not create
+tasks or schedule background notifications.

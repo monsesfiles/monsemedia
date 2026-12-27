@@ -11,16 +11,20 @@
     result=$('aceResult'),summary=$('aceSummary'),link=$('aceReviewLink'),setup=$('aceSetup'),
     mode=$('aceMode'),modeNote=$('aceModeNote'),conversation=$('aceConversation'),editOptions=$('aceEditOptions');
   const photoInput=$('acePhotos'),previews=$('acePhotoPreviews'),photoStatus=$('acePhotoStatus'),tone=$('aceTone'),clearPhotos=$('aceClearPhotos'),newChat=$('aceNewChat');
-  let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,busy=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
+  let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,busy=false,checking=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
   const asking=()=>mode.value!=='edit';
   const drafting=()=>mode.value==='draft';
   function inform(message,error=false){status.textContent=message;status.dataset.error=String(error);}
-  function voiceReply(message){
-    if(dialog.open&&!workspace.hidden)dialog.dispatchEvent(new CustomEvent('ace:reply',{detail:{text:String(message)}}));
+  function voiceReply(message,local=false){
+    if(dialog.open&&!workspace.hidden)dialog.dispatchEvent(new CustomEvent('ace:reply',{detail:{text:String(message),local}}));
   }
   function localFinance(){return asking()&&!drafting()&&!!window.MonseFinanceLocal?.matches(prompt.value);}
+  const quota=()=>window.MonseAceQuota?.resetAt()||0;
+  function localCommand(){return asking()&&!drafting()&&!!window.MonseAceLocal?.matches(prompt.value);}
   function buttons(){
-    generate.disabled=busy||processing||!prompt.value.trim()||(asking()?(!chatReady&&!localFinance()):!ready||!selected().length);
+    const local=localFinance()||localCommand();
+    generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(!!quota()||(asking()?!chatReady:!ready||!selected().length)));
+    generate.textContent=local?'Run locally':quota()?'Cloud AI paused':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
     review.disabled=busy||!proposal;
     mode.disabled=busy;
     tone.disabled=busy;photoInput.disabled=busy||processing||photos.length>=3;clearPhotos.disabled=busy;newChat.disabled=busy||processing;
@@ -91,7 +95,7 @@
     $('acePromptLabel').textContent=draft?'What should ACE write?':chat?'What is on your mind?':'What would you like to change?';
     prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell ACE what you want to say…':chat?'Ask ACE a question…':'Describe the change or attach a design reference…';
     generate.textContent=draft?'Write response':chat?'Send to ACE':'Generate preview';
-    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask questions, share photos or brainstorm. Chat cannot modify your website.':'A preview does not modify your website. The free AI allowance may be limited.';
+    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask questions or share photos with Cloud AI, or run a local studio command. Chat cannot modify your website.':'A preview does not modify your website. The free AI allowance may be limited.';
     clearProposal();buttons();
   }
   async function api(body){
@@ -101,7 +105,10 @@
     const response=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify(body)});
     let payload;
     try{payload=await response.json();}catch{throw new Error('ACE’s server connection is not active yet. Check the Pages Functions deployment.');}
-    if(!response.ok)throw new Error(payload.error||'ACE could not complete this request.');
+    if(!response.ok){
+      if(window.MonseAceQuota?.isDailyLimit(payload))throw new Error(window.MonseAceQuota.remember(payload.resetAt));
+      throw new Error(payload.error||'ACE could not complete this request.');
+    }
     return payload;
   }
   function recommendations(){
@@ -129,30 +136,42 @@
   }
   function setBusy(value){busy=value;prompt.disabled=value;fileArea.querySelectorAll('input').forEach(i=>i.disabled=value);buttons();}
   function clearSession(){
-    epoch++;busy=false;ready=false;chatReady=false;manualFiles=false;available=[];history=[];prompt.value='';fileArea.replaceChildren();conversation.replaceChildren();mode.value='ask';resetPhotos();syncMode();
+    epoch++;busy=false;checking=false;ready=false;chatReady=false;manualFiles=false;available=[];history=[];prompt.value='';fileArea.replaceChildren();conversation.replaceChildren();mode.value='ask';resetPhotos();syncMode();
     dialog.dispatchEvent(new Event('ace:signout'));if(dialog.open)dialog.close();
   }
-  launch.addEventListener('click',async()=>{
+  async function open(voiceSettings=false){
     if(workspace.hidden)return;
     if(!dialog.open)dialog.showModal();
-    if(busy)return;
+    if(voiceSettings){$('aceVoiceSettings').open=true;$('aceVoiceSelect').focus();}
+    if(busy||checking)return;
     const run=++epoch;
-    inform('Checking ACE connections…');setBusy(true);ready=false;chatReady=false;setup.hidden=true;
+    checking=true;ready=false;chatReady=false;setup.hidden=true;buttons();
+    inform('Checking cloud connection. Local studio commands and voice settings are available now.');
     try{
       const data=await api({action:'status'});
       if(run!==epoch||workspace.hidden)return;
       available=data.files||[];renderFiles();chatReady=!!data.configured?.ai;ready=chatReady&&!!data.configured?.github;
-      if(ready)inform('Connected. Chat, draft a reply, or describe a website change.');
-      else {inform('Setup required: '+[!data.configured?.ai?'Cloudflare AI':null,!data.configured?.github?'GitHub repository credential':null].filter(Boolean).join(' and ')+'.'+(chatReady?' Chat and response writing are available.':''),true);setup.hidden=false;}
+      if(ready)inform(quota()?'Local mode. Voice settings and studio commands are available.':'Cloud AI configured. Local studio commands also available.');
+      else {inform('Setup required: '+[!data.configured?.ai?'Cloudflare AI':null,!data.configured?.github?'GitHub repository credential':null].filter(Boolean).join(' and ')+'.'+(chatReady?' Chat and response writing require available cloud allowance.':''),true);setup.hidden=false;}
     }catch(error){if(run===epoch){inform(error.message,true);setup.hidden=false;}}
-    finally{if(run===epoch)setBusy(false);}
+    finally{if(run===epoch){checking=false;buttons();}}
+  }
+  launch.addEventListener('click',()=>open());
+  $('aceBriefingVoiceSettings')?.addEventListener('click',()=>open(true));
+  document.addEventListener('ace:quota-change',()=>{
+    if(!quota()&&/free AI allowance has been used up|Cloud AI is paused until/i.test(status.textContent))inform('The quota reset time has passed. You can retry cloud AI.');
+    buttons();
   });
   $('aceClose').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{epoch++;busy=false;prompt.disabled=false;history=[];conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();});
+  dialog.addEventListener('close',()=>{epoch++;busy=false;checking=false;prompt.disabled=false;history=[];conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();});
   mode.addEventListener('change',()=>{syncMode();suggest();prompt.focus();});
   prompt.addEventListener('input',()=>{clearProposal();suggest();buttons();});
   $('aceAutoFiles').addEventListener('click',()=>{manualFiles=false;clearProposal();suggest();});
   document.querySelectorAll('[data-ace-example]').forEach(button=>button.addEventListener('click',()=>{if(busy)return;prompt.value=button.dataset.aceExample;manualFiles=false;clearProposal();suggest();prompt.focus();}));
+  document.querySelectorAll('[data-ace-local]').forEach(button=>button.addEventListener('click',()=>{
+    if(busy||processing||workspace.hidden)return;
+    mode.value='ask';syncMode();prompt.value=button.dataset.aceLocal;buttons();form.requestSubmit();
+  }));
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(generate.disabled||workspace.hidden)return;
     const question=prompt.value.trim(),isChat=asking(),isDraft=drafting(),images=photos.map(p=>p.url);
@@ -163,6 +182,14 @@
       renderTurn('assistant',answer+(images.length?'\nImages are not processed in private financial mode.':''));
       prompt.value='';resetPhotos();inform('Private financial review · no cloud AI request.');buttons();return;
     }
+    if(localCommand()){
+      const answer=window.MonseAceLocal.answer(question);
+      if(!answer)return;
+      renderTurn('user',question,'Local studio command');
+      renderTurn('assistant',answer+(images.length?'\nAttached photos were not processed locally.':''));
+      prompt.value='';resetPhotos();inform('Local command complete · no cloud AI request.');voiceReply(answer,true);buttons();return;
+    }
+    if(quota()){inform(window.MonseAceQuota.message(),true);buttons();return;}
     clearProposal();setBusy(true);const run=epoch;
     inform(isChat?'ACE is thinking…':'Reviewing the selected files and preparing a proposed edit…');
     try{
@@ -188,7 +215,7 @@
       }
       proposalArea.hidden=false;inform('Preview ready. Inspect the proposed changes before creating a review branch.');proposalArea.scrollIntoView({block:'nearest'});
       voiceReply(proposal.summary+' Your preview is ready to review. Nothing has been published.');
-    }catch(error){if(run===epoch){inform(error.message,true);voiceReply(error.message);}}
+    }catch(error){if(run===epoch){inform(error.message,true);voiceReply(error.message,true);}}
     finally{if(run===epoch)setBusy(false);}
   });
   review.addEventListener('click',async()=>{
@@ -203,10 +230,11 @@
       proposal=null;signature=null;
       const message='Review created. Nothing was published. Open GitHub to inspect and merge the changes when ready.';
       inform(message);voiceReply(message);
-    }catch(error){if(run===epoch){inform(error.message,true);voiceReply(error.message);}}
+    }catch(error){if(run===epoch){inform(error.message,true);voiceReply(error.message,true);}}
     finally{if(run===epoch)setBusy(false);}
   });
   new MutationObserver(()=>{if(workspace.hidden)clearSession();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   syncMode();buttons();
 })();
+
 

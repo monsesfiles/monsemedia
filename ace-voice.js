@@ -7,13 +7,13 @@
     test=$('aceVoiceTest'),replay=$('aceReplay'),stop=$('aceStopSpeech'),availability=$('aceVoiceAvailability'),
     status=$('aceVoiceStatus'),prompt=$('acePrompt'),form=$('aceForm'),send=$('aceGenerate');
   if(!mic||!micLabel||!toggle||!voiceSelect||!test||!replay||!stop||!availability||!status||!prompt||!form||!send)return;
-  const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability'),briefSettings=$('aceBriefingVoiceSettings');
+  const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability');
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
   const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
-  let voices=[],selected='',recognition=null,reply='',speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
-  const naturalPref='monse-ace-natural-voice-v1',quotaPref='monse-ace-natural-voice-reset-v1';
+  let voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
+  const naturalPref='monse-ace-natural-voice-v1';
   const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
   function set(key,val){try{localStorage.setItem(key,val);}catch{}}
@@ -24,32 +24,23 @@
   const voiceId=v=>v.voiceURI||v.name;
   const score=v=>(/premium|enhanced|neural|natural/i.test(v.name||'')?100:0)+(v.localService?2:0);
   function useNatural(){return supportCloud&&get(naturalPref)==='on';}
-  function quotaMessage(){
-    const reset=Number(get(quotaPref));
-    if(!Number.isFinite(reset)||reset<=Date.now())return '';
-    const time=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(reset));
-    return 'ACE’s free AI allowance has been used up. It resets at '+time+'.';
-  }
-  function rememberQuota(){
-    const now=new Date();
-    set(quotaPref,String(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)));
-    return quotaMessage();
-  }
+  function quotaMessage(){return window.MonseAceQuota?.message()||'';}
+  function rememberQuota(resetAt){return window.MonseAceQuota?.remember(resetAt)||'ACE’s free AI allowance has been used up.';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
   function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!supportCloud;}if(supportSpeak)loadVoices();}
   function changeNatural(e){set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
   for(const input of [natural,briefNatural])input?.addEventListener('change',changeNatural);
-  briefSettings?.addEventListener('click',()=>{if(workspace.hidden)return;$('aceLaunch')?.click();const settings=$('aceVoiceSettings');if(settings){settings.open=true;voiceSelect.focus();}});
+  document.addEventListener('ace:quota-change',loadVoices);
   function loadVoices(){
-    if(!supportSpeak){voiceAvailability('A browser device voice is unavailable. Enable natural voice to use Cloudflare AI.');voiceSelect.disabled=true;test.disabled=!supportCloud;toggle.disabled=!supportCloud;return;}
+    if(!supportSpeak){voiceAvailability('No browser device voice is available. '+(quotaMessage()||'Enable natural voice to use Cloudflare AI.'));voiceSelect.disabled=true;test.disabled=!supportCloud||!!quotaMessage();toggle.disabled=!supportCloud;return;}
     // Never auto-select a male or unknown voice. Safari may list no UK feminine voices until installed.
-    voices=synth.getVoices().filter(v=>isBritish(v)&&isKnownFeminine(v)).sort((a,b)=>score(b)-score(a));
+    voices=synth.getVoices().filter(v=>isBritish(v)&&isKnownFeminine(v)&&v.localService!==false).sort((a,b)=>score(b)-score(a));
     const wanted=get(pref)||selected;selected=voices.some(v=>voiceId(v)===wanted)?wanted:'';
     voiceSelect.replaceChildren();const automatic=document.createElement('option');automatic.value='';automatic.textContent='Automatic feminine British voice';voiceSelect.append(automatic);
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
     voiceSelect.value=selected;
     const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. ACE will never use an unrecognised male fallback.':'No recognised feminine British voice is installed. On iPhone, open Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English (UK), download an enhanced Serena or Kate voice if available, then reopen the studio.';
-    voiceAvailability((useNatural()?(quotaMessage()||'Natural voice selected. Requires the Cloudflare AI connection and available allowance.')+' ':'')+note);
+    voiceAvailability((useNatural()?(quotaMessage()||'Natural cloud voice selected. Device voice is the fallback.')+' ':'Device voice selected. No Cloudflare AI allowance used. ')+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
   function unlockAudio(){
@@ -170,7 +161,7 @@
             auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
             ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
           };
-          if(data?.code==='voice_daily_limit')throw Error(rememberQuota());
+          if(window.MonseAceQuota?.isDailyLimit(data))throw Error(rememberQuota(data.resetAt));
           if(data?.code==='voice_paid_required')throw Error('The selected natural voice requires a paid plan. ACE will not upgrade your account.');
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
@@ -194,11 +185,11 @@
     })();
     return true;
   }
-  function speak(text,briefing=null,manual=false){
+  function speak(text,briefing=null,manual=false,local=false){
     if(!supportAny||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
     if(briefing&&dialog.open){briefing('blocked');return false;}
     const line=String(text).trim().slice(0,2400);
-    const cloud=useNatural();
+    const cloud=useNatural()&&!local;
     if(cloud&&manual)unlockAudio();
     if(cloud&&cloudOp&&['fetching','downloading','starting','native-starting'].includes(cloudOp.phase)&&(cloudOp.text===line||(briefing&&cloudOp.report))){
       // A second tap while the same briefing loads unlocks playback but does
@@ -221,6 +212,7 @@
     speak(event.detail.text,event.detail.report,event.detail.automatic===false);
   });
   document.addEventListener('ace:briefing-stop',()=>{if(briefingState)cancelSpeech();});
+  if(!supportAny)loadVoices();
   if(supportAny){
     toggle.checked=get(speakPref)==='on';
     loadVoices();syncNatural();
@@ -228,13 +220,13 @@
     voiceSelect.addEventListener('change',()=>{selected=voiceSelect.value;set(pref,selected);loadVoices();});
     dialog.addEventListener('ace:reply',event=>{
       if(typeof event.detail?.text!=='string'||!dialog.open||workspace.hidden)return;
-      reply=event.detail.text;updateControls();
-      if(toggle.checked)speak(reply);
+      reply=event.detail.text;replyLocal=event.detail.local===true;updateControls();
+      if(toggle.checked)speak(reply,null,false,replyLocal);
     });
   }
   toggle.addEventListener('change',()=>{set(speakPref,toggle.checked?'on':'off');if(!toggle.checked)cancelSpeech();});
   test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ace, at your service. Your studio is ready. What shall we work on today?',null,true));
-  replay.addEventListener('click',()=>speak(reply,null,true));stop.addEventListener('click',cancelSpeech);
+  replay.addEventListener('click',()=>speak(reply,null,true,replyLocal));stop.addEventListener('click',cancelSpeech);
   mic.addEventListener('click',()=>{
     if(workspace.hidden||!dialog.open||busy||!Recognition)return;
     if(recognition){stopListening();return;}
@@ -270,15 +262,16 @@
       }
       prompt.value=text;prompt.dispatchEvent(new Event('input',{bubbles:true}));
       if(!send.disabled){inform('Speech recognised. Sending your request…');form.requestSubmit();}
-      else{inform('Speech recognised. ACE is not connected yet or needs more information. Your transcript is ready to send.',true);}
+      else{inform('Speech recognised. Cloud AI may be paused; try a local studio command or keep your transcript for later.',true);}
     };
     try{instance.start();}catch{recognition=null;updateControls();inform('Could not start the microphone. Try again or use keyboard dictation.',true);}
   });
   if(!Recognition)inform('This browser does not support in-page speech recognition. Tap your keyboard’s dictation microphone to enter a request, then send it.',true);
   dialog.addEventListener('ace:busy',event=>{busy=event.detail?.busy===true;if(busy){stopListening(true);if(briefingState)cancelSpeech();}updateControls();});
   dialog.addEventListener('close',()=>{stopListening(true);cancelSpeech();});
-  dialog.addEventListener('ace:signout',()=>{stopListening(true);cancelSpeech();clearCache();reply='';updateControls();});
+  dialog.addEventListener('ace:signout',()=>{stopListening(true);cancelSpeech();clearCache();reply='';replyLocal=false;updateControls();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}});
   updateControls();
 })();
+
 

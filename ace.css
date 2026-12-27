@@ -129,3 +129,12 @@
   #aceBriefing .ace-briefing-actions{width:100%}
   #aceBriefing .ace-briefing-play{flex:1;min-height:40px}
 }
+
+
+/* Independent studio commands and quota status. */
+#aceDialog .ace-local-status,#aceBriefing .ace-local-status{margin:4px 0;padding:8px 10px;border-left:2px solid #e0a571;background:rgba(224,165,113,.09);color:inherit;font-size:12px;line-height:1.5}
+#aceDialog .ace-local-commands{display:grid;gap:6px;margin:8px 0 12px}
+#aceDialog .ace-local-commands>span{font-size:11px;color:#dcacba}
+#aceDialog .ace-local-commands>div{display:flex;flex-wrap:wrap;gap:6px}
+#aceDialog .ace-local-commands button{font-size:12px}
+#aceBriefing #aceBriefingVoiceSettings{margin-top:8px}

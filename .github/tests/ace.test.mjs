@@ -133,3 +133,14 @@ test('free allocation error is distinct from transient provider errors',async()=
  const env={AI:{run:async()=>{throw Error('3036: You have used up your daily free allocation of 10,000 neurons.')}}};
  const r=await call(body,{env});assert.equal(r.status,429);assert.equal((await r.json()).code,'voice_daily_limit');
 });
+
+
+test('confirmed quota errors in chat and edit generation share a typed reset, while status stays available',async()=>{
+ const daily={...env,AI:{run:async()=>{throw Object.assign(Error('Daily free allocation'),{code:3036})}}};
+ for(const body of [{action:'ask',messages:[{role:'user',content:'hello'}]},{action:'plan',prompt:'Make the homepage red',paths:['style.css']}]) {
+   const r=await call(body,{env:daily});assert.equal(r.status,429);const d=await r.json();assert.equal(d.code,'ai_daily_limit');assert.ok(d.resetAt>Date.now());assert.equal(new Date(d.resetAt).getUTCHours(),0);
+ }
+ const r=await call({action:'status'},{env:daily});assert.equal(r.status,200);
+ const transient=await call({action:'ask',messages:[{role:'user',content:'hello'}]},{env:{AI:{run:async()=>{throw Object.assign(Error('busy'),{status:429})}}}});
+ const d=await transient.json();assert.equal(d.code,'ai_rate_limit');assert.equal(d.resetAt,undefined);
+});

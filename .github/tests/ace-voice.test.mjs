@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+const localScript=await readFile(new URL('../../ace-local.js',import.meta.url),'utf8');
 const script=await readFile(new URL('../../ace-voice.js',import.meta.url),'utf8');
 class Element {
  constructor(){this.handlers={};this.dataset={};this.attrs={};this.children=[];this.disabled=false;this.value='';this.checked=false;this.open=true;this.hidden=false;this.submits=0;}
@@ -26,9 +27,10 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  class AudioContext {constructor(){contexts.push(this);this.state='suspended';this.destination={};}resume(){this.state='running';this.resumed=true;return Promise.resolve();}async decodeAudioData(){return {duration:1};}createBufferSource(){const node={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};sources.push(node);return node;}}
  const cloudAPI=cloud?{Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
  const timers=new Map();let timerSeq=0;
- const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
+ const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(){},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/mpeg'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},Event:class Event{constructor(type){this.type=type;}}};
+ vm.runInNewContext(localScript,context);
  vm.runInNewContext(script,context);
- return {el,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
+ return {el,quota:context.window.MonseAceQuota,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
 }
 test('preview prefers a recognised feminine British device voice',()=>{
  const f=fixture();f.el.aceVoiceTest.dispatchEvent({type:'click'});
@@ -129,4 +131,23 @@ test('after a confirmed free quota error, subsequent taps do not call Cloudflare
  await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.match(states.at(-1).reason,/free AI allowance has been used up/);
  f.document.dispatchEvent({type:'ace:briefing-read',detail});
  await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.match(states.at(-1).reason,/resets at/);
+});
+
+
+test('quota from chat immediately prevents natural voice requests and keeps device preview',()=>{
+ const f=fixture({natural:true,cloud:true});f.quota.remember();
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ assert.equal(f.requests.length,0);assert.equal(f.spoken[0].voice.name,'Serena');
+});
+test('local studio replies and their replays never request natural cloud audio',()=>{
+ const f=fixture({natural:true,cloud:true});
+ f.el.aceSpeakReplies.checked=true;
+ f.el.aceDialog.dispatchEvent({type:'ace:reply',detail:{text:'You have 2 pending inquiries.',local:true}});
+ f.el.aceReplay.dispatchEvent({type:'click'});
+ assert.equal(f.requests.length,0);assert.equal(f.spoken.length,2);
+});
+test('no network-backed device voice is selected for private local speech',()=>{
+ const f=fixture({deviceVoices:[{name:'Serena',lang:'en-GB',localService:false}]});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ assert.equal(f.spoken.length,0);
 });
