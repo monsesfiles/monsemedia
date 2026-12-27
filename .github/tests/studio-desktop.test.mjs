@@ -28,3 +28,16 @@ test('photorealistic petal texture is used with motion accessibility',()=>{
  const page=read('index.html');assert.match(page,/images\/realistic-rose-petal.webp/);assert.match(page,/hero-petal-fall/);assert.match(page,/hero-petal-tumble/);assert.match(page,/prefers-reduced-motion:reduce/);
  const css=read('studio-desktop.css');assert.match(css,/ash-walk-steps 1.2s steps\(12,end\)/);assert.match(css,/animation-play-state:paused/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
+
+test('Ash crosses the viewport outside the studio card without blocking navigation',()=>{
+ const html=read('admin.html'),css=read('studio-desktop.css'),js=read('studio-desktop.js');
+ assert.equal(html.split('id="studioAshOverlay"').length,2);
+ assert.match(html,/<\/main>\s*<!--[^>]*-->\s*<div id="studioAshOverlay" aria-hidden="true" hidden><div id="studioAshMotion">/);
+ assert.doesNotMatch(html,/studio-ash-walk-track/);
+ assert.match(css,/#studioAshOverlay\{[^}]*position:fixed;[^}]*pointer-events:none/);
+ assert.match(css,/#studioAshOverlay\[hidden\][^}]*display:none!important/);
+ assert.match(css,/translateX\(calc\(100vw \+ 20px\)\)/);
+ assert.match(css,/#studioAshOverlay\[data-paused=true\][^}]*animation-play-state:paused/);
+ assert.match(js,/overlay.hidden=w.hidden\|\|w.dataset.opsSection!=='ash'\|\|walk.hidden/);
+ assert.match(js,/footer\?\.getBoundingClientRect\(\)\.height/);
+});

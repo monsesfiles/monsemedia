@@ -85,7 +85,7 @@
 <link rel="stylesheet" href="studio-operations.css?v=3">
 <link rel="stylesheet" href="studio-finance.css?v=20261226-owner-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
-<link rel="stylesheet" href="studio-desktop.css?v=20261226-1">
+<link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
 <link rel="stylesheet" href="project-production.css?v=1">
 </head>
 
@@ -395,7 +395,7 @@
   </div>
 </section>
 <section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Save goals, car maintenance, moving plans and target dates.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
-<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>Operation: Ash</h2><div class="studio-ash-walk"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Private studio companion</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><div class="studio-ash-walk-track"><div id="studioAshMotion" aria-hidden="true"><img id="studioAshWalker" alt="" hidden></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div></div><p class="admin-muted">Monthly care planner</p>
+<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>Operation: Ash</h2><div class="studio-ash-walk"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Private studio companion</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div><p class="admin-muted">Monthly care planner</p>
 <form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
 <p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. Monthly deep clean and fountain filter checks can be added to your private checklist. Save the workspace to retain them. No automatic notifications yet.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerCare" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
 
@@ -1203,6 +1203,8 @@
 
     </main>
 
+    <!-- Private, viewport-level companion: independent of scrolling and card layout. -->
+    <div id="studioAshOverlay" aria-hidden="true" hidden><div id="studioAshMotion"><img id="studioAshWalker" alt="" hidden></div></div>
 
     <!-- 11 | ADMIN JAVASCRIPT -->
 
@@ -1293,7 +1295,7 @@
 <script src="studio-owner-workspace.js?v=20261226-desktop-1" defer></script>
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
-<script src="studio-desktop.js?v=20261226-1" defer></script>
+<script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
 <script src="project-production-core.js?v=1" defer></script>
 <script src="project-production-ui.js?v=1" defer></script>
 

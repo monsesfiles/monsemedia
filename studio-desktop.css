@@ -134,16 +134,19 @@ body.studio-system #workspace #studioDesktop[data-editing=true]>#aceBriefing .de
 #desktopFolderClose{font:500 24px/1 Poppins,sans-serif;color:#242323;background:transparent;border:1px solid #b2aba1;width:40px;height:40px;border-radius:6px;padding:0}
 .desktop-folder-links{display:grid}.desktop-folder-links a{display:flex;justify-content:space-between;gap:12px;color:#322d2a!important;text-decoration:none;border-bottom:1px solid #d3cabd;padding:13px 2px;font:500 14px/1.4 Poppins,sans-serif}.desktop-folder-links a:hover{color:#8a232e!important}
 #studioDesktop button:focus-visible,#studioDesktop a:focus-visible,#desktopToolbar :focus-visible,#desktopFolderDialog :focus-visible{outline:2px solid #c84b4f!important;outline-offset:3px}
-.studio-ash-walk{background:radial-gradient(ellipse at 55% 95%,#302a2a,#131214 65%);border:1px solid #605451;border-radius:12px;overflow:hidden;margin:0 0 18px}
+.studio-ash-walk{background:#171719;border:1px solid #605451;border-radius:12px;margin:0 0 18px}
 .studio-ash-walk-top{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:13px 16px}
 .studio-ash-walk-top strong{font:500 22px/1.2 Raleway,sans-serif;color:#f0e6df}.studio-ash-walk-top p{font:400 11px Poppins,sans-serif;color:#bcb4ae;margin:3px 0}
-.studio-ash-walk-track{height:clamp(115px,19vw,225px);position:relative;overflow:hidden;border-bottom:2px solid #6b5550;background:linear-gradient(0deg,#59494433,transparent 25%)}
-#studioAshMotion{position:absolute;bottom:-6px;left:0;width:clamp(120px,19vw,210px);aspect-ratio:1;overflow:hidden;animation:ash-patrol 23s linear infinite;will-change:transform}
+/* Body-level layer: the cat crosses the viewport, not the care panel. */
+#studioAshOverlay{--ash-size:clamp(120px,19vw,210px);position:fixed;inset:auto 0 calc(max(var(--ash-nav-height,0px),env(safe-area-inset-bottom,0px)) + 3px);height:var(--ash-size);z-index:149;overflow:hidden;pointer-events:none;background:transparent}
+#studioAshOverlay[hidden],body:not(:has(#workspace:not([hidden])[data-ops-section=ash])) #studioAshOverlay{display:none!important}
+#studioAshMotion{position:absolute;bottom:-6px;left:0;width:var(--ash-size);aspect-ratio:1;overflow:hidden;animation:ash-patrol var(--ash-patrol-duration,23s) linear infinite;will-change:transform}
 #studioAshWalker{display:block;position:absolute;top:0;left:0;width:1200%;max-width:none!important;height:100%;object-fit:fill;animation:ash-walk-steps 1.2s steps(12,end) infinite;will-change:transform}
 @keyframes ash-walk-steps{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-@keyframes ash-patrol{0%{transform:translateX(-110%) scaleX(1)}48%{transform:translateX(calc(var(--ash-track-width,100vw) + 20px)) scaleX(1)}50%{transform:translateX(calc(var(--ash-track-width,100vw) + 20px)) scaleX(-1)}98%,100%{transform:translateX(-110%) scaleX(-1)}}
-.studio-ash-walk[data-paused=true] :is(#studioAshMotion,#studioAshWalker){animation-play-state:paused}
-#studioAshWalkStatus{font:400 12px Poppins,sans-serif;position:absolute;inset:auto 15px 12px;color:#c8bab2}
+@keyframes ash-patrol{0%{transform:translateX(-110%) scaleX(1)}48%{transform:translateX(calc(100vw + 20px)) scaleX(1)}50%{transform:translateX(calc(100vw + 20px)) scaleX(-1)}98%,100%{transform:translateX(-110%) scaleX(-1)}}
+#studioAshOverlay[data-paused=true] :is(#studioAshMotion,#studioAshWalker){animation-play-state:paused}
+#studioAshWalkStatus{font:400 12px Poppins,sans-serif;margin:0;padding:0 16px 12px;color:#c8bab2}
+#studioAshWalkStatus:empty{display:none}
 @media(max-width:1100px){
  body.studio-system #workspace #studioDesktop{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
  body.studio-system #workspace #studioDesktop>[data-desktop-widget],body.studio-system #workspace #studioDesktop>#aceBriefing{grid-column:span 1}
