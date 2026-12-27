@@ -1593,7 +1593,8 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         let peopleMode = "range";
         function syncPeopleOptions() {
             const graduation = mode === "quote" && isGraduation(service(), category.value);
-            const nextMode = graduation ? "graduation" : "range";
+            const couples = mode === "quote" && service() === "photography" && category.value === "Couples / Engagement";
+            const nextMode = graduation ? "graduation" : couples ? "couples" : "range";
             if (peopleMode !== nextMode) {
                 if (graduation) {
                     people.replaceChildren(...Array.from({length: 10}, (_, index) => {
@@ -1605,6 +1606,12 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         option.defaultSelected = n === 1;
                         return option;
                     }));
+                } else if (couples) {
+                    people.replaceChildren(...[2, 3, 4].map(n => {
+                        const option = bilingualOption([n + " people", n + " personas"], String(n));
+                        option.defaultSelected = n === 2;
+                        return option;
+                    }));
                 } else {
                     people.replaceChildren(...["1–5","6–25","26–100","101–200","201+"].map((range, index) => {
                         const option = bilingualOption([range, range], range);
@@ -1612,7 +1619,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         return option;
                     }));
                 }
-                people.value = graduation ? "1" : "1–5";
+                people.value = graduation ? "1" : couples ? "2" : "1–5";
                 peopleMode = nextMode;
             }
             id("mq-graduation-note").hidden = !graduation;
