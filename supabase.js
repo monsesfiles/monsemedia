@@ -197,5 +197,11 @@
    }finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel);}
  }
  function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!["/storage/v1/object/sign/client-files/","/storage/v1/object/sign/booking-references/"].some(prefix=>u.pathname.startsWith(prefix))||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
- window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,privateURL,ApiError,deliveryClient:db});
+ async function guestService(token){
+  if(!isConfigured()||typeof token!=="string"||!/^[0-9a-f]{64}$/.test(token))throw new ApiError("Invalid invitation.");
+  const r=await fetch(URL_BASE+"/rest/v1/rpc/studio_guest_service",{method:"POST",headers:{apikey:PUBLIC_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token}),credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer"});
+  if(!r.ok)throw new ApiError("Invitation unavailable.",r.status);
+  return r.json();
+ }
+ window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,guestService,privateURL,ApiError,deliveryClient:db});
 })();

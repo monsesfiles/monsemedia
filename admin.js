@@ -764,7 +764,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const next = rows.find(
 
-            row => String(row.id) === String(selectedId)
+            row => String(row.id) === String(selectedId || new URLSearchParams(location.search).get("project"))
 
         ) || current[0] || past[0];
 
