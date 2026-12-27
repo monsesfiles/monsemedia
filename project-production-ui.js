@@ -47,13 +47,93 @@
     const list=E('ol',null,'production-steps'), keys=Object.keys(C.stages).filter(k=>k!=='cancelled'),active=keys.indexOf(stage);
     keys.forEach((key,i)=>{const el=E('li',C.stages[key]);if(i<active)el.classList.add('complete');if(i===active){el.classList.add('current');el.setAttribute('aria-current','step');}list.append(el);});host.append(list);
   }
+  const linkHints={
+    cash_app:'Use your business Cash App $Cashtag link, for example https://cash.app/$YourBusiness. Confirm it opens the correct profile.',
+    paypal:'Use your business PayPal.Me link or official PayPal payment page. Confirm your recipient and Goods & Services settings.',
+    zelle:'Optional: paste the exact recipient QR URL issued by your bank (enroll.zellepay.com/qr-codes/ with its data parameter). Clients may need to scan it from their banking app. Otherwise enter your enrolled business payment details.',
+    chime:'Enter your eligible $ChimeSign or agreed payment instructions. No generic direct payment link is assumed.',
+    onepay:'Enter your eligible OnePay recipient instructions. One to One payments are arranged in the app; no generic direct link is assumed.',
+    cash:'Enter how and when the client should pay cash. No QR or app link is needed.',
+    check:'Enter the payee and handoff arrangements. Do not include account numbers.',
+    other:'Enter the agreed payment instructions.'
+  };
+  const linkedMethods=new Set(['cash_app','paypal','zelle']);
+  function qrCanvas(method,url){
+    // Only encode a locally validated URL; no remote QR service, redirect or analytics.
+    const safe=C.paymentLink(method,url),Q=window.qrcodegen?.QrCode;
+    if(!safe||!Q)return null;
+    try{
+      const code=Q.encodeText(safe,Q.Ecc.MEDIUM),border=4,scale=6,size=(code.size+border*2)*scale;
+      const canvas=E('canvas',null,'production-qr');canvas.width=size;canvas.height=size;
+      canvas.setAttribute('role','img');canvas.setAttribute('aria-label',C.paymentMethods[method]+' payment QR code');
+      const ctx=canvas.getContext('2d');if(!ctx)return null;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000';
+      for(let y=0;y<code.size;y++)for(let x=0;x<code.size;x++)if(code.getModule(x,y))ctx.fillRect((x+border)*scale,(y+border)*scale,scale,scale);
+      return canvas;
+    }catch{return null;}
+  }
+  function paymentAnchor(option,preview=false){
+    const a=E('a',null,'production-pay-link');
+    a.href=option.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
+    const qr=qrCanvas(option.method,option.url);
+    if(qr){a.append(qr);a.classList.add('has-qr');}
+    const label=option.method==='zelle'?'Open Zelle bank instructions':'Open '+C.paymentMethods[option.method];
+    a.append(E('span',preview?'Preview '+label.replace(/^Open /,'')+' link':label,'production-pay-action'));
+    return a;
+  }
+  function paintLinkPreview(method,input,hint,host){
+    host.replaceChildren();
+    hint.textContent=linkHints[method]||'Choose a preferred payment method.';
+    input.disabled=!linkedMethods.has(method);
+    if(!input.value.trim())return;
+    try{
+      const url=C.paymentLink(method,input.value);
+      if(url){host.append(paymentAnchor({method,url},true),E('p','Scan or tap to check the intended recipient. No payment is sent automatically.','production-muted'));}
+    }catch(error){host.append(E('p',error.message,'production-pay-error'));}
+  }
+  function primaryPreview(){paintLinkPreview($('productionPayMethod').value,$('productionPayURL'),$('productionPayHint'),$('productionPayPreview'));}
+  function addAlternate(initial={}){
+    const host=$('productionPayAlternates');
+    if(host.children.length>=7){setStatus('Up to seven additional methods are allowed.');return;}
+    const row=E('div',null,'production-pay-option-editor');
+    const grid=E('div',null,'production-form-grid'),method=E('select'),url=E('input'),note=E('textarea');
+    method.dataset.payField='method';url.dataset.payField='url';note.dataset.payField='note';method.append(Object.assign(E('option','Choose method'),{value:''}));
+    options(method,C.paymentMethods);method.value=initial.method||'';method.required=true;
+    url.type='url';url.maxLength=500;url.value=initial.url||'';url.placeholder='https://…';
+    note.rows=2;note.maxLength=500;note.value=initial.note||'';
+    const label=(title,field)=>{const l=E('label',title);l.append(field);return l;};
+    grid.append(label('Payment method',method),label('Provider-issued payment link',url));
+    const help=E('p',null,'production-muted'),preview=E('div',null,'production-pay-preview');
+    const update=()=>paintLinkPreview(method.value,url,help,preview);
+    method.addEventListener('change',()=>{url.value='';update();});url.addEventListener('input',update);
+    const remove=E('button','Remove method','production-button secondary');remove.type='button';remove.onclick=()=>row.remove();
+    row.append(grid,help,label('Payment instructions',note),preview,remove);host.append(row);update();
+  }
+  function readAlternates(primary){
+    const items=[...$('productionPayAlternates').children].map(row=>({method:row.querySelector('[data-pay-field=method]').value,url:row.querySelector('[data-pay-field=url]').value,note:row.querySelector('[data-pay-field=note]').value}));
+    return C.normalizePaymentOptions(items,primary);
+  }
+  function clientPayOption(option){
+    const card=E('div',null,'production-pay-option');
+    card.append(E('h5',C.paymentMethods[option.method]||'Payment instructions'));
+    if(option.url){
+      card.append(paymentAnchor(option),E('small',option.method==='zelle'?'Scan from your bank’s Zelle feature if supported.':'Scan from another device or tap to open the provider.','production-muted'));
+    }
+    if(option.note){
+      card.append(E('p',option.note,'production-pay-instructions'));
+      const b=E('button','Copy payment instructions','production-button secondary');b.type='button';const status=E('small',null,'production-muted');status.setAttribute('role','status');
+      b.onclick=async()=>{try{await navigator.clipboard.writeText(option.note);status.textContent='Copied.';}catch{status.textContent='Select and copy the instructions above.';}};
+      card.append(b,status);
+    }else if(!option.url)card.append(E('p','Contact Monse Media to arrange this payment method.','production-muted'));
+    return card;
+  }
   let adminEpoch=0, context=null, pending=false, draftPaymentId=null, selectedProject=null;
   const admin=$('productionAdmin');
   function resetAdmin(){
     adminEpoch++;context=null;pending=false;draftPaymentId=null;selectedProject=null;
     if(!admin)return;
     admin.hidden=true;$('productionAccountStatus').textContent='';$('productionLinkAccount').hidden=true;
-    $('productionPlan').reset();$('productionPayment').reset();$('productionStatus').textContent='';
+    $('productionPlan').reset();$('productionPayment').reset();$('productionStatus').textContent='';$('productionPayAlternates').replaceChildren();$('productionPayPreview').replaceChildren();$('productionPayHint').textContent='';
     $('productionSummary').replaceChildren();$('productionHistory').replaceChildren();$('productionProgress').replaceChildren();
     $('productionPlanFields').disabled=true;$('productionPaymentFields').disabled=true;$('productionSavePermission').disabled=true;$('productionInvoice').disabled=true;
   }
@@ -71,7 +151,7 @@
     $('productionStage').value=plan?.stage||'inquiry';$('productionTotal').value=C.dollars(plan?.total_cents);
     $('productionDeposit').value=C.dollars(plan?.deposit_cents);$('productionDue').value=plan?.delivery_due||'';
     $('productionShare').checked=plan?.client_visible===true;
-    $('productionPayMethod').value=plan?.payment_method||'';$('productionPayURL').value=plan?.payment_url||'';$('productionPayNote').value=plan?.payment_note||'';
+    $('productionPayMethod').value=plan?.payment_method||'';$('productionPayURL').value=plan?.payment_url||'';$('productionPayNote').value=plan?.payment_note||'';primaryPreview();$('productionPayAlternates').replaceChildren();for(const p of Array.isArray(plan?.payment_options)?plan.payment_options:[])addAlternate(p);
     $('productionPermission').value=project.portfolio_permission||'legacy';$('productionPermission').querySelector('option[value=legacy]').disabled=project.portfolio_permission!=='legacy';
     summary($('productionSummary'),plan||{},records);progress($('productionProgress'),plan?.stage||'inquiry');
     history($('productionHistory'),records,voidPayment);busy(false);
@@ -93,9 +173,12 @@
     try{
       const total=C.parseCents($('productionTotal').value,true), deposit=C.parseCents($('productionDeposit').value,true);
       if(deposit!==null&&(total===null||deposit>total))throw Error('The deposit cannot exceed the quote.');
-      const method=$('productionPayMethod').value||null,link=C.paymentLink(method,$('productionPayURL').value),note=$('productionPayNote').value.trim()||null;
-      if(link&&link!==c.plan?.payment_url&&!confirm('Confirm this public payment link belongs to your business. It may be visible to the client when sharing is enabled.'))return;
-      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note};
+      const method=$('productionPayMethod').value||null,link=C.paymentLink(method,$('productionPayURL').value),note=$('productionPayNote').value.trim()||null,alternates=readAlternates(method);
+      const oldOptions=JSON.stringify(C.paymentOptions(c.plan||{}));
+      const nextOptions=JSON.stringify(C.paymentOptions({payment_method:method,payment_url:link,payment_note:note,payment_options:alternates}));
+      if(oldOptions!==nextOptions&&(method||alternates.length)&&!confirm('Confirm every payment option belongs to your business and is eligible to receive business payments. Client sharing makes these recipient details visible to the linked client.'))return;
+      if(note&&!method&&note!==c.plan?.payment_note&&!confirm('Confirm these general payment instructions are correct and do not include private account credentials.'))return;
+      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note,payment_options:alternates};
       busy(true);setStatus('Saving project tracking…');
       const query=c.plan?c.s.from('project_production').update(changes).eq('project_id',c.id).eq('updated_at',c.plan.updated_at):c.s.from('project_production').insert({project_id:c.id,...changes});
       const row=take(await query.select().maybeSingle());
@@ -167,6 +250,7 @@
   }
   if(admin){
     $('productionSavePermission').onclick=savePermission;$('productionInvoice').onclick=invoice;
+    $('productionPayMethod').addEventListener('change',()=>{$('productionPayURL').value='';primaryPreview();});$('productionPayURL').addEventListener('input',primaryPreview);$('productionPayAdd').onclick=()=>addAlternate();
     $('productionLinkAccount').onclick=linkAccount;
     options($('productionStage'),C.stages);options($('productionMethod'),C.methods);
     $('productionPlan').addEventListener('submit',savePlan);$('productionPayment').addEventListener('submit',recordPayment);
@@ -196,11 +280,19 @@
         const step=E('div');progress(step,plan.stage);const metrics=E('div',null,'production-metrics');summary(metrics,plan,records);
         const details=E('details');details.append(E('summary','Payment history'));const entries=E('div');history(entries,records);details.append(entries);
         card.append(step,metrics,details);
-        if(plan.payment_method||plan.payment_note||plan.payment_url){
-          const pay=E('div',null,'production-client-card');pay.append(E('h4','Payment arrangements'),E('p',C.methods[plan.payment_method]||'Contact Monse Media','production-muted'));
-          if(plan.payment_note)pay.append(E('p',plan.payment_note));
-          try{const url=C.paymentLink(plan.payment_method,plan.payment_url);if(url){const a=E('a','Open studio payment link','production-button secondary');a.href=url;a.target='_blank';a.rel='noopener noreferrer';pay.append(a);}}catch{/* Invalid legacy links are not rendered. */}
-          pay.append(E('p','Payments are confirmed by the studio separately. The link does not confirm that a payment was received.','production-muted'));card.append(pay);
+        const payOptions=C.paymentOptions(plan);
+        if(payOptions.length||plan.payment_note){
+          const pay=E('section',null,'production-pay-section');pay.append(E('h4','Payment options'));
+          const action=C.paymentAction(plan,records);
+          if(action.available){
+            const balance=C.summarize(plan,records);
+            pay.append(E('p','Remaining balance: '+C.money(balance.remaining),'production-pay-balance'));
+            if(balance.depositRemaining>0)pay.append(E('p','Deposit remaining: '+C.money(balance.depositRemaining),'production-muted'));
+            if(!plan.payment_method&&plan.payment_note)pay.append(E('p',plan.payment_note,'production-pay-instructions'));
+            const grid=E('div',null,'production-pay-options');for(const option of payOptions)grid.append(clientPayOption(option));pay.append(grid);
+            pay.append(E('p','Check the recipient and amount in the payment provider before sending. Opening or scanning a code does not send money or mark your project paid. Monse Media confirms received payments separately.','production-muted'));
+          }else pay.append(E('p',action.reason,'production-muted'));
+          card.append(pay);
         }
         cards.push(card);
       }
@@ -211,3 +303,4 @@
   if($('productionClientReload'))$('productionClientReload').onclick=()=>{if(lastData)loadClient(lastData);};
   window.MonseProduction=Object.freeze({loadAdmin,resetAdmin,loadClient,resetClient});
 })();
+

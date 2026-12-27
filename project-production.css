@@ -30,3 +30,24 @@
 .production-client-card{border:1px solid var(--production-line);border-radius:.75rem;padding:1rem;margin-top:.8rem;min-width:0}
 .production-client-card h3{margin:0 0 .6rem}
 @media(max-width:480px){.production-panel .production-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}.production-metric{padding:.65rem}.production-metric strong{font-size:1rem}.production-panel .production-button{min-height:44px}}
+
+
+/* Payment options: high-contrast QR quiet zone, clean side-by-side choices on desktop. */
+.production-pay-section{border-top:1px solid var(--production-line);margin-top:1rem;padding-top:1rem}
+.production-pay-section h4,.production-pay-option h5{margin:0 0 .55rem}
+.production-pay-balance{font-weight:700;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.production-pay-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.85rem;margin:.8rem 0;align-items:start}
+.production-pay-option,.production-pay-option-editor{display:grid;gap:.65rem;border:1px solid var(--production-line);border-radius:.75rem;padding:.9rem;min-width:0}
+.production-pay-option-editor{grid-column:1/-1}
+.production-pay-link{display:grid;gap:.65rem;justify-items:center;text-decoration:none!important;color:inherit;border:1px solid var(--production-line);border-radius:.55rem;padding:.75rem;max-width:100%;box-sizing:border-box}
+.production-pay-link:hover,.production-pay-link:focus-visible{border-color:var(--production-accent)}
+.production-qr{display:block;width:11rem;height:auto;max-width:100%;background:#fff;aspect-ratio:1;image-rendering:pixelated;box-shadow:0 2px 10px #0002}
+.production-pay-action{font-weight:600;text-align:center;line-height:1.4}
+.production-pay-preview{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+.production-pay-preview .production-pay-link{width:min(100%,14rem)}
+.production-pay-preview:empty{display:none}
+.production-pay-instructions{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.production-pay-error{color:#e9918b;font-size:.85rem;margin:.35rem 0}
+.production-pay-option .production-button{max-width:100%}
+.production-panel textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--production-line);border-radius:.5rem;padding:.72rem;max-width:100%;width:100%;box-sizing:border-box;resize:vertical}
+@media(max-width:480px){.production-pay-options{grid-template-columns:1fr}.production-pay-option .production-pay-link{min-height:44px}.production-qr{width:12rem}}

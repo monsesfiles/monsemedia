@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="studio-finance.css?v=20261226-owner-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
-<link rel="stylesheet" href="project-production.css?v=1">
+<link rel="stylesheet" href="project-production.css?v=20261227-qr-1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -556,7 +556,16 @@
         <label>Agreed quote ($)<input id="productionTotal" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
         <label>Required deposit ($)<input id="productionDeposit" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
       </div>
-      <details><summary>Optional payment instructions</summary><p class="production-muted">Add only public business payment details that you have checked. Sharing the project will share these instructions too. This does not charge money or confirm payment.</p><div class="production-form-grid"><label>Payment method<select id="productionPayMethod"><option value="">Not configured</option><option value="cash">Cash</option><option value="check">Check</option><option value="cash_app">Cash App</option><option value="paypal">PayPal</option><option value="zelle">Zelle (arrange separately)</option><option value="chime">Chime (arrange separately)</option><option value="onepay">OnePay (arrange separately)</option><option value="other">Other / arrange separately</option></select></label><label>Optional approved Cash App / PayPal link<input id="productionPayURL" type="url" maxlength="500" placeholder="https://…"></label></div><label>Client payment instructions<textarea id="productionPayNote" rows="3" maxlength="500" placeholder="No passwords, bank or card numbers."></textarea></label></details>
+      <details id="productionPaySettings"><summary>Payment options &amp; QR codes</summary>
+        <p class="production-muted">Select your preferred payment method and add alternatives. Use only business-eligible recipient details you have verified. These details are shared only when you enable client tracking. Do not enter passwords, bank account numbers, routing numbers or card numbers.</p>
+        <div class="production-form-grid"><label>Preferred payment method<select id="productionPayMethod"><option value="">Not configured</option><option value="cash">Cash</option><option value="check">Check</option><option value="cash_app">Cash App</option><option value="paypal">PayPal</option><option value="zelle">Zelle</option><option value="chime">Chime</option><option value="onepay">OnePay</option><option value="other">Other / arrange separately</option></select></label><label>Provider-issued payment link<input id="productionPayURL" type="url" maxlength="500" placeholder="https://…"></label></div>
+        <p id="productionPayHint" class="production-muted"></p>
+        <label>Client payment instructions<textarea id="productionPayNote" rows="3" maxlength="500" placeholder="Business recipient name or payment handle, if needed."></textarea></label>
+        <div id="productionPayPreview" class="production-pay-preview"></div>
+        <h4>Additional payment methods</h4><div id="productionPayAlternates" class="production-pay-options"></div>
+        <button id="productionPayAdd" type="button" class="production-button secondary">+ Add payment method</button>
+        <p class="production-muted">QR codes are generated locally from the exact saved link. Clients must verify the recipient and amount in the payment app. Zelle codes must come from your bank; Chime, OnePay, cash and check use instructions unless an eligible payment service provides a supported link.</p>
+      </details>
       <label class="production-check"><input type="checkbox" id="productionShare"> Share this timeline, quote, payment history and configured payment instructions with the linked client account.</label>
       <button type="submit" class="production-button">Save project tracking</button>
     </fieldset></form>
@@ -1306,9 +1315,11 @@
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
-<script src="project-production-core.js?v=20261227-release-1" defer></script>
-<script src="project-production-ui.js?v=20261227-release-1" defer></script>
+<script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
+<script src="project-production-core.js?v=20261227-qr-1" defer></script>
+<script src="project-production-ui.js?v=20261227-qr-1" defer></script>
 
 </body>
 </html>
+
 
