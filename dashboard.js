@@ -121,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
        ========================================== */
 
     function lock(reason, error = false) {
+        window.MonseProduction?.resetClient();
 
         active = false;
 
@@ -1128,6 +1129,7 @@ document.addEventListener("DOMContentLoaded", () => {
         show("dashboardAccess", false);
 
         show("dashboardWorkspace", true);
+        window.MonseProduction?.loadClient(data);
 
     }
 

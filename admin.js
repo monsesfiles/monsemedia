@@ -108,6 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
        ========================================== */
 
     function resetProject() {
+        window.MonseProduction?.resetAdmin();
 
         project = null;
         show("projectPortfolioLink", false);
@@ -1983,6 +1984,7 @@ document.addEventListener("DOMContentLoaded", () => {
             show("emptySelection", false);
 
             show("projectPanel", true);
+            window.MonseProduction?.loadAdmin(id);
 
             message("adminMessage");
 
@@ -3253,4 +3255,3 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ==========================================
    END OF MONSE MEDIA ADMIN.JS
    ========================================== */
-

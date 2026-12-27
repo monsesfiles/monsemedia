@@ -86,6 +86,7 @@
 <link rel="stylesheet" href="studio-finance.css?v=20261226-owner-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261226-1">
+<link rel="stylesheet" href="project-production.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -536,6 +537,40 @@
 
 
                     <div id="projectPanel" hidden>
+<section id="productionAdmin" class="admin-panel production-panel" hidden aria-labelledby="productionAdminHeading">
+  <header class="production-header"><div><h2 id="productionAdminHeading">Project progress &amp; payments</h2><p class="production-muted">Manage the production timeline and confirmed transactions for this project.</p></div><button id="productionReload" type="button" class="production-button secondary">Reload</button></header>
+  <p id="productionStatus" class="production-muted" role="status" aria-live="polite"></p>
+<div class="production-account"><p id="productionAccountStatus" class="production-muted"></p><button id="productionLinkAccount" type="button" class="production-button secondary" hidden>Link verified client account</button></div>
+  <div id="productionProgress"></div><div id="productionSummary" class="production-metrics"></div>
+  <details open><summary>Production and quote</summary>
+    <form id="productionPlan"><fieldset id="productionPlanFields" disabled>
+      <div class="production-form-grid">
+        <label>Production stage<select id="productionStage" required></select></label>
+        <label>Estimated delivery<input id="productionDue" type="date"></label>
+        <label>Agreed quote ($)<input id="productionTotal" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
+        <label>Required deposit ($)<input id="productionDeposit" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
+      </div>
+      <label class="production-check"><input type="checkbox" id="productionShare"> Share this timeline, quote and payment history with the linked client account.</label>
+      <button type="submit" class="production-button">Save project tracking</button>
+    </fieldset></form>
+  </details>
+  <details open><summary>Record payment or refund</summary>
+    <p class="production-muted">Enter only transactions you have confirmed separately. This does not charge, refund, or transfer money. Gallery access is unchanged.</p>
+    <form id="productionPayment"><fieldset id="productionPaymentFields" disabled>
+      <div class="production-form-grid">
+        <label>Transaction<select id="productionKind"><option value="payment">Received payment</option><option value="refund">Refund sent</option></select></label>
+        <label>Method<select id="productionMethod" required></select></label>
+        <label>Amount ($)<input id="productionAmount" type="number" min="0.01" max="1000000" step="0.01" required></label>
+        <label>Transaction date<input id="productionDate" type="date" required></label>
+      </div>
+      <label class="production-check"><input type="checkbox" id="productionConfirmed" required> I checked that this transaction actually occurred.</label>
+      <button type="submit" class="production-button">Record transaction</button>
+    </fieldset></form>
+  </details>
+  <details open><summary>Payment history</summary><div id="productionHistory"></div></details>
+  <p class="production-muted">Tracked projects and payment history are retained; incorrect entries can be voided. An existing payment ledger is not deleted with the project.</p>
+</section>
+
 
                         <!-- 06 | CLIENT AND PROJECT DETAILS -->
 
@@ -1171,7 +1206,7 @@
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261226-owner-1" defer></script>
-    <script src="admin.js?v=20261226-intake-ledger-1" defer></script>
+    <script src="admin.js?v=20261226-production-1" defer></script>
     <script src="studio-planner.js?v=20261219-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1255,6 +1290,8 @@
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261226-1" defer></script>
+<script src="project-production-core.js?v=1" defer></script>
+<script src="project-production-ui.js?v=1" defer></script>
 
 </body>
 </html>
