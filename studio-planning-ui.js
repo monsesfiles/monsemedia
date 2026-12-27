@@ -41,19 +41,7 @@
     ]).join('\n\n');
   });
   function calculateDraftQuote(){try{const q=api.quote(val('planningPrice'),val('planningRate'),val('planningFixed'),$('planningPrivacy').checked,val('planningPaid'));return money(q.total)+' / '+money(q.deposit)+' / '+money(q.balance);}catch{return 'TBD — review estimate';}}
-  const taskList=$('planningTasks'),taskForm=$('planningTaskForm');
-  taskForm.addEventListener('submit',e=>{
-    e.preventDefault();if(workspace.hidden||!taskForm.reportValidity())return;
-    const label=document.createElement('label'),box=document.createElement('input'),span=document.createElement('span');
-    box.type='checkbox';label.dataset.category=val('planningTaskCategory');label.dataset.task=val('planningTask');label.dataset.due=val('planningDue');span.textContent=label.dataset.category+' · '+label.dataset.task+' — '+label.dataset.due;label.append(box,span);
-    taskList.append(label);box.addEventListener('change',()=>{span.style.textDecoration=box.checked?'line-through':'';updateSummary();});
-    const category=val('planningTaskCategory');taskForm.reset();$('planningTaskCategory').value=category;updateSummary();
-  });
-  function updateSummary(){
-    const pending=[...taskList.querySelectorAll('input')].filter(el=>!el.checked).length;
-    $('planningBriefingSummary').textContent=pending?pending+' unfinished task(s) in this session.':'No unfinished tasks entered in this session.';
-  }
   $('planningPrint').addEventListener('click',()=>{if(!workspace.hidden){document.body.classList.add('printing-planning');try{window.print();}finally{document.body.classList.remove('printing-planning');}}});
-  function clear(){if(!workspace.hidden)return;for(const f of root.querySelectorAll('form'))f.reset();taskList.replaceChildren();for(const id of ['planningQuoteResult','planningGradeResult','planningBudgetResult','planningContractResult'])$(id).textContent='';updateSummary();select('overall');}
+  function clear(){if(!workspace.hidden)return;for(const f of root.querySelectorAll('form'))f.reset();for(const id of ['planningQuoteResult','planningGradeResult','planningBudgetResult','planningContractResult'])$(id).textContent='';select('overall');}
   new MutationObserver(clear).observe(workspace,{attributes:true,attributeFilter:['hidden']});clear();
 })();

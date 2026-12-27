@@ -1,0 +1,71 @@
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id),w=$('workspace'),core=window.MonseOwnerCore;
+  if(!w||!core||!$('planningTasks'))return;
+  const list=$('planningTasks'),form=$('planningTaskForm'),status=$('ownerPlanStatus'),save=$('ownerPlanSave');
+  let state=null,db=null,owner=null,stamp=null,epoch=0,dirty=false,saving=false;
+  const blank=()=>({tasks:[],courses:[],goals:[],care:[],projects:[]});
+  const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'});
+  const E=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+  function message(t){status.textContent=t;document.querySelectorAll('[data-owner-status]').forEach(x=>x.textContent=t);}
+  function edit(){dirty=true;message('Unsaved changes · Save private workspace.');summary();}
+  function button(t,fn){const b=E('button','admin-button-outline',t);b.type='button';b.addEventListener('click',fn);return b;}
+  function field(label,value,type,fn,options){
+    const l=E('label','',label),i=E(options?'select':'input');
+    if(options){options.forEach(v=>{const o=E('option','',v[1]);o.value=v[0];i.append(o);});}
+    else {i.type=type;if(type==='number'){i.min='0';i.step='.01';i.max='9999999';}else if(type==='text')i.maxLength=150;}
+    i.value=value??(options?options[0][0]:'');i.addEventListener('change',()=>{fn(type==='number'?(i.value===''?null:Number(i.value)):i.value);edit();});l.append(i);return l;
+  }
+  function summary(){
+    if(!state)return;
+    const s=core.taskStats(state.tasks,today());$('planningBriefingSummary').textContent=s.open+' unfinished private tasks · '+s.today+' due today · '+s.week+' due in the next 7 days · '+s.month+' due this month · '+s.overdue+' overdue.';
+    $('ownerTaskSummary').textContent=$('planningBriefingSummary').textContent;
+    const g=core.gpa(state.courses.filter(x=>!$('ownerSemester').value||x.term===$('ownerSemester').value));$('ownerGPA').textContent=g.value===null?'Enter credit hours and grade points.':'Estimated GPA '+g.value.toFixed(2)+' · '+g.credits+' credits'+(g.excluded?' · '+g.excluded+' incomplete course(s) excluded':'');
+  }
+  function renderTasks(){
+    list.replaceChildren();if(!state)return;
+    const pageCategory={school:'School',ash:'Ash',personal:'Personal'}[w.dataset.opsSection];const filter=pageCategory||$('ownerTaskFilter').value;$('ownerTaskFilter').disabled=Boolean(pageCategory);
+    const items=state.tasks.filter(t=>!filter||t.category===filter).slice().sort((a,b)=>Number(a.done)-Number(b.done)||a.due.localeCompare(b.due));
+    if(!items.length)list.append(E('p','admin-muted','No matching saved tasks.'));
+    for(const t of items){
+      const wrapper=E('div','owner-task-row'),label=E('label'),check=E('input'),s=E('span','',t.category+' · '+t.title+' — '+t.due+(t.repeat!=='none'?' · '+t.repeat:''));
+      label.dataset.category=t.category;label.dataset.task=t.title;label.dataset.due=t.due;check.type='checkbox';check.checked=t.done;s.style.textDecoration=t.done?'line-through':'';if(!t.done&&t.due<today())s.textContent+=' · Overdue';
+      check.addEventListener('change',()=>{t.done=check.checked;if(t.done){const next=core.nextDue(t.due,t.repeat);if(next&&state.tasks.length<500&&!state.tasks.some(x=>x.parent===t.id)){state.tasks.push({...t,id:crypto.randomUUID(),due:next,done:false,parent:t.id});}}renderTasks();edit();});
+      label.append(check,s);wrapper.append(label,button('Remove',()=>{if(!confirm('Remove this saved task?'))return;state.tasks=state.tasks.filter(x=>x.id!==t.id);renderTasks();edit();}));list.append(wrapper);
+    }
+  }
+  const specs={
+    courses:{host:'ownerCourses',empty:{name:'',term:'',credits:null,points:null,current:null,target:null},fields:[['name','Course','text'],['term','Semester','text'],['credits','Credit hours','number'],['points','Grade points per credit (0–4)','number'],['current','Current grade (%)','number'],['target','Goal grade (%)','number']]},
+    goals:{host:'ownerGoals',empty:{name:'',category:'Personal',due:'',progress:0,note:''},fields:[['name','Goal / project','text'],['category','Category','text',[['Personal','Personal'],['Vehicle','Vehicle'],['Moving','Moving'],['Career','Career']]],['due','Target date','date'],['progress','Progress (%)','number'],['note','Next step','text']]},
+    care:{host:'ownerCare',empty:{name:'',last:'',next:'',note:''},fields:[['name','Care / veterinary item','text'],['last','Last completed','date'],['next','Next due date','date'],['note','Note','text']]},
+    projects:{host:'ownerProjectPlans',empty:{name:'',stage:'Inquiry',total:null,deposit:null,paid:null,due:'',permission:'Unknown'},fields:[['name','Project reference','text'],['stage','Production stage','text',['Inquiry','Quote','Deposit pending','Booked','Shooting','Editing','Ready','Delivered'].map(v=>[v,v])],['total','Agreed total ($)','number'],['deposit','Required deposit ($)','number'],['paid','Confirmed cumulative payment ($)','number'],['due','Delivery deadline','date'],['permission','Publication consent (record only)','text',['Unknown','Denied','Approved'].map(v=>[v,v])]]}
+  };
+  function renderGroup(kind){
+    const spec=specs[kind],host=$(spec.host);host.replaceChildren();
+    if(!state[kind].length)host.append(E('p','admin-muted','No private entries yet.'));
+    state[kind].forEach((v,index)=>{
+      const card=E('article','owner-private-card'),fields=E('div','owner-private-fields');
+      for(const [key,label,type,options] of spec.fields)fields.append(field(label,v[key],type,x=>{v[key]=x;if(kind==='projects')projectBalance();},options));
+      const balance=E('p','admin-muted');function projectBalance(){if(kind==='projects'){const valid=v.total!==null&&v.total!==''&&Number.isFinite(Number(v.total))&&v.paid!==null&&v.paid!==''&&Number.isFinite(Number(v.paid));balance.textContent=valid?'Recorded remaining balance: '+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Math.max(0,Math.round((Number(v.total)-Number(v.paid))*100)/100))+(Number(v.paid)>Number(v.total)?' · Review potential overpayment':''):'Enter total and manually confirmed payments.';}}projectBalance();
+      card.append(fields);if(kind==='projects')card.append(balance);
+      card.append(button('Remove',()=>{if(!confirm('Remove this private planning entry?'))return;state[kind].splice(index,1);renderGroup(kind);edit();}));
+      if((kind==='care'||kind==='goals'||kind==='projects')&&(v.next||v.due))card.append(button('Add due date to task checklist',()=>{const due=v.next||v.due,category=kind==='care'?'Ash':kind==='projects'?'Business':'Personal',title=(v.name||'Untitled')+' · '+(kind==='care'?'Care':kind==='projects'?'Deadline':'Goal');if(!state.tasks.some(t=>t.title===title&&t.due===due&&!t.done)){state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat:'none',done:false});renderTasks();edit();}}));
+      host.append(card);
+    });
+  }
+  function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();}
+  form.addEventListener('submit',e=>{e.preventDefault();if(!state||w.hidden||!form.reportValidity())return;const category=$('planningTaskCategory').value,title=$('planningTask').value.trim(),due=$('planningDue').value,repeat=$('ownerTaskRepeat').value;if(!title||!due||state.tasks.length>=500)return message('Enter a valid task; maximum 500 tasks.');if(state.tasks.some(t=>t.title===title&&t.category===category&&t.due===due&&!t.done))return message('This task already exists.');state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat,done:false});form.reset();$('planningTaskCategory').value=category;renderTasks();edit();});
+  $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
+  document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
+  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;save.disabled=true;message('Opening private workspace…');
+    try{const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Verified owner sign-in required.');const id=u.data.user.id,role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Owner access required.');const row=await client.from('studio_owner_workspace').select('plan,updated_at').eq('owner_id',id).maybeSingle();if(row.error)throw Error('Could not load saved workspace.');if(run!==epoch||w.hidden)return;const b=blank(),p=row.data?.plan||{};state=Object.fromEntries(Object.keys(b).map(k=>[k,Array.isArray(p[k])?p[k]:b[k]]));owner=id;db=client;stamp=row.data?.updated_at||null;render();save.disabled=false;message('Private workspace loaded.');}catch(e){if(run===epoch&&!w.hidden)message(e.message);}
+  }
+  async function persist(){if(!state||!owner||w.hidden||saving)return;const run=epoch,snapshot=JSON.stringify(state),next=new Date().toISOString();saving=true;save.disabled=true;message('Saving privately…');
+    try{const values={plan:JSON.parse(snapshot),updated_at:next};const query=stamp?db.from('studio_owner_workspace').update(values).eq('owner_id',owner).eq('updated_at',stamp):db.from('studio_owner_workspace').insert({...values,owner_id:owner});const result=await query.select('updated_at').maybeSingle();if(run!==epoch||w.hidden)return;if(result.error||!result.data)throw Error('Save failed or another session changed the workspace. Reload before retrying.');stamp=result.data.updated_at;dirty=JSON.stringify(state)!==snapshot;message(dirty?'Previous edits saved; more edits remain.':'Saved privately.');}catch(e){if(run===epoch)message(e.message);}finally{if(run===epoch){saving=false;save.disabled=false;}}
+  }
+  save.addEventListener('click',persist);document.querySelectorAll('[data-owner-save]').forEach(b=>b.addEventListener('click',persist));$('ownerPlanReload').addEventListener('click',()=>{if(!dirty||confirm('Discard unsaved workspace edits and reload?'))load();});
+  const importForm=$('ownerInquiryImport'),importStatus=$('ownerInquiryStatus');
+  importForm.addEventListener('submit',async e=>{e.preventDefault();if(w.hidden||!importForm.reportValidity()||!confirm('Create a private pending project from this previous inquiry? No email will be sent.'))return;const btn=importForm.querySelector('button[type=submit]');btn.disabled=true;importStatus.textContent='Importing…';try{const data=Object.fromEntries(new FormData(importForm));const r=await window.MonseAPI.request('/api/admin/inquiries/import','POST',data);if(w.hidden)return;importStatus.textContent=r.existing?'This inquiry is already in Studio.':'Imported into pending Studio inquiries.';importForm.reset();$('refreshProjects').click();}catch(e){if(!w.hidden)importStatus.textContent=e.message;}finally{btn.disabled=false;}});
+  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');}else load();}
+  new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(state)renderTasks();}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
+})();

@@ -116,3 +116,15 @@
 .finance-ledger details{margin-top:14px}
 .finance-ledger summary{cursor:pointer;color:#d6c49d}
 @media(max-width:500px){.finance-ledger-fields,.finance-ledger-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-ledger-fields label:first-child{grid-column:1/-1}}
+/* Private workspace modules use the studio's existing controls and palette. */
+.owner-private-actions{display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin:12px 0}
+.owner-private-actions label{flex:1 1 155px}
+.owner-private-entries{display:grid;gap:10px;margin:12px 0}
+.owner-private-card{display:grid;gap:10px;border:1px solid #625746;background:#161514;color:#eee5d6;border-radius:8px;padding:12px;min-width:0}
+.owner-private-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px;align-items:end}
+.owner-private-card>button{justify-self:start}
+.owner-private-card label,.owner-private-actions label{font-size:12px;display:grid;gap:5px;min-width:0}
+#workspace .owner-private-card :is(input,select),#workspace .owner-private-actions select,#workspace #ownerSemester{width:100%;box-sizing:border-box;min-height:42px;background:#101011;color:#f0e8db;border:1px solid #625746;border-radius:5px;padding:7px}
+.owner-task-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid #4f4536;padding:9px 0;flex-wrap:wrap}
+#workspace .owner-task-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:140px;overflow-wrap:anywhere}
+#workspace .owner-task-row input[type=checkbox]{width:20px;min-width:20px;min-height:20px;accent-color:#ccb88f}

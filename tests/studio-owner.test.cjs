@@ -1,0 +1,4 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),c=require('../studio-owner-core.js');
+test('monthly tasks clamp day dates, weekly tasks cross year boundaries',()=>{a.equal(c.nextDue('2027-01-31','monthly'),'2027-02-28');a.equal(c.nextDue('2026-12-28','weekly'),'2027-01-04');a.equal(c.nextDue('2026-12-28','none'),'');});
+test('credit weighted GPA excludes unknown entries and counts zero grade points',()=>{const s=c.gpa([{credits:3,points:4},{credits:1,points:0},{credits:3,points:null}]);a.equal(s.value,3);a.equal(s.credits,4);a.equal(s.excluded,1);});
+test('task summary excludes completed items and counts overdue and next week',()=>{const s=c.taskStats([{due:'2026-12-25',done:false},{due:'2026-12-26',done:false},{due:'2026-12-31',done:false},{due:'2026-12-26',done:true}],'2026-12-26');a.deepEqual(s,{overdue:1,today:1,week:2,month:3,open:3});});

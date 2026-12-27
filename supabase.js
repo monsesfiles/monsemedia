@@ -136,6 +136,14 @@
   if(path==="/api/admin/login"&&method==="POST"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await requireAdmin(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
   if(path==="/api/admin/logout"&&method==="POST"){take(await s.auth.signOut());return {ok:true};}
   await requireAdmin(s);
+  if(path==="/api/admin/inquiries/import"&&method==="POST"){
+   const clean=k=>String(data?.[k]??"").trim(),name=clean("name"),email=clean("email").toLowerCase(),service=clean("service"),event_type=clean("event_type")||"Custom project",event_date=clean("event_date")||null,event_location=clean("event_location")||null,message=clean("message");
+   if(!name||name.length>120||!email||email.length>254||!/^([^\s@,;<>]+)@([^\s@,;<>]+)\.[^\s@,;<>]+$/.test(email)||!service||service.length>80||event_type.length>100||event_location?.length>200||!message||message.length>5000||(event_date&&!/^\d{4}-\d{2}-\d{2}$/.test(event_date)))throw new ApiError("Check inquiry details.",400);
+   const same=take(await s.from("projects").select("id").eq("email",email).eq("name",name).eq("message",message).eq("service",service).limit(1));
+   if(same.length)return {ok:true,existing:true,id:same[0].id};
+   const saved=take(await s.from("projects").insert({account_id:null,name,email,service,event_type,event_date,event_location,message,status:"pending",published:false}).select("id").single());
+   return {ok:true,id:saved.id,existing:false};
+  }
   if(path==="/api/admin/projects"&&method==="GET")return take(await s.from("projects").select("*").order("created_at",{ascending:false}));
   const match=/^\/api\/admin\/projects\/([0-9a-f-]{36})(?:\/(.*))?$/.exec(path);
   if(!match)throw new ApiError("Unknown administrator endpoint.",404);
