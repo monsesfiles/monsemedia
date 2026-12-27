@@ -40,7 +40,7 @@ Deno.serve(async req => {
     let galleries:any[]=[];
     if(b.token!==undefined) {
       if(typeof b.token!=="string"||!/^[a-f0-9]{64}$/.test(b.token)) return reply({error:"Invalid gallery link."},401);
-      const g=take(await db.from("delivery_galleries").select("id,title").eq("token_hash",await hash(b.token)).eq("published",true).gt("invite_expires_at",new Date().toISOString()).maybeSingle());
+      const g=take(await db.from("delivery_galleries").select("id,title,payment_project_id").eq("token_hash",await hash(b.token)).eq("published",true).gt("invite_expires_at",new Date().toISOString()).maybeSingle());
       if(!g||(galleryRequested&&g.id!==b.gallery)) return reply({error:"This gallery link has expired or was revoked."},404);
       galleries=[g];
     } else {
@@ -52,12 +52,18 @@ Deno.serve(async req => {
       take(await db.from("delivery_clients").update({account_id:u.id}).eq("email",u.email.trim().toLowerCase()).is("account_id",null));
       const clientIds=take(await db.from("delivery_clients").select("id").eq("account_id",u.id)).map((c:any)=>c.id);
       if(clientIds.length) {
-        let q=db.from("delivery_galleries").select("id,title").in("client_id",clientIds).eq("published",true);
+        let q=db.from("delivery_galleries").select("id,title,payment_project_id").in("client_id",clientIds).eq("published",true);
         if(galleryRequested) q=q.eq("id",b.gallery);
         galleries=take(await q);
       }
       if(galleryRequested&&!galleries.length) return reply({error:"Gallery unavailable."},404);
     }
+    const allowed=[];
+    for(const g of galleries){
+      if(!g.payment_project_id||take(await db.rpc("delivery_release_allowed",{p_gallery:g.id}))===true)allowed.push({id:g.id,title:g.title});
+    }
+    if(galleryRequested&&galleries.length&&!allowed.length)return reply({error:"Gallery pending full confirmed payment."},403);
+    galleries=allowed;
     if(b.action==="list") return reply({requests:await collect(galleries.map(g=>g.id)),galleries});
     if(!galleryRequested||galleries.length!==1||galleries[0].id!==b.gallery) return reply({error:"Gallery unavailable."},404);
     if(typeof b.file!=="string"||!uuid.test(b.file)||!categories.has(b.category)||typeof b.note!=="string"||b.note.trim().length<1||b.note.trim().length>1200) return reply({error:"Choose an edit type and describe the change (1–1200 characters)."},400);

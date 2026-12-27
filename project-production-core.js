@@ -21,5 +21,23 @@
     const credit=plan.total_cents==null?0:Math.max(0,paid-plan.total_cents);
     return {paid,remaining,depositRemaining,credit};
   };
-  return Object.freeze({stages,methods,parseCents,money,dollars,summarize});
+  function paymentLink(method,input){
+    const v=String(input??'').trim();
+    if(!v)return null;
+    if(v.length>500)throw Error('Payment link is too long.');
+    if(method==='cash_app'&&/^https:\/\/cash[.]app\/[$][A-Za-z0-9_]+\/?$/.test(v))return v;
+    if(method==='paypal'&&/^https:\/\/(paypal[.]me|www[.]paypal[.]com|paypal[.]com)\/[A-Za-z0-9/_-]+\/?$/.test(v))return v;
+    throw Error('Use an official Cash App or PayPal link for that selected method. For other methods, use verified arrangements in the instructions.');
+  }
+  const draftInvoice=(project,plan,records)=>{
+    if(!plan||plan.total_cents==null)throw Error('Save the agreed project total before preparing an invoice.');
+    const values=summarize(plan,records);
+    return ['MONSE MEDIA • DRAFT INVOICE / BALANCE STATEMENT','Not a payment receipt or tax invoice; review before sending.',
+      'Project reference: '+project.id,'Client: '+(project.name||project.email||'Client'),'Agreed quote: '+money(plan.total_cents),
+      'Required deposit: '+money(plan.deposit_cents),'Net confirmed payments: '+money(values.paid),'Balance remaining: '+money(values.remaining),
+      'Delivery estimate: '+(plan.delivery_due||'Not set'),'Payment method: '+(methods[plan.payment_method]||'Arrange with Monse Media'),
+      plan.payment_url?'Payment link: '+paymentLink(plan.payment_method,plan.payment_url):'',plan.payment_note?'Instructions: '+plan.payment_note:'',
+      'Prepared for studio review.'].filter(Boolean).join('\n\n');
+  };
+  return Object.freeze({stages,methods,parseCents,money,dollars,summarize,paymentLink,draftInvoice});
 });

@@ -124,8 +124,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  }
  async function fetchGalleries(preferred){
   const [delivery,projects,allSources,publicPhotos,capacityRows]=await Promise.all([
-   rows("delivery_galleries","id,title,session_date,published,portfolio_category"),
-   rows("projects","id,name,service,event_date,published,signed_at,portfolio_category"),
+   rows("delivery_galleries","id,title,session_date,published,portfolio_category,portfolio_permission"),
+   rows("projects","id,name,service,event_date,published,signed_at,portfolio_category,portfolio_permission"),
    rows("portfolio_photo_sources","id,source_type,gallery_id,file_id,slot",q=>q.in("source_type",["delivery","project"])),
    rows("portfolio_photos","id,category,position"),
    s.from("portfolio_category_slots").select("category,capacity").then(take)
@@ -135,8 +135,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   const publicById=new Map(publicPhotos.map(p=>[p.id,p]));
   const hasSelection=new Set(allSources.map(r=>sourceKey(r.source_type,r.gallery_id)));
   galleries=[
-   ...delivery.filter(g=>g.published||hasSelection.has(sourceKey("delivery",g.id))).map(g=>({type:"delivery",id:g.id,title:g.title,date:g.session_date,published:g.published,category:g.portfolio_category})),
-   ...projects.filter(g=>g.published&&g.signed_at||hasSelection.has(sourceKey("project",g.id))).map(g=>({type:"project",id:g.id,title:[g.name,g.service].filter(Boolean).join(" · "),date:g.event_date,published:!!(g.published&&g.signed_at),category:g.portfolio_category||categoryFor(g.service)}))
+   ...delivery.filter(g=>g.published||hasSelection.has(sourceKey("delivery",g.id))).map(g=>({type:"delivery",id:g.id,title:g.title,date:g.session_date,published:g.published&&["legacy","approved"].includes(g.portfolio_permission),permission:g.portfolio_permission,category:g.portfolio_category})),
+   ...projects.filter(g=>g.published&&g.signed_at||hasSelection.has(sourceKey("project",g.id))).map(g=>({type:"project",id:g.id,title:[g.name,g.service].filter(Boolean).join(" · "),date:g.event_date,published:!!(g.published&&g.signed_at&&["legacy","approved"].includes(g.portfolio_permission)),permission:g.portfolio_permission,category:g.portfolio_category||categoryFor(g.service)}))
   ];
   for(const row of allSources)if(!galleries.some(g=>g.type===row.source_type&&g.id===row.gallery_id))
    galleries.push({type:row.source_type,id:row.gallery_id,title:"Archived portfolio selection",date:null,published:false,category:publicById.get(row.id)?.category||"photography"});
@@ -185,7 +185,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    if(token!==version)return;
    for(const f of files)if(privateUrls.has(previewPaths.get(f.id)))urls.set(f.id,privateUrls.get(previewPaths.get(f.id)));
    for(const row of saved)if(!urls.has(row.file_id)&&publicUrls.has(pathFor(row)))urls.set(row.file_id,publicUrls.get(pathFor(row)));
-   status(g.published?"Select the photos you want to feature.":"This gallery is no longer published. Existing portfolio copies can still be removed.");
+   status(g.published?"Select the photos you want to feature.":(["private","pending"].includes(g.permission)?"This gallery does not have separate public portfolio approval. Existing copies may only be removed.":"This gallery is no longer published. Existing portfolio copies can still be removed."));
   }catch(error){status(error.message,true);$("portfolioEditor").hidden=true;}
   finally{if(token===version){busy=false;renderPhotos();}}
  }
@@ -220,6 +220,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  }
  async function addPhoto(g,f,category,position){
   const id=crypto.randomUUID(),path=id+".jpg",bucket=s.storage.from("portfolio-media");
+  const permission=take(await s.from(g.type==="delivery"?"delivery_galleries":"projects").select("portfolio_permission").eq("id",g.id).single());
+  if(!["legacy","approved"].includes(permission.portfolio_permission))throw Error("Separate publication permission is required before preparing a public copy.");
   const jpeg=await optimized(await sourceBlob(g,f));
   take(await bucket.upload(path,jpeg,{contentType:"image/jpeg",cacheControl:"60",upsert:false}));
   const r=await s.rpc("studio_add_portfolio_photo_at",{p_id:id,p_source:g.type,p_gallery:g.id,p_file:f.id,p_category:category,p_position:position});

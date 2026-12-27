@@ -399,7 +399,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         </div>
                         <fieldset class="mq-addons">
                             <legend data-mq-en="OPTIONAL ADD-ONS" data-mq-es="SERVICIOS ADICIONALES">OPTIONAL ADD-ONS</legend>
-                            <div class="mq-addons-grid" id="mq-extras"></div>
+                            <div class="mq-addons-grid" id="mq-extras"></div><label class="mq-details-note" style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input id="mq-private-project" type="checkbox" disabled><span data-mq-en="Request a private project (+$20 proposed add-on)" data-mq-es="Solicitar un proyecto privado (adicional propuesto de $20)">Request a private project (+$20 proposed add-on)</span></label><p class="mq-details-note" data-mq-en="This is a quote preference, not an agreement or promotional permission. No public use is authorized by submitting an inquiry." data-mq-es="Esta es una preferencia de cotización, no un acuerdo ni permiso promocional. Enviar una consulta no autoriza el uso público.">This is a quote preference, not an agreement or promotional permission. No public use is authorized by submitting an inquiry.</p>
                         </fieldset>
                         <p class="mq-details-note" id="mq-standard-delivery" hidden data-mq-en="Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge." data-mq-es="Entrega estándar: una galería descargable en el portal de clientes de este sitio web, lista en 2–3 semanas sin costo adicional.">Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge.</p>
                         <div id="mq-addon-pool" hidden>
@@ -538,7 +538,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                     </div>
 
                     <div class="mq-compact" id="mq-compact" hidden data-no-translate aria-live="polite">
-                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-priced-compact" id="mq-graduation-compact" hidden></p><p class="mq-priced-compact" id="mq-locations-compact" hidden></p><p class="mq-priced-compact" id="mq-delivery-compact" hidden></p><p class="mq-priced-compact" id="mq-second-compact" hidden></p><p class="mq-priced-compact" id="mq-prints-compact" hidden></p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
+                        <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-priced-compact" id="mq-graduation-compact" hidden></p><p class="mq-priced-compact" id="mq-locations-compact" hidden></p><p class="mq-priced-compact" id="mq-delivery-compact" hidden></p><p class="mq-priced-compact" id="mq-second-compact" hidden></p><p class="mq-priced-compact" id="mq-prints-compact" hidden></p><p class="mq-priced-compact" id="mq-private-compact" hidden data-mq-en="Private project: +$20 proposed" data-mq-es="Proyecto privado: +$20 propuestos">Private project: +$20 proposed</p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
                         <strong id="mq-compact-value">$100+</strong>
                     </div>
                     <button type="button" class="mq-dock" id="mq-dock" hidden data-no-translate>
@@ -603,7 +603,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                             <div class="mq-estimate-row" id="mq-summary-delivery" hidden><span data-mq-en="Delivery" data-mq-es="Entrega">Delivery</span><strong id="mq-summary-delivery-value"></strong></div>
                             <div class="mq-estimate-row" id="mq-summary-second" hidden><span data-mq-en="Second photographer" data-mq-es="Segundo fotógrafo">Second photographer</span><strong id="mq-summary-second-value"></strong></div>
                             <div class="mq-estimate-row" id="mq-summary-prints" hidden><span data-mq-en="Printed photos" data-mq-es="Fotografías impresas">Printed photos</span><strong id="mq-summary-prints-value"></strong></div>
-                            <div class="mq-estimate-row" id="mq-summary-usb" hidden><span data-mq-en="USB delivery" data-mq-es="Entrega en USB">USB delivery</span><strong id="mq-summary-usb-value"></strong></div>
+                            <div class="mq-estimate-row" id="mq-summary-private" hidden><span data-mq-en="Private project preference" data-mq-es="Preferencia de proyecto privado">Private project preference</span><strong>+$20</strong></div><div class="mq-estimate-row" id="mq-summary-usb" hidden><span data-mq-en="USB delivery" data-mq-es="Entrega en USB">USB delivery</span><strong id="mq-summary-usb-value"></strong></div>
                         </div>
                         <p class="mq-estimate-note" data-mq-en="No payment is required to request a quote. Selected priced add-ons are included in your estimate; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking." data-mq-es="No se requiere pago para solicitar una cotización. Los servicios adicionales con precio seleccionado están incluidos en el estimado; los demás servicios, viajes, complejidad y precio final se revisan individualmente. Esto no es una reserva confirmada.">No payment is required to request a quote. Selected priced add-ons are included in your estimate; other add-ons, travel, complexity and final pricing are reviewed individually. This is not a confirmed booking.</p>
                     </div>
@@ -1165,8 +1165,9 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             ? secondOption(inquiry.second.hours, inquiry.hours) : null;
         const prints = photo && extras.includes("Printed photos") ? printOption(inquiry.prints) : null;
         const graduation = graduationOption(inquiry.service, inquiry.category, inquiry.people);
-        const price = Math.round([usb, locations, delivery, second, prints, graduation].reduce((sum, entry) => sum + (entry?.price || 0), 0) * 100) / 100;
-        return { usb, locations, delivery, second, prints, graduation, price };
+        const privacy = inquiry.privateProject === true ? {price:20} : null;
+        const price = Math.round([usb, locations, delivery, second, prints, graduation, privacy].reduce((sum, entry) => sum + (entry?.price || 0), 0) * 100) / 100;
+        return { usb, locations, delivery, second, prints, graduation, privacy, price };
     }
     function hourlyRate(service, category) {
         return service === "photography" && category === "Commercial / Business" ? 150 : serviceCatalog[service]?.hourly;
@@ -1182,7 +1183,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
     }
     function quoteText(inquiry) {
         const item = serviceCatalog[inquiry.service];
-        const { usb, locations, delivery, second, prints, graduation, price } = priceAddons(inquiry);
+        const { usb, locations, delivery, second, prints, graduation, privacy, price } = priceAddons(inquiry);
         const base = startingEstimate(inquiry.service, inquiry.hours, inquiry.category);
         const amount = base === null ? null : base + price;
         const lines = [
@@ -1195,6 +1196,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 "Number of people: " + inquiry.people);
         }
         lines.push("Estimated starting price: " + (amount === null ? "Custom quote required" : money(amount) + "+"));
+        lines.push(privacy?"Privacy preference: Private project requested — proposed $20 add-on; no public use authorized.":"Privacy preference: No private add-on requested; no promotional permission granted.");
         if (graduation) lines.push("Graduation group fee: " + graduation.total + " person(s), first included, " + graduation.additional + " additional at $10 each — " + money(graduation.price));
         if (usb) lines.push("USB delivery: " + usb.capacity + " GB, " + usb.name[0] + " — " + money(usb.price) + " (included in starting estimate)");
         if (locations) lines.push("Locations: " + locations.total + " total (" + locations.additional + " additional) — " + money(locations.price));
@@ -1647,8 +1649,9 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             const base = startingEstimate(key, hours.value, category.value);
             const amount = base === null ? null : base + priceAddons({
                 service: key, category: category.value, hours: hours.value, people: people.value, extras: chosenExtras(), usb, locations, delivery: deliverySpeed.value,
-                second, prints: selectedPrintQuantities()
+                second, prints: selectedPrintQuantities(), privateProject:id("mq-private-project").checked
             }).price;
+            id("mq-private-compact").hidden=id("mq-summary-private").hidden=!id("mq-private-project").checked;
             const estimate = amount === null ? tr("Custom quote","Cotización personalizada") : money(amount) + "+";
             id("mq-total").textContent = estimate;
             id("mq-compact-value").textContent = estimate;
@@ -1663,7 +1666,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-summary-coverage").hidden = !item.hourly;
             const duration = Number(hours.value);
             id("mq-summary-hours").textContent = duration + tr(duration === 1 ? " hour" : " hours",duration === 1 ? " hora" : " horas");
-            const count = chosenExtras().length;
+            const count = chosenExtras().length+(id("mq-private-project").checked?1:0);
             id("mq-summary-addons").textContent = count ? count + tr(" selected"," seleccionados") : tr("None selected","Ninguno");
         }
         function sync() {
@@ -1689,6 +1692,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             hours.disabled = !quote || !serviceCatalog[service()]?.hourly;
             people.disabled = hours.disabled;
             extras.querySelectorAll("input").forEach(input => input.disabled = !quote);
+            id("mq-private-project").disabled = !quote;
             details.querySelectorAll("input,select").forEach(input => input.disabled = !quote);
             id("mq-message").hidden = project;
             textarea.disabled = project;
@@ -1731,7 +1735,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         radios.forEach(input => input.addEventListener("change", () => {
             if (mode === "quote") sync();
         }));
-        [category,hours,people,usbCapacity,usbType,locationCount,deliverySpeed,secondHours].forEach(element => element.addEventListener("change", updateEstimate));
+        [category,hours,people,usbCapacity,usbType,locationCount,deliverySpeed,secondHours,id("mq-private-project")].forEach(element => element.addEventListener("change", updateEstimate));
         printAdd.addEventListener("click", () => {
             if (!validatePrintRows()) return;
             addPrintRow(true);
@@ -1767,6 +1771,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 delivery: deliverySpeed.value,
                 second: selectedSecond(),
                 prints: selectedPrintQuantities(),
+                privateProject:id("mq-private-project").checked,
                 date: id("mq-date").value,
                 time: id("mq-time").value,
                 location: id("mq-location").value.trim(),

@@ -55,12 +55,12 @@
     admin.hidden=true;$('productionAccountStatus').textContent='';$('productionLinkAccount').hidden=true;
     $('productionPlan').reset();$('productionPayment').reset();$('productionStatus').textContent='';
     $('productionSummary').replaceChildren();$('productionHistory').replaceChildren();$('productionProgress').replaceChildren();
-    $('productionPlanFields').disabled=true;$('productionPaymentFields').disabled=true;
+    $('productionPlanFields').disabled=true;$('productionPaymentFields').disabled=true;$('productionSavePermission').disabled=true;$('productionInvoice').disabled=true;
   }
   function busy(on){
     pending=on;$('productionPlanFields').disabled=on||!context;
     $('productionPaymentFields').disabled=on||!context?.plan;
-    $('productionReload').disabled=on;$('productionLinkAccount').disabled=on;
+    $('productionReload').disabled=on;$('productionLinkAccount').disabled=on;$('productionSavePermission').disabled=on||!context;$('productionInvoice').disabled=on||context?.plan?.total_cents==null;
     for(const b of $('productionHistory').querySelectorAll('button'))b.disabled=on;
   }
   function setStatus(msg){$('productionStatus').textContent=msg;}
@@ -71,6 +71,8 @@
     $('productionStage').value=plan?.stage||'inquiry';$('productionTotal').value=C.dollars(plan?.total_cents);
     $('productionDeposit').value=C.dollars(plan?.deposit_cents);$('productionDue').value=plan?.delivery_due||'';
     $('productionShare').checked=plan?.client_visible===true;
+    $('productionPayMethod').value=plan?.payment_method||'';$('productionPayURL').value=plan?.payment_url||'';$('productionPayNote').value=plan?.payment_note||'';
+    $('productionPermission').value=project.portfolio_permission||'legacy';$('productionPermission').querySelector('option[value=legacy]').disabled=project.portfolio_permission!=='legacy';
     summary($('productionSummary'),plan||{},records);progress($('productionProgress'),plan?.stage||'inquiry');
     history($('productionHistory'),records,voidPayment);busy(false);
   }
@@ -78,7 +80,7 @@
     if(!admin)return;resetAdmin();selectedProject=id;const token=adminEpoch;admin.hidden=false;$('productionReload').disabled=false;setStatus('Loading saved project records…');
     try{
       const {s}=await getDb(true);
-      const project=take(await s.from('projects').select('id,email,account_id').eq('id',id).single());
+      const project=take(await s.from('projects').select('id,name,email,account_id,portfolio_permission').eq('id',id).single());
       const plan=take(await s.from('project_production').select('*').eq('project_id',id).maybeSingle());
       const records=plan?await readPayments(s,id):[];
       if(token!==adminEpoch)return;
@@ -91,7 +93,9 @@
     try{
       const total=C.parseCents($('productionTotal').value,true), deposit=C.parseCents($('productionDeposit').value,true);
       if(deposit!==null&&(total===null||deposit>total))throw Error('The deposit cannot exceed the quote.');
-      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,client_visible:$('productionShare').checked};
+      const method=$('productionPayMethod').value||null,link=C.paymentLink(method,$('productionPayURL').value),note=$('productionPayNote').value.trim()||null;
+      if(link&&link!==c.plan?.payment_url&&!confirm('Confirm this public payment link belongs to your business. It may be visible to the client when sharing is enabled.'))return;
+      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note};
       busy(true);setStatus('Saving project tracking…');
       const query=c.plan?c.s.from('project_production').update(changes).eq('project_id',c.id).eq('updated_at',c.plan.updated_at):c.s.from('project_production').insert({project_id:c.id,...changes});
       const row=take(await query.select().maybeSingle());
@@ -140,13 +144,29 @@
       const result=take(await c.s.rpc('studio_link_verified_project_account',{p_project:c.id}));
       if(c.token!==adminEpoch)return;
       if(result==='no_verified_match'){setStatus('No matching verified client account. Ask the client to register using the project email and verify it.');busy(false);return;}
-      c.project=take(await c.s.from('projects').select('id,email,account_id').eq('id',c.id).single());
+      c.project=take(await c.s.from('projects').select('id,name,email,account_id,portfolio_permission').eq('id',c.id).single());
       if(c.token!==adminEpoch)return;
       $('productionAccountStatus').textContent='Linked to a client account.';$('productionLinkAccount').hidden=true;
       setStatus('Account linked. The client can see tracking when sharing is enabled.');busy(false);
     }catch(e){if(c.token===adminEpoch){setStatus('Unable to link the account. Please reload or try again.');busy(false);}}
   }
+  async function savePermission(){
+    if(!context||pending)return;const c=context,next=$('productionPermission').value;
+    if(next==='legacy'||next===c.project.portfolio_permission)return;
+    if(next==='approved'&&!confirm('Confirm separate written promotional consent from this client. Payment or contract submission alone is not permission.'))return;
+    busy(true);
+    try{const row=take(await c.s.from('projects').update({portfolio_permission:next}).eq('id',c.id).select('id,name,email,account_id,portfolio_permission').single());if(c.token!==adminEpoch)return;c.project=row;paintAdmin();setStatus('Publication permission recorded.');}
+    catch(e){if(c.token===adminEpoch){setStatus(e.message||'Permission could not be saved.');busy(false);}}
+  }
+  function invoice(){
+    if(!context?.plan||pending)return;
+    try{const copy=C.draftInvoice(context.project,context.plan,context.records);const page=window.open('about:blank','_blank');if(!page)throw Error('Allow popups to print the draft.');
+      page.opener=null;page.document.title='Monse Media — Draft invoice';
+      const body=page.document.body;body.style.cssText='margin:40px;font:14px/1.65 system-ui;color:#141414';const content=page.document.createElement('pre');content.style.cssText='white-space:pre-wrap;font:inherit;max-width:700px';content.textContent=copy;body.append(content);const b=page.document.createElement('button');b.textContent='Print / save as PDF';b.onclick=()=>page.print();body.append(b);
+    }catch(e){setStatus(e.message||'Could not prepare draft invoice.');}
+  }
   if(admin){
+    $('productionSavePermission').onclick=savePermission;$('productionInvoice').onclick=invoice;
     $('productionLinkAccount').onclick=linkAccount;
     options($('productionStage'),C.stages);options($('productionMethod'),C.methods);
     $('productionPlan').addEventListener('submit',savePlan);$('productionPayment').addEventListener('submit',recordPayment);
@@ -175,7 +195,14 @@
         card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p','Estimated delivery: '+dateLabel(plan.delivery_due),'production-muted'));
         const step=E('div');progress(step,plan.stage);const metrics=E('div',null,'production-metrics');summary(metrics,plan,records);
         const details=E('details');details.append(E('summary','Payment history'));const entries=E('div');history(entries,records);details.append(entries);
-        card.append(step,metrics,details);cards.push(card);
+        card.append(step,metrics,details);
+        if(plan.payment_method||plan.payment_note||plan.payment_url){
+          const pay=E('div',null,'production-client-card');pay.append(E('h4','Payment arrangements'),E('p',C.methods[plan.payment_method]||'Contact Monse Media','production-muted'));
+          if(plan.payment_note)pay.append(E('p',plan.payment_note));
+          try{const url=C.paymentLink(plan.payment_method,plan.payment_url);if(url){const a=E('a','Open studio payment link','production-button secondary');a.href=url;a.target='_blank';a.rel='noopener noreferrer';pay.append(a);}}catch{/* Invalid legacy links are not rendered. */}
+          pay.append(E('p','Payments are confirmed by the studio separately. The link does not confirm that a payment was received.','production-muted'));card.append(pay);
+        }
+        cards.push(card);
       }
       if(token!==clientEpoch)return;
       list.replaceChildren(...cards);status.textContent=cards.length?'':'No project tracking has been shared by the studio yet.';

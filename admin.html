@@ -551,12 +551,13 @@
         <label>Agreed quote ($)<input id="productionTotal" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
         <label>Required deposit ($)<input id="productionDeposit" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
       </div>
-      <label class="production-check"><input type="checkbox" id="productionShare"> Share this timeline, quote and payment history with the linked client account.</label>
+      <details><summary>Optional payment instructions</summary><p class="production-muted">Add only public business payment details that you have checked. Sharing the project will share these instructions too. This does not charge money or confirm payment.</p><div class="production-form-grid"><label>Payment method<select id="productionPayMethod"><option value="">Not configured</option><option value="cash">Cash</option><option value="check">Check</option><option value="cash_app">Cash App</option><option value="paypal">PayPal</option><option value="zelle">Zelle (arrange separately)</option><option value="chime">Chime (arrange separately)</option><option value="onepay">OnePay (arrange separately)</option><option value="other">Other / arrange separately</option></select></label><label>Optional approved Cash App / PayPal link<input id="productionPayURL" type="url" maxlength="500" placeholder="https://…"></label></div><label>Client payment instructions<textarea id="productionPayNote" rows="3" maxlength="500" placeholder="No passwords, bank or card numbers."></textarea></label></details>
+      <label class="production-check"><input type="checkbox" id="productionShare"> Share this timeline, quote, payment history and configured payment instructions with the linked client account.</label>
       <button type="submit" class="production-button">Save project tracking</button>
     </fieldset></form>
   </details>
   <details open><summary>Record payment or refund</summary>
-    <p class="production-muted">Enter only transactions you have confirmed separately. This does not charge, refund, or transfer money. Gallery access is unchanged.</p>
+    <p class="production-muted">Enter only transactions you have confirmed separately. This does not charge, refund, or transfer money. Galleries explicitly linked to this project’s payment gate use the confirmed ledger balance.</p>
     <form id="productionPayment"><fieldset id="productionPaymentFields" disabled>
       <div class="production-form-grid">
         <label>Transaction<select id="productionKind"><option value="payment">Received payment</option><option value="refund">Refund sent</option></select></label>
@@ -569,6 +570,8 @@
     </fieldset></form>
   </details>
   <details open><summary>Payment history</summary><div id="productionHistory"></div></details>
+  <details><summary>Public portfolio permission</summary><p class="production-muted">Publication permission is separate from payment or agreement acceptance. Mark private or pending unless separate promotional consent is recorded.</p><label>Permission<select id="productionPermission"><option value="pending">Pending separate approval</option><option value="private">Private — no public portfolio</option><option value="approved">Written promotional approval recorded</option><option value="legacy" disabled>Legacy project</option></select></label><button type="button" id="productionSavePermission" class="production-button secondary">Save permission</button></details>
+  <details><summary>Invoice preview</summary><p class="production-muted">Print a draft statement from the saved ledger. No payment request or automatic email is sent.</p><button id="productionInvoice" class="production-button secondary" type="button" disabled>Print / save draft PDF</button></details>
   <p class="production-muted">Tracked projects and payment history are retained; incorrect entries can be voided. An existing payment ledger is not deleted with the project.</p>
 </section>
 
@@ -1296,8 +1299,8 @@
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
-<script src="project-production-core.js?v=1" defer></script>
-<script src="project-production-ui.js?v=1" defer></script>
+<script src="project-production-core.js?v=20261227-release-1" defer></script>
+<script src="project-production-ui.js?v=20261227-release-1" defer></script>
 
 </body>
 </html>
