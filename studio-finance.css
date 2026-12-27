@@ -92,3 +92,27 @@
 @media(max-width:960px){.finance-debt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-debt-total{grid-column:1/-1}.finance-debt-layout{grid-template-columns:1fr}.finance-simulator{grid-row:1}}
 @media(max-width:480px){.finance-debt-stats>div,.finance-simulator,.finance-debt-history{padding:12px}.finance-debt-head .finance-debt-actions{width:100%}.finance-debt-head .finance-action{flex:1;min-width:120px}.finance-debt-cardhead{flex-wrap:wrap}.finance-debt-cardhead .finance-debt-balance{white-space:normal}.finance-debt-card .finance-debt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.finance-debt-fields .finance-entry{grid-template-columns:1fr}.finance-history-value{width:100%}}
 @media(prefers-reduced-motion:reduce){.finance-debt-bar>span,.finance-sim-chart span{transition:none}}
+/* Monthly ledger follows the existing private obsidian/champagne studio style. */
+#workspace .finance-ledger{color:#f0e8db;min-width:0;background:#111112;border:1px solid #615740;border-radius:12px;padding:clamp(12px,2.5vw,24px);margin:18px 0;--fd-ink:#f0e8db;--fd-muted:#b6ad9d}
+.finance-ledger h3,.finance-ledger h4{color:#e4d3af;margin:0 0 7px}
+.finance-ledger-fields,.finance-ledger-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;align-items:end}
+.finance-ledger-metrics{align-items:stretch;margin:14px 0}
+.finance-ledger-metric{background:#1b1918;border:1px solid #554b39;border-radius:8px;padding:13px;min-width:0}
+.finance-ledger-metric span{display:block;color:#c6bca9;font-size:12px}
+.finance-ledger-metric strong{display:block;color:#e4d3af;font-size:clamp(18px,2vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:5px}
+.finance-ledger-metric strong.finance-ledger-negative,.finance-ledger-warnings{color:#ffaca9}
+.finance-ledger progress{display:block;width:100%;height:8px;accent-color:#ccb88f;margin:6px 0 12px}
+.finance-ledger-group{display:grid;gap:9px;margin:18px 0}
+.finance-ledger-group-head,.finance-ledger-row-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.finance-ledger-row{display:grid;gap:12px;background:#1b1918;border:1px solid #494237;border-radius:8px;padding:12px;min-width:0}
+.finance-ledger-row>button{justify-self:start}
+#workspace .finance-ledger label.finance-ledger-paid{display:flex;align-items:center;gap:7px;font-size:13px}
+#workspace .finance-ledger input[type=checkbox]{width:21px;min-height:21px;accent-color:#ccb88f;margin:0}
+#workspace .finance-ledger :is(input:not([type=checkbox]),select){background:#101011;border-color:#5e5442;color:#f0e8db}
+.finance-ledger-muted,.finance-ledger-warnings,#financeLedgerNotice{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.finance-ledger-muted,#financeLedgerNotice{color:#b6ad9d}
+.finance-ledger-breakdown{display:grid;gap:7px}
+.finance-ledger-category{font-size:13px}
+.finance-ledger details{margin-top:14px}
+.finance-ledger summary{cursor:pointer;color:#d6c49d}
+@media(max-width:500px){.finance-ledger-fields,.finance-ledger-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-ledger-fields label:first-child{grid-column:1/-1}}

@@ -176,6 +176,18 @@
   throw new ApiError("This administrator feature is not yet migrated.",501);
  }
  async function request(path,method="GET",data,options){if(path.startsWith("/api/admin/"))return admin(path,method,data);if(path==="/api/health")return checkHealth();const root="/api/client/account";if(path.startsWith(root+"/"))return account(path.slice(root.length),method,data,options);if(path.startsWith("/api/client/"))return clientProject(path,method,data,options);throw new ApiError("This feature is not yet migrated.",501);}
+ // Write-only anonymous intake facade. It cannot read projects or modify existing records.
+ async function publicInquiry(data,signal){
+   if(!isConfigured()||!data||data.website)throw new ApiError("Public inquiry unavailable.");
+   const body={submission_id:data.submission_id,name:data.name,email:data.email,service:data.service,event_type:data.event_type,event_date:data.event_date||null,event_location:data.event_location||null,message:data.message};
+   const abort=new AbortController(),cancel=()=>abort.abort(),timer=setTimeout(cancel,12000);
+   if(signal?.aborted)cancel();else signal?.addEventListener("abort",cancel,{once:true});
+   try{
+     const r=await fetch(URL_BASE+"/rest/v1/studio_contact_intake",{method:"POST",headers:{apikey:PUBLIC_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},credentials:"omit",redirect:"error",signal:abort.signal,body:JSON.stringify(body)});
+     if(!r.ok)throw new ApiError("Studio intake could not be confirmed.",r.status);
+     return {ok:true};
+   }finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel);}
+ }
  function privateURL(address){const u=new URL(address);if(u.origin!==URL_BASE||!["/storage/v1/object/sign/client-files/","/storage/v1/object/sign/booking-references/"].some(prefix=>u.pathname.startsWith(prefix))||!u.searchParams.has("token")||u.username||u.password||u.hash)throw new ApiError("Invalid private file address.");return u.href;}
- window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,privateURL,ApiError,deliveryClient:db});
+ window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,privateURL,ApiError,deliveryClient:db});
 })();

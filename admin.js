@@ -672,7 +672,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     function updateStudioOverview(rows,archive){
         overviewRows=rows.slice();
-        const inquiries=rows.filter(r=>overviewStage(r)==="pending"),active=rows.filter(r=>["approved","signed"].includes(overviewStage(r))),delivered=rows.filter(r=>!!r.published);
+        const inquiries=rows.filter(r=>["pending","more_info"].includes(overviewStage(r))),active=rows.filter(r=>["approved","signed"].includes(overviewStage(r))),delivered=rows.filter(r=>!!r.published);
         text("studioInquiryCount",countLabel(inquiries.length));
         text("studioActiveCount",countLabel(active.length));
         text("studioGalleryCount",archive.failed?"—":countLabel(delivered.length+archive.rows.length));

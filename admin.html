@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="studio-command.css?v=20261226-music-1">
 <link rel="stylesheet" href="studio-planning.css?v=1">
 <link rel="stylesheet" href="studio-operations.css?v=3">
-<link rel="stylesheet" href="studio-finance.css?v=20261226-debt-1">
+<link rel="stylesheet" href="studio-finance.css?v=20261226-ledger-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 </head>
 
@@ -315,6 +315,13 @@
       <form id="financeAsk"><label>Ask ACE about your budget, debt or savings<input id="financeQuestion" required maxlength="250" placeholder="What does my paycheck cover?"></label><button class="admin-button-outline" type="submit">Ask ACE privately</button></form><p id="financeAnswer" role="status" aria-live="polite"></p>
     </section>
     <form id="financePlan">
+      <section id="financeLedger" class="finance-ledger" aria-labelledby="financeLedgerHeading">
+        <header class="finance-debt-head"><div><h3 id="financeLedgerHeading">Monthly budget &amp; payment checklist</h3><p>Track expected vs. actual income, planned bills, unplanned spending and what remains. Figures are manual, not live bank balances.</p></div><button type="submit" class="finance-action finance-primary">Save private plan</button></header>
+        <div class="finance-ledger-fields"><label>Saved month<select id="financeLedgerMonth"></select></label><label>New month<input id="financeLedgerPicker" type="month"></label><button id="financeLedgerCreate" type="button" class="finance-action">Start / open month</button></div>
+        <p id="financeLedgerNotice" role="status" aria-live="polite"></p>
+        <div id="financeLedgerBody"></div>
+        <details><summary>How amounts are counted</summary><p class="finance-ledger-muted">New months copy the recurring plan once. Change the budget for that month without affecting other months. Enter partial amounts even before marking a bill complete; the checklist only marks the remainder resolved. Savings transfers count as planned outflow, not spending available to you. Do not enter the same debt payment or purchase twice. Recorded balance includes money actually logged and starting cash; projected balance uses expected income where actual receipts are missing. Mark complete only after confirming payment. Free to spend excludes unpaid plans and your reserve.</p></details>
+      </section>
       <section class="finance-debt-command" aria-labelledby="financeDebtHeading">
         <header class="finance-debt-head"><div><p class="finance-debt-kicker">ACE / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button><button type="submit" class="finance-action finance-primary" id="financeDebtSave">Save private plan</button></div></header>
         <div class="finance-debt-stats">
@@ -1122,7 +1129,7 @@
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261219-category" defer></script>
-    <script src="admin.js?v=20261225-command-1" defer></script>
+    <script src="admin.js?v=20261226-intake-ledger-1" defer></script>
     <script src="studio-planner.js?v=20261219-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1189,8 +1196,9 @@
     <section id="aceProposal" class="ace-review" hidden><h3>Proposed changes</h3><p id="aceSummary"></p><div id="aceDiff" class="ace-diff"></div><div class="ace-actions"><button id="aceReview" type="button" class="ace-primary" disabled>Create review branch</button></div><p class="ace-note">Review and merge through GitHub before publishing. ACE does not directly edit the main branch.</p><div id="aceResult" hidden><a id="aceReviewLink" class="ace-link" target="_blank" rel="noopener noreferrer">Open review ↗</a></div></section>
   </div>
 </dialog>
-<script src="studio-finance-core.js?v=20261226-debt-1" defer></script>
-<script src="studio-finance-ui.js?v=20261226-obsidian-1" defer></script>
+<script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
+<script src="studio-finance-ledger-ui.js?v=20261226-ledger-1" defer></script>
+<script src="studio-finance-ui.js?v=20261226-ledger-1" defer></script>
 <script src="ace.js?v=20261226-finance-1" defer></script>
 <script src="ace-voice.js?v=20261226-shared-audio-2" defer></script>
 <script src="ace-briefing.js?v=20261226-planning-1" defer></script>

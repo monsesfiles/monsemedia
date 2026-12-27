@@ -34,3 +34,17 @@ test('invalid payment fields and zero reopened balance fail',()=>{
   a.throws(()=>f.recordPayment({balance:80},{amount:40,balance:null,date:'2026-12-26'}));
   a.throws(()=>f.reopenDebt({balance:0},0,'2026-12-26'));
 });
+test('monthly ledger snapshots split cents and recurring plan without mutating templates',()=>{
+ const m=f.createBudgetMonth(example,'2027-02');a.equal(m.lines.length,5);a.equal(m.lines[0].planned,150.5);a.equal(m.lines[1].planned,150.51);m.lines[0].paid=true;a.equal(example.bills[0].paid,undefined);a.equal(f.createBudgetMonth(example,'2027-03').lines[0].paid,false);
+});
+test('monthly actual balance and projected balance account for partial and unexpected payments once',()=>{
+ const m=f.createBudgetMonth(example,'2027-01');m.carry=100;m.reserve=50;m.income[0].actual=480;m.lines[0].actual=100;m.extras.push({amount:20,scope:'Personal',category:'Other'});
+ const s=f.budgetStats(m);a.equal(s.recorded,46000);a.equal(s.expected,72399);a.equal(s.projected,68399);a.equal(s.pending,37601);a.equal(s.spendable,3399);
+});
+test('actual overpayment, waived amount and unknown costs are handled without silently inventing balances',()=>{
+ const m={carry:0,reserve:10,income:[{planned:100,actual:100}],lines:[{planned:60,actual:65,paid:true},{planned:20,actual:0,paid:true},{planned:null,actual:null,paid:false}],extras:[]};const s=f.budgetStats(m);a.equal(s.recorded,3500);a.equal(s.projected,null);a.equal(s.expected,null);a.equal(s.overspent.length,1);a.equal(s.spendable,null);m.lines[2].actual=5;m.lines[2].paid=true;a.equal(f.budgetStats(m).projected,3000);
+});
+test('due dates clamp to last day of month, overdue only when unpaid',()=>{
+ a.equal(f.monthDue('2027-02',31),'2027-02-28');a.equal(f.monthDue('2028-02',31),'2028-02-29');a.equal(f.monthDue('2028-02',0),'');
+ const m={carry:0,income:[],lines:[{planned:1,due:'2027-01-01',paid:false},{planned:1,actual:1,due:'2027-01-01',paid:true}],extras:[]};a.equal(f.budgetStats(m,'2027-01-02').overdue.length,1);
+});

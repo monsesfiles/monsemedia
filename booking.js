@@ -41,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let sending = false;
     let leaving = false;
     let locked = false;
+    let publicAttempt = null;
 
 
     /* ==========================================
@@ -596,6 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = new FormData();
         const subject = form.querySelector('[name="_subject"]')?.value;
         if (subject) data.append("_subject", subject);
+        if(inquiry.submission_id)data.append("submission_id",inquiry.submission_id);
 
         for (const key of [
 
@@ -830,15 +832,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!accountBooking) {
 
-                await sendToFormspree(inquiry);
-
+                // Preserve Formspree email delivery; mirror into the write-only Studio intake.
+                // If one destination succeeds, never ask the client to resubmit the same request.
+                if(inquiry.website)throw new Error("Please leave the website field blank.");
+                const signature=JSON.stringify(inquiry);
+                if(!publicAttempt||publicAttempt.signature!==signature)publicAttempt={signature,id:crypto.randomUUID()};
+                inquiry.submission_id=publicAttempt.id;
+                const [emailResult,studioResult]=await Promise.allSettled([
+                    sendToFormspree(inquiry),
+                    API?.publicInquiry ? API.publicInquiry(inquiry,controller.signal) : Promise.reject(new Error("Studio intake unavailable."))
+                ]);
                 if (leaving) return;
-
+                const emailOK=emailResult.status==="fulfilled",studioOK=studioResult.status==="fulfilled";
+                if(!emailOK&&!studioOK)throw new Error("Your request could not be confirmed. Please retry or contact Monse Media directly.");
+                publicAttempt=null;
                 form.reset();
 
                 message(
-
-                     "Thank you! Your message was received. Monse Media will be in touch soon.",
+                    "Thank you! Your message was received. Monse Media will be in touch soon.",
                     "success"
                 );
 

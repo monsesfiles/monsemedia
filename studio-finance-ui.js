@@ -16,9 +16,9 @@
     const input=document.createElement(options?'select':'input');
     if(options){for(const [key,title] of options){const o=document.createElement('option');o.value=key;o.textContent=title;input.append(o);}}
     else {input.type=type;if(type==='number'){input.min='0';input.max='9999999';input.step='.01';input.placeholder='Not entered';}else input.maxLength=120;}
-    input.value=value??'';input.addEventListener('input',()=>{update(type==='number'?number(input):input.value);edit();});box.append(input);return box;
+    input.value=value??(options?options[0][0]:'');input.addEventListener('input',()=>{update(type==='number'?number(input):input.value);edit();});box.append(input);return box;
   }
-  const groups={bills:{fields:[['name','Expense','text'],['amount','Monthly amount ($)','number'],['check','Paycheck','text',[['1','First'],['2','Second'],['split','Split equally']]]],empty:{name:'',amount:null,check:'1'}},debts:{fields:[['name','Account','text'],['balance','Reported balance ($)','number'],['minimum','Required monthly payment ($)','number'],['apr','Interest rate (%)','number'],['due','Due date','date'],['pastDue','Past due ($, included in balance)','number']],empty:{name:'',balance:null,minimum:null,apr:null,history:[]}},goals:{fields:[['name','Goal','text'],['target','Target ($)','number'],['saved','Saved ($)','number'],['monthly','Monthly contribution ($)','number']],empty:{name:'',target:null,saved:null,monthly:null}}};
+  const groups={bills:{fields:[['name','Expense','text'],['amount','Monthly amount ($)','number'],['check','Paycheck','text',[['1','First'],['2','Second'],['split','Split equally']]],['dueDay','Due day of month','number'],['category','Category','text',[['Bills','Bills'],['Rent','Rent'],['Utilities','Utilities'],['Subscriptions','Subscriptions'],['Food','Food'],['Transport','Transport'],['Insurance','Insurance'],['Debt','Debt'],['Business','Business'],['Other','Other']]],['scope','Personal / business','text',[['Personal','Personal'],['Business','Business']]]],empty:{name:'',amount:null,check:'1',category:'Bills',scope:'Personal'}},debts:{fields:[['name','Account','text'],['balance','Reported balance ($)','number'],['minimum','Required monthly payment ($)','number'],['apr','Interest rate (%)','number'],['due','Due date','date'],['pastDue','Past due ($, included in balance)','number']],empty:{name:'',balance:null,minimum:null,apr:null,history:[]}},goals:{fields:[['name','Goal','text'],['target','Target ($)','number'],['saved','Saved ($)','number'],['monthly','Monthly contribution ($)','number']],empty:{name:'',target:null,saved:null,monthly:null}}};
   function renderRows(kind){
     if(kind==='debts'){renderDebts();return;}
     const root=$(kind==='bills'?'financeBills':kind==='debts'?'financeDebts':'financeGoals');root.replaceChildren();
@@ -29,6 +29,7 @@
       const remove=document.createElement('button');remove.type='button';remove.className='admin-button-outline finance-remove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+(item.name||kind+' entry'));remove.addEventListener('click',()=>{state[kind]=state[kind].filter(x=>x!==item);renderRows(kind);edit();});row.append(remove);root.append(row);
     }
   }
+  const ledger=window.MonseBudgetUI?.mount({getPlan:()=>state,onEdit:edit});
   const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
   function button(title,handler,primary=false){
     const b=document.createElement('button');b.type='button';b.className='finance-action'+(primary?' finance-primary':'');b.textContent=title;b.addEventListener('click',handler);return b;
@@ -151,14 +152,14 @@
     }
     const notes=$('financeRecommendations');notes.replaceChildren();
     for(const t of core.recommendations(state)){const li=document.createElement('li');li.textContent=t;notes.append(li);}
-    $('financeBriefingSummary').textContent='Your private financial plan is loaded. Review the Financial Intelligence page for current paycheck allocations and debt goals.';
+    $('financeBriefingSummary').textContent='Your private financial plan is loaded. Open Financial Intelligence for your monthly ledger and private ACE review.';
     notify();
   }
   function render(){
     $('financeAsOf').value=state.asOf||'';$('financeIncome0').value=state.income[0]??'';$('financeIncome1').value=state.income[1]??'';
     $('financeExtraDebt').value=state.extraDebt??'';$('financeExtraCheck').value=state.extraDebtCheck||'2';$('financeNotes').value=state.notes||'';$('financeCreditScore').value=state.creditScore??'';$('financeCreditDate').value=state.creditDate||'';
     for(const kind of Object.keys(groups))renderRows(kind);
-    renderSummary();content.hidden=false;
+    ledger?.load();renderSummary();content.hidden=false;
   }
   async function load(){
     if(workspace.hidden)return;
@@ -181,6 +182,7 @@
   for(const b of document.querySelectorAll('[data-finance-add]'))b.addEventListener('click',()=>{if(!state||workspace.hidden)return;const kind=b.dataset.financeAdd;if(state[kind].length>=60){message('Maximum 60 entries per group.');return;}state[kind].push({...groups[kind].empty});renderRows(kind);edit();if(kind==='debts'){const card=$('financeDebts').lastElementChild;card?.scrollIntoView({block:'nearest'});card?.querySelector('input')?.focus({preventScroll:true});}});
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(!state||!owner||workspace.hidden||saving||!form.reportValidity())return;
+    const planBytes=new TextEncoder().encode(JSON.stringify(state)).length;if(planBytes>850000){message('Private plan is near its storage limit. Export or archive older entries before saving. No saved data were changed.');return;}
     const run=epoch;saving=true;$('financeSave').disabled=true;$('financeDebtSave').disabled=true;const snapshot=JSON.stringify(state),next=new Date().toISOString();
     try{
       const values={plan:JSON.parse(snapshot),updated_at:next};
@@ -196,7 +198,7 @@
   $('financeAsk').addEventListener('submit',e=>{e.preventDefault();if(!workspace.hidden)$('financeAnswer').textContent=core.answer(state,$('financeQuestion').value);});
   window.MonseFinanceLocal=Object.freeze({matches:core.matches,answer:q=>core.answer(workspace.hidden?null:state,q)});
   function sync(){
-    if(workspace.hidden){epoch++;closePayment();state=null;client=null;owner=null;stamp=null;dirty=false;saving=false;content.hidden=true;form.reset();$('financeAnswer').textContent='';$('financeQuestion').value='';for(const k of ['financeBills','financeDebts','financeGoals','financeRecommendations','financePaidDebts','financePaymentHistory','financeSimulatorChart'])$(k).replaceChildren();for(const k of ['financeMonthly','financeDebtTotal','financeSavingsTotal','financeAllocation0','financeAllocation1','financeRemainder0','financeRemainder1','financeBriefingSummary','financeCommandTotal','financeCommandUnknown','financePaymentsTotal','financeClosedTotal','financeSimulatorMonths','financeSimulatorDate'])$(k).textContent='';$('financeDebtRing').style.background='';message('Sign in to view your financial plan.');notify();}
+    if(workspace.hidden){epoch++;ledger?.clear();closePayment();state=null;client=null;owner=null;stamp=null;dirty=false;saving=false;content.hidden=true;form.reset();$('financeAnswer').textContent='';$('financeQuestion').value='';for(const k of ['financeBills','financeDebts','financeGoals','financeRecommendations','financePaidDebts','financePaymentHistory','financeSimulatorChart'])$(k).replaceChildren();for(const k of ['financeMonthly','financeDebtTotal','financeSavingsTotal','financeAllocation0','financeAllocation1','financeRemainder0','financeRemainder1','financeBriefingSummary','financeCommandTotal','financeCommandUnknown','financePaymentsTotal','financeClosedTotal','financeSimulatorMonths','financeSimulatorDate'])$(k).textContent='';$('financeDebtRing').style.background='';message('Sign in to view your financial plan.');notify();}
     else load();
   }
   new MutationObserver(sync).observe(workspace,{attributes:true,attributeFilter:['hidden']});sync();
