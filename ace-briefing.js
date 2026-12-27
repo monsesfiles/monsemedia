@@ -7,6 +7,32 @@
     hear=$('aceHearBriefing'),stop=$('aceStopBriefing'),auto=$('aceAutoBriefing'),audio=$('aceBriefingAudio');
   const ids={inquiries:'studioInquiryCount',sessions:'studioUpcomingCount',active:'studioActiveCount',galleries:'studioGalleryCount'};
   const zone='America/Chicago',pref='monse-ace-auto-briefing-v1',snapshotKey='monse-ace-briefing-counts-v1',foldKey='monse-ace-briefing-expanded-v1';
+  const period=$('aceBriefingPeriod'),periodLabel=$('aceBriefingPeriodLabel');
+  let scope='daily';
+  function range(){
+    const today=new Date().toLocaleDateString('sv-SE',{timeZone:zone}),start=new Date(today+'T12:00:00Z'),end=new Date(start);
+    if(scope==='weekly')end.setUTCDate(end.getUTCDate()+6);
+    if(scope==='monthly')end.setUTCMonth(end.getUTCMonth()+1,0);
+    return {today,end:end.toISOString().slice(0,10)};
+  }
+  function workspaceNotes(){
+    const {today,end}=range(),notes=[],s=window.MonseDesktopWorkspace?.snapshot();
+    const inRange=d=>Boolean(d&&d>=today&&d<=end);
+    if(s){
+      const all=s.tasks.filter(t=>!t.done),due=all.filter(t=>inRange(t.due)),overdue=all.filter(t=>t.due&&t.due<today);
+      const categories=['Business','School','Finances','Ash','Personal'];
+      notes.push('Private workspace: '+plural(due.length,'task')+' due '+(scope==='daily'?'today':scope==='weekly'?'in the next seven days':'by month end')+'; '+plural(overdue.length,'task')+' overdue.');
+      const split=categories.map(k=>[k,due.filter(t=>t.category===k).length]).filter(([,n])=>n).map(([k,n])=>k+': '+n);
+      if(split.length)notes.push('Due by category: '+split.join(', ')+'.');
+      const care=(s.care||[]).filter(t=>inRange(t.next)).length,goals=(s.goals||[]).filter(t=>Number(t.progress)<100&&inRange(t.due)).length;
+      if(care||goals)notes.push('Scheduled care entries: '+care+'. Goal target dates: '+goals+'. These may also be in your tasks.');
+    }else if(period)notes.push('Your private workspace is not loaded yet.');
+    const f=window.MonseFinanceLocal?.briefing?.(today,end);
+    if(f)notes.push('Current monthly ledger: '+f.completed+' of '+f.total+' planned payments marked complete; '+f.due+' unpaid due in this period, '+f.overdue+' overdue.');
+    else if(period)notes.push('No current-month ledger is available for this briefing.');
+    return notes;
+  }
+  if(period)period.addEventListener('change',()=>{scope=['daily','weekly','monthly'].includes(period.value)?period.value:'daily';if(periodLabel)periodLabel.textContent=scope.toUpperCase()+' BRIEFING';document.dispatchEvent(new Event('ace:briefing-stop'));refresh();});
   let chosenName='ma’am', active=false,attempted=false,baseline=null,body='',greeting='',timer=0,deadline=0,loadingSince=0,voiceTimeout=0;
   const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   const set=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
@@ -48,6 +74,7 @@
     else if(c.active!==null)notes.push('You have '+plural(c.active,'active project')+'.');
     else if(c.galleries!==null)notes.push('You have '+plural(c.galleries,'delivered gallery','delivered galleries')+'.');
     if(tasks!==null){notes.push(tasks.length?'Your planner has '+plural(tasks.length,'unfinished task')+'. '+(tasks.slice(0,3).map((task,i)=>(i+1)+'. '+task+'.').join(' '))+(tasks.length>3?' Visit your planner for the rest.':''):'Your planner has no unfinished tasks.');}
+    notes.push(...workspaceNotes());
     const current={...c,tasks:tasks===null?null:tasks.length};
     const labels={inquiries:'pending inquiries',sessions:'upcoming sessions',active:'active projects',galleries:'delivered galleries',tasks:'unfinished planner tasks'};
     if(baseline){
@@ -81,7 +108,7 @@
     report('pending');
     // Some mobile browsers block unprompted audio. The button invokes speech directly in a user gesture.
     if(!$('aceBriefingNatural')?.checked||window.MonseAceQuota?.resetAt())voiceTimeout=setTimeout(()=>{document.dispatchEvent(new Event('ace:briefing-stop'));report('blocked');},6000);
-    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' Here is your studio briefing. '+body,report,automatic}}));
+    document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' Here is your '+scope+' studio briefing. '+body,report,automatic}}));
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(refresh,60);}
   function sync(){
@@ -97,8 +124,10 @@
   stop.addEventListener('click',()=>document.dispatchEvent(new Event('ace:briefing-stop')));
   new MutationObserver(sync).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   const observer=new MutationObserver(schedule);
-  for(const id of [...Object.values(ids),'plannerTasks','plannerNextSession','plannerFields','plannerStatus','studioWeatherClothing','studioWeatherDate','studioWeatherStatus'])if($(id))observer.observe($(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled','data-complete']});
+  for(const id of [...Object.values(ids),'plannerTasks','plannerNextSession','plannerFields','plannerStatus','studioWeatherClothing','studioWeatherDate','studioWeatherStatus','financeBriefingSummary'])if($(id))observer.observe($(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled','data-complete']});
   $('plannerTasks').addEventListener('input',schedule);
+  window.addEventListener?.('monse-owner-workspace-change',schedule);
+  window.addEventListener?.('monse-finance-briefing-change',schedule);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)refresh();});
   sync();
 })();

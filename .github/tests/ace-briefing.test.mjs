@@ -11,8 +11,9 @@ class E {
  querySelector(selector){return this.map?.[selector]||null;}
  querySelectorAll(selector){return this.map?.[selector]||[];}
 }
-function fixture({hour=15,hidden=false,missing=false,previous=null}={}){
+function fixture({hour=15,hidden=false,missing=false,previous=null,periods=false}={}){
  const ids=['workspace','aceBriefing','aceBriefingTitle','aceBriefingToggle','aceBriefingDetails','aceBriefingText','aceHearBriefing','aceStopBriefing','aceAutoBriefing','aceBriefingAudio','studioInquiryCount','studioUpcomingCount','studioActiveCount','studioGalleryCount','plannerTasks','plannerNextSession','plannerFields','plannerStatus'];
+ if(periods)ids.push('aceBriefingPeriod','aceBriefingPeriodLabel');
  const els=Object.fromEntries(ids.map(id=>[id,new E()]));
  els.workspace.hidden=hidden;
  els.studioInquiryCount.textContent=missing?'—':'02';els.studioUpcomingCount.textContent='01';els.studioActiveCount.textContent='03';els.studioGalleryCount.textContent='04';
@@ -22,7 +23,7 @@ function fixture({hour=15,hidden=false,missing=false,previous=null}={}){
  const doc=new E();doc.getElementById=id=>els[id];const speech=[];doc.addEventListener('ace:briefing-read',e=>speech.push(e.detail));
  const observers=[];let now=Date.UTC(2026,11,23,hour+6);
  class Time extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
- let seq=0;const timers=new Map();const context={document:doc,window:{speechSynthesis:{},SpeechSynthesisUtterance:function(){}},Date:Time,Intl,
+ let seq=0;const timers=new Map();const context={document:doc,window:{speechSynthesis:{},SpeechSynthesisUtterance:function(){},...(periods?{MonseDesktopWorkspace:{snapshot:()=>({tasks:[{category:'School',due:'2026-12-23'},{category:'Ash',due:'2026-12-27'},{category:'Business',due:'2026-12-31'},{category:'Personal',due:'2026-12-21'}],care:[],goals:[]})},MonseFinanceLocal:{briefing:()=>({completed:2,total:4,due:1,overdue:1})}}:{})},Date:Time,Intl,
  localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
  MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this);}observe(){}},
  Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail;}},
@@ -54,4 +55,17 @@ test('briefing opens collapsed by default and toggling does not affect audible b
  assert.equal(f.els.aceBriefingDetails.hidden,false);assert.equal(f.els.aceBriefingToggle.attrs['aria-expanded'],'true');assert.equal(f.speech.length,1);
  f.els.aceBriefingToggle.dispatchEvent({type:'click'});assert.equal(f.els.aceBriefingDetails.hidden,true);
  assert.equal(f.store.get('monse-ace-briefing-expanded-v1'),'off');
+});
+
+test('scope updates date-filtered private counts and finance ledger without transmitting amounts',()=>{
+ const f=fixture({periods:true});
+ assert.match(f.els.aceBriefingText.textContent,/1 task due today; 1 task overdue/);
+ f.els.aceBriefingPeriod.value='weekly';f.els.aceBriefingPeriod.dispatchEvent({type:'change'});
+ assert.match(f.els.aceBriefingText.textContent,/2 tasks due in the next seven days/);
+ assert.match(f.els.aceBriefingText.textContent,/School: 1, Ash: 1/);
+ f.els.aceBriefingPeriod.value='monthly';f.els.aceBriefingPeriod.dispatchEvent({type:'change'});
+ assert.match(f.els.aceBriefingText.textContent,/3 tasks due by month end/);
+ assert.match(f.els.aceBriefingText.textContent,/2 of 4 planned payments marked complete/);
+ assert.equal(f.els.aceBriefingPeriodLabel.textContent,'MONTHLY BRIEFING');
+ assert.equal(f.speech.length,1);
 });

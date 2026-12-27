@@ -238,7 +238,7 @@
   </div>
   <div class="ace-briefing-heading">
     <button type="button" id="aceBriefingToggle" class="ace-briefing-toggle" aria-expanded="false" aria-controls="aceBriefingDetails">
-      <span class="ace-briefing-label"><span class="ace-briefing-kicker">DAILY BRIEFING</span><span id="aceBriefingTitle" class="ace-briefing-title" role="heading" aria-level="2">Welcome back, ma’am.</span></span>
+      <span class="ace-briefing-label"><span class="ace-briefing-kicker" id="aceBriefingPeriodLabel">DAILY BRIEFING</span><span id="aceBriefingTitle" class="ace-briefing-title" role="heading" aria-level="2">Welcome back, ma’am.</span></span>
       <svg class="ace-briefing-chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div class="ace-briefing-actions"><button type="button" id="aceHearBriefing" class="ace-briefing-play" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13-2a7 7 0 0 1 0 10m3-13a11 11 0 0 1 0 16"/></svg> Hear briefing</button><button type="button" id="aceStopBriefing" class="ace-briefing-stop" disabled>Stop</button></div>
@@ -247,6 +247,7 @@
   <button type="button" class="ace-briefing-stop" id="aceBriefingVoiceSettings">Voice settings &amp; preview</button>
   <span id="aceBriefingAudio" class="ace-briefing-audio" role="status" aria-live="polite"></span>
   <div id="aceBriefingDetails" hidden>
+    <label class="ace-briefing-period">Briefing period <select id="aceBriefingPeriod"><option value="daily">Daily · today</option><option value="weekly">Weekly · next 7 days</option><option value="monthly">Monthly · rest of this month</option></select></label>
     <p id="aceBriefingText" role="status" aria-live="polite">Checking your studio activity…</p>
     <div class="ace-briefing-footer"><label>Greeting preference <select id="aceGreetingName"><option value="ma’am">Ma’am</option><option value="Menace">Menace</option><option value="Monse">Monse</option><option value="Mindy">Mindy</option><option value="love">Love</option><option value="rotate">Rotate names</option></select></label><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label></div>
     <div class="ace-briefing-voice"><p class="ace-briefing-voice-label">ACE's voice</p>
@@ -412,9 +413,12 @@
       <output id="planningQuoteResult" aria-live="polite"></output>
     </form></article>
     <article data-planning-panel="business"><h3>Service agreement draft</h3><p class="planning-note">For legal review only. Not a contract, signature request or payment authorization.</p><form id="planningContract">
-<label>Service<select id="planningContractService"><option>Photography</option><option>Videography</option></select></label>
-<label>Project category<input id="planningContractCategory" maxlength="100" placeholder="Wedding, graduation, business…"></label>
+<label>Service<select id="planningContractService"><option>Photography</option><option>Videography</option><option>Graphic Design</option><option>Website</option></select></label>
+<label>Project category<input id="planningContractCategory" maxlength="100" list="planningContractCategories" placeholder="Choose or enter your own category"></label><datalist id="planningContractCategories"></datalist>
 <label>Scope and agreed deliverables<textarea id="planningContractScope" rows="3" maxlength="2000"></textarea></label>
+<label>Delivery date or estimated timeline<input id="planningContractTimeline" maxlength="160" placeholder="To be agreed"></label>
+<label>Revision rounds / included changes<input id="planningContractRevisions" maxlength="160" placeholder="To be agreed"></label>
+<label>Publication permission<select id="planningContractPermission"><option value="pending">Separate approval pending</option><option value="private">Private · no promotional use</option><option value="approved">Separate approval already documented (review required)</option></select></label>
 <label>Language<select id="planningContractLang"><option value="en">English</option><option value="es">Español</option></select></label>
 <button type="submit" class="admin-button-outline">Prepare review draft</button>
 </form><pre id="planningContractResult" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre></article>
@@ -1283,19 +1287,19 @@
 </dialog>
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-finance-ledger-ui.js?v=20261226-ledger-1" defer></script>
-<script src="studio-finance-ui.js?v=20261226-ledger-1" defer></script>
+<script src="studio-finance-ui.js?v=20261227-briefing-1" defer></script>
 <script src="ace-local.js?v=20261227-local-1" defer></script>
 <script src="ace.js?v=20261227-local-1" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
-<script src="ace-briefing.js?v=20261227-local-1" defer></script>
+<script src="ace-briefing.js?v=20261227-periods-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
 <script src="studio-weather.js?v=20261226-planning-1" defer></script>
 <script src="studio-command.js?v=20261225-1" defer></script>
 <script src="admin-entrance-music.js?v=20261226-playback-2" defer></script>
-<script src="studio-planning-ui.js?v=20261226-private-1" defer></script>
+<script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
-<script src="studio-owner-workspace.js?v=20261226-desktop-1" defer></script>
+<script src="studio-owner-workspace.js?v=20261227-briefing-1" defer></script>
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>

@@ -10,7 +10,7 @@
   function safePlan(p){const b=blank(),v=p&&typeof p==='object'?p:{};return {...b,...v,income:Array.isArray(v.income)?[v.income[0]??null,v.income[1]??null]:b.income,bills:Array.isArray(v.bills)?v.bills:[],debts:Array.isArray(v.debts)?v.debts:[],goals:Array.isArray(v.goals)?v.goals:[]};}
   function number(input){return input.value===''?null:Math.max(0,Number(input.value));}
   function notify(){window.dispatchEvent(new Event('monse:finance-updated'));}
-  function edit(){dirty=true;message('Unsaved changes · Save plan to keep them.');renderSummary();}
+  function edit(){window.dispatchEvent(new Event('monse-finance-briefing-change'));dirty=true;message('Unsaved changes · Save plan to keep them.');renderSummary();}
   function field(label,value,type,update,options){
     const box=document.createElement('label');box.textContent=label;
     const input=document.createElement(options?'select':'input');
@@ -196,7 +196,7 @@
   });
   $('financeReload').addEventListener('click',()=>{if(!dirty||window.confirm('Discard unsaved financial edits and reload the saved plan?'))load();});
   $('financeAsk').addEventListener('submit',e=>{e.preventDefault();if(!workspace.hidden)$('financeAnswer').textContent=core.answer(state,$('financeQuestion').value);});
-  window.MonseFinanceLocal=Object.freeze({matches:core.matches,answer:q=>core.answer(workspace.hidden?null:state,q)});
+  window.MonseFinanceLocal=Object.freeze({matches:core.matches,answer:q=>core.answer(workspace.hidden?null:state,q),briefing:(today,end)=>{if(workspace.hidden||!state)return null;const month=state.budgetMonths?.find(x=>x.month===today.slice(0,7));if(!month)return null;const s=core.budgetStats(month,today);return {completed:s.completed,total:s.total,due:month.lines.filter(x=>!x.paid&&x.due&&x.due>=today&&x.due<=end).length,overdue:s.overdue.length};}});
   function sync(){
     if(workspace.hidden){epoch++;ledger?.clear();closePayment();state=null;client=null;owner=null;stamp=null;dirty=false;saving=false;content.hidden=true;form.reset();$('financeAnswer').textContent='';$('financeQuestion').value='';for(const k of ['financeBills','financeDebts','financeGoals','financeRecommendations','financePaidDebts','financePaymentHistory','financeSimulatorChart'])$(k).replaceChildren();for(const k of ['financeMonthly','financeDebtTotal','financeSavingsTotal','financeAllocation0','financeAllocation1','financeRemainder0','financeRemainder1','financeBriefingSummary','financeCommandTotal','financeCommandUnknown','financePaymentsTotal','financeClosedTotal','financeSimulatorMonths','financeSimulatorDate'])$(k).textContent='';$('financeDebtRing').style.background='';message('Sign in to view your financial plan.');notify();}
     else load();
