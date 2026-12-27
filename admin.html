@@ -367,6 +367,7 @@
         <div id="financeLedgerBody"></div>
         <details><summary>How amounts are counted</summary><p class="finance-ledger-muted">New months copy the recurring plan once. Change the budget for that month without affecting other months. Enter partial amounts even before marking a bill complete; the checklist only marks the remainder resolved. Savings transfers count as planned outflow, not spending available to you. Do not enter the same debt payment or purchase twice. Recorded balance includes money actually logged and starting cash; projected balance uses expected income where actual receipts are missing. Mark complete only after confirming payment. Free to spend excludes unpaid plans and your reserve.</p></details>
       </section>
+      <section class="finance-ledger" id="financeTaxOrganizer" aria-labelledby="financeTaxHeading"><header class="finance-debt-head"><div><h3 id="financeTaxHeading">Tax preparation organizer</h3><p>Track document readiness and export your recorded business ledger for professional review. Do not enter SSNs, W-2 details or account numbers. No tax calculation or filing is performed.</p></div></header><div class="finance-ledger-fields"><label>Tax year <select id="financeTaxYear"></select></label><button type="button" class="finance-action" id="financeTaxExport">Export business records for review</button><button type="submit" class="finance-action finance-primary">Save private plan</button></div><p id="financeTaxStatus" role="status"></p><div id="financeTaxChecklist" class="finance-entries"></div></section>
       <section class="finance-debt-command" aria-labelledby="financeDebtHeading">
         <header class="finance-debt-head"><div><p class="finance-debt-kicker">ACE / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button><button type="submit" class="finance-action finance-primary" id="financeDebtSave">Save private plan</button></div></header>
         <div class="finance-debt-stats">
@@ -1288,7 +1289,8 @@
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261227-1" defer></script>
 <script src="studio-finance-ledger-ui.js?v=20261227-import-1" defer></script>
-<script src="studio-finance-ui.js?v=20261227-briefing-1" defer></script>
+<script src="studio-tax-organizer.js?v=20261227-1" defer></script>
+<script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
 <script src="ace-local.js?v=20261227-local-1" defer></script>
 <script src="ace.js?v=20261227-local-1" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
