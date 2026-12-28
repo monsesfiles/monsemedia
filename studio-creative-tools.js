@@ -22,11 +22,12 @@ async function comparisons(s,host){
  original.onchange=invalidate;consent.onchange=sync;
  async function loadSources(){
   const [projects,direct]=await Promise.all([
-   rows(s,'projects','id,name,event_type,event_date,published,signed_at,portfolio_permission',q=>q.eq('published',true).eq('portfolio_permission','approved').not('signed_at','is',null)),
+   rows(s,'projects','id,name,event_type,event_date,published,signed_at,portfolio_permission,status',q=>q.eq('portfolio_permission','approved')),
    rows(s,'delivery_galleries','id,title,session_date,published,portfolio_permission,payment_project_id',q=>q.eq('published',true).eq('portfolio_permission','approved'))]);
   sources.clear();gallery.replaceChildren(new Option('Choose an approved gallery',''));
-  for(const p of projects){const key='project:'+p.id;sources.set(key,{type:'project',...p});gallery.add(new Option((p.event_date||'Undated')+' · '+p.name+' · '+(p.event_type||'Project'),key));}
-  for(const g of direct){const key='delivery:'+g.id;sources.set(key,{type:'delivery',...g});gallery.add(new Option((g.session_date||'Undated')+' · '+g.title,key));}
+  const eligible=projects.filter(p=>!['cancelled','declined'].includes(p.status));const approved=new Set(eligible.map(p=>p.id));
+  for(const p of eligible.filter(p=>p.published&&p.signed_at)){const key='project:'+p.id;sources.set(key,{type:'project',...p});gallery.add(new Option((p.event_date||'Undated')+' · '+p.name+' · '+(p.event_type||'Project'),key));}
+  for(const g of direct.filter(g=>!g.payment_project_id||approved.has(g.payment_project_id))){const key='delivery:'+g.id;sources.set(key,{type:'delivery',...g});gallery.add(new Option((g.session_date||'Undated')+' · '+g.title,key));}
  }
  gallery.onchange=async()=>{invalidate();files.clear();photo.replaceChildren(new Option('Choose the finished photograph',''));const src=sources.get(gallery.value),g=++galleryGeneration;if(!src)return;
  try{const items=src.type==='delivery'?await rows(s,'delivery_files','id,path,filename,mime,bytes,part_count',q=>q.eq('gallery_id',src.id)):await rows(s,'files','id,stored,filename,mime,bytes',q=>q.eq('project_id',src.id).eq('kind','gallery'));if(g!==galleryGeneration)return;
