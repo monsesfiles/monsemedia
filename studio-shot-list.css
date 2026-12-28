@@ -6,3 +6,9 @@
 .project-shots :is(.project-shot-actions,.project-shot-form){display:flex;flex-wrap:wrap;align-items:end;gap:.45rem}
 .project-shots :is(.project-shot-actions,.project-shot-form) :is(input,label){flex:1 1 170px;min-width:0}
 .project-shots button{min-height:44px}
+.project-milestones [data-milestone-row]{display:grid;grid-template-columns:minmax(140px,1fr) minmax(130px,1fr) auto;gap:.65rem;align-items:center;border-top:1px solid #74505a;padding:.55rem 0}
+.project-milestones label{display:flex;align-items:center;gap:.55rem;min-height:44px;min-width:0}
+.project-milestones input[type=date]{width:100%;min-width:0}
+.project-milestones input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}
+.project-milestones [data-overdue=true]{color:#ffaca8}
+@media(max-width:560px){.project-milestones [data-milestone-row]{grid-template-columns:1fr}.project-milestones [data-milestone-row] label{min-height:38px}}

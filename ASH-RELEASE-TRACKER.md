@@ -53,3 +53,9 @@ This tracks the client assistant's 100 proposed topics and the [Studio master ch
 - The ledger accepts local CSV or TSV with editable column mapping, slash-date format, and signed amounts or separate debit/credit fields. It still needs individual review and confirmation, and neither scans receipt images nor uploads the original file.
 - The timed-caption editor validates and exports user-supplied plain-text cues as SRT or WebVTT. It does not transcribe recordings. Durable project editing/delivery milestones and audio transcription remain to do.
 - Live signed-in persistence, Vault access, gallery contact delivery, and client lifecycle tests were not performed against production. Gmail, Apple Music and the owner email digest remain disabled; the homepage intro and contract expansion remain paused.
+
+## Private editing and delivery milestones
+
+- Each selected project can save internal deadlines and completion for backup, selection, edits, export review and delivery. Dates are studio calendar days, with overdue and due-today indicators.
+- Saves reuse the existing private owner workspace and update only the selected project's milestones; unrelated workspace drafts are not saved. A stale write is rejected rather than overwriting another session.
+- Completion does not change client-visible stages, publish a gallery, change a promised delivery date, or email anyone. No new sign-in, schema, or provider setup.

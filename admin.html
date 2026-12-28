@@ -94,7 +94,7 @@
 <link rel="stylesheet" href="studio-capacity.css?v=1">
 <link rel="stylesheet" href="studio-personal-scenarios.css?v=1">
 <link rel="stylesheet" href="studio-creative-desk.css?v=1">
-<link rel="stylesheet" href="studio-shot-list.css?v=1">
+<link rel="stylesheet" href="studio-shot-list.css?v=2">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -791,6 +791,15 @@
     <ul aria-label="Project shots"></ul>
     <form class="project-shot-form"><label>New shot<input name="shot" type="text" maxlength="180" required></label><button type="submit" class="admin-button-outline">Add shot</button></form>
     <button type="button" class="admin-button" data-shot-save disabled>Save this shot list</button>
+  </fieldset>
+</details>
+<details id="studioProjectMilestones" class="admin-panel project-shots project-milestones" hidden>
+  <summary>Editing &amp; delivery milestones <span data-milestone-count></span></summary>
+  <p class="admin-muted">Set your own internal deadlines and check off the work. This stays in Studio and does not notify clients, change a promised date, or release a gallery.</p>
+  <p data-milestone-status class="admin-muted" role="status"></p>
+  <fieldset disabled>
+    <div data-milestone-rows></div>
+    <button type="button" class="admin-button" data-milestone-save disabled>Save milestones</button>
   </fieldset>
 </details>
 <details id="studioFollowUp" class="admin-panel workflow-panel" hidden>
@@ -1632,7 +1641,8 @@
 <script src="studio-academics.js?v=1" defer></script>
 <script src="studio-shot-list-core.js?v=1" defer></script>
 <script src="studio-locations.js?v=1" defer></script>
-<script src="studio-owner-workspace.js?v=20261228-project-tools-1" defer></script>
+<script src="studio-milestones-core.js?v=1" defer></script>
+<script src="studio-owner-workspace.js?v=20261228-milestones-1" defer></script>
 <script src="studio-operations.js?v=20261228-locations-1" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261228-ash-1" defer></script>
@@ -1651,6 +1661,7 @@
 <script src="studio-creative-desk.js?v=1" defer></script>
 <script src="studio-captions.js?v=1" defer></script>
 <script src="studio-shot-list-ui.js?v=1" defer></script>
+<script src="studio-milestones-ui.js?v=1" defer></script>
 </body>
 </html>
 
