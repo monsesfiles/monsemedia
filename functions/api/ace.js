@@ -4,6 +4,8 @@ const BASE = 'main';
 const MODEL = '@cf/zai-org/glm-4.7-flash';
 const VISION_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const SPEECH_MODEL = '@cf/deepgram/aura-2-en';
+const GROQ_MODEL = 'openai/gpt-oss-20b';
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const SUPABASE = 'https://shbecujbizdpikbdgqgb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc';
 const FILES = new Set([
@@ -75,7 +77,35 @@ async function github(env, path, method='GET', data) {
   }
   return response.json();
 }
-function configured(env){return {ai:typeof env.AI?.run==='function',github:typeof env.ACE_GITHUB_TOKEN==='string'&&env.ACE_GITHUB_TOKEN.length>20};}
+function configured(env){
+  const ai=typeof env.AI?.run==='function';
+  return {ai,cloudflare:ai,groq:typeof env.GROQ_API_KEY==='string'&&env.GROQ_API_KEY.trim().length>20,github:typeof env.ACE_GITHUB_TOKEN==='string'&&env.ACE_GITHUB_TOKEN.length>20};
+}
+// Explicit opt-in per text request. No automatic provider fallback, no tools,
+// photos, authenticated Studio records, or credentials in the model payload.
+async function groqText(env,messages){
+  if(!configured(env).groq)fail(503,'Groq is not configured. Add GROQ_API_KEY as an encrypted Cloudflare Pages secret.','groq_not_configured');
+  if(messages.some(m=>typeof m.content!=='string'))fail(400,'Groq text chat does not accept photos.','groq_text_only');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+  try{
+    let response;
+    try{
+      response=await fetch(GROQ_ENDPOINT,{
+        method:'POST',redirect:'manual',signal:controller.signal,
+        headers:{'Authorization':'Bearer '+env.GROQ_API_KEY.trim(),'Content-Type':'application/json'},
+        body:JSON.stringify({model:GROQ_MODEL,messages,max_completion_tokens:1600,reasoning_effort:'low',temperature:0.35,stream:false})
+      });
+    }catch{fail(503,'Groq could not respond. Try again later.','groq_unavailable');}
+    if(response.status===429)fail(429,'Groq has reached a usage limit. Check your Groq account limits or try again later. Local Studio commands remain available.','groq_rate_limit');
+    if([401,403].includes(response.status))fail(503,'Groq rejected its server credential or model access. Check the encrypted key and your Groq account.','groq_auth');
+    if(!response.ok)fail(503,'Groq could not complete the request. Check provider status and account settings.','groq_unavailable');
+    let result;try{result=await response.json();}catch{fail(502,'Groq returned an unreadable response.','groq_response');}
+    // Only consume the final answer, never a model reasoning field or raw error.
+    const content=result?.choices?.[0]?.message?.content;
+    if(typeof content!=='string'||!content.trim())fail(422,'Groq returned no final answer. Try a shorter prompt.','groq_response');
+    return content;
+  }finally{clearTimeout(timer);}
+}
 function ready(env,ai=true) {const c=configured(env);if(!c.github || (ai&&!c.ai))fail(503,'ACE needs its Cloudflare AI binding and private GitHub token before it can edit.');}
 async function baseHead(env) {
   const result=await github(env,'/git/ref/heads/'+BASE);
@@ -179,8 +209,13 @@ async function plan(env, userId, body){
 }
 // Read-only conversation. No GitHub credentials, tools or website writes are used.
 async function ask(env,body){
-  if(typeof env.AI?.run!=='function')fail(503,'ACE needs its Cloudflare AI binding before you can talk to her.');
   const images=imagesFor(body.images);
+  // Unspecified provider preserves the original Cloudflare behaviour for older
+  // open Studio tabs. Only the updated, provider-labelled UI selects Groq.
+  const provider=body.provider??'cloudflare';
+  if(!['cloudflare','groq'].includes(provider))fail(400,'Unknown ACE AI provider.');
+  if(provider==='groq'&&images.length)fail(400,'Groq text chat does not accept photos. Remove attachments or use Cloudflare.','groq_text_only');
+  if(provider==='cloudflare'&&typeof env.AI?.run!=='function')fail(503,'This request needs the Cloudflare AI binding.');
   const intent=body.intent??'chat';
   if(intent!=='chat'&&intent!=='draft')fail(400,'Unknown conversation mode.');
   const tone=body.tone??'professional';
@@ -199,17 +234,19 @@ async function ask(env,body){
     : ' Answer creative, design and website questions. If asked to change the website, explain that Edit website mode makes a preview for approval. Give concise replies suitable for reading aloud.';
   const last=messages.length-1;
   messages[last]={role:'user',content:withImages(messages[last].content,images)};
-  let result;
-  try{result=await env.AI.run(images.length?VISION_MODEL:MODEL,{messages:[
-    {role:'system',content:system+rule},
-    ...messages
-  ],max_tokens:800,temperature:0.35});}
-  catch(error){generationError(error);}
-  const rawText=typeof result==='string'?result:result?.choices?.[0]?.message?.content??result?.response??result?.result?.response;
+  const allMessages=[{role:'system',content:system+rule},...messages];
+  let rawText;
+  if(provider==='groq')rawText=await groqText(env,allMessages);
+  else{
+    let result;
+    try{result=await env.AI.run(images.length?VISION_MODEL:MODEL,{messages:allMessages,max_tokens:800,temperature:0.35});}
+    catch(error){generationError(error);}
+    rawText=typeof result==='string'?result:result?.choices?.[0]?.message?.content??result?.response??result?.result?.response;
+  }
   if(typeof rawText!=='string')fail(422,'ACE could not produce a reply. Try asking again.');
   const answer=rawText.replace(/^\s*<think>[\s\S]*?<\/think>\s*/,'').trim().slice(0,2400);
   if(!answer)fail(422,'ACE could not produce a reply. Try asking again.');
-  return {answer};
+  return {answer,provider};
 }
 // Natural speech uses the existing Workers AI binding and an original feminine UK voice.
 async function speak(env,body){
@@ -292,7 +329,7 @@ export async function onRequest(context) {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
     stage=['status','ask','speak','plan','review'].includes(body.action)?body.action:'unknown action';
-    if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:MODEL,visionModel:VISION_MODEL});
+    if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:MODEL,visionModel:VISION_MODEL,textProvider:configured(env).groq?'groq':'cloudflare',groqModel:configured(env).groq?GROQ_MODEL:null});
     if(body.action==='ask')return reply(await ask(env,body));
     if(body.action==='speak')return await speak(env,body);
     if(body.action==='plan')return reply(await plan(env,userId,body));
@@ -303,4 +340,5 @@ export async function onRequest(context) {
     return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.',...(error instanceof HttpError&&error.code?{code:error.code}:!(error instanceof HttpError)?{code:'ace_internal_error'}:{}),...(['ai_daily_limit','voice_daily_limit'].includes(error?.code)?{resetAt:(()=>{const now=new Date();return Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1);})()}: {})},error instanceof HttpError?error.status:500);
   }
 }
+
 
