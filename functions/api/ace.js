@@ -326,41 +326,28 @@ function combineWavs(parts){
   let pos=20+fmt.length+fmtPad;write(pos,'data');view.setUint32(pos+4,length,true);pos+=8;for(const w of wavs){bytes.set(w.data,pos);pos+=w.data.length;}
   return bytes;
 }
-function speechEnabled(env){return env.ACE_GROQ_SPEECH_ENABLED==='true'&&groqConfigured(env);}
+function speechEnabled(env){return typeof env.ELEVENLABS_API_KEY==='string'&&!!env.ELEVENLABS_API_KEY.trim();}
 async function speak(env,body){
-  // Fail closed before sending any text or incurring speech usage. Keep the
-  // established error code so older open Studio tabs also handle the pause.
-  if(env.ACE_GROQ_SPEECH_ENABLED!=='true')fail(503,'Groq speech is paused until account access is verified. Use the installed British device voice.','voice_model_access');
-  if(body.consent!==true)fail(400,'Enable Groq voice before sending spoken text.');
-  if(typeof body.text!=='string'||!body.text.trim()||body.text.length>600)fail(422,'Groq voice supports short replies up to 600 characters here. Use the British device voice for longer replies.','voice_text_too_long');
-  if(!SPEECH_VOICES.has(body.voice))fail(400,'Choose a supported Groq female voice.');
-  if(!groqConfigured(env))fail(503,'Groq voice needs the encrypted Groq API key.','voice_binding_missing');
-  const parts=speechParts(body.text),audio=[],controller=new AbortController(),timer=setTimeout(()=>controller.abort(),21000);
+  if(!speechEnabled(env))fail(503,'ElevenLabs voice needs the encrypted ELEVENLABS_API_KEY in Cloudflare.','voice_binding_missing');
+  if(body.consent!==true)fail(400,'Enable ElevenLabs voice before sending spoken text.');
+  if(typeof body.text!=='string'||!body.text.trim()||body.text.length>600)fail(422,'Use device voice for replies longer than 600 characters.','voice_text_too_long');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),21000);
   try{
-    for(const input of parts){
-      // Groq receives only the selected speech text; the Studio auth token
-      // and GitHub key are never forwarded. No third-party fallback.
-      const result=await fetch('https://api.groq.com/openai/v1/audio/speech',{
-        method:'POST',redirect:'manual',signal:controller.signal,
-        headers:{Authorization:'Bearer '+env.GROQ_API_KEY.trim(),'Content-Type':'application/json'},
-        body:JSON.stringify({model:SPEECH_MODEL,voice:body.voice,input,response_format:'wav'})
-      });
-      if(!result.ok){
-        if(result.status===429)fail(429,'Groq voice has reached a usage limit. Use device voice or retry later.','voice_rate_limit');
-        if([401,403].includes(result.status))fail(503,'Groq denied access to its voice model. Use the device voice.','voice_model_access');
-        if([400,404,422].includes(result.status))fail(503,'Groq rejected this voice model or request. Use the device voice.','voice_model_access');
-        fail(503,'Groq voice could not respond. Use the device voice.','voice_provider_unavailable');
-      }
-      if(!/^audio\/(?:wav|wave|x-wav)|^application\/octet-stream/i.test(result.headers.get('Content-Type')||''))fail(502,'Groq voice did not return WAV audio.','voice_invalid_response');
-      try{audio.push(await boundedAudio(result));}catch{fail(502,'Groq voice did not deliver a complete audio file.','voice_invalid_response');}
-      if(audio.reduce((n,x)=>n+x.length,0)>AUDIO_LIMIT)fail(502,'Groq voice returned too much audio.','voice_invalid_response');
+    const result=await fetch('https://api.elevenlabs.io/v1/text-to-speech/wiF43F1vngB3iRFsbWhJ?output_format=mp3_44100_128',{
+      method:'POST',redirect:'manual',signal:controller.signal,
+      headers:{'xi-api-key':env.ELEVENLABS_API_KEY.trim(),'Content-Type':'application/json','Accept':'audio/mpeg'},
+      body:JSON.stringify({text:body.text,model_id:'eleven_multilingual_v2',voice_settings:{stability:0.55,similarity_boost:0.8,speed:0.95}})
+    });
+    if(!result.ok){
+      if(result.status===429)fail(429,'ElevenLabs voice usage limit reached.','voice_rate_limit');
+      if([401,403,404,422].includes(result.status))fail(503,'ElevenLabs rejected the key, voice or model.','voice_model_access');
+      fail(503,'ElevenLabs voice unavailable.','voice_provider_unavailable');
     }
-    let bytes;try{bytes=combineWavs(audio);}catch{fail(502,'Groq voice returned an unsupported WAV format.','voice_invalid_response');}
-    return new Response(bytes,{headers:{'Content-Type':'audio/wav','Content-Length':String(bytes.byteLength),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
-  }catch(error){
-    if(error instanceof HttpError)throw error;
-    fail(503,'Groq voice could not respond. Use the device voice.','voice_provider_unavailable');
-  }finally{clearTimeout(timer);}
+    if(!/^audio\\/mpeg/i.test(result.headers.get('Content-Type')||''))fail(502,'Invalid ElevenLabs audio.','voice_invalid_response');
+    const bytes=await boundedAudio(result);
+    if(!bytes.length)fail(502,'Empty ElevenLabs audio.','voice_invalid_response');
+    return new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  }catch(error){if(error instanceof HttpError)throw error;fail(503,'ElevenLabs voice unavailable.','voice_provider_unavailable');}finally{clearTimeout(timer);}
 }
 async function prepareReview(env,userId,body){
   ready(env,false);
@@ -401,7 +388,7 @@ export async function onRequest(context) {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
     stage=['status','apple_music_config','test_groq','test_groq_vision','ask','speak_groq','speak','plan','review'].includes(body.action)?body.action:'unknown action';
-    if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:groqModel(env),visionModel:VISION_MODEL,speechModel:SPEECH_MODEL,speechEnabled:speechEnabled(env),primaryProvider:'groq',apiVersion:API_VERSION});
+    if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:groqModel(env),visionModel:VISION_MODEL,speechModel:'eleven_multilingual_v2',speechProvider:'elevenlabs',speechEnabled:speechEnabled(env),primaryProvider:'groq',apiVersion:API_VERSION});
     if(body.action==='apple_music_config'){
       const token=env.APPLE_MUSIC_DEVELOPER_TOKEN;
       const enabled=env.STUDIO_APPLE_MUSIC_ENABLED==='true'&&typeof token==='string'&&token.length<4096&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
