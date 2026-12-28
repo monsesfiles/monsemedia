@@ -1,0 +1,15 @@
+const assert=require('assert');const t=require('../studio-tax-core.js');
+let e=t.estimate({status:'single',businessNet:50000});
+assert.strictEqual(e.seTax,7064.78);assert.strictEqual(e.agi,46467.61);assert.strictEqual(e.taxable,30367.61);assert.strictEqual(e.incomeTax,3396.11);assert.strictEqual(e.total,10460.89);
+assert.ok(e.setAsidePct>0.2&&e.setAsidePct<0.22);
+e=t.estimate({status:'single',businessNet:300});assert.strictEqual(e.seTax,0);
+e=t.estimate({status:'single',businessNet:-5000,w2:[{wages:40000,withheld:3000}]});assert.strictEqual(e.seTax,0);assert.strictEqual(e.agi,35000);
+e=t.estimate({status:'single',businessNet:10000,w2:[{wages:184500,withheld:0}]});assert.ok(Math.abs(e.seTax-267.815)<=0.01);
+assert.strictEqual(t.estimate({status:'bogus',businessNet:0}).std,16100);
+assert.strictEqual(t.estimate({status:'mfj',businessNet:0}).std,32200);
+assert.strictEqual(t.estimate({status:'single',businessNet:50000,stdOverride:16600}).std,16600);
+assert.strictEqual(t.bracketTax(50400,'single'),5800);
+assert.strictEqual(t.annualize(3000,3),12000);assert.strictEqual(t.annualize(3000,12),3000);
+const d=t.deadlines(2026);assert.deepStrictEqual(d.map(x=>x.date),['2026-04-15','2026-06-15','2026-09-15','2027-01-15']);
+assert.deepStrictEqual(t.deadlines(2025).map(x=>x.date),['2025-04-15','2025-06-16','2025-09-15','2026-01-15']);
+console.log('ok');

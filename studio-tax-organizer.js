@@ -1,14 +1,37 @@
-/* Tax preparation metadata only. No tax forms or identity numbers stored. */
+/* Tax preparation metadata and a planning estimate. No tax forms or identity numbers stored. */
 (() => {
   'use strict';
   const $=id=>document.getElementById(id),core=window.MonseFinanceCore;
   const items=[['employment','Employment documents (W-2, if applicable)'],['income','Business income records and payment statements'],['expenses','Business expense receipts and statements'],['education','Education-related records, if applicable'],['mileage','Business travel / mileage records, if applicable'],['prior','Prior-year return and relevant correspondence'],['review','Review classifications and records with your tax preparer']];
   const statuses=[['pending','To review'],['ready','Document located'],['na','Not applicable']];
+  const filing=[['single','Single'],['mfj','Married filing jointly'],['hoh','Head of household']];
   const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
-  const nowYear=()=>Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric'}).format(new Date()));
+  const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
+  const chicago=o=>Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',...o}).format(new Date()));
+  const nowYear=()=>chicago({year:'numeric'}),nowMonth=()=>chicago({month:'numeric'});
+  const todayIso=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'});
   const csv=v=>'"'+String(v??'').replace(/^[\s]*[=+@\-]/,m=>"'"+m).replace(/"/g,'""')+'"';
+  const amount=v=>v===''||v===null||v===undefined?null:Math.max(0,Number(v));
+  let coreLoad=null;
+  function loadTaxCore(){
+    if(window.MonseTaxCore)return Promise.resolve(window.MonseTaxCore);
+    coreLoad=coreLoad||new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='studio-tax-core.js';s.onload=()=>resolve(window.MonseTaxCore);s.onerror=()=>{coreLoad=null;reject(new Error('Tax estimate module could not load.'));};document.head.append(s);});
+    return coreLoad;
+  }
+  function businessNet(plan,year){
+    let value=0;const months=new Set();
+    for(const p of plan.budgetMonths||[]){
+      if(!String(p.month).startsWith(year+'-'))continue;
+      for(const r of p.income||[])if(r.scope==='Business'&&core.known(r.actual)){value+=core.cents(r.actual);months.add(p.month);}
+      for(const r of p.lines||[])if(r.scope==='Business'&&core.known(r.actual)){value-=core.cents(r.actual);months.add(p.month);}
+      for(const r of p.extras||[])if(r.scope==='Business'&&core.known(r.amount)){value-=core.cents(r.amount);months.add(p.month);}
+    }
+    return {value:value/100,months:months.size};
+  }
   window.MonseTaxOrganizer=Object.freeze({mount({getPlan,onEdit}){
     const year=$('financeTaxYear'),list=$('financeTaxChecklist'),notice=$('financeTaxStatus'),exportButton=$('financeTaxExport');if(!year||!list||!notice||!exportButton||!core)return null;
+    const panel=el('section');panel.id='financeTaxEstimate';panel.className='finance-ledger-group';list.after(panel);
+    let token=0;
     function render(){
       const plan=getPlan();list.replaceChildren();notice.textContent='';if(!plan)return;
       const value=year.value,record=plan.taxPrep?.[value]||{};
@@ -18,11 +41,74 @@
         select.addEventListener('change',()=>{if(getPlan()!==plan||year.value!==value)return;plan.taxPrep=plan.taxPrep&&typeof plan.taxPrep==='object'?plan.taxPrep:{};plan.taxPrep[value]={...(plan.taxPrep[value]||{}),[key]:select.value};onEdit();summary();});
         row.append(select);list.append(row);
       }
-      summary();
+      summary();renderEstimate();
     }
     function summary(){const record=getPlan()?.taxPrep?.[year.value]||{};const done=items.filter(([k])=>['ready','na'].includes(record[k])).length;notice.textContent=done+' of '+items.length+' items reviewed. Document readiness is self-reported; it does not determine tax eligibility.';}
+    function settings(plan){
+      const t=plan.taxEstimate=plan.taxEstimate&&typeof plan.taxEstimate==='object'?plan.taxEstimate:{};
+      t.status=filing.some(([v])=>v===t.status)?t.status:'single';
+      for(const k of ['w2','paid','std'])t[k]=t[k]&&typeof t[k]==='object'&&!Array.isArray(t[k])?t[k]:{};
+      return t;
+    }
+    function renderEstimate(){
+      const plan=getPlan(),run=++token;panel.replaceChildren();if(!plan)return;
+      const tax=window.MonseTaxCore;
+      if(!tax){panel.append(el('p','Loading tax estimate\u2026'));loadTaxCore().then(()=>{if(run===token)renderEstimate();}).catch(e=>{if(run===token){panel.replaceChildren(el('p',e.message));}});return;}
+      const y=Number(year.value),key=String(y),t=settings(plan);
+      const field=(label,value,type,fn,options)=>{
+        const l=el('label',label),i=el(options?'select':'input');
+        if(options){for(const [v,text] of options){const o=el('option',text);o.value=v;i.append(o);}}
+        else{i.type=type;if(type==='number'){i.min='0';i.max='99999999';i.step='.01';i.placeholder='0.00';}else i.maxLength=80;}
+        i.value=value??'';i.addEventListener('change',()=>{if(getPlan()!==plan||year.value!==key)return;fn(i.value);onEdit();calc();});l.append(i);return l;
+      };
+      panel.append(el('h4','Estimated federal tax (planning figure)'));
+      const intro=el('p','Based on the business income and expenses you recorded in the monthly ledger, plus any W-2 you enter. Texas has no state income tax. This is not a tax return or tax advice; your preparer sets the final figures.');intro.className='finance-ledger-muted';panel.append(intro);
+      if(y!==tax.params.year){const warn=el('p','These calculations use '+tax.params.year+' federal rates and limits. Figures for '+y+' are rough guides only; use your preparer\u2019s numbers for that year.');warn.className='finance-ledger-warnings';panel.append(warn);}
+      const top=el('div');top.className='finance-ledger-fields';
+      top.append(field('Filing status',t.status,'text',v=>t.status=v,filing),field('Standard deduction override ($, optional)',t.std[key],'number',v=>{const n=amount(v);if(n===null)delete t.std[key];else t.std[key]=n;}),field('Estimated payments already made for '+y+' ($)',t.paid[key],'number',v=>{const n=amount(v);if(n===null)delete t.paid[key];else t.paid[key]=n;}));
+      panel.append(top);
+      const w2=el('div');const head=el('h4','W-2 jobs for '+y);panel.append(head);
+      const rows=Array.isArray(t.w2[key])?t.w2[key]:(t.w2[key]=[]);
+      for(const job of rows){
+        const row=el('div');row.className='finance-ledger-fields';
+        const rm=el('button','Remove');rm.type='button';rm.className='finance-action';rm.addEventListener('click',()=>{if(!window.confirm('Remove this W-2 entry?'))return;t.w2[key]=rows.filter(x=>x!==job);onEdit();renderEstimate();});
+        row.append(field('Employer (label only)',job.employer,'text',v=>job.employer=v.slice(0,80)),field('W-2 wages, box 1 ($)',job.wages,'number',v=>job.wages=amount(v)),field('Federal tax withheld, box 2 ($)',job.withheld,'number',v=>job.withheld=amount(v)),rm);
+        w2.append(row);
+      }
+      const add=el('button','+ Add W-2');add.type='button';add.className='finance-action';add.addEventListener('click',()=>{if(rows.length>=10){notice.textContent='Maximum 10 W-2 entries per year.';return;}rows.push({employer:'',wages:null,withheld:null});onEdit();renderEstimate();});
+      panel.append(w2,add);
+      const out=el('div');out.setAttribute('aria-live','polite');panel.append(out);
+      function line(label,value,strong){const p=el('p');p.className='finance-ledger-muted';p.textContent=label+': '+value;if(strong)p.style.fontWeight='600';out.append(p);}
+      function calc(){
+        out.replaceChildren();
+        const net=businessNet(plan,key),month=y===nowYear()?nowMonth():12,over=t.std[key];
+        const base={status:t.status,w2:rows,stdOverride:over===undefined?null:over};
+        const ytd=tax.estimate({...base,businessNet:net.value});
+        line('Recorded business profit for '+y,usd(net.value)+(net.months?' ('+net.months+' ledger month'+(net.months===1?'':'s')+')':' (no business entries recorded yet)'));
+        line('Self-employment tax',usd(ytd.seTax));line('Federal income tax',usd(ytd.incomeTax));
+        if(ytd.addlMedicare>0)line('Additional Medicare tax',usd(ytd.addlMedicare));
+        line('Estimated total federal tax on what is recorded',usd(ytd.total),true);
+        if(ytd.withheld>0)line('Withheld from W-2 pay',usd(ytd.withheld));
+        const paid=Number(t.paid[key])||0;if(paid>0)line('Estimated payments made',usd(paid));
+        let useEst=ytd;
+        if(y===nowYear()&&net.months&&month<12){
+          const proj=tax.estimate({...base,businessNet:tax.annualize(net.value,month)});useEst=proj;
+          line('Projected full-year profit at this pace',usd(tax.annualize(net.value,month)));
+          line('Projected full-year federal tax',usd(proj.total),true);
+        }
+        if(net.value>0)line('Suggested set-aside',Math.round(useEst.setAsidePct*100)+'% of each business deposit (about '+usd(useEst.addedByBusiness)+' on the profit used above)',true);
+        const due=Math.max(0,useEst.total-useEst.withheld-paid);
+        line('Remaining after withholding and payments',usd(due));
+        const quarter=Math.max(0,due)/4,today=todayIso();
+        const table=el('table'),body=el('tbody');table.className='finance-ledger-muted';
+        for(const d of tax.deadlines(y)){const tr=el('tr'),a=el('td',d.label),b=el('td',d.date+(d.date<today?' (passed)':'')),c=el('td',d.date<today?'':usd(quarter));tr.append(a,b,c);body.append(tr);}
+        table.append(body);out.append(el('h4','Quarterly payment dates for '+y),table);
+        const n=el('p','Dates shift only for weekends, not holidays. Quarterly amounts are a simple one-quarter-each split of the remaining estimate. To avoid underpayment penalties, ask your preparer about the safe-harbor rules. Not included: credits, itemized or business-structure deductions, the qualified business income deduction, and state taxes.');n.className='finance-ledger-muted';out.append(n);
+      }
+      calc();
+    }
     function load(){const saved=year.value,now=nowYear();year.replaceChildren();for(let y=now;y>=now-6;y--){const o=el('option',String(y));o.value=String(y);year.append(o);}if([...year.options].some(o=>o.value===saved))year.value=saved;render();}
-    function clear(){list.replaceChildren();year.replaceChildren();notice.textContent='';}
+    function clear(){token++;list.replaceChildren();panel.replaceChildren();year.replaceChildren();notice.textContent='';}
     function report(){
       const plan=getPlan();if(!plan)return;const y=year.value,rows=[['Ledger month','Type','Date','Description','Category','Recorded amount USD','Notes']];
       for(const p of plan.budgetMonths||[]){if(!p.month.startsWith(y+'-'))continue;
