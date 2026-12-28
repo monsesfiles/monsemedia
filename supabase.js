@@ -159,7 +159,7 @@
    return {project,appointment,files,email_preferences:preferences,email_reminders:Object.fromEntries(attempts.map(r=>[r.kind,r])),reminder_email:project.email,clientHistory,capabilities:{appointments:true,emailReminders:true}};
   }
   if(action==="decision"&&method==="POST"){
-   if(project.signed_at||!["approved","more_info","declined"].includes(data.decision))throw new ApiError("Invalid project decision.",400);
+   if(project.signed_at||project.status==="cancelled"||!["approved","more_info","declined"].includes(data.decision))throw new ApiError("Invalid project decision.",400);
    const update={status:data.decision};
    if(data.decision==="approved"){
     const fields=["quote","duration","deliverables","turnaround","cancellation","usage_rights"];
@@ -169,7 +169,7 @@
    return {ok:true,project:take(await s.from("projects").update(update).eq("id",id).is("signed_at",null).select().single())};
   }
   if(action==="appointment"&&method==="POST"){take(await s.rpc("studio_schedule_appointment",{p_project:id,p_date:data.date,p_time:data.time,p_timezone:data.timezone,p_location:data.location}));return {ok:true};}
-  if(action==="appointment/cancel"&&method==="POST"){take(await s.from("appointments").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("project_id",id).select().single());return {ok:true};}
+  if(action==="appointment/cancel"&&method==="POST"){const mode=data?.mode;if(!["inquiry","session"].includes(mode))throw new ApiError("Refresh the page and choose a cancellation action.",400);const result=take(await s.rpc("studio_cancel_booking",{p_project:id,p_mode:mode}));if(result!==mode+"_cancelled")throw new ApiError("Cancellation could not be confirmed.");return {ok:true,result};}
   if(action==="files"&&method==="POST"){
    if(project.published)throw new ApiError("Gallery already published.");
    const files=data.getAll("files");if(!files.length)throw new ApiError("Select files.");

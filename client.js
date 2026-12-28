@@ -45,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
         signed: "CONTRACT SIGNED",
 
         declined: "PROJECT NOT ACCEPTED",
+        cancelled: "INQUIRY CANCELLED",
 
         delivered: "YOUR GALLERY IS READY"
 
@@ -66,6 +67,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         declined:
             "Unfortunately, I am unable to accept this project at this time. Thank you for considering Monse Media.",
+
+        cancelled:
+            "This inquiry has been cancelled. Contact Monse Media if you would like to start a new request.",
 
         delivered:
             "Your completed collection is ready! You can view and download your finished files below."
@@ -603,7 +607,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             $("status").style.color =
 
-                status === "declined"
+                ["declined","cancelled"].includes(status)
 
                     ? "#ff8888"
 

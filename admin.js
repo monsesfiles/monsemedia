@@ -40,6 +40,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let busy = false;
     let leaving = false;
     let appointmentEnabled = false;
+    let appointmentRecord = null;
+    const inquiryOrigin = row => row?.inquiry_origin === 'studio' ? 'Started by you' : row?.inquiry_origin === 'customer' ? 'Started by customer' : 'Origin not recorded';
+    const cancelMode = () => !project || project.status === 'cancelled' ? null : appointmentRecord?.status === 'confirmed' ? 'session' : (!appointmentRecord || appointmentRecord.status === 'cancelled') && !project.signed_at && !project.published && ['pending','more_info','approved'].includes(project.status) ? 'inquiry' : null;
     let overviewRows=[], upcomingRequest=0;
 
 
@@ -114,6 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         show("projectPortfolioLink", false);
 
         appointmentEnabled = false;
+        appointmentRecord = null;
 
         show("projectPanel", false);
 
@@ -132,6 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "detailEmail",
             "detailService",
             "detailEvent",
+            "detailOrigin",
             "detailDate",
             "detailLocation",
             "detailAddress",
@@ -557,7 +562,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row.event_date,
 
-            row.status || "pending"
+            row.status || "pending", inquiryOrigin(row)
 
         ].filter(Boolean).join(" · ");
 
@@ -608,13 +613,13 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderStudioOverview(){
         const box=$("studioProjectOverview");if(!box)return;
         const q=($("studioProjectSearch")?.value||"").trim().toLowerCase(),filter=$("studioProjectFilter")?.value||"all";
-        const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="active"&&["approved","signed"].includes(stage)||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date].some(v=>String(v||"").toLowerCase().includes(q)));});
+        const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="active"&&["approved","signed"].includes(stage)||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date,inquiryOrigin(r)].some(v=>String(v||"").toLowerCase().includes(q)));});
         box.replaceChildren();const frag=document.createDocumentFragment();
         for(const r of rows){
             const b=document.createElement("button");b.type="button";b.className="noir-project-row";
             const name=document.createElement("span"),initial=document.createElement("span"),info=document.createElement("span"),title=document.createElement("strong"),service=document.createElement("small");
             name.className="noir-project-name";initial.className="noir-initials";initial.setAttribute("aria-hidden","true");initial.textContent=String(r.name||"Client").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
-            title.textContent=r.name||"Unnamed client";service.textContent=[r.service,r.event_type].filter(Boolean).join(" · ")||"Project";info.append(title,service);name.append(initial,info);
+            title.textContent=r.name||"Unnamed client";service.textContent=[r.service,r.event_type,inquiryOrigin(r)].filter(Boolean).join(" · ")||"Project";info.append(title,service);name.append(initial,info);
             const date=document.createElement("span");date.className="noir-project-date";date.textContent=r.event_date||"No date";
             const badge=document.createElement("span");const stage=overviewStage(r);badge.className="noir-project-status";badge.dataset.stage=stage;badge.textContent=stageLabel[stage]||folderLabel(stage,"Project");
             b.append(name,date,badge);b.setAttribute("aria-label","Review "+title.textContent+" — "+badge.textContent);
@@ -651,7 +656,7 @@ document.addEventListener("DOMContentLoaded", () => {
         el.replaceChildren(frag);
     }
     function commandProject(row) {
-        return {title:row.name||"Unnamed client",sub:[row.service,row.event_type].filter(Boolean).join(" · ")||"Project",status:stageLabel[overviewStage(row)]||"Project",
+        return {title:row.name||"Unnamed client",sub:[row.service,row.event_type,inquiryOrigin(row)].filter(Boolean).join(" · ")||"Project",status:stageLabel[overviewStage(row)]||"Project",
             open:()=>{if(!signedIn||busy||leaving)return;closeArchiveDialog();void selectProject(row.id);$("studioProjectReview")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}};
     }
     async function refreshStudioUpcoming(){
@@ -727,9 +732,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const current = rows.filter(
 
-            row => !isArchived(row)
+            row => !isArchived(row) && row.status !== "cancelled"
 
         );
+        const cancelled = rows.filter(row => row.status === "cancelled");
 
         const past = rows.filter(isArchived);
 
@@ -737,7 +743,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             "projectCount",
 
-            `${current.length} CURRENT · ${past.length + privateArchive.rows.length} ARCHIVED`
+            `${current.length} CURRENT · ${cancelled.length} CANCELLED · ${past.length + privateArchive.rows.length} ARCHIVED`
 
         );
 
@@ -766,7 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row => String(row.id) === String(selectedId || new URLSearchParams(location.search).get("project"))
 
-        ) || current[0] || past[0];
+        ) || current[0] || past[0] || cancelled[0];
 
         const includesNext = group => group.some(
 
@@ -805,6 +811,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
+
+        if (cancelled.length) {
+            const folder = archiveFolder("Cancelled inquiries", cancelled.length, "cancelled", expanded.has("cancelled") || includesNext(cancelled));
+            for (const row of cancelled) folder.contents.append(projectCard(row));
+            list?.append(folder.folder);
+        }
 
         /* ==========================================
            PAST CLIENTS FOLDER
@@ -1221,7 +1233,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const locked =
 
-            !project || !!project.signed_at;
+            !project || !!project.signed_at || project.status === "cancelled";
 
         $("approvalForm")
 
@@ -1245,9 +1257,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             "appointmentFields",
 
-            !appointmentEnabled
+            !appointmentEnabled || project?.status === "cancelled"
 
         );
+        const mode = cancelMode();
+        disable("cancelAppointment", !appointmentEnabled || !mode);
+        text("cancelAppointment", mode === "inquiry" ? "CANCEL INQUIRY" : mode === "session" ? "CANCEL SESSION" : "NO ACTIVE SESSION");
 
         disable(
 
@@ -1396,7 +1411,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderSession(details) {
 
-        const a = details.appointment || {};
+        appointmentRecord = details.appointment || null;
+        const a = appointmentRecord || {};
 
         const prefs = details.email_preferences;
 
@@ -1605,7 +1621,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             appointmentEnabled
 
-                ? ""
+                ? (project?.status === "cancelled" ? "Inquiry cancelled. The record is retained." : a.status === "cancelled" ? "Session cancelled. Reschedule if needed, or cancel the unsigned inquiry." : !a.id ? "No confirmed session yet." : "")
 
                 : "Scheduling is not connected yet."
 
@@ -1722,6 +1738,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             project = details.project;
+            text("detailOrigin", inquiryOrigin(project));
             const serviceCategory=service=>{const value=String(service||"").toLowerCase();return /video|film/.test(value)?"videography":/graphic|brand/.test(value)?"graphic-design":/web/.test(value)?"web-design":"photography";};
             fill("projectPublishCategory",project.portfolio_category||serviceCategory(project.service));
             disable("projectPublishCategory",!!project.published);
@@ -2274,7 +2291,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 !ready() ||
 
-                !appointmentEnabled
+                !appointmentEnabled || project?.status === "cancelled"
 
             ) return;
 
@@ -2425,15 +2442,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         () => {
 
+            const mode = cancelMode();
             if (
 
                 !ready() ||
 
-                !appointmentEnabled ||
+                !appointmentEnabled || !mode ||
 
                 !confirm(
 
-                    "Cancel this session and its pending reminders?"
+                    mode === "inquiry" ? "Cancel this inquiry? Its quote and payment history will be retained; no refunds are issued automatically." : "Cancel this session and its pending reminders? The inquiry and agreement remain available for rescheduling."
 
                 )
 
@@ -2455,7 +2473,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         "POST",
 
-                        {}
+                        {mode}
 
                     );
 
@@ -2469,14 +2487,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     }
 
-                    if (await selectProject(id)) {
+                    await loadProjects();
+                    if (String(selectedId) === String(id) && project) {
                         void refreshStudioUpcoming();
 
                         message(
 
                             "appointmentStatus",
 
-                            "Session cancelled."
+                            mode === "inquiry" ? "Inquiry cancelled. Records retained." : "Session cancelled."
 
                         );
 
