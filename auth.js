@@ -863,6 +863,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const form = $("booking-form");
 
         let verified = false;
+        let sessionInvalidated = false;
+        document.addEventListener("monse:booking-draft-locked", () => {
+            sessionInvalidated = true;
+            lock("Sign in to continue your booking. Saved progress stays in your account.");
+        });
 
 
         /* LOCK PRIVATE BOOKING FORM */
@@ -970,8 +975,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             /* Restore private saved progress before enabling the form. */
-            await window.MonseBookingDraft?.initialize(p);
-            if (leaving) return;
+            const draftAccess = await window.MonseBookingDraft?.initialize(p);
+            if (leaving || sessionInvalidated || draftAccess === false) return;
 
             /* UNLOCK RETURNING CLIENT BOOKING */
 

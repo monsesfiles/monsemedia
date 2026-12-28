@@ -89,9 +89,11 @@
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"><link rel="stylesheet" href="ash-avatar.css?v=1">
 <link rel="stylesheet" href="studio-creative.css?v=1">
+<link rel="stylesheet" href="studio-project-margin.css?v=1">
 <link rel="stylesheet" href="studio-attention.css?v=1">
 <link rel="stylesheet" href="studio-capacity.css?v=1">
 <link rel="stylesheet" href="studio-personal-scenarios.css?v=1">
+<link rel="stylesheet" href="studio-creative-desk.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -355,6 +357,32 @@
 <a href="#studioPortfolio"><strong>Portfolio tools</strong><small>Arrange and select your published work</small></a>
 <a id="studioPalette" href="palettes.html"><strong>Color palette studio ↗</strong><small>Open the dedicated palette generator</small></a>
 </div></section>
+<details class="ops-website-links" id="studioProjectMargin">
+<summary>Project profitability · Time &amp; costs</summary>
+<p class="admin-muted">Compare your quote, verified direct costs, and estimated or recorded time. Results are planning figures before overhead and taxes, not verified revenue, take-home pay, or a price recommendation. Nothing is saved or sent.</p>
+<form autocomplete="off" novalidate>
+<div class="project-margin-fields">
+<label>Quoted revenue (USD)<input name="quote" inputmode="decimal" type="text" maxlength="12" placeholder="Required"></label>
+<fieldset><legend>Verified direct costs (USD)</legend>
+<label>Contractors &amp; vendors<input name="vendor" inputmode="decimal" type="text" maxlength="12" placeholder="0"></label>
+<label>Prints, delivery &amp; supplies<input name="materials" inputmode="decimal" type="text" maxlength="12" placeholder="0"></label>
+<label>Project travel costs<input name="travelCost" inputmode="decimal" type="text" maxlength="12" placeholder="0"></label>
+<label>Other direct costs<input name="otherCost" inputmode="decimal" type="text" maxlength="12" placeholder="0"></label></fieldset>
+<fieldset><legend>Hours</legend>
+<label>Shooting or design work<input name="shoot" inputmode="decimal" type="text" maxlength="9" placeholder="0"></label>
+<label>Editing &amp; production<input name="edit" inputmode="decimal" type="text" maxlength="9" placeholder="0"></label>
+<label>Travel time<input name="travelTime" inputmode="decimal" type="text" maxlength="9" placeholder="0"></label>
+<label>Prep &amp; admin<input name="admin" inputmode="decimal" type="text" maxlength="9" placeholder="0"></label></fieldset>
+</div>
+<div class="owner-private-actions"><button type="submit" class="admin-button">Calculate project estimate</button><button type="button" class="admin-button-outline" data-margin-clear>Clear estimate</button></div>
+</form>
+<p class="admin-muted" data-margin-status role="status"></p>
+<dl class="project-margin-result" data-margin-result hidden>
+<div><dt>Quoted revenue</dt><dd data-margin-quote></dd></div><div><dt>Direct costs</dt><dd data-margin-costs></dd></div>
+<div><dt>Quote minus direct costs</dt><dd data-margin-net></dd></div><div><dt>Time included</dt><dd data-margin-time></dd></div>
+<div><dt>Margin on quote</dt><dd data-margin-margin></dd></div><div><dt>Effective hourly after direct costs</dt><dd data-margin-hourly></dd></div>
+</dl>
+</details>
 <details class="ops-website-links creative-prep" id="studioCreativePlanner"><summary>Creative prep · Shot list &amp; call sheet</summary>
 <p class="admin-muted">Build a private, editable shoot plan. This draft stays in this tab until you download it. It does not confirm a booking or notify anyone. Only enter details you are authorized to use.</p>
 <form>
@@ -374,6 +402,41 @@
 <div class="owner-private-actions"><button type="button" data-creative-template class="admin-button-outline">Load service template</button><button type="submit" class="admin-button">Generate draft</button><button type="button" data-creative-download class="admin-button-outline" disabled>Download draft</button></div>
 </form><p data-creative-status class="admin-muted" role="status"></p>
 <div class="creative-prep-checks" data-creative-checks aria-label="Shot checklist"></div><pre class="creative-prep-preview" data-creative-preview aria-label="Draft call sheet"></pre>
+</details>
+<details class="ops-website-links creative-desk" id="studioCreativeDesk">
+  <summary>Creative Desk · Idea vault &amp; content calendar</summary>
+  <p class="admin-muted">Capture ideas and plan drafts in a private tab. Nothing is published, sent to AI, scheduled or connected to social accounts. Don't paste client records or credentials.</p>
+  <h3 data-desk-editor-title>New draft</h3>
+  <form>
+    <div class="creative-desk-fields">
+      <label>Draft type<select name="type"><option value="idea">Idea</option><option value="post">Planned post</option></select></label>
+      <label>Title<input name="title" maxlength="120" required></label>
+      <label>Tags<input name="tags" maxlength="180"></label>
+      <label>Draft stage<select name="state"><option value="draft">Draft</option><option value="ready">Ready to review</option><option value="reviewed">Reviewed by you</option></select></label>
+      <label>Rights status<select name="rights"><option value="unknown">Not checked</option><option value="personal">Private reference only</option><option value="owner-confirmed">Owner marked review complete</option></select></label>
+      <label>Reference / rights note<input name="reference" maxlength="240"></label>
+      <label data-desk-wide>Concept or draft caption<textarea name="note" rows="4" maxlength="1000"></textarea></label>
+    </div>
+    <div class="creative-desk-fields" data-desk-post-fields hidden>
+      <label>Planned date<input type="date" name="date"></label>
+      <label>Proposed channel<input name="channel" maxlength="60" placeholder="e.g. portfolio, Instagram or newsletter"></label>
+    </div>
+    <button type="submit" class="admin-button">Keep draft in this tab</button>
+    <button type="button" class="admin-button-outline" data-desk-new>New blank draft</button>
+  </form>
+  <p data-desk-message role="status" class="admin-muted"></p>
+  <div class="creative-desk-fields">
+    <label>Search drafts<input type="search" data-desk-search maxlength="120"></label>
+    <label>Any date in the content week<input type="date" data-desk-date></label>
+  </div>
+  <h3>Ideas</h3><ul data-desk-ideas></ul>
+  <h3>Weekly content drafts</h3><div class="creative-desk-week" data-desk-calendar></div>
+  <details><summary>Draft posts outside this week</summary><ul data-desk-later></ul></details>
+  <label class="creative-desk-archive-control"><input type="checkbox" data-desk-archive> Show archived drafts</label><ul data-desk-archive-list hidden></ul>
+  <h3>Manual backup</h3>
+  <p class="admin-muted">Drafts clear when you leave the page or sign out. A manual backup is an unencrypted JSON file that stays wherever you save it. Import adds new drafts without overwriting matching entries.</p>
+  <button type="button" class="admin-button-outline" data-desk-export>Download private backup</button>
+  <label>Import Creative Desk backup<input type="file" accept=".json,application/json" data-desk-import></label>
 </details>
 <details class="ops-website-links"><summary>Private production &amp; payment planning</summary><p class="admin-muted">Manual records only. Confirm receipts separately. Consent is recorded here, but this planning section does not authorize gallery access, payment collection, or publication.</p><div class="owner-private-actions"><button type="button" data-owner-add="projects" class="admin-button-outline">+ Add project record</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerProjectPlans" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></details><details class="ops-website-links"><summary>Public website links</summary><nav class="ops-links" aria-label="Public website">
 <a href="index.html">Home</a><a href="about.html">About</a><a href="portfolio.html">Public portfolio</a><a href="contact.html">Contact &amp; booking</a><a href="client.html">Client portal</a>
@@ -1373,7 +1436,7 @@
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261227-workflow" defer></script>
-    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261228-cleanup-1" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261228-finder-1" defer></script>
     <script src="studio-planner.js?v=20261228-capacity-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1414,6 +1477,7 @@
       </div>
       <div class="ace-chat-tools" id="aceChatTools"><span>Conversation</span><button type="button" id="aceNewChat" class="ace-secondary">New chat</button></div>
       <div class="ace-local-commands" aria-label="Local studio commands"><span>Studio commands · no cloud AI</span><div><button type="button" class="ace-secondary" data-ace-local="Studio briefing">Briefing</button><button type="button" class="ace-secondary" data-ace-local="Reminders">Reminders</button><button type="button" class="ace-secondary" data-ace-local="Pending inquiries">Inquiries</button><button type="button" class="ace-secondary" data-ace-local="Next session">Next session</button><button type="button" class="ace-secondary" data-ace-local="Active projects">Projects</button></div></div>
+      <details class="ace-protocols"><summary>Find a Studio record</summary><p class="ace-note">Try “Find project named River,” “Find inquiry by type graduation,” “Find gallery named sunset,” or “Open calendar.” Only the records already loaded in this Studio are searched. No cloud AI, payment, or record changes.</p></details>
       <details id="aceProtocols" class="ace-protocols"><summary>Ash protocols</summary><p class="ace-note">Private routines based on loaded Studio records. No cloud AI or automatic changes.</p><div class="ace-protocol-buttons"><button type="button" class="ace-secondary" data-ace-protocol="Morning protocol">Morning</button><button type="button" class="ace-secondary" data-ace-protocol="Studio protocol">Studio</button><button type="button" class="ace-secondary" data-ace-protocol="Week ahead">Week ahead</button><button type="button" class="ace-secondary" data-ace-protocol="End of day protocol">End of day</button><button type="button" class="ace-secondary" data-ace-protocol="Creative protocol">Creative</button><button type="button" class="ace-secondary" data-ace-protocol="System diagnostics">Diagnostics</button></div></details>
       <div id="aceConversation" class="ace-conversation" aria-label="Conversation with Ash" role="log" aria-live="polite"></div>
       <div id="aceToneWrap" class="ace-tone" hidden><label for="aceTone" class="ace-label">Tone</label><select id="aceTone" class="ace-mode"><option value="professional">Professional</option><option value="kind">Kind &amp; warm</option><option value="friendly">Friendly</option><option value="firm">Firm &amp; respectful</option><option value="casual">Casual</option><option value="concise">Short &amp; direct</option></select></div>
@@ -1473,7 +1537,8 @@
 <script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
 <script src="ace-local.js?v=20261228-ash-1" defer></script>
 <script src="ash-studio-music.js?v=1" defer></script>
-<script src="ace.js?v=20261228-apple-music-1" defer></script>
+<script src="studio-ash-finder.js?v=1" defer></script>
+<script src="ace.js?v=20261228-finder-1" defer></script>
 <script src="studio-gmail.js?v=2" defer></script>
 <script src="ash-device-voice.js?v=1" defer></script>
 <script src="ace-voice.js?v=20261228-ash-1" defer></script>
@@ -1496,10 +1561,13 @@
 
 <script src="studio-creative-core.js?v=1" defer></script>
 <script src="studio-creative-ui.js?v=1" defer></script>
+<script src="studio-project-margin.js?v=1" defer></script>
 <script src="studio-attention.js?v=1" defer></script>
 <script src="studio-capacity-core.js?v=1" defer></script>
 <script src="studio-capacity-ui.js?v=1" defer></script>
 <script src="studio-personal-scenarios.js?v=1" defer></script>
+<script src="studio-creative-desk-core.js?v=1" defer></script>
+<script src="studio-creative-desk.js?v=1" defer></script>
 </body>
 </html>
 

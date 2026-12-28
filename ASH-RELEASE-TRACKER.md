@@ -34,3 +34,11 @@ This tracks the client assistant's 100 proposed topics and the [Studio master ch
 - Client toolbox adds local print crop and resolution guidance, USB capacity estimates, a location comparison, a generic prep-note download, a draft relative event timeline and a blank creative brief.
 - Studio adds private manual credit history and editable debt/credit actions, weekly capacity and work-shift estimates, and temporary moving and vehicle comparisons. No public availability, bookings, balances or externally held records are changed.
 - The user's computer, inboxes and provider accounts are not needed for these changes. Live authenticated end-to-end checks and provider setup are still separate.
+
+## Booking recovery and Creative Desk
+
+- Booking Draft keeps entered text and attachment references on a recoverable discard failure; discard, save and submit no longer compete for the same draft. The page clears private fields and pauses pending draft work at sign-out. Tests used synthetic records, with no real inquiry creation.
+- Creative Desk offers session-only ideas, editable weekly content drafts and explicit local backup/import, which is not an encrypted archive. Nothing is scheduled or published externally.
+- Project profitability offers quote-minus-direct-cost and effective hourly estimates using only owner-entered information; it neither verifies revenue nor posts ledger records.
+
+- Ash can look up already-loaded Studio project, inquiry, gallery and session summaries in English or Spanish. Explicit private lookups, including misses, stay in Studio and do not enter the cloud conversation history. Calendar, project, gallery and settings routes use existing Studio navigation.

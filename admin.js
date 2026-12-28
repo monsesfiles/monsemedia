@@ -44,6 +44,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const inquiryOrigin = row => row?.inquiry_origin === 'studio' ? 'Started by you' : row?.inquiry_origin === 'customer' ? 'Started by customer' : 'Origin not recorded';
     const cancelMode = () => !project || project.status === 'cancelled' ? null : appointmentRecord?.status === 'confirmed' ? 'session' : (!appointmentRecord || appointmentRecord.status === 'cancelled') && !project.signed_at && !project.published && ['pending','more_info','approved'].includes(project.status) ? 'inquiry' : null;
     let overviewRows=[], upcomingRequest=0;
+    let ashRecordIndex={};
+    const ashList=(status,rows)=>Object.freeze({status,rows:Object.freeze(rows.map(row=>Object.freeze({...row,types:Object.freeze(row.types)})))});
+    window.MonseStudioRecords=Object.freeze({snapshot(){
+        return signedIn&&!leaving&&$('workspace')?.hidden===false?Object.freeze({...ashRecordIndex}):null;
+    }});
+
 
 
     /* ==========================================
@@ -240,7 +246,7 @@ document.addEventListener("DOMContentLoaded", () => {
             list?.replaceChildren();
 
             text("projectCount", "0 PROJECTS");
-            overviewRows=[];upcomingRequest++;
+            overviewRows=[];ashRecordIndex={};upcomingRequest++;
             for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])text(id,"—");
             $("studioProjectOverview")?.replaceChildren();text("studioOverviewResult","—");
             for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Loading studio records…");
@@ -668,18 +674,29 @@ document.addEventListener("DOMContentLoaded", () => {
             if(r.error)throw r.error;
             if(signedIn&&!leaving&&token===upcomingRequest){
                 text("studioUpcomingCount",countLabel(r.count));
-                commandRecords("commandUpcomingRecords",(r.data||[]).map(row=>{
+                const summaries=(r.data||[]).map(row=>{
                     const project=Array.isArray(row.projects)?row.projects[0]:row.projects;
-                    return {title:project?.name||"Confirmed session",sub:[project?.service,commandDate(row.starts_at)].filter(Boolean).join(" · "),href:"#studioPlanner"};
-                }),"No upcoming sessions.");
+                    return {title:project?.name||"Confirmed session",types:[project?.service].filter(Boolean),date:commandDate(row.starts_at),status:"Confirmed"};
+                });
+                ashRecordIndex.sessions=ashList(Number.isInteger(r.count)&&r.count===summaries.length?"ready":"partial",summaries);
+                commandRecords("commandUpcomingRecords",summaries.map(row=>({title:row.title,sub:[...row.types,row.date].join(" · "),href:"#studioPlanner"})),"No upcoming sessions.");
             }
         }
-        catch{if(signedIn&&!leaving&&token===upcomingRequest){text("studioUpcomingCount","—");commandEmpty("commandUpcomingRecords","Upcoming sessions unavailable.");}}
+        catch{if(signedIn&&!leaving&&token===upcomingRequest){ashRecordIndex.sessions=ashList("unavailable",[]);text("studioUpcomingCount","—");commandEmpty("commandUpcomingRecords","Upcoming sessions unavailable.");}}
         finally{if(signedIn&&!leaving&&token===upcomingRequest)window.dispatchEvent(new Event("monse:studio-schedule-updated"));}
     }
     function updateStudioOverview(rows,archive){
         overviewRows=rows.slice();
         const inquiries=rows.filter(r=>["pending","more_info"].includes(overviewStage(r))),active=rows.filter(r=>["approved","signed"].includes(overviewStage(r))),delivered=rows.filter(r=>!!r.published);
+        const ashProject=row=>({id:String(row.id||""),title:row.name||"Unnamed client",types:[row.service,row.event_type].filter(Boolean),
+            date:row.event_date||"",status:stageLabel[overviewStage(row)]||"Project"});
+        ashRecordIndex.projects=ashList("ready",rows.map(ashProject));
+        ashRecordIndex.inquiries=ashList("ready",inquiries.map(ashProject));
+        const galleryRows=[
+            ...archive.rows.map(row=>({id:String(row.id||""),target:"delivery",title:row.title||"Untitled gallery",types:[],date:row.session_date||"",status:"Published"})),
+            ...delivered.map(ashProject)
+        ];
+        ashRecordIndex.galleries=ashList(archive.failed?"partial":"ready",galleryRows);
         text("studioInquiryCount",countLabel(inquiries.length));
         text("studioActiveCount",countLabel(active.length));
         text("studioGalleryCount",archive.failed?"—":countLabel(delivered.length+archive.rows.length));
