@@ -2,6 +2,7 @@
 @import url("studio-sections.css?v=20261227-1");
 @import url("studio-finance-refresh.css?v=20261227-1");
 @import url("studio-workflow-refresh.css?v=20261227-1");
+@import url("studio-ash-refresh.css?v=20261227-1");
 /* Compact notification inbox, aligned with the existing Studio / Client Space palette. */
 .notice-panel{margin-block:1rem;min-width:0;scroll-margin-top:6rem}
 .notice-panel[hidden]{display:none!important}
