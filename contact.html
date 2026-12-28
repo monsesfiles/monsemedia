@@ -1877,7 +1877,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             const ashQuestion = sessionStorage.getItem("monse-ash-contact-draft");
             if (ashQuestion) sessionStorage.removeItem("monse-ash-contact-draft");
             if (printRequest || ashQuestion) {
-                normalSubject = printRequest ? "Gallery print request for Monsé" : "Client Space question for Monsé";
+                normalSubject = printRequest ? "Gallery print request for Monsé" : "Ace · Client Space question for Monsé";
                 setMode("message");
                 if (!textarea.value) textarea.value = printRequest || ashQuestion.slice(0, 180);
             }
