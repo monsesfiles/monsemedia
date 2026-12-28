@@ -26,3 +26,11 @@ This tracks the client assistant's 100 proposed topics and the [Studio master ch
 - Gmail setup is documented in [STUDIO-GMAIL-SETUP.md](STUDIO-GMAIL-SETUP.md). Studio triages a limited unread sample using sender/subject and Gmail labels, and prepares copy-ready drafts. Optional archive removes only Inbox from messages individually reviewed and confirmed; no sends or permanent deletion. Google setup, Pages setup and separate account consent are required. The school may restrict third-party apps.
 - Apple Music setup is documented in [STUDIO-APPLE-MUSIC.md](STUDIO-APPLE-MUSIC.md). It controls only the official Apple player in this Studio tab. It is off until developer configuration and owner authorization, and does not replace the native Music app.
 - Customer questions still use the existing client-reviewed Formspree contact flow and Studio record mirroring. An Ash-specific live delivery has not been tested. The Studio reminder worker supports existing bookings/payments notices and an optional hourly setting for a once-per-Central-day digest to its configured owner inbox. A new digest setting has not been activated. Private student and inbox contents are not included.
+
+## No-new-access batch
+
+- Ash also appears after an invitation is verified on the service page and after gallery authorization succeeds. In-page guidance preserves the original link; changing to a different service invite clears old content before checking access again.
+- Dashboard gallery rendering ignores work from a prior signed-in session. Synthetic browser checks exercised portfolio category slots, paging and favorite-download behavior; no live client records or submissions used.
+- Client toolbox adds local print crop and resolution guidance, USB capacity estimates, a location comparison, a generic prep-note download, a draft relative event timeline and a blank creative brief.
+- Studio adds private manual credit history and editable debt/credit actions, weekly capacity and work-shift estimates, and temporary moving and vehicle comparisons. No public availability, bookings, balances or externally held records are changed.
+- The user's computer, inboxes and provider accounts are not needed for these changes. Live authenticated end-to-end checks and provider setup are still separate.

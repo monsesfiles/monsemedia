@@ -1,0 +1,9 @@
+.studio-personal-scenarios .scenario-fields,.studio-personal-scenarios .scenario-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.studio-personal-scenarios .scenario-fields input{box-sizing:border-box;width:100%;margin-top:5px}
+.studio-personal-scenarios .scenario-results div{padding:.5rem .7rem;border:1px solid #74505a;border-radius:8px}
+.studio-personal-scenarios .scenario-results dd{margin:3px 0 0;font-weight:600}
+.studio-personal-scenarios form+form{margin-top:1.5rem;padding-top:1rem;border-top:1px solid #74505a}
+.studio-personal-scenarios .scenario-checklist{display:grid;gap:4px;margin:.75rem 0}
+.studio-personal-scenarios .scenario-checklist label{min-height:42px;display:flex;align-items:center;gap:10px}
+.studio-personal-scenarios .scenario-checklist input{width:20px;height:20px;margin:0}
+@media(max-width:620px){.studio-personal-scenarios :is(.scenario-fields,.scenario-results){grid-template-columns:minmax(0,1fr)}}

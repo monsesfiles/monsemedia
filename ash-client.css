@@ -62,3 +62,8 @@
 
 #clientAshDialog .ash-client-topics summary { cursor: pointer; color: #f0c7cd; padding: 5px 0; font-size: 12px; }
 #clientAshDialog .ash-client-topics select { width: 100%; min-height: 44px; border-radius: 8px; background: #251a24; color: #fff9f6; border: 1px solid #94606b; padding: 5px; font-size: 16px; }
+#clientAshDialog .ash-crop-preview { position:relative; display:grid; place-items:center; width:min(100%, calc(104px * var(--crop-ratio))); max-height:104px; aspect-ratio:var(--crop-ratio); background:#271f2c; border:1px solid #ae8d97; }
+#clientAshDialog .ash-crop-preview[hidden] { display:none; }
+#clientAshDialog .ash-crop-area { width:var(--crop-width); height:var(--crop-height); border:2px dashed #ffd2dc; background:#733550; }
+#clientAshDialog .ash-client-draft { max-height:13em; overflow:auto; margin-block:8px; padding:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:#fff4f8; background:#271f2c; border:1px solid #ae8d97; border-radius:7px; }
+#clientAshDialog .ash-client-draft[hidden] { display:none; }

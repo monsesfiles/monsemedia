@@ -19,6 +19,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const status = (value="",error=false)=>{$("plannerStatus").textContent=value;$("plannerStatus").classList.toggle("is-error",error);};
     let db=null,owner=null,opened=false,loaded=false,busy=false,generation=0,calendarRequest=0;
     let tasks=[],saved="",selected=localDate(Date.now()),month=selected.slice(0,7),appointments=[],calendarState="loading";
+    const clock=new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    window.MonseStudioPlanner=Object.freeze({capacitySnapshot(){
+        if(workspace.hidden||!opened||!owner||calendarState!=="ready"||appointments.length>=500)return null;
+        return {month,starts:appointments.filter(a=>typeof a.starts_at==="string"&&Number.isFinite(Date.parse(a.starts_at)))
+            .map(a=>({day:localDate(a.starts_at),time:clock.format(new Date(a.starts_at))})).filter(a=>a.day.startsWith(month+"-"))};
+    }});
     const live = token => opened && !workspace.hidden && token===generation;
     const changed = () => loaded && snapshot()!==saved;
     function controls(){
