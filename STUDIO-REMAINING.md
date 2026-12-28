@@ -173,3 +173,6 @@ Use the existing private owner workspace, financial ledger, academic and goals t
 
 ### Speech endpoint follow-up
 - Groq speech is paused server-side by default until model access is verified and the owner approves any charge implications. Stale tabs receive the compatible voice-model-access response (not an unknown HTTP 422). Both controls stay disabled until authenticated configuration reports speech enabled, and previous consent is cleared when paused. Device voices can be refreshed without a page reload; no new paid provider has been enabled. Verify physical-device local speech and continue assessing isolated on-device Kokoro before any release.
+
+### Groq speech access and audio format diagnosis
+- The actual account error was `model_terms_required`; owner accepted English Orpheus terms. Verified Free plan and existing model quota; re-enabled optional speech in production via `ACE_GROQ_SPEECH_ENABLED=true` without changing plan. Groq returned HTTP 200 for a synthetic voice preview. An independently downloaded synthetic WAV shows streaming placeholder RIFF/data lengths and finite metadata. Fix: normalize bounded complete PCM streams to standard WAV lengths, retaining validation, fallback, and private local protocol isolation. Verify playback after deployment; not a guarantee of British accent.

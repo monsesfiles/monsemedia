@@ -13,6 +13,13 @@ function wav(samples=[1,2,3,4]){
  const put=(i,s)=>b.set(new TextEncoder().encode(s),i);
  put(0,'RIFF');v.setUint32(4,b.length-8,true);put(8,'WAVE');put(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);put(36,'data');v.setUint32(40,samples.length,true);b.set(samples,44);return b;
 }
+// Match the real Groq sample: RIFF and final data lengths are 0xffffffff,
+// with a finite LIST metadata chunk between fmt and the PCM data.
+function streamingWav(samples=[1,2,3,4]){
+ const base=wav(samples),out=new Uint8Array(base.length+12),view=new DataView(out.buffer);
+ out.set(base.subarray(0,36));out.set(new TextEncoder().encode('LIST'),36);view.setUint32(40,4,true);out.set(new TextEncoder().encode('INFO'),44);out.set(base.subarray(36),48);
+ view.setUint32(4,0xffffffff,true);view.setUint32(52,0xffffffff,true);return out;
+}
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 globalThis.fetch=async (input, options={})=>{
  const u=new URL(input);
@@ -23,7 +30,7 @@ globalThis.fetch=async (input, options={})=>{
   groqCalls.push({data:JSON.parse(options.body),authorization:options.headers.Authorization,redirect:options.redirect});
   if(groqStatus!==200)return response({error:{message:'upstream error'}},groqStatus);
   const body=JSON.parse(options.body);
-  if(u.pathname==='/openai/v1/audio/speech')return new Response(audioMode==='valid'?wav():new Uint8Array([1,2,3]),{headers:{'Content-Type':'audio/wav'}});
+  if(u.pathname==='/openai/v1/audio/speech')return new Response(audioMode==='valid'?wav():audioMode==='stream'?streamingWav():audioMode==='bad-stream'?streamingWav([1,2,3]):audioMode==='bad-chunk'?(()=>{const b=streamingWav();new DataView(b.buffer).setUint32(40,0xffffffff,true);return b;})():new Uint8Array([1,2,3]),{headers:{'Content-Type':'audio/wav'}});
   const messages=body.messages;
   const isPlan=messages[0].content.includes('careful developer');
   return response({choices:[{message:{content:isPlan?JSON.stringify({summary:'Change color',edits:[{path:'style.css',before:'color: white',after:'color: red'}]}):Array.isArray(messages[0].content)?'Red':messages[0].content.includes('kind tone')?'Thank you, I appreciate your patience.':'Groq test reply'}}]});
@@ -151,4 +158,16 @@ test('unverified speech model is paused server-side before contacting Groq, incl
  const r=await call({action:'speak_groq',text:'Good morning.',voice:'hannah',consent:true},{env:paused});
  assert.equal(r.status,503);assert.equal((await r.json()).code,'voice_model_access');assert.equal(groqCalls.length,0);
  const d2=await (await call({action:'status'})).json();assert.equal(d2.speechEnabled,true);
+});
+
+test('normalizes real Groq-style streaming WAV sentinel sizes and metadata into a standard playable WAV',async()=>{
+ const body={action:'speak_groq',text:'Good morning. ACE is ready.',voice:'hannah',consent:true};
+ audioMode='stream';try{
+  const res=await call(body);assert.equal(res.status,200,await res.clone().text());const bytes=new Uint8Array(await res.arrayBuffer());
+  assert.deepEqual([...bytes],[...wav()]);assert.equal(res.headers.get('content-type'),'audio/wav');
+  const long=await call({...body,text:('Good morning. ACE is ready to help with your studio. ').repeat(9).trim()});
+  assert.equal(long.status,200,await long.clone().text());const joined=new Uint8Array(await long.arrayBuffer()),v=new DataView(joined.buffer);
+  assert.equal(v.getUint32(4,true),joined.length-8);assert.equal(v.getUint32(40,true),joined.length-44);assert.ok(joined.length>48);
+ }finally{audioMode='valid'}
+ for(const mode of ['bad-stream','bad-chunk']){audioMode=mode;try{const result=await call(body);assert.equal(result.status,502);assert.equal((await result.json()).code,'voice_invalid_response');}finally{audioMode='valid'}}
 });

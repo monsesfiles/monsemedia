@@ -252,7 +252,7 @@
     <div class="ace-briefing-footer"><label>Greeting preference <select id="aceGreetingName"><option value="ma’am">Ma’am</option><option value="Menace">Menace</option><option value="Monse">Monse</option><option value="Mindy">Mindy</option><option value="love">Love</option><option value="rotate">Rotate names</option></select></label><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label></div>
     <div class="ace-briefing-voice"><p class="ace-briefing-voice-label">ACE's voice</p>
       <label><input type="checkbox" id="aceBriefingNatural" disabled> Groq speech (optional female English voice)</label>
-      <p class="ace-voice-help">Installed British device speech uses no cloud AI. Groq speech remains paused until its model access is verified. Choose an installed voice in ACE settings.</p>
+      <p class="ace-voice-help">Installed British device speech uses no cloud AI. Groq speech is available only with verified model access. Choose an installed voice in ACE settings.</p>
       <p id="aceBriefingVoiceAvailability" class="ace-voice-help" role="status"></p>
     </div>
     <p id="financeBriefingSummary"></p><p id="planningBriefingSummary">Private task status will appear after sign-in.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">All dated tasks →</a><a href="#studioProjects">Review inquiries →</a><a href="admin.html?section=business#studioNotificationInbox">Notifications →</a><a href="#studioPlanner">Open planner →</a></div>
@@ -1283,7 +1283,7 @@
       <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to ACE.</p>
       <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · British device or Groq speech</summary>
         <label class="ace-voice-toggle"><input id="aceNaturalVoice" type="checkbox" disabled> Groq speech (optional female English voice)</label>
-        <p class="ace-note">Use an installed feminine British device voice without cloud AI charges. Optional Groq speech is paused until model access is verified by the administrator; it never retries automatically while paused. Long replies and private local protocols stay on-device.</p>
+        <p class="ace-note">Use an installed feminine British device voice without cloud AI charges. Optional Groq speech requires verified model access. Enable it for short replies when available; it never retries automatically if access is rejected. Long replies and private local protocols stay on-device.</p>
         <label for="aceGroqVoice" class="ace-label">Groq female voice</label><select id="aceGroqVoice" class="ace-mode" disabled><option value="hannah">Hannah</option><option value="diana">Diana</option><option value="autumn">Autumn</option></select>
         <label for="aceVoiceSelect" class="ace-label">British device voice</label>
         <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic feminine British English</option></select>

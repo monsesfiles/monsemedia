@@ -290,14 +290,26 @@ async function boundedAudio(response){
 const fourCC=(bytes,i)=>String.fromCharCode(...bytes.subarray(i,i+4));
 function wavParts(bytes){
   if(bytes.byteLength<44||fourCC(bytes,0)!=='RIFF'||fourCC(bytes,8)!=='WAVE')throw Error('Invalid WAV header');
-  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let fmt=null,data=null;
-  for(let pos=12;pos+8<=bytes.length;){
-    const name=fourCC(bytes,pos),size=view.getUint32(pos+4,true),start=pos+8;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const riffSize=view.getUint32(4,true),streaming=riffSize===0xffffffff;
+  // Groq supplies a streaming RIFF/WAVE header with all-ones lengths for
+  // RIFF and its final data chunk. The complete provider response has already
+  // been read under AUDIO_LIMIT; only that terminal PCM chunk may use a
+  // sentinel length. Rebuild exact lengths before sending it to the browser.
+  if(!streaming&&riffSize!==bytes.length-8)throw Error('Incomplete WAV container');
+  let fmt=null,data=null,pos=12;
+  while(pos+8<=bytes.length){
+    const name=fourCC(bytes,pos),declared=view.getUint32(pos+4,true),start=pos+8;
+    const unbounded=declared===0xffffffff;
+    if(unbounded&&(!streaming||name!=='data'||!fmt||data))throw Error('Invalid streaming WAV chunk');
+    const size=unbounded?bytes.length-start:declared;
     if(size>bytes.length-start)throw Error('Incomplete WAV chunk');
-    if(name==='fmt '&&!fmt)fmt=bytes.subarray(start,start+size);
-    if(name==='data'&&!data)data=bytes.subarray(start,start+size);
-    pos=start+size+(size%2);
+    if(name==='fmt '){if(fmt||data)throw Error('Invalid WAV format chunk');fmt=bytes.subarray(start,start+size);}
+    if(name==='data'){if(data||!fmt)throw Error('Invalid WAV data chunk');data=bytes.subarray(start,start+size);}
+    pos=unbounded?bytes.length:start+size+(size%2);
+    if(pos>bytes.length)throw Error('Incomplete WAV padding');
   }
+  if(pos!==bytes.length)throw Error('Incomplete WAV trailing chunk');
   if(!fmt||fmt.length<16||fmt.length>64||!data?.length)throw Error('Incomplete WAV');
   const info=new DataView(fmt.buffer,fmt.byteOffset,fmt.byteLength);
   const kind=info.getUint16(0,true),channels=info.getUint16(2,true),sampleRate=info.getUint32(4,true),align=info.getUint16(12,true),bits=info.getUint16(14,true);
