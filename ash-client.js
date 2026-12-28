@@ -69,12 +69,12 @@
   host.dataset.clientAsh = ''; // Retain the existing client shell selector for compatibility.
   host.dataset.assistant = 'client-ace';
   host.hidden = true;
-  // A geometric signature keeps Ace visually separate from the Studio cat.
-  const aceMark = '<span class="client-ace-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" focusable="false"><path d="M16 5 26 25h-5l-5-11-5 11H6L16 5Z" fill="currentColor"/><path d="M12 22h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="24.5" cy="8" r="1.5" fill="currentColor"/></svg></span>';
+  // Client support uses a familiar chat icon rather than a branded avatar.
+  const chatIcon = '<svg class="client-ace-chat-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.8-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 13h5" stroke-linecap="round"/></svg>';
   // No user or project content is interpolated into this fixed template.
-  host.innerHTML = `<button type="button" class="client-ash-launch" aria-haspopup="dialog" aria-controls="clientAshDialog">${aceMark}<span>Ace</span></button>
+  host.innerHTML = `<button type="button" class="client-ash-launch" aria-haspopup="dialog" aria-controls="clientAshDialog">${chatIcon}<span>Chat with Ace</span></button>
     <dialog id="clientAshDialog" aria-labelledby="clientAshTitle" data-no-translate>
-      <header class="ash-client-head">${aceMark}<div><h2 id="clientAshTitle">Ace</h2><p data-sub></p></div><button type="button" class="ash-client-close">×</button></header>
+      <header class="ash-client-head"><div><h2 id="clientAshTitle">Ace</h2><p data-sub></p></div><button type="button" class="ash-client-close">×</button></header>
       <div class="ash-client-content"><div class="ash-client-log" role="log" aria-live="polite"></div><a class="ash-client-link" hidden></a><a class="ash-client-link" data-forward href="contact.html#contact" hidden></a><div class="ash-client-actions"></div><div data-ash-tools></div><details class="ash-client-topics" data-ash-topics hidden><summary></summary><select></select></details>
       <form><input type="text" maxlength="180" autocomplete="off"><button type="submit"></button></form>
       <div class="ash-client-foot"><button type="button" data-speak></button><button type="button" data-stop hidden></button><span data-voice-status role="status"></span><p data-privacy></p></div></div>
