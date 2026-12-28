@@ -1,4 +1,4 @@
-// Monse Media ACE — Cloudflare Pages Function. No secrets are sent to the browser or AI.
+// Monse Media ACE — Cloudflare Pages Function. Only authorized Studio clients can request the browser MusicKit developer JWT; signing keys and API secrets never leave the server.
 const REPO = 'monsesfiles/monsemedia';
 const BASE = 'main';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
@@ -33,7 +33,7 @@ async function upstream(url,options,service) {
   if(response.status>=300&&response.status<400)fail(502,service+' returned an unexpected redirect.',service==='Studio authentication'?'auth_service_unavailable':'upstream_unavailable');
   return response;
 }
-async function admin(request) {
+export async function admin(request) {
   const token = request.headers.get('Authorization');
   if (!token || !/^Bearer [\w.-]+$/.test(token) || token.length>12000) fail(401,'Sign in to your studio again.');
   const headers = {apikey:PUBLIC_KEY,Authorization:token};
@@ -400,8 +400,13 @@ export async function onRequest(context) {
     const raw=await readBody(request);
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
-    stage=['status','test_groq','test_groq_vision','ask','speak_groq','speak','plan','review'].includes(body.action)?body.action:'unknown action';
+    stage=['status','apple_music_config','test_groq','test_groq_vision','ask','speak_groq','speak','plan','review'].includes(body.action)?body.action:'unknown action';
     if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:groqModel(env),visionModel:VISION_MODEL,speechModel:SPEECH_MODEL,speechEnabled:speechEnabled(env),primaryProvider:'groq',apiVersion:API_VERSION});
+    if(body.action==='apple_music_config'){
+      const token=env.APPLE_MUSIC_DEVELOPER_TOKEN;
+      const enabled=env.STUDIO_APPLE_MUSIC_ENABLED==='true'&&typeof token==='string'&&token.length<4096&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
+      return reply(enabled?{enabled:true,developerToken:token}:{enabled:false});
+    }
     if(body.action==='test_groq')return reply(await testGroq(env));
     if(body.action==='test_groq_vision')return reply(await testVision(env));
     if(body.action==='ask')return reply(await ask(env,body));

@@ -240,6 +240,33 @@ def notice_mark(row_id, state):
     if not result:
         raise RuntimeError("Notification state changed before final update.")
 
+def owner_notice_window(current, configured_hour):
+    """Return a Central day start when opted in and inside the chosen hour."""
+    if not configured_hour or not configured_hour.isascii() or not configured_hour.isdecimal():
+        return None
+    if not (0 <= int(configured_hour) <= 23):
+        return None
+    local = current.astimezone(ZoneInfo("America/Chicago"))
+    if local.hour != int(configured_hour):
+        return None
+    return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+
+def owner_notice_due(current):
+    """Digest is optional; unset keeps the existing owner delivery interval."""
+    configured = os.environ.get("MONSE_STUDIO_DIGEST_HOUR_CT", "").strip()
+    if not configured:
+        return True, False
+    day_start = owner_notice_window(current, configured)
+    if day_start is None:
+        return False, True
+    # The workflow serializes runs. A claim or an unresolved delivery attempt
+    # is enough to defer additional notices until tomorrow; never risk a second
+    # owner email if the first SMTP submission's outcome was uncertain.
+    attempted = one("studio_notifications", select="id", audience="eq.studio",
+                    email_state="in.(processing,sent,unknown)",
+                    claimed_at="gte."+iso(day_start))
+    return not attempted, True
+
 def process_studio_notifications():
     """Private notifications; emails contain only a sign-in link and generic update."""
     request("/rest/v1/rpc/studio_prepare_payment_notices", method="POST", data={})
@@ -250,7 +277,14 @@ def process_studio_notifications():
             "PATCH", {"email_state":"skipped"}, "return=minimal")
     groups = {}
     sent = skipped = uncertain = 0
-    for audience in ("studio", "client"):
+    try:
+        owner_due, owner_daily = owner_notice_due(now())
+    except Exception:
+        owner_due, owner_daily = False, True
+        print("Owner digest eligibility could not be verified.", file=sys.stderr)
+        uncertain += 1
+    # The opt-in owner's schedule never changes when client notices are handled.
+    for audience in (("studio", "client") if owner_due else ("client",)):
         pending = rows("studio_notifications", select="id,audience,kind,title", audience="eq."+audience,
                        email_state="eq.pending", email_expires_at="gt."+iso(now()),
                        order="created_at.asc,id.asc", limit=30)
@@ -291,7 +325,7 @@ def process_studio_notifications():
                 counts = {}
                 for row, _ in ready:
                     counts[row["title"]] = counts.get(row["title"],0)+1
-                subject = "Monse Media — Studio notification"
+                subject = "Monse Media — Daily Studio digest" if owner_daily else "Monse Media — Studio notification"
                 body = "You have new studio updates:\n\n" + "\n".join(
                     title + " (" + str(count) + ")" for title,count in counts.items())
                 body += "\n\nReview securely in Studio: " + SITE + "admin.html?section=business#studioNotificationInbox"
