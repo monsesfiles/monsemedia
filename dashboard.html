@@ -505,12 +505,20 @@ body.dashboard-page.noir-space .dashboard-main .dashboard-stat{background:radial
 body.dashboard-page.noir-space .dashboard-main :is(.panel,.delivery-panel) .muted{color:#d9c1c1}
 body.dashboard-page.noir-space .dashboard-main :is(a.secondary,button.secondary){border-color:#963236!important;color:#fff!important}
 body.dashboard-page.noir-space .dashboard-main :is(a.secondary,button.secondary):hover{background:#a91f25!important;color:#fff!important}
-body.dashboard-page:not(.mm-gallery-view) #deliveredGalleries,body.dashboard-page:not(.mm-gallery-view) #history,body.dashboard-page:not(.mm-gallery-view) .dashboard-stat:has(#galleryCount){display:none!important}
-body.dashboard-page.mm-gallery-view .dashboard-main > :not(#deliveredGalleries):not(.noir-client-sections):not(#dashboardMessage){display:none!important}
-body.dashboard-page.mm-gallery-view .noir-client-sections > :not(#history){display:none!important}
+body.dashboard-page[data-client-view] #dashboardWorkspace :is(#dashboardOverview,.dashboard-stats,#deliveredGalleries,#clientNotificationInbox,#productionClient,#clientEditRequests,.dashboard-nav,.noir-client-sections,#upcoming,#requests,#agreements,#history,#notifications,.dashboard-support,.mm-overview-links){display:none!important}
+body.dashboard-page[data-client-view="overview"] #dashboardWorkspace :is(#dashboardOverview,.dashboard-stats,.mm-overview-links){display:grid!important}
+body.dashboard-page[data-client-view="overview"] .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.dashboard-page .dashboard-stat:has(#galleryCount){display:none!important}
+body.dashboard-page[data-client-view="galleries"] #dashboardWorkspace #deliveredGalleries:not([hidden]),body.dashboard-page[data-client-view="notices"] #dashboardWorkspace #clientNotificationInbox:not([hidden]),body.dashboard-page[data-client-view="payments"] #dashboardWorkspace #productionClient:not([hidden]),body.dashboard-page[data-client-view="edits"] #dashboardWorkspace #clientEditRequests:not([hidden]){display:block!important}
+body.dashboard-page:is([data-client-view="sessions"],[data-client-view="requests"],[data-client-view="galleries"],[data-client-view="notices"]) #dashboardWorkspace .noir-client-sections{display:grid!important;grid-template-columns:1fr}
+body.dashboard-page[data-client-view="sessions"] #dashboardWorkspace #upcoming:not([hidden]),body.dashboard-page[data-client-view="requests"] #dashboardWorkspace :is(#requests,#agreements):not([hidden]),body.dashboard-page[data-client-view="galleries"] #dashboardWorkspace #history:not([hidden]),body.dashboard-page[data-client-view="notices"] #dashboardWorkspace #notifications:not([hidden]){display:block!important}
+.mm-overview-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mm-overview-links a{display:block;text-decoration:none;color:#fff;padding:18px}
+.mm-overview-links a span{display:block;color:#d9c1c1;font-size:13px;margin-top:6px}
+@media(max-width:600px){.mm-overview-links{grid-template-columns:1fr}}
 @media(max-width:760px){body.dashboard-page.noir-space .dashboard-main :is(.panel,.delivery-panel,.dashboard-stat){padding:16px}}
 </style>
-<script>document.addEventListener("DOMContentLoaded",()=>{const sync=()=>document.body.classList.toggle("mm-gallery-view",["#deliveredGalleries","#history"].includes(location.hash));window.addEventListener("hashchange",sync);sync();});</script>
+<script>document.addEventListener("DOMContentLoaded",()=>{const routes={dashboardOverview:"overview",upcoming:"sessions",requests:"requests",agreements:"requests",deliveredGalleries:"galleries",history:"galleries",clientNotificationInbox:"notices",notifications:"notices",productionClient:"payments",clientEditRequests:"edits"};const sync=()=>{document.body.dataset.clientView=routes[location.hash.slice(1)]||"overview";};window.addEventListener("hashchange",()=>{sync();requestAnimationFrame(()=>window.scrollTo(0,0));});sync();});</script>
 </head>
 
 
@@ -695,6 +703,7 @@ body.dashboard-page.mm-gallery-view .noir-client-sections > :not(#history){displ
 
 
             </section>
+<nav class="mm-overview-links" aria-label="Quick access"><a class="panel" href="#upcoming">Sessions<span>Upcoming appointments</span></a><a class="panel" href="#requests">Requests &amp; agreements<span>Bookings and contracts</span></a><a class="panel" href="#productionClient">Projects &amp; payments<span>Progress, balances and receipts</span></a><a class="panel" href="#clientNotificationInbox">Notifications<span>Updates and email preferences</span></a></nav>
 <section class="delivery-panel noir-delivered" id="deliveredGalleries" aria-labelledby="directDeliveryHeading"><div class="mm-edit-row"><h2 id="directDeliveryHeading">Your delivered galleries</h2><a class="mm-edit-link" href="client-gallery.html">Other collections</a></div><p>Open a gallery to view, favorite, download, or request an edit on a specific photograph.</p><div id="directDeliveryList" class="delivery-account-list"><p>Loading your galleries…</p></div></section>
 <section id="clientNotificationInbox" class="delivery-panel noir-delivered workflow-panel notice-panel" aria-label="Booking notifications" hidden></section><section id="productionClient" class="delivery-panel noir-delivered production-panel" aria-labelledby="productionClientHeading">
 <header class="production-header"><div><h2 id="productionClientHeading">Project progress &amp; payments</h2><p class="production-muted">See your next payment, confirmed balance, receipts and project timeline.</p></div><button id="productionClientReload" type="button" class="production-button secondary">Refresh</button></header>
