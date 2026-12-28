@@ -121,7 +121,7 @@
   function report(state,reason=''){
     clearTimeout(voiceTimeout);stop.disabled=!['playing','pending','downloading'].includes(state);
     if(!active||workspace.hidden){audio.textContent='';return;}
-    audio.textContent=({playing:'ACE is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',ready:'Audio is ready. Tap Hear briefing to play.',downloading:'Downloading ACE’s voice…',unavailable:'No compatible voice is available.',voice_missing:'No feminine British voice is available. Open Voice settings & preview.',cloud_unavailable:(reason||'Natural voice could not play.')+' Open Voice settings & preview.',pending:'Preparing ACE’s voice…'})[state]||'';
+    audio.textContent=({playing:'Ash is speaking…',complete:'Briefing complete.',stopped:'Briefing stopped.',blocked:'Tap Hear briefing to play audio.',ready:'Audio is ready. Tap Hear briefing to play.',downloading:'Downloading Ash’s voice…',unavailable:'No compatible voice is available.',voice_missing:'No British male voice is available. Open Voice settings & preview.',cloud_unavailable:(reason||'Natural voice could not play.')+' Open Voice settings & preview.',pending:'Preparing Ash’s voice…'})[state]||'';
   }
   function play(automatic=false){
     if(workspace.hidden||!active||!settingsAvailable)return;

@@ -1,0 +1,53 @@
+[data-client-ash][hidden], #clientAshDialog [hidden] { display: none !important; }
+.client-ash-launch {
+  position: fixed; z-index: 95; right: max(16px, env(safe-area-inset-right));
+  bottom: calc(17px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 11px 5px 5px; min-height: 48px; color: #fff8f4; background: #201519;
+  border: 1px solid #bd525c; border-radius: 999px; box-shadow: 0 8px 28px #0009;
+  font: 600 13px/1.2 Poppins, system-ui, sans-serif; cursor: pointer;
+}
+.client-ash-launch .ash-avatar { --ash-avatar-size: 36px; }
+#clientAshDialog {
+  position: fixed; inset: auto max(16px, env(safe-area-inset-right)) calc(17px + env(safe-area-inset-bottom)) auto;
+  width: min(360px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 38px - env(safe-area-inset-bottom));
+  box-sizing: border-box; margin: 0; padding: 0; overflow: auto; color: #fff9f6; background: #171217;
+  border: 1px solid #b95a68; border-radius: 20px; box-shadow: 0 16px 64px #000b; color-scheme: dark;
+  font: 400 14px/1.5 Poppins, system-ui, sans-serif;
+}
+#clientAshDialog::backdrop { background: #08050955; }
+#clientAshDialog .ash-client-head { display: flex; align-items: center; gap: 10px; padding: 14px; background: #301a22; }
+#clientAshDialog .ash-avatar { --ash-avatar-size: 42px; }
+#clientAshDialog h2 { margin: 0; color: #fff9f6; font: 650 19px/1.1 Poppins, system-ui, sans-serif; }
+#clientAshDialog .ash-client-head p { margin: 2px 0 0; color: #f0c7cd; font-size: 11px; }
+#clientAshDialog .ash-client-close { margin-left: auto; min-width: 44px; font-size: 22px; }
+#clientAshDialog .ash-client-content { display: grid; gap: 9px; padding: 13px; }
+#clientAshDialog .ash-client-copy { margin: 0; padding: 10px 11px; border-radius: 11px; background: #271d25; overflow-wrap: anywhere; }
+#clientAshDialog .ash-client-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#clientAshDialog button, #clientAshDialog .ash-client-link {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 9px;
+  border: 1px solid #94606b; border-radius: 8px; color: #fff4f3; background: #281d25;
+  font: inherit; font-size: 12px; text-decoration: none; cursor: pointer;
+}
+#clientAshDialog button:hover, #clientAshDialog .ash-client-link:hover { background: #442633; }
+#clientAshDialog .ash-client-link { justify-self: start; background: #732b3e; }
+#clientAshDialog form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; margin: 0; }
+#clientAshDialog input {
+  width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px; color: #fff;
+  background: #100d11; border: 1px solid #94606b; border-radius: 8px; font: inherit; font-size: 16px;
+}
+#clientAshDialog .ash-client-foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #f0c7cd; font-size: 11px; }
+#clientAshDialog .ash-client-foot p { flex-basis: 100%; margin: 0; }
+#clientAshDialog :focus-visible, .client-ash-launch:focus-visible { outline: 2px solid #ffd0d6; outline-offset: 2px; }
+
+/* Phone messenger: separate outgoing and incoming bubbles. */
+#clientAshDialog .ash-client-log { min-height: 72px; max-height: min(33dvh, 275px); overflow: auto; display: flex; flex-direction: column; gap: 7px; overscroll-behavior: contain; }
+#clientAshDialog .ash-client-log .ash-client-copy { max-width: 86%; }
+#clientAshDialog .ash-client-assistant { align-self: flex-start; border-bottom-left-radius: 4px; }
+#clientAshDialog .ash-client-user { align-self: flex-end; border-bottom-right-radius: 4px; background: #713044; }
+#clientAshDialog .ash-client-actions button { border-radius: 999px; }
+#clientAshDialog form input { border-radius: 999px; padding-inline: 12px; }
+#clientAshDialog form button { border-radius: 999px; background: #732b3e; }
+.client-ash-launch { z-index: 160; }
+@media (max-width: 1023px) {
+  .dashboard-page .client-ash-launch { bottom: calc(12px + var(--ash-client-dock, 124px)); }
+}

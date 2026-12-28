@@ -2,7 +2,7 @@
   "use strict";
   const $=id=>document.getElementById(id),rand=(min,max)=>min+Math.random()*(max-min);
   const seed=["#21131B","#79354B","#C87889","#E3B1AF","#F3E8D7"];
-  let colors=seed.slice(),locks=[false,false,false,false,false],last="";
+  let colors=seed.slice(),locks=[false,false,false,false,false];
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   function hex(h,s,l){
     h=((h%360)+360)%360;s=clamp(s,0,100)/100;l=clamp(l,0,100)/100;
@@ -36,7 +36,7 @@
     const precise=["split-complementary","tetradic","square","monochrome"].includes(mode);
     const saturation=Math.random()<.22?rand(52,75):rand(23,58),lights=[rand(14,26),rand(30,43),rand(47,60),rand(65,79),rand(87,94)];
     const next=offsets.map((v,i)=>locks[i]?colors[i]:hex(base+v+(precise?0:rand(-5,5)),clamp(saturation+rand(-10,10)-(i===4?12:0),10,82),lights[i]));
-    colors=next;last=mode;render();$("paletteStatus").textContent="New "+(mode==="monochrome"?"monochromatic":mode)+" palette. Lock colors to keep them in the next combination.";
+    colors=next;render();$("paletteStatus").textContent="New "+(mode==="monochrome"?"monochromatic":mode)+" palette. Lock colors to keep them in the next combination.";
   }
   async function copy(text,label){
     try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(text);}

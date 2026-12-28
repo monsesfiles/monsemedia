@@ -1263,7 +1263,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         document.body.append(dock);
         const payload = id("mq-message-payload");
         const details = id("mq-details");
-        const normalSubject = subject.value;
+        let normalSubject = subject.value;
         let mode = "quote";
         let stage = 1;
         let currentService = "";
@@ -1828,6 +1828,18 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         });
         sync();
         id("mq-tabs").hidden = false;
+        // Explicitly forwarded questions are transferred only in this tab,
+        // never in a URL, and still require normal contact-form submission.
+        try {
+            const ashQuestion = sessionStorage.getItem("monse-ash-contact-draft");
+            if (ashQuestion) {
+                sessionStorage.removeItem("monse-ash-contact-draft");
+                normalSubject = "Client Space question for Monsé";
+                setMode("message");
+                if (!textarea.value) textarea.value = ashQuestion.slice(0, 180);
+            }
+        } catch {}
+
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });

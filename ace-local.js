@@ -19,7 +19,7 @@
 
   /* Flexible, rules-based matching (English and Spanish). No AI and no network.
      It only reads numbers and states the studio already shows, never names or task text.
-     Anything it does not recognise still goes to ACE exactly as before. */
+     Anything it does not recognise still goes to Ash exactly as before. */
   const plain=text=>String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().replace(/^(?:hey |oye |hola )?ace /,'').replace(/^(?:please |por favor )/,'');
   const NEEDS_AI=/\b(draft|write|rewrite|reply|respond|email|message|edit|change|update|create|website|photo|picture|image|explain|why|should|redacta|escribe|escribir|responde|correo|mensaje|cambia|crea|foto|imagen|explica|por que|deberia)\b/;
   const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:zone});
@@ -111,7 +111,7 @@
     if(/^(?:hi|hello|hey|hola|good (?:morning|afternoon|evening)|buenos dias|buenas tardes)(?: ace)?$/.test(q))return pick(es?['Hola, '+n+'. ¿En qué te ayudo?','Hola, '+n+'. Aquí estoy.']:['Hello, '+n+'. What can I do for you?','Hi, '+n+'. I’m here whenever you need me.']);
     if(/^(?:how are you(?: doing)?|hows it going|como estas|que tal)(?: today| hoy)?(?: ace)?$/.test(q))return T('I’m doing well, '+n+'. Ready when you are.','Muy bien, '+n+'. Lista cuando tú lo estés.');
     if(/^(?:thanks|thank you|thanks so much|thank you so much|gracias|muchas gracias)(?: ace)?$/.test(q))return pick(es?['Con gusto, '+n+'.','Para eso estoy.']:['Of course, '+n+'.','Anytime.']);
-    if(/^(?:who are you|what are you|what is your name|whats your name|quien eres|como te llamas)$/.test(q))return T('I’m ACE, your studio assistant. I can read your briefing, tasks, sessions and more without cloud AI. Say help to see what I can do.','Soy ACE, tu asistente del estudio. Puedo leer tu resumen, tareas y sesiones sin IA en la nube. Di ayuda o help para ver lo que puedo hacer.');
+    if(/^(?:who are you|what are you|what is your name|whats your name|quien eres|como te llamas)$/.test(q))return T('I’m Ash, your studio assistant. I can read your briefing, tasks, sessions and more without cloud AI. Say help to see what I can do.','Soy Ash, tu asistente del estudio. Puedo leer tu resumen, tareas y sesiones sin IA en la nube. Di ayuda o help para ver lo que puedo hacer.');
     if(/^(?:bye|goodbye|see you later|good night|goodnight|buenas noches|adios|hasta luego)(?: ace)?$/.test(q))return pick(es?['Hasta luego, '+n+'.','Descansa, '+n+'.']:['Good night, '+n+'.','Until next time, '+n+'.']);
     if(/\b(?:what time is it|whats the time|what is the time|current time|que hora es)\b/.test(q))return T('It is '+new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date())+'.','Son las '+new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date())+'.');
     if(/\b(?:what day is it|whats the date|what is the date|whats todays date|what is todays date|que dia es|cual es la fecha)\b/.test(q))return (es?'Hoy es ':'Today is ')+new Intl.DateTimeFormat(es?'es-US':'en-US',{timeZone:zone,weekday:'long',month:'long',day:'numeric'}).format(new Date())+'.';

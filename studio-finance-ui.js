@@ -153,7 +153,7 @@
     }
     const notes=$('financeRecommendations');notes.replaceChildren();
     for(const t of core.recommendations(state)){const li=document.createElement('li');li.textContent=t;notes.append(li);}
-    $('financeBriefingSummary').textContent='Your private financial plan is loaded. Open Financial Intelligence for your monthly ledger and private ACE review.';
+    $('financeBriefingSummary').textContent='Your private financial plan is loaded. Open Financial Intelligence for your monthly ledger and private Ash review.';
     notify();
   }
   function render(){

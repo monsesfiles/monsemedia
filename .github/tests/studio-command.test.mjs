@@ -26,7 +26,7 @@ test('core reflects genuine existing voice and processing controls',()=>{
   const {elements:e,sync}=fixture();
   assert.equal(e.aceBriefing.dataset.aceState,'standby');
   e.aceMic.attrs['aria-pressed']='true';sync();assert.equal(e.aceBriefing.dataset.aceState,'listening');
-  e.aceMic.attrs['aria-pressed']='false';e.aceBriefingAudio.textContent='ACE is speaking…';sync();assert.equal(e.aceBriefing.dataset.aceState,'speaking');
+  e.aceMic.attrs['aria-pressed']='false';e.aceBriefingAudio.textContent='Ash is speaking…';sync();assert.equal(e.aceBriefing.dataset.aceState,'speaking');
   e.aceBriefingAudio.textContent='';e.aceStopSpeech.disabled=false;sync();assert.equal(e.aceBriefing.dataset.aceState,'voice');
   e.aceStopSpeech.disabled=true;e.aceDialog.emit('ace:busy',{busy:true});assert.equal(e.aceBriefing.dataset.aceState,'processing');
   e.workspace.hidden=true;sync();assert.equal(e.aceBriefing.dataset.aceState,'standby');

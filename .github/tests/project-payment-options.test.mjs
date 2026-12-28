@@ -47,13 +47,13 @@ test('vendored QR library encodes exact URLs locally; both pages include it',()=
 test('actual Client Space renderer creates valid options and clears them when paid or signed out',async()=>{
  const elements={};
  class Element{
-  constructor(tag){this.tag=tag;this.children=[];this.attributes={};this.className='';this.textContent='';this.classList={add:x=>this.className+=' '+x};}
+  constructor(tag){this.tag=tag;this.children=[];this.attributes={};this.dataset={};this.className='';this.textContent='';this.classList={add:x=>this.className+=' '+x};}
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children=nodes;}
   setAttribute(k,v){this.attributes[k]=v;}
   getContext(){return {fillStyle:'#fff',fillRect(){}};}
  }
- const doc={createElement:t=>new Element(t),getElementById:id=>elements[id]||null};
+ const doc={documentElement:{lang:'en'},createElement:t=>new Element(t),getElementById:id=>elements[id]||null};
  for(const id of ['productionClient','productionClientList','productionClientStatus','productionClientReload'])elements[id]=new Element('div');
  const plan={stage:'booked',total_cents:30000,deposit_cents:10000,client_visible:true,payment_method:'cash_app',payment_url:'https://cash.app/$ExampleBusiness',payment_options:[{method:'paypal',url:'https://paypal.me/ExampleBusiness',note:null},{method:'zelle',url:'https://enroll.zellepay.com/qr-codes/?data=EXAMPLE%3D',note:'Synthetic test recipient'},{method:'chime',url:null,note:'Synthetic instructions'}]};
  let records=[];
@@ -62,13 +62,18 @@ test('actual Client Space renderer creates valid options and clears them when pa
  for(const file of ['vendor/qrcodegen.js','project-production-core.js','project-production-ui.js'])vm.runInContext(read(file),context);
  const data={profile:{id:'synthetic'},upcoming:[{id:'synthetic-project',service:'Portraits'}],requests:[],past:[]};
  const all=(e,fn)=>[...(fn(e)?[e]:[]),...e.children.flatMap(c=>all(c,fn))];
+ const paymentLinks=()=>all(elements.productionClientList,e=>e.className==='production-pay-option').flatMap(option=>all(option,e=>e.tag==='a')).map(a=>a.href);
  await context.MonseProduction.loadClient(data);
- assert.deepEqual(all(elements.productionClientList,e=>e.tag==='a').map(e=>e.href),[plan.payment_url,plan.payment_options[0].url,plan.payment_options[1].url]);
+ assert.equal(elements.productionClientStatus.textContent,'');
+ assert.deepEqual(paymentLinks(),[plan.payment_url,plan.payment_options[0].url,plan.payment_options[1].url]);
  assert.equal(all(elements.productionClientList,e=>e.tag==='canvas').length,3);
  assert.equal(all(elements.productionClientList,e=>e.className==='production-pay-option').length,4);
  records=[{kind:'payment',amount_cents:30000,method:'cash_app',received_on:'2026-12-27',recorded_at:'2026-12-27T12:00:00Z'}];
  await context.MonseProduction.loadClient(data);
- assert.equal(all(elements.productionClientList,e=>e.tag==='a').length,0);
+ assert.equal(elements.productionClientStatus.textContent,'');
+ assert.deepEqual(paymentLinks(),[]);
+ assert.equal(all(elements.productionClientList,e=>e.tag==='canvas').length,0);
+ assert.ok(all(elements.productionClientList,e=>e.tag==='a').every(e=>e.href==='contact.html#contact'));
  assert.ok(all(elements.productionClientList,e=>e.textContent==='No remaining balance is recorded.').length);
  context.MonseProduction.resetClient();
  assert.equal(elements.productionClientList.children.length,0);

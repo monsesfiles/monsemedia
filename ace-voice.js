@@ -1,4 +1,4 @@
-/* ACE voice — opt-in browser speech recognition and British English speech synthesis. */
+/* Ash voice — opt-in browser speech recognition and British English speech synthesis. */
 (() => {
   'use strict';
   const $=id=>document.getElementById(id),dialog=$('aceDialog'),workspace=$('workspace');
@@ -10,25 +10,21 @@
   const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability'),groqVoice=$('aceGroqVoice');
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
-  const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
+  const supportCloud=!!(natural||briefNatural)&&typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
   let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
   const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1',voiceRejectionPref='monse-ace-groq-voice-rejected-v1';
   const rejectionMessages={voice_model_access:'Groq did not grant access to its speech model.',voice_model_rejected:'Groq rejected its speech model or request.',voice_paid_required:'Groq speech requires paid access.'};
-  const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a feminine English (UK) voice, such as enhanced Serena or Kate if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
+  const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a male English (UK) voice, such as enhanced Daniel or Oliver if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
   const groqVoices={hannah:'Hannah',diana:'Diana',autumn:'Autumn'};
   const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'hannah';
-  const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
+  const pref='monse-ash-british-male-voice-v1',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
   function set(key,val){try{localStorage.setItem(key,val);}catch{}}
   function inform(message,error=false){status.textContent=message;status.dataset.error=String(error);}
-  const isBritish=v=>/^en[-_]GB$/i.test(v?.lang||'');
-  // Web Speech does not expose a gender property. Prefer recognisable feminine UK voices.
-  const isKnownFeminine=v=>/female|sonia|libby|serena|kate|martha|hazel|susan|fiona|sarah|sophie|mia|maisie|lucy|emily|abigail|poppy|lily|samantha|stephanie/i.test(v?.name||'');
   const voiceId=v=>v.voiceURI||v.name;
-  const score=v=>(/premium|enhanced|neural|natural/i.test(v.name||'')?100:0)+(v.localService?2:0);
   function useNatural(){return cloudEnabled&&supportCloud&&get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));}
-  function rejectionNote(){if(!cloudEnabled)return 'Groq speech is paused until speech-model access is verified. Chat and photo AI are unaffected. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Groq speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
+  function rejectionNote(){if(!natural&&!briefNatural)return '';if(!cloudEnabled)return 'Groq speech is paused until speech-model access is verified. Chat and photo AI are unaffected. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Groq speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
   function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!cloudEnabled||!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
   function changeNatural(e){if(!cloudEnabled){syncNatural();return;}if(e.target.checked)set(voiceRejectionPref,'');set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
@@ -36,17 +32,17 @@
   // Only a verified server configuration can enable optional cloud speech.
   // An old saved opt-in cannot issue a request while the service is paused.
   dialog.addEventListener('ace:speech-config',e=>{const enabled=e.detail?.enabled===true;if(!enabled){if(cloudOp)cancelSpeech();clearCache();set(naturalPref,'off');}cloudEnabled=enabled;syncNatural();});
-  $('aceVoiceRefresh')?.addEventListener('click',()=>{loadVoices();inform(voices.length?'Device voices refreshed. Select a voice and tap Hear ACE’s voice.':'No compatible device voice found. '+deviceHelp,!voices.length);});
+  $('aceVoiceRefresh')?.addEventListener('click',()=>{loadVoices();inform(voices.length?'Device voices refreshed. Select a voice and tap Hear Ash’s voice.':'No compatible device voice found. '+deviceHelp,!voices.length);});
   groqVoice?.addEventListener('change',()=>{if(Object.hasOwn(groqVoices,groqVoice.value)){set(groqVoicePref,groqVoice.value);cancelSpeech();clearCache();syncNatural();}});
   function loadVoices(){
-    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));voiceSelect.disabled=true;test.disabled=!useNatural();toggle.disabled=!supportCloud;return;}
+    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));voiceSelect.disabled=true;test.disabled=false;toggle.disabled=!supportCloud;return;}
     // Never auto-select a male or unknown voice. Safari may list no UK feminine voices until installed.
-    voices=synth.getVoices().filter(v=>isBritish(v)&&isKnownFeminine(v)&&v.localService!==false).sort((a,b)=>score(b)-score(a));
+    voices=globalThis.MonseAshVoice?.list(synth)||[];
     const wanted=get(pref)||selected;selected=voices.some(v=>voiceId(v)===wanted)?wanted:'';
-    voiceSelect.replaceChildren();const automatic=document.createElement('option');automatic.value='';automatic.textContent='Automatic feminine British voice';voiceSelect.append(automatic);
+    voiceSelect.replaceChildren();const automatic=document.createElement('option');automatic.value='';automatic.textContent='Automatic British male voice';voiceSelect.append(automatic);
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
-    voiceSelect.value=selected;
-    const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. ACE will never use an unrecognised male fallback.':'No recognised feminine British voice is installed. '+deviceHelp;
+    voiceSelect.value=selected;voiceSelect.disabled=!voices.length;
+    const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. Ash will never use an unverified voice fallback.':'No recognised British male voice is installed. '+deviceHelp;
     voiceAvailability(rejectionNote()+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':'British device voice selected. No cloud AI usage. ')+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
@@ -65,7 +61,7 @@
   }
   function updateControls(){
     mic.disabled=!Recognition||busy;
-    mic.setAttribute('aria-pressed',String(!!recognition));micLabel.textContent=recognition?'Stop listening':'Speak to ACE';
+    mic.setAttribute('aria-pressed',String(!!recognition));micLabel.textContent=recognition?'Stop listening':'Speak to Ash';
     replay.disabled=!supportAny||!reply;stop.disabled=!supportAny||!speaking;
   }
   function cancelSpeech(){
@@ -79,10 +75,10 @@
     else {try{current.stop();}catch{recognition=null;updateControls();}}
   }
   function speakDevice(text,briefing=null,cloudError=''){
-    if(!supportSpeak){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British device voice is available. '+deviceHelp,true);return false;}
+    if(!supportSpeak){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No British male device voice is available. '+deviceHelp,true);return false;}
     loadVoices();
     const voice=voices.find(v=>voiceId(v)===selected)||voices[0];
-    if(!voice){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British voice is installed. '+deviceHelp,true);return false;}
+    if(!voice){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No British male voice is installed. '+deviceHelp,true);return false;}
     const utterance=new Utterance(text);
     utterance.lang='en-GB';utterance.voice=voice;
     // Let the chosen voice retain its natural timbre. Calm pacing without a synthetic pitch shift.
@@ -90,7 +86,7 @@
     speaking=utterance;briefingState=briefing;updateControls();
     utterance.onstart=()=>{if(speaking===utterance)briefing?.('playing');};
     utterance.onend=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();briefing?.('complete');}};
-    utterance.onerror=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();if(briefing)briefing('blocked');else inform('Voice playback was interrupted. Tap Replay reply or Hear ACE’s voice to try again.',true);}};
+    utterance.onerror=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();if(briefing)briefing('blocked');else inform('Voice playback was interrupted. Tap Replay reply or Hear Ash’s voice to try again.',true);}};
     try{synth.speak(utterance);return true;}catch{speaking=null;briefingState=null;updateControls();briefing?.('blocked');return false;}
   }
   function finishCloud(op,state,reason=''){
@@ -99,7 +95,7 @@
     if(state!=='complete'){stopSource();if(player){player.onplaying=null;player.onended=null;player.onerror=null;try{player.pause();}catch{}}}
     cloudOp=null;speaking=null;briefingState=null;updateControls();op.report?.(state,reason);
     if(!op.report){
-      if(state==='ready'||state==='blocked')inform('Audio is ready. Tap Replay reply or Hear ACE’s voice to play it.',true);
+      if(state==='ready'||state==='blocked')inform('Audio is ready. Tap Replay reply or Hear Ash’s voice to play it.',true);
       if(reason)inform(reason,true);
     }
   }
@@ -114,7 +110,7 @@
     player??=new window.Audio();player.preload='auto';player.src=cached.url;
     player.onplaying=()=>playing(op);
     player.onended=()=>finishCloud(op,'complete');
-    player.onerror=()=>finishCloud(op,'cloud_unavailable','Your browser could not decode ACE’s audio. Tap Hear briefing to retry.');
+    player.onerror=()=>finishCloud(op,'cloud_unavailable','Your browser could not decode Ash’s audio. Tap Hear briefing to retry.');
     // A delayed or disallowed autoplay never leaves the briefing waiting.
     op.timer=setTimeout(()=>finishCloud(op,'ready'),6500);
     try{Promise.resolve(player.play()).catch(()=>finishCloud(op,'ready'));}catch{finishCloud(op,'ready');}
@@ -151,11 +147,11 @@
     // Repeating the same recent line uses the existing in-memory audio, not another AI request.
     if(cached?.text===text){void playCloud(op);return true;}
     clearCache();
-    op.timer=setTimeout(()=>{if(cloudOp===op){op.controller.abort();finishCloud(op,'cloud_unavailable','ACE’s audio download timed out. Tap Hear briefing to try again.');}},24000);
+    op.timer=setTimeout(()=>{if(cloudOp===op){op.controller.abort();finishCloud(op,'cloud_unavailable','Ash’s audio download timed out. Tap Hear briefing to try again.');}},24000);
     (async()=>{
       try{
         const client=await window.MonseAPI.deliveryClient();const {data,error}=await client.auth.getSession();
-        if(error||!data?.session?.access_token)throw Error('Sign in to the studio again to restore ACE’s voice.');
+        if(error||!data?.session?.access_token)throw Error('Sign in to the studio again to restore Ash’s voice.');
         if(cloudOp!==op||workspace.hidden)return;
         const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak_groq',text,voice:getGroqVoice(),consent:true}),signal:op.controller.signal});
         if(!result.ok){
@@ -166,11 +162,11 @@
             voice_model_access:'Groq did not grant access to its speech model.',
             voice_model_rejected:'Groq rejected its speech model or request.',
             voice_text_too_long:'This reply is too long for Groq voice.',
-            voice_refresh_required:'Refresh ACE to use Groq voice.',
+            voice_refresh_required:'Refresh Ash to use Groq voice.',
             voice_rate_limit:'The voice service has reached a limit. Please try again later.',
             voice_invalid_response:'The voice service sent audio in an unsupported format.',
-            auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
-            ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
+            auth_service_unavailable:'Ash could not reach the studio authentication service. Please retry in a moment.',
+            ace_internal_error:'Ash encountered an internal server error. The administrator can check the server log.'
           };
           const rejectedCode=Object.hasOwn(rejectionMessages,data?.code)?data.code:(result.status===422&&!Object.hasOwn(messages,data?.code)?'voice_model_rejected':null);
           if(rejectedCode){
@@ -180,10 +176,10 @@
             throw Error(rejectionMessages[rejectedCode]+' Switched to device voice.');
           }
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
-          if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
-          throw Error(messages[data?.code]||'ACE’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
+          if(result.status===403)throw Error('Ash could not verify your administrator session. Sign in again.');
+          throw Error(messages[data?.code]||'Ash’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
         }
-        if(!result.headers.get('content-type')?.startsWith('audio/'))throw Error('ACE’s voice endpoint did not return audio.');
+        if(!result.headers.get('content-type')?.startsWith('audio/'))throw Error('Ash’s voice endpoint did not return audio.');
         op.phase='downloading';op.report?.('downloading');
         const blob=await result.blob();
         if(cloudOp!==op||workspace.hidden)return;
@@ -193,8 +189,8 @@
       }catch(error){
         if(cloudOp!==op)return;
         clearTimeout(op.timer);cloudOp=null;speaking=null;briefingState=null;updateControls();
-        const reason=error instanceof Error&&error.name!=='TypeError'?error.message:'Unable to reach ACE’s voice service. Check your connection and try again.';
-        inform(reason+' Trying a feminine British device voice.',true);
+        const reason=error instanceof Error&&error.name!=='TypeError'?error.message:'Unable to reach Ash’s voice service. Check your connection and try again.';
+        inform(reason+' Trying a British male device voice.',true);
         speakDevice(text,briefing,reason);
         voiceAvailability((rejectionNote()||reason+' ')+(voices.length?'Using '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+' instead.':'No compatible device voice is available. '+deviceHelp));
       }
@@ -202,7 +198,7 @@
     return true;
   }
   function speak(text,briefing=null,manual=false,local=false){
-    if(!supportAny||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
+    if((!supportAny&&!manual)||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
     if(briefing&&dialog.open){briefing('blocked');return false;}
     const line=String(text).trim().slice(0,2400);
     const selectedCloud=useNatural()&&!local,cloud=selectedCloud&&line.length<=600;
@@ -241,7 +237,7 @@
     });
   }
   toggle.addEventListener('change',()=>{set(speakPref,toggle.checked?'on':'off');if(!toggle.checked)cancelSpeech();});
-  test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ace, at your service. Your studio is ready. What shall we work on today?',null,true));
+  test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ash, at your service. Your studio is ready. What shall we work on today?',null,true));
   replay.addEventListener('click',()=>speak(reply,null,true,replyLocal));stop.addEventListener('click',cancelSpeech);
   mic.addEventListener('click',()=>{
     if(workspace.hidden||!dialog.open||busy||!Recognition)return;
@@ -265,7 +261,7 @@
     };
     instance.onerror=event=>{
       if(recognition!==instance)return;failed=true;
-      const messages={'not-allowed':'Microphone permission was not granted. Use your keyboard’s dictation or allow the microphone in browser settings.','service-not-allowed':'Speech recognition is unavailable in this browser. Try keyboard dictation.','audio-capture':'No microphone is available. Check your device settings.','no-speech':'I didn’t hear anything. Tap Speak to ACE to try again.'};
+      const messages={'not-allowed':'Microphone permission was not granted. Use your keyboard’s dictation or allow the microphone in browser settings.','service-not-allowed':'Speech recognition is unavailable in this browser. Try keyboard dictation.','audio-capture':'No microphone is available. Check your device settings.','no-speech':'I didn’t hear anything. Tap Speak to Ash to try again.'};
       inform(messages[event.error]||'Speech recognition could not complete. You can type or use keyboard dictation.',true);
     };
     instance.onend=()=>{
