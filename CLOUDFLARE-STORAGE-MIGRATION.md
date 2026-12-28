@@ -1,6 +1,6 @@
 # Direct delivery storage migration — Phase 1 pilot / Phase 2 shadow staging
 
-This is an additive release. Supabase remains the production identity, metadata,
+This is an additive release. Cloudflare R2 is not activated on the account; activation requires the owner to approve possible metered storage and operation charges. Supabase remains the production identity, metadata,
 payment ledger, booking, contracts, project media and existing direct-gallery
 storage. No production record or original is copied, removed or migrated by
 deployment. No new GitHub Actions schedule or paid resource is created.
@@ -105,7 +105,7 @@ python /path/to/repo/cloudflare/d1/stage-deliveries.py /private/export.json --sq
 Dry run prints only counts; the optional shadow import creates a new local
 SQLite file with restrictive permissions, verifies referential integrity and
 per-row/per-table hashes, and never connects to Supabase or Cloudflare.
-No production D1 database is provisioned or bound by this change. Before
+A dedicated free-tier D1 database named `monse-delivery-shadow` was created and the five empty shadow tables were verified in Cloudflare on Dec 28, 2026. The staging database is not a production backend or bound to the site; no records were imported. Before
 remote D1 import, design the final tables and permissions, validate a complete
 snapshot and incremental changes, test authentication, reset/email flows,
 payment and client boundaries, and backup/rollback. Keep Supabase authoritative
@@ -116,7 +116,7 @@ separately with their own authorization and parity checks.
 ## Local tests
 
 ```sh
-node --test .github/tests/delivery-storage.test.mjs
+node --test .github/tests/delivery-storage.test.mjs .github/tests/pages-function-syntax.test.mjs
 python cloudflare/d1/test-stage.py
 ```
 

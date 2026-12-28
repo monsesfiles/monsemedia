@@ -185,5 +185,7 @@ Use the existing private owner workspace, financial ledger, academic and goals t
 
 ## Cloudflare storage transition — Dec 28, 2026
 - Added opt-in, private R2 direct-gallery upload/download pilot, authenticated owner adapter, signed rechecked media links, and 72-hour pilot access. Default routing/writes remain off; legacy Supabase galleries are unchanged. Physical deletion, existing media migration, project-based galleries, and live Cloudflare verification remain pending.
-- Added D1 shadow-staging schema and private local integrity/manifest verifier for delivery client/gallery/file metadata; no production D1 database or cutover yet. See `CLOUDFLARE-STORAGE-MIGRATION.md` for binding, test, cost and rollback steps.
+- Added D1 shadow-staging schema and private local integrity/manifest verifier for delivery client/gallery/file metadata; created and verified five empty staging tables in the free-tier monse-delivery-shadow D1 database; no live record import or cutover yet. R2 is not activated and requires owner approval of metered billing. See `CLOUDFLARE-STORAGE-MIGRATION.md` for binding, test, cost and rollback steps.
 
+
+- Cloudflare deployment failure traced to an invalid regex escape in the existing Ash ElevenLabs Pages Function; corrected the MIME regex only and added a Pages Function syntax regression test.

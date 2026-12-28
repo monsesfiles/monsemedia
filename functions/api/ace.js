@@ -343,7 +343,7 @@ async function speak(env,body){
       if([401,403,404,422].includes(result.status))fail(503,'ElevenLabs rejected the key, voice or model.','voice_model_access');
       fail(503,'ElevenLabs voice unavailable.','voice_provider_unavailable');
     }
-    if(!/^audio\\/mpeg/i.test(result.headers.get('Content-Type')||''))fail(502,'Invalid ElevenLabs audio.','voice_invalid_response');
+    if(!/^audio\/mpeg/i.test(result.headers.get('Content-Type')||''))fail(502,'Invalid ElevenLabs audio.','voice_invalid_response');
     const bytes=await boundedAudio(result);
     if(!bytes.length)fail(502,'Empty ElevenLabs audio.','voice_invalid_response');
     return new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -408,4 +408,5 @@ export async function onRequest(context) {
     return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.',...(error instanceof HttpError&&error.groqIssue?{groqIssue:error.groqIssue}:{}),...(error instanceof HttpError&&error.code?{code:error.code}:!(error instanceof HttpError)?{code:'ace_internal_error'}:{})},error instanceof HttpError?error.status:500);
   }
 }
+
 
