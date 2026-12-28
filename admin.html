@@ -90,6 +90,8 @@
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"><link rel="stylesheet" href="ash-avatar.css?v=1">
 <link rel="stylesheet" href="studio-creative.css?v=1">
 <link rel="stylesheet" href="studio-attention.css?v=1">
+<link rel="stylesheet" href="studio-capacity.css?v=1">
+<link rel="stylesheet" href="studio-personal-scenarios.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -441,8 +443,34 @@
           <section class="finance-simulator" aria-labelledby="financeSimulatorHeading"><h4 id="financeSimulatorHeading">Payoff simulator</h4><label>Hypothetical monthly payment ($)<input type="number" id="financeSimulatorBudget" min="1" max="9999999" step=".01" value="600"></label><input id="financeSimulatorRange" type="range" min="150" max="1500" step="25" value="600" aria-label="Adjust hypothetical monthly payment"><div class="finance-sim-ends"><span>$150</span><span>$1,500</span></div><div class="finance-sim-result" aria-live="polite"><span>Principal-only timeline</span><strong id="financeSimulatorMonths">—</strong><small id="financeSimulatorDate"></small></div><div id="financeSimulatorChart" class="finance-sim-chart" aria-hidden="true"></div><p class="finance-sim-note" id="financeSimulatorNote">Illustration only; excludes interest, fees and required payment schedules. This is not a payment recommendation.</p></section>
         </div>
         <details class="finance-debt-history" open><summary>Paid-off accounts &amp; payment history</summary><div id="financePaidDebts"></div><div id="financePaymentHistory"></div></details>
-        <details class="finance-debt-history"><summary>Credit score &amp; extra repayment allocation</summary><p class="admin-muted">Add required minimums to monthly expenses to budget them; do not count the same payment twice.</p><div class="finance-extra"><label>Credit score (self-reported)<input id="financeCreditScore" type="number" min="300" max="850" step="1" placeholder="Not entered"></label><label>Score checked on<input id="financeCreditDate" type="date"></label></div><div class="finance-extra"><label>Extra debt allocation ($)<input id="financeExtraDebt" type="number" min="0" max="9999999" step=".01"></label><label>Fund extra payment from<select id="financeExtraCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label></div></details>
+        <details class="finance-debt-history"><summary>Extra repayment allocation</summary><p class="admin-muted">Add required minimums to monthly expenses to budget them; do not count the same payment twice.</p><div class="finance-extra"><label>Extra debt allocation ($)<input id="financeExtraDebt" type="number" min="0" max="9999999" step=".01"></label><label>Fund extra payment from<select id="financeExtraCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label></div></details>
       </section>
+      <details class="finance-block"><summary>Credit history &amp; debt actions</summary>
+        <section class="finance-ledger" aria-labelledby="financeCreditHeading">
+          <h3 id="financeCreditHeading">Manual credit snapshots</h3>
+          <p class="admin-muted">Save scores you already have. Changes only compare entries with the same known credit bureau and scoring model. No report is pulled and no score is predicted.</p>
+          <div class="finance-ledger-fields">
+            <label>Credit score (300–850)<input id="financeCreditScore" form="financeCreditDraft" type="number" min="300" max="850" step="1"></label>
+            <label>Date checked<input id="financeCreditDate" form="financeCreditDraft" type="date"></label>
+            <label>Credit bureau<select id="financeCreditSource" form="financeCreditDraft"></select></label>
+            <label>Scoring model<select id="financeCreditModel" form="financeCreditDraft"></select></label>
+            <button type="button" class="finance-action" id="financeCreditAdd">Record snapshot</button>
+          </div>
+          <p class="finance-history-meta" id="financeCreditTrend"></p>
+          <div id="financeCreditHistory"></div>
+          <h3>Debt &amp; credit actions</h3>
+          <p class="admin-muted">Track your own next steps, such as checking a statement. This does not pay a bill, file a dispute, or schedule a notification. Do not enter account numbers or credentials.</p>
+          <div class="finance-ledger-fields">
+            <label>Action title<input id="financeCreditActionTitle" form="financeCreditDraft" maxlength="100"></label>
+            <label>Action type<select id="financeCreditActionKind" form="financeCreditDraft"></select></label>
+            <label>Due date (optional)<input id="financeCreditActionDate" form="financeCreditDraft" type="date"></label>
+            <button type="button" class="finance-action" id="financeCreditActionAdd">Add action</button>
+          </div>
+          <div id="financeCreditActions"></div>
+          <p id="financeCreditNotice" role="status" aria-live="polite"></p>
+          <button type="submit" class="finance-action finance-primary">Save private plan</button>
+        </section>
+      </details>
       <label class="finance-date">Figures last reviewed <input id="financeAsOf" type="date"></label>
       <div class="finance-checks">
         <section><h3>First paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome0" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation0">—</strong></div><p id="financeRemainder0"></p></section>
@@ -471,11 +499,26 @@
       <details class="finance-block"><summary>Planning notes</summary><label>Private notes<textarea id="financeNotes" rows="5" maxlength="4000"></textarea></label></details>
       <div class="finance-save"><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
     </form>
+    <form id="financeCreditDraft" hidden></form>
     <form id="financeOutlookDraft" hidden></form>
     <dialog class="finance-payment-dialog" id="financePaymentDialog"><form id="financePaymentForm"><header><h3>Log a payment</h3><button type="button" class="finance-action" id="financePaymentCancel" aria-label="Cancel payment">Close</button></header><p id="financePaymentAccount"></p><label>Actual amount paid ($)<input id="financePaymentAmount" type="number" min=".01" max="9999999" step=".01" required></label><label>Confirmed remaining balance ($)<input id="financePaymentBalance" type="number" min="0" max="9999999" step=".01" required placeholder="Check your account statement"></label><p>Enter the new balance shown by your lender after the payment. It may differ because of interest or fees.</p><label>Payment date<input id="financePaymentDate" type="date" required></label><label>Optional note<input id="financePaymentNote" maxlength="120"></label><p id="financePaymentError" role="alert"></p><button type="submit" class="finance-action finance-primary">Record payment</button></form></dialog>
   </div>
 </section>
-<section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Save goals, car maintenance, moving plans and target dates.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
+<section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Save goals, car maintenance, moving plans and target dates.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p><details class="studio-personal-scenarios ops-website-links" id="studioPersonalScenarios">
+<summary>Moving and vehicle budget scenarios</summary>
+<p class="admin-muted">Enter your own amounts. A blank is unknown; enter 0 only if a cost does not apply. These are temporary estimates, cleared when you leave or sign out. To keep a target, copy the result into a Moving or Vehicle goal above and save your private workspace.</p>
+<form data-scenario="move"><h3>Move-out savings target</h3>
+<div class="scenario-fields"><label>Rent and utilities months<input name="months" type="number" min="1" max="12" step="1" value="2"></label><label>Movers or truck ($)<input name="movers" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Monthly rent ($)<input name="rent" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Monthly utilities ($)<input name="utilities" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Non-rent deposit ($)<input name="deposit" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>One-time utility setup ($)<input name="setup" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Household essentials ($)<input name="essentials" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Extra move buffer ($)<input name="buffer" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Savings set aside for the move ($)<input name="saved" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label></div>
+<p class="admin-muted">Include rent in the monthly field only; record non-rent deposits separately to avoid counting the same money twice.</p>
+<button type="submit" class="admin-button-outline">Calculate move-out target</button> <button type="reset" class="admin-button-outline">Clear move estimates</button>
+<dl class="scenario-results" data-scenario-result aria-live="polite"><div><dt>Reserved rent and utilities</dt><dd data-result="housing">Not enough inputs</dd></div><div><dt>One-time costs and buffer</dt><dd data-result="upfront">Not enough inputs</dd></div><div><dt>Total move-out target</dt><dd data-result="target">Not enough inputs</dd></div><div><dt>Still to save</dt><dd data-result="remaining">Not enough inputs</dd></div></dl></form>
+<form data-scenario="vehicle"><h3>Jeep prep, resale and replacement</h3>
+<div class="scenario-fields"><label>Remaining repairs ($)<input name="repairs" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Detailing ($)<input name="detail" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Other pre-sale costs ($)<input name="prepOther" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Current vehicle payoff, if any ($)<input name="payoff" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Other handoff costs paid at sale ($)<input name="saleCosts" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Asking price scenario ($)<input name="ask" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Expected sale price scenario ($)<input name="expected" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Replacement price ($)<input name="replacement" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Replacement fees or taxes you have estimated ($)<input name="replacementFees" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Replacement reserve ($)<input name="replacementBuffer" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Savings set aside for vehicle ($)<input name="saved" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label></div>
+<p class="admin-muted">Sale scenarios are estimates, not offers. Net proceeds subtract remaining preparation costs, payoff and sale costs. The before-sale figure includes estimated preparation and replacement costs but excludes obligations due at handoff. Do not count anticipated sale proceeds as received.</p>
+<fieldset class="scenario-checklist"><legend>Private readiness checklist</legend><label><input type="checkbox" name="repairCheck">Confirm repair and detailing are finished</label><label><input type="checkbox" name="offerCheck">Review the offer and compare it to the plan</label><label><input type="checkbox" name="titleCheck">Confirm title, payoff and any release paperwork with the appropriate parties</label><label><input type="checkbox" name="handoffCheck">Verify the handoff checklist and retain your own records</label></fieldset>
+<button type="submit" class="admin-button-outline">Calculate vehicle scenarios</button> <button type="reset" class="admin-button-outline">Clear vehicle estimates</button>
+<dl class="scenario-results" data-scenario-result aria-live="polite"><div><dt>Prep cash needed</dt><dd data-result="prep">Not enough inputs</dd></div><div><dt>Prep gap after vehicle savings</dt><dd data-result="prepRemaining">Not enough inputs</dd></div><div><dt>Replacement budget</dt><dd data-result="replacement">Not enough inputs</dd></div><div><dt>Gap if replacing before the sale</dt><dd data-result="preSaleRemaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at asking price</dt><dd data-result="atAsk.net">Not enough inputs</dd></div><div><dt>Still to save at asking price</dt><dd data-result="atAsk.remaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at expected price</dt><dd data-result="atExpected.net">Not enough inputs</dd></div><div><dt>Still to save at expected price</dt><dd data-result="atExpected.remaining">Not enough inputs</dd></div></dl></form>
+</details></section>
 <section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>Operation: Ash</h2><div class="studio-ash-walk"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Private studio companion</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div><p class="admin-muted">Monthly care planner</p>
 <form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
 <p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. Monthly deep clean and fountain filter checks can be added to your private checklist. Save the workspace to retain them. No automatic notifications yet.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerCare" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
@@ -1296,6 +1339,29 @@
                     <p id="plannerStatus" class="admin-muted admin-small" role="status" aria-live="polite"></p>
                     </div>
                     </div>
+                    <details class="studio-capacity ops-website-links" id="studioWeeklyCapacity">
+                        <summary>Private weekly capacity &amp; shifts</summary>
+                        <p class="admin-muted">Plan Monday through Sunday in Amarillo time. This draft clears when you leave the page or sign out, and does not change the public booking calendar.</p>
+                        <form>
+                            <div class="capacity-fields">
+                                <label>Any date in the week<input type="date" name="date" required></label>
+                                <label>Total hours set aside for this plan<input type="number" min="0" max="168" step=".01" name="budget"></label>
+                                <label>Confirmed shoot hours (your estimate)<input type="number" min="0" max="168" step=".01" name="shoots"></label>
+                                <label>Editing and assignment hours<input type="number" min="0" max="168" step=".01" name="editing"></label>
+                                <label>Travel and buffer hours<input type="number" min="0" max="168" step=".01" name="buffer"></label>
+                                <label class="capacity-wide">Private fixed commitments (one per line)
+                                    <textarea name="blocks" rows="4" maxlength="3500" placeholder="YYYY-MM-DD 09:00-11:00 school" aria-describedby="capacityFormat"></textarea>
+                                </label>
+                            </div>
+                            <p id="capacityFormat" class="admin-muted">Format: date, start–end in 24-hour time with a hyphen, then work, school, or other. Split overnight commitments by date. Don't list shoots, editing, travel or buffer again here.</p>
+                            <button type="submit" class="admin-button-outline">Calculate weekly capacity</button>
+                        </form>
+                        <p data-capacity-status role="status" class="admin-muted"></p><p data-capacity-total aria-live="polite"></p>
+                        <div class="capacity-table" tabindex="0" role="region" aria-label="Weekly capacity table">
+                            <table hidden aria-label="Weekly capacity by day"><thead><tr><th scope="col">Date</th><th scope="col">Confirmed starts</th><th scope="col">Open deadlines</th><th scope="col">Entered commitments</th><th scope="col">Timing flags</th></tr></thead><tbody></tbody></table>
+                        </div>
+                        <p class="admin-muted">Confirmed starts come from the visible month only. Blank estimates are unknown, not zero. A flag checks session start times only; check the complete session duration, your shift and class times separately before accepting work.</p>
+                    </details>
                 </aside>
         </section>
 
@@ -1308,7 +1374,7 @@
 
     <script src="supabase.js?v=20261227-workflow" defer></script>
     <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261228-cleanup-1" defer></script>
-    <script src="studio-planner.js?v=20261219-1" defer></script>
+    <script src="studio-planner.js?v=20261228-capacity-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
 <script>
@@ -1402,7 +1468,8 @@
 <script src="studio-finance-ledger-ui.js?v=20261228-ash-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-outlook.js?v=1" defer></script>
-<script src="studio-finance-ui.js?v=20261228-outlook-1" defer></script>
+<script src="studio-credit-tracker.js?v=1" defer></script>
+<script src="studio-finance-ui.js?v=20261228-credit-1" defer></script>
 <script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
 <script src="ace-local.js?v=20261228-ash-1" defer></script>
 <script src="ash-studio-music.js?v=1" defer></script>
@@ -1430,6 +1497,9 @@
 <script src="studio-creative-core.js?v=1" defer></script>
 <script src="studio-creative-ui.js?v=1" defer></script>
 <script src="studio-attention.js?v=1" defer></script>
+<script src="studio-capacity-core.js?v=1" defer></script>
+<script src="studio-capacity-ui.js?v=1" defer></script>
+<script src="studio-personal-scenarios.js?v=1" defer></script>
 </body>
 </html>
 

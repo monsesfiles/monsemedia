@@ -122,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function lock(reason, error = false) {
         window.MonseProduction?.resetClient();
+        $("dashboardWorkspace")?.dispatchEvent(new Event("monse-dashboard-lock"));
 
         active = false;
 

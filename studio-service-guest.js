@@ -1,10 +1,19 @@
 "use strict";
 (async()=>{
  const $=id=>document.getElementById(id);
- const token=new URLSearchParams(location.hash.slice(1)).get("token");
+ const currentToken=()=>new URLSearchParams(location.hash.slice(1)).get("token");
+ const token=currentToken();
+ window.addEventListener("hashchange",()=>{
+  if(currentToken()===token)return;
+  $("svContent").hidden=true;
+  $("svStatus").hidden=false;
+  $("svStatus").textContent="Checking your invitation…";
+  location.reload();
+ });
  try{
   if(!token||! /^[0-9a-f]{64}$/.test(token))throw Error("Invalid invitation");
   const x=await window.MonseAPI.guestService(token);
+  if(currentToken()!==token)return;
   if(!x)throw Error("Unavailable invitation");
   $("svName").textContent=x.name?"Welcome, "+x.name:"Your service";
   $("svService").textContent=[x.category,x.service].filter(Boolean).join(" · ");

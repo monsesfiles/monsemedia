@@ -47,6 +47,99 @@
       zipHelp:'Si no se puede extraer, revisa el espacio libre y vuelve a descargar el archivo completo. No borres el ZIP hasta poder abrir las fotos extraídas.', summary:'Sesión de Monse Media'
     }
   };
+  const extra = {
+    en: {
+      crop:'Print crop preview', cropIntro:'Enter the photo dimensions in pixels, then choose the print size and orientation. This is a centered preview, not a photo upload or a guarantee of print quality.',
+      width:'Image width (px)', height:'Image height (px)', size:'Print size (inches)', orientation:'Orientation', portrait:'Portrait', landscape:'Landscape',
+      calculate:'Calculate', invalid:'Enter valid, positive numbers.', cropPpi:'Estimated pixels per inch after cropping', cropKeep:'Image kept in a centered crop', cropNote:'Check faces and important details before ordering; your print provider may trim the edges differently.',
+      usb:'USB capacity estimate', usbIntro:'Enter the total size of the files you plan to copy. This adds 20% spare space and uses the decimal capacity printed on USB packaging.',
+      total:'Total file size', unit:'File size unit', reserve:'Suggested minimum advertised capacity', needed:'Files plus 20% spare space', beyond:'This exceeds the highest capacity in this estimator. Check the drive’s usable space before copying.', usbNote:'This is a planning estimate, not a checkout or a compatibility check.',
+      locations:'Compare shoot locations', locationIntro:'Compare up to three places you already have in mind. Use short labels, not home addresses. This does not look up venues or reserve a location.',
+      location:'Location', place:'Short label', access:'Parking & accessibility', permissions:'Photography permission', shelter:'Weather backup', blank:'Not checked', yes:'Confirmed', no:'Needs a plan', export:'Download comparison', requireOne:'Name at least one location before downloading.'
+    },
+    es: {
+      crop:'Vista previa del recorte para impresión', cropIntro:'Ingresa las dimensiones de la foto en píxeles y elige tamaño y orientación. Es una vista centrada; no se sube la foto ni se garantiza la calidad de impresión.',
+      width:'Ancho de la imagen (px)', height:'Alto de la imagen (px)', size:'Tamaño de impresión (pulgadas)', orientation:'Orientación', portrait:'Vertical', landscape:'Horizontal',
+      calculate:'Calcular', invalid:'Ingresa números positivos válidos.', cropPpi:'Píxeles por pulgada estimados después del recorte', cropKeep:'Porcentaje conservado con el recorte centrado', cropNote:'Revisa los rostros y detalles antes de ordenar. El proveedor podría recortar los bordes de otra forma.',
+      usb:'Estimación de capacidad USB', usbIntro:'Ingresa el tamaño total de los archivos. La estimación agrega 20% de espacio libre y usa la capacidad decimal indicada en la etiqueta.',
+      total:'Tamaño total de los archivos', unit:'Unidad de tamaño', reserve:'Capacidad mínima recomendada en la etiqueta', needed:'Archivos más 20% de espacio libre', beyond:'Esta cifra supera el límite del estimador. Revisa el espacio utilizable de la memoria antes de copiar.', usbNote:'Es una estimación, no una compra ni una comprobación de compatibilidad.',
+      locations:'Comparar lugares para la sesión', locationIntro:'Compara hasta tres lugares que ya tienes en mente. Usa nombres cortos, no direcciones de casas. No se buscan ni se reservan lugares.',
+      location:'Lugar', place:'Nombre corto', access:'Estacionamiento y accesibilidad', permissions:'Permiso para fotografiar', shelter:'Alternativa por clima', blank:'Sin revisar', yes:'Confirmado', no:'Falta un plan', export:'Descargar comparación', requireOne:'Ponle nombre al menos a un lugar antes de descargar.'
+    }
+  };
+  const printSizes = Object.freeze({'4x6':[4,6],'5x7':[5,7],'8x10':[8,10],'8x12':[8,12],'11x14':[11,14],'12x18':[12,18],'16x20':[16,20],'20x30':[20,30]});
+  const capacities = [8,16,32,64,128,256,512,1000,2000];
+  function crop(width,height,size,orientation) {
+    width=Number(width);height=Number(height);
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>100000||height>100000||
+      !Object.hasOwn(printSizes,size)||!['portrait','landscape'].includes(orientation)) return null;
+    const [a,b]=printSizes[size], [pw,ph]=orientation==='portrait'?[a,b]:[b,a];
+    const scale=Math.min(width/pw,height/ph), keptWidth=pw*scale/width, keptHeight=ph*scale/height;
+    return {keptWidth,keptHeight,percent:keptWidth*keptHeight*100,ppi:scale};
+  }
+  function storage(total,unit) {
+    total=Number(total);
+    if(!Number.isFinite(total)||total<=0||!['MB','GB','TB'].includes(unit))return null;
+    const gb=total*{MB:0.001,GB:1,TB:1000}[unit];
+    if(!Number.isFinite(gb)||gb<0.000001||gb>1000000)return null;
+    const need=gb*1.2;
+    return {need,capacity:capacities.find(x=>x>=need)||null};
+  }
+  function locationNote(rows,locale) {
+    if(!Array.isArray(rows))return null;
+    const t=extra[locale==='es'?'es':'en'];
+    const labels=['access','permissions','shelter'];
+    const values=rows.slice(0,3).map(row=>{
+      const name=String(row?.name??'').trim().replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,55);
+      if(!name)return null;
+      return [name,...labels.map(key=>'- '+t[key]+': '+t[['yes','no'].includes(row[key])?row[key]:'blank'])].join('\n');
+    }).filter(Boolean);
+    return values.length?t.locations+'\n\n'+values.join('\n\n')+'\n':null;
+  }
+  const draftText = {
+    en: {
+      title:'Drafts to save and share', intro:'Make a generic template on this device. It uses no names, addresses, appointment details, or client records. Review the download before sharing it yourself.',
+      template:'Template', prep:'Shareable shoot-prep note', event:'Event run-of-show', brief:'Brand or website brief', shoot:'Session type', kind:'Project type', brand:'Brand content', web:'Website design',
+      preview:'Preview draft', download:'Download draft', noTimes:'Enter whole minutes from 1 to 240 for each block.',
+      planOnly:'Planning draft only. Relative times are not a confirmed schedule or a booking change.',
+      note:'Share your confirmed time and location separately with the people who need them.', prepTop:'What to bring and check before the shoot:',
+      pauses:['Set up and check in','Main coverage','Group and detail shots','Wrap up'], duration:'Minutes',
+      briefFields:['Goal: [What should this project accomplish?]','Audience: [Who is it for?]','Deliverables: [Which formats or pages are needed?]','Visual direction: [Mood, colors, or references.]','Already available: [Logo, approved copy, or owned images.]','Access needs: [Captions, readable type, or other needs.]','Open decisions: [What the studio should confirm before work begins.]']
+    },
+    es: {
+      title:'Borradores para guardar y compartir', intro:'Crea una plantilla en este dispositivo. No usa nombres, direcciones, datos de citas ni registros de clientes. Revisa la descarga antes de compartirla por tu cuenta.',
+      template:'Plantilla', prep:'Nota de preparación para compartir', event:'Cronograma del evento', brief:'Resumen para marca o sitio web', shoot:'Tipo de sesión', kind:'Tipo de proyecto', brand:'Contenido de marca', web:'Diseño web',
+      preview:'Ver borrador', download:'Descargar borrador', noTimes:'Ingresa minutos enteros del 1 al 240 en cada bloque.',
+      planOnly:'Solo para planear. Los tiempos relativos no confirman ni cambian una reserva.',
+      note:'Comparte por separado la hora y el lugar confirmados con quienes los necesiten.', prepTop:'Qué llevar y revisar antes de la sesión:',
+      pauses:['Preparación y registro','Cobertura principal','Fotos de grupos y detalles','Cierre'], duration:'Minutos',
+      briefFields:['Objetivo: [¿Qué debe lograr este proyecto?]','Público: [¿A quién va dirigido?]','Entregables: [¿Qué formatos o páginas hacen falta?]','Estilo visual: [Ambiente, colores o referencias.]','Material disponible: [Logo, texto aprobado o imágenes propias.]','Necesidades de acceso: [Subtítulos, letra legible u otras.]','Decisiones pendientes: [Qué debe confirmar el estudio antes de comenzar.]']
+    }
+  };
+  function createDraft(type,options={},locale='en') {
+    const lang=locale==='es'?'es':'en',t=draftText[lang];
+    const pack=lines=>lines.join('\n')+'\n';
+    if(type==='prep'){
+      const category=options.category;
+      if(!Object.hasOwn(prep,category))return null;
+      return pack([t.prep+' · '+L[lang][category],'',t.prepTop,...prep[category].map(pair=>'- '+pair[lang==='es'?1:0]),'',t.note]);
+    }
+    if(type==='event'){
+      if(!Array.isArray(options.blocks)||options.blocks.length!==t.pauses.length)return null;
+      const times=options.blocks.map(Number);
+      if(!times.every(n=>Number.isInteger(n)&&n>=1&&n<=240))return null;
+      let elapsed=0;
+      const stamp=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+      return pack([t.event,'',t.planOnly,'',...times.map((span,index)=>{
+        const start=elapsed;elapsed+=span;
+        return '+'+stamp(start)+' – +'+stamp(elapsed)+'  '+t.pauses[index];
+      })]);
+    }
+    if(type==='brief'&&['brand','web'].includes(options.kind)){
+      return pack([t.brief+' · '+t[options.kind],'',...t.briefFields]);
+    }
+    return null;
+  }
   const tz = new Intl.DateTimeFormat('en-GB', {timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   function centralTime(date, time) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
@@ -112,9 +205,92 @@
     const device=select({iphone:t.ios,android:t.android,mac:t.mac,windows:t.windows},z,t.zip);
     const help=el('p',null,z);help.setAttribute('role','status');const show=()=>{help.textContent=zip[device.value][i];};
     device.addEventListener('change',show);show();el('p',t.zipHelp,z);
+    const x=extra[i?'es':'en'], format=new Intl.NumberFormat(i?'es-US':'en-US',{maximumFractionDigits:2});
+    const number=(parent,text,max,step)=>{const label=el('label',text,parent), field=el('input',null,label);field.type='number';field.min=step;field.max=max;field.step=step;return field;};
+    const output=parent=>{const node=el('p',null,parent);node.setAttribute('role','status');return node;};
+    const print=section(x.crop);el('p',x.cropIntro,print);
+    const w=number(print,x.width,'100000','1'), h=number(print,x.height,'100000','1');
+    const size=select(Object.fromEntries(Object.keys(printSizes).map(key=>[key,key.replace('x',' × ')])),print,x.size);
+    const orientation=select({portrait:x.portrait,landscape:x.landscape},print,x.orientation);
+    const diagram=el('div',null,print);diagram.className='ash-crop-preview';diagram.hidden=true;diagram.setAttribute('aria-hidden','true');
+    const inside=el('div',null,diagram);inside.className='ash-crop-area';
+    const cropped=output(print);
+    button(x.calculate,print,()=>{
+      const result=crop(w.value,h.value,size.value,orientation.value);
+      diagram.hidden=!result;
+      if(!result){cropped.textContent=x.invalid;return;}
+      const ratio=Number(w.value)/Number(h.value), previewRatio=Math.max(.2,Math.min(5,ratio));
+      diagram.style.setProperty('--crop-ratio',String(previewRatio));
+      inside.style.setProperty('--crop-width',(result.keptWidth*100)+'%');
+      inside.style.setProperty('--crop-height',(result.keptHeight*100)+'%');
+      cropped.textContent=x.cropKeep+': '+format.format(result.percent)+'%. '+x.cropPpi+': '+format.format(result.ppi)+'. '+x.cropNote;
+    });
+
+    const estimate=section(x.usb);el('p',x.usbIntro,estimate);
+    const total=number(estimate,x.total,'1000000','0.001'), unit=select({GB:'GB',MB:'MB',TB:'TB'},estimate,x.unit);
+    const result=output(estimate);
+    button(x.calculate,estimate,()=>{
+      const value=storage(total.value,unit.value);
+      if(!value){result.textContent=x.invalid;return;}
+      if(!value.capacity){result.textContent=x.beyond;return;}
+      const amount=value.need<.001?format.format(value.need*1e6)+' KB':value.need<.01?format.format(value.need*1000)+' MB':format.format(value.need)+' GB';
+      result.textContent=x.needed+': '+amount+'. '+x.reserve+': '+format.format(value.capacity)+' GB. '+x.usbNote;
+    });
+
+    const locations=section(x.locations);el('p',x.locationIntro,locations);
+    const locationRows=Array.from({length:3},(_,index)=>{
+      const fieldset=el('fieldset',null,locations);el('legend',x.location+' '+(index+1),fieldset);
+      const label=el('label',x.place,fieldset), name=el('input',null,label);name.type='text';name.maxLength=55;name.autocomplete='off';
+      const states={blank:x.blank,yes:x.yes,no:x.no};
+      return {name,access:select(states,fieldset,x.access),permissions:select(states,fieldset,x.permissions),shelter:select(states,fieldset,x.shelter)};
+    });
+    const locationStatus=output(locations);
+    button(x.export,locations,()=>{
+      const body=locationNote(locationRows.map(row=>Object.fromEntries(Object.entries(row).map(([key,field])=>[key,field.value]))),locale);
+      locationStatus.textContent=body?'':x.requireOne;
+      if(body)download(body,'monse-media-location-comparison.txt','text/plain;charset=utf-8');
+    });
+    const dText=draftText[i?'es':'en'];
+    const drafts=section(dText.title);el('p',dText.intro,drafts);
+    const template=select({prep:dText.prep,event:dText.event,brief:dText.brief},drafts,dText.template);
+    const fields=el('div',null,drafts), draftView=el('pre',null,drafts);
+    draftView.className='ash-client-draft';draftView.hidden=true;draftView.setAttribute('aria-live','polite');
+    const draftStatus=output(drafts);
+    let draftOptions=()=>({});
+    function refreshDraft(){
+      const text=createDraft(template.value,draftOptions(),locale);
+      draftStatus.textContent=text?'':dText.noTimes;
+      return text;
+    }
+    function resetDraft(){
+      fields.replaceChildren();draftView.replaceChildren();draftView.hidden=true;draftStatus.textContent='';
+      if(template.value==='prep'){
+        const category=select(Object.fromEntries(Object.keys(prep).map(k=>[k,t[k]])),fields,dText.shoot);
+        draftOptions=()=>({category:category.value});
+      }else if(template.value==='event'){
+        const defaults=[20,60,20,10];
+        const blocks=dText.pauses.map((label,index)=>{
+          const field=number(fields,label+' · '+dText.duration,'240','1');field.value=defaults[index];return field;
+        });
+        draftOptions=()=>({blocks:blocks.map(field=>field.value)});
+      }else{
+        const kind=select({brand:dText.brand,web:dText.web},fields,dText.kind);
+        draftOptions=()=>({kind:kind.value});
+      }
+    }
+    template.addEventListener('change',resetDraft);resetDraft();
+    function previewDraft(){
+      const text=refreshDraft();draftView.hidden=!text;draftView.textContent=text||'';
+      return text;
+    }
+    button(dText.preview,drafts,previewDraft);
+    button(dText.download,drafts,()=>{
+      const text=previewDraft();
+      if(text)download(text,'monse-media-'+template.value+'-draft.txt','text/plain;charset=utf-8');
+    });
     return tool;
   }
-  const api=Object.freeze({centralTime,calendar,checklist,mount});
+  const api=Object.freeze({centralTime,calendar,checklist,crop,storage,locationNote,createDraft,mount});
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.MonseAshClientTools=api;
 })(typeof globalThis==='object'?globalThis:this);

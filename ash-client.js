@@ -27,17 +27,25 @@
       delivery:['Entrega','La entrega estándar de fotos es una galería descargable en el portal dentro del plazo acordado. Consulta tu proyecto para ver los términos de tu entrega.','Ver galerías']
     }
   };
-  const workspace = document.getElementById('dashboardWorkspace') || document.getElementById('dashboard');
+  const workspace = ['dashboardWorkspace','dashboard','svContent','galleryWorkspace']
+    .map(id => document.getElementById(id)).find(Boolean);
   if (!workspace || typeof window.HTMLDialogElement?.prototype.showModal !== 'function') return;
   const dashboard = workspace.id === 'dashboardWorkspace';
-  const routes = {
-    booking: dashboard ? '#upcoming' : '#booking-heading',
-    payment: dashboard ? '#productionClient' : 'dashboard.html#productionClient',
-    photos: dashboard ? '#deliveredGalleries' : '#gallerySection',
-    edit: dashboard ? '#clientEditRequests' : 'dashboard.html#clientEditRequests',
-    contact: 'contact.html#contact',
-    delivery: dashboard ? '#deliveredGalleries' : '#gallerySection'
-  };
+  const service = workspace.id === 'svContent';
+  const gallery = workspace.id === 'galleryWorkspace';
+  const bookingRoute = dashboard ? '#upcoming' : service ? '#svName' : gallery ? 'dashboard.html#upcoming' : '#booking-heading';
+  const paymentRoute = dashboard ? '#productionClient' : service ? '#svPaymentExperience' : 'dashboard.html#productionClient';
+  function targetRoute(key) {
+    const collection = document.getElementById('selectedGallery');
+    const galleryRoute = dashboard ? '#deliveredGalleries' : service ? 'dashboard.html#deliveredGalleries'
+      : gallery ? (collection?.hidden === false ? '#selectedGallery' : '#collectionsSection') : '#gallerySection';
+    return {
+      booking: bookingRoute, payment: paymentRoute,
+      photos: galleryRoute, delivery: galleryRoute,
+      edit: dashboard ? '#clientEditRequests' : 'dashboard.html#clientEditRequests',
+      contact: 'contact.html#contact'
+    }[key];
+  }
   const known = ['booking','payment','photos','edit','contact','delivery'];
   const patterns = [
     ['edit',/\b(?:edit|editing|retouch|revision|retouching|retoques?|editar|edicion|retocar)\b/],
@@ -76,7 +84,12 @@
   const log = $('.ash-client-log'), link = $('.ash-client-link'), forward = $('[data-forward]'), options = $('.ash-client-actions');
   const speaking = $('[data-speak]'), stop = $('[data-stop]'), message = $('[data-voice-status]');
   let utterance = null, latest = '', unresolved = '', destination = null;
-  const lang = () => /^es\b/i.test(document.documentElement.lang) ? 'es' : 'en';
+  const lang = () => {
+    if (service) {
+      try { if (localStorage.getItem('monse-media.language') === 'es') return 'es'; } catch {}
+    }
+    return /^es\b/i.test(document.documentElement.lang) ? 'es' : 'en';
+  };
   const strings = () => data[lang()];
   const buttons = known.filter(key => key !== 'delivery').map(key => {
     const button = document.createElement('button');
@@ -112,7 +125,7 @@
     if (reset && !question) log.replaceChildren();
     if (question) bubble(question, 'user');
     bubble(latest, 'assistant');
-    const route = key && routes[key];
+    const route = key && targetRoute(key);
     // Never send a guest or invite token in a query, route, or speech request.
     const target = route?.startsWith('#') ? document.getElementById(route.slice(1)) : null;
     const href = target?.closest('[hidden]') ? (dashboard ? '#dashboardOverview' : 'dashboard.html') : route;
@@ -208,8 +221,8 @@
   });
   link.addEventListener('click', event => {
     const href = link.getAttribute('href') || '';
-    // Guest invitation credentials are stored in location.hash. Do not let
-    // in-page Ash links replace the fragment or trigger the portal's logout.
+    // Guest invitations and private gallery links may use the URL fragment.
+    // Navigate within those pages without replacing credentials or reopening.
     if (!dashboard && href.startsWith('#')) {
       event.preventDefault();
       const target = document.getElementById(href.slice(1));

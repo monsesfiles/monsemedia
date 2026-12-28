@@ -16,10 +16,10 @@ const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=
 const take=r=>{if(r.error)throw new Error(r.error.message||"Request failed.");return r.data;};
 const guard=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){status(err.message||"Request failed.",true);}};
 const endpoint="https://shbecujbizdpikbdgqgb.supabase.co/functions/v1/private-gallery";
-async function call(action,body={},token=""){
+async function call(action,body={},token="",signal){
  const headers={"Content-Type":"application/json","apikey":"sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc"};
  if(!token){const s=await getDeliveryClient();const session=take(await s.auth.getSession()).session;if(!session)throw new Error("Please sign in.");headers.Authorization="Bearer "+session.access_token;}
- const r=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...body,...(token?{token}:{})}),cache:"no-store"});
+ const r=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({action,...body,...(token?{token}:{})}),cache:"no-store",signal});
  const data=await r.json();if(!r.ok)throw new Error(data.error||"Gallery unavailable.");return data;
 }
 const sha=async token=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
@@ -520,7 +520,46 @@ if($("guestPhotos"))guard(async()=>{
  const requestedPhoto=new URLSearchParams(location.search).get("photo");const requestedFile=data.files.find(f=>f.id===requestedPhoto);if(requestedFile)openSpecificPhoto(requestedFile);
 
 })();
-if($("directDeliveryList")){const workspace=$("dashboardWorkspace"),list=$("directDeliveryList");window.MonsePhotoEdits?.mountDashboard({workspace});let loaded=false;
- const update=async()=>{if(workspace.hidden){loaded=false;list.replaceChildren();return;}if(loaded)return;loaded=true;try{const data=await call("list");if(workspace.hidden)return;list.replaceChildren();for(const g of data.galleries){const a=el("a");a.href="private-gallery.html?gallery="+encodeURIComponent(g.id);if(g.cover){const img=el("img");img.alt="";img.src=safeURL(g.cover);img.loading="lazy";a.append(img);}a.append(el("strong",g.title),el("small",(g.session_date?g.session_date+" · ":"")+(g.locked?"Awaiting confirmed payment · Gallery locked":"Delivered · View gallery")));list.append(a);}if(!data.galleries.length)list.append(el("p","No directly delivered galleries yet."));}catch{list.textContent="Your directly delivered galleries could not be loaded. Refresh to try again.";}};new MutationObserver(update).observe(workspace,{attributes:true,attributeFilter:["hidden","class"]});update();
+if($("directDeliveryList")){
+ const workspace=$("dashboardWorkspace"),list=$("directDeliveryList");
+ if(!workspace)return;
+ window.MonsePhotoEdits?.mountDashboard({workspace});
+ let epoch=0,loaded=false,pending=null;
+ const closed=()=>workspace.hidden||workspace.classList.contains("hidden");
+ const reset=()=>{
+  epoch++;loaded=false;pending?.abort();pending=null;list.replaceChildren();
+ };
+ const update=async()=>{
+  if(closed()){reset();return;}
+  if(loaded)return;
+  loaded=true;
+  const id=++epoch,controller=new AbortController();
+  pending=controller;
+  const current=()=>id===epoch&&!closed()&&!controller.signal.aborted;
+  try{
+   const data=await call("list",{},"",controller.signal);
+   if(!current())return;
+   const items=[];
+   for(const g of data.galleries){
+    const a=el("a");a.href="private-gallery.html?gallery="+encodeURIComponent(g.id);
+    if(g.cover){const img=el("img");img.alt="";img.src=safeURL(g.cover);img.loading="lazy";a.append(img);}
+    a.append(el("strong",g.title),el("small",(g.session_date?g.session_date+" · ":"")+(g.locked?"Awaiting confirmed payment · Gallery locked":"Delivered · View gallery")));
+    items.push(a);
+   }
+   list.replaceChildren(...(items.length?items:[el("p","No directly delivered galleries yet.")]));
+  }catch{
+   if(current())list.textContent="Your directly delivered galleries could not be loaded. Refresh to try again.";
+  }finally{
+   if(pending===controller)pending=null;
+  }
+ };
+ // Reset synchronously on the dashboard lock, before a pending response may
+ // settle. Also recognize a close/reopen batched into one observer callback.
+ workspace.addEventListener("monse-dashboard-lock",reset);
+ new MutationObserver(records=>{
+  if(!closed()&&records.some(r=>r.attributeName==="hidden"?r.oldValue!==null:/(^|\s)hidden(\s|$)/.test(r.oldValue||"")))reset();
+  void update();
+ }).observe(workspace,{attributes:true,attributeFilter:["hidden","class"],attributeOldValue:true});
+ void update();
 }
 });

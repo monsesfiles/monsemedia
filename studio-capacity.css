@@ -1,0 +1,7 @@
+.studio-capacity .capacity-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.studio-capacity .capacity-fields .capacity-wide{grid-column:1/-1}
+.studio-capacity .capacity-fields :is(input,textarea){box-sizing:border-box;width:100%;margin-top:5px}
+.studio-capacity .capacity-table{overflow-x:auto}
+.studio-capacity table{width:100%;border-collapse:collapse;font-size:.82rem}
+.studio-capacity table :is(td,th){text-align:left;padding:.5rem;min-width:65px;border-top:1px solid #6d5057}
+@media(max-width:600px){.studio-capacity .capacity-fields{grid-template-columns:minmax(0,1fr)}}

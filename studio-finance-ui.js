@@ -33,7 +33,12 @@
   const tax=window.MonseTaxOrganizer?.mount({getPlan:()=>workspace.hidden?null:state,onEdit:edit});
   const outlook=window.MonseFinanceOutlook?.mount({getPlan:()=>workspace.hidden?null:state,onEdit:edit});
   const outlookMatch=q=>!!outlook&&window.MonseFinanceOutlook.isQuery(q);
-  const ask=q=>outlookMatch(q)?outlook.answer(q):core.answer(workspace.hidden?null:state,q);
+  const credit=window.MonseCreditTracker?.mount({getPlan:()=>workspace.hidden?null:state,onEdit:edit,today:()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})});
+  const creditMatch=q=>!!credit&&window.MonseCreditTracker.isQuery(q);
+  // Private questions stay local even when the enhancement fails to load.
+  const creditIntent=q=>/credit (?:score|history|trend|snapshot|action|checklist)|debt (?:action|checklist)|puntaje de cr[eé]dito|historial de cr[eé]dito|acciones de (?:cr[eé]dito|deuda)/i.test(q);
+  const ask=q=>creditMatch(q)?credit.answer(q):outlookMatch(q)?outlook.answer(q):
+    creditIntent(q)&&!core.matches(q)?'Open your private Financial Intelligence panel to see these records.':core.answer(workspace.hidden?null:state,q);
   const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
   function button(title,handler,primary=false){
     const b=document.createElement('button');b.type='button';b.className='finance-action'+(primary?' finance-primary':'');b.textContent=title;b.addEventListener('click',handler);return b;
@@ -146,7 +151,7 @@
   $('financeSimulatorRange').addEventListener('input',()=>{if(!state)return;$('financeSimulatorBudget').value=$('financeSimulatorRange').value;renderDebtSummary();});
   function renderSummary(){
     if(!state)return;
-    const s=core.summarize(state),m=core.money;renderDebtSummary();outlook?.render();
+    const s=core.summarize(state),m=core.money;renderDebtSummary();outlook?.render();credit?.render();
     $('financeMonthly').textContent=m(s.monthly);$('financeDebtTotal').textContent=m(s.debt)+(s.unknownDebt?' + unknown':'');
     $('financeSavingsTotal').textContent=m(s.monthlySavings);
     for(let i=0;i<2;i++){
@@ -161,13 +166,13 @@
   }
   function render(){
     $('financeAsOf').value=state.asOf||'';$('financeIncome0').value=state.income[0]??'';$('financeIncome1').value=state.income[1]??'';
-    $('financeExtraDebt').value=state.extraDebt??'';$('financeExtraCheck').value=state.extraDebtCheck||'2';$('financeNotes').value=state.notes||'';$('financeCreditScore').value=state.creditScore??'';$('financeCreditDate').value=state.creditDate||'';
+    $('financeExtraDebt').value=state.extraDebt??'';$('financeExtraCheck').value=state.extraDebtCheck||'2';$('financeNotes').value=state.notes||'';
     for(const kind of Object.keys(groups))renderRows(kind);
     ledger?.load();tax?.load();renderSummary();content.hidden=false;
   }
   async function load(){
     if(workspace.hidden)return;
-    const run=++epoch;closePayment();tax?.clear();outlook?.clear();content.hidden=true;state=null;owner=null;stamp=null;dirty=false;saving=false;$('financeSave').disabled=false;$('financeDebtSave').disabled=false;message('Opening your private financial plan…');
+    const run=++epoch;closePayment();tax?.clear();outlook?.clear();credit?.clear();content.hidden=true;state=null;owner=null;stamp=null;dirty=false;saving=false;$('financeSave').disabled=false;$('financeDebtSave').disabled=false;message('Opening your private financial plan…');
     try{
       const db=await window.MonseAPI.deliveryClient(),u=await db.auth.getUser();
       if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Sign in to your verified studio account.');
@@ -182,7 +187,7 @@
   }
   const bind=(id,fn)=>$(id).addEventListener('input',()=>{if(state){fn($(id));edit();}});
   bind('financeAsOf',el=>state.asOf=el.value);bind('financeIncome0',el=>state.income[0]=number(el));bind('financeIncome1',el=>state.income[1]=number(el));
-  bind('financeCreditScore',el=>state.creditScore=number(el));bind('financeCreditDate',el=>state.creditDate=el.value);bind('financeExtraDebt',el=>state.extraDebt=number(el));bind('financeExtraCheck',el=>state.extraDebtCheck=el.value);bind('financeNotes',el=>state.notes=el.value);
+  bind('financeExtraDebt',el=>state.extraDebt=number(el));bind('financeExtraCheck',el=>state.extraDebtCheck=el.value);bind('financeNotes',el=>state.notes=el.value);
   for(const b of document.querySelectorAll('[data-finance-add]'))b.addEventListener('click',()=>{if(!state||workspace.hidden)return;const kind=b.dataset.financeAdd;if(state[kind].length>=60){message('Maximum 60 entries per group.');return;}state[kind].push({...groups[kind].empty});renderRows(kind);edit();if(kind==='debts'){const card=$('financeDebts').lastElementChild;card?.scrollIntoView({block:'nearest'});card?.querySelector('input')?.focus({preventScroll:true});}});
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(!state||!owner||workspace.hidden||saving||!form.reportValidity())return;
@@ -200,9 +205,9 @@
   });
   $('financeReload').addEventListener('click',()=>{if(!dirty||window.confirm('Discard unsaved financial edits and reload the saved plan?'))load();});
   $('financeAsk').addEventListener('submit',e=>{e.preventDefault();if(!workspace.hidden)$('financeAnswer').textContent=ask($('financeQuestion').value);});
-  window.MonseFinanceLocal=Object.freeze({matches:q=>outlookMatch(q)||core.matches(q),answer:ask,briefing:(today,end)=>{if(workspace.hidden||!state)return null;const month=state.budgetMonths?.find(x=>x.month===today.slice(0,7));if(!month)return null;const s=core.budgetStats(month,today);return {completed:s.completed,total:s.total,due:month.lines.filter(x=>!x.paid&&x.due&&x.due>=today&&x.due<=end).length,overdue:s.overdue.length};}});
+  window.MonseFinanceLocal=Object.freeze({matches:q=>creditMatch(q)||creditIntent(q)||outlookMatch(q)||core.matches(q),answer:ask,briefing:(today,end)=>{if(workspace.hidden||!state)return null;const month=state.budgetMonths?.find(x=>x.month===today.slice(0,7));if(!month)return null;const s=core.budgetStats(month,today);return {completed:s.completed,total:s.total,due:month.lines.filter(x=>!x.paid&&x.due&&x.due>=today&&x.due<=end).length,overdue:s.overdue.length};}});
   function sync(){
-    if(workspace.hidden){epoch++;ledger?.clear();tax?.clear();closePayment();state=null;client=null;owner=null;stamp=null;dirty=false;saving=false;content.hidden=true;form.reset();outlook?.clear();$('financeAnswer').textContent='';$('financeQuestion').value='';for(const k of ['financeBills','financeDebts','financeGoals','financeRecommendations','financePaidDebts','financePaymentHistory','financeSimulatorChart'])$(k).replaceChildren();for(const k of ['financeMonthly','financeDebtTotal','financeSavingsTotal','financeAllocation0','financeAllocation1','financeRemainder0','financeRemainder1','financeBriefingSummary','financeCommandTotal','financeCommandUnknown','financePaymentsTotal','financeClosedTotal','financeSimulatorMonths','financeSimulatorDate'])$(k).textContent='';$('financeDebtRing').style.background='';message('Sign in to view your financial plan.');notify();}
+    if(workspace.hidden){epoch++;ledger?.clear();tax?.clear();closePayment();state=null;client=null;owner=null;stamp=null;dirty=false;saving=false;content.hidden=true;form.reset();outlook?.clear();credit?.clear();$('financeAnswer').textContent='';$('financeQuestion').value='';for(const k of ['financeBills','financeDebts','financeGoals','financeRecommendations','financePaidDebts','financePaymentHistory','financeSimulatorChart'])$(k).replaceChildren();for(const k of ['financeMonthly','financeDebtTotal','financeSavingsTotal','financeAllocation0','financeAllocation1','financeRemainder0','financeRemainder1','financeBriefingSummary','financeCommandTotal','financeCommandUnknown','financePaymentsTotal','financeClosedTotal','financeSimulatorMonths','financeSimulatorDate'])$(k).textContent='';$('financeDebtRing').style.background='';message('Sign in to view your financial plan.');notify();}
     else load();
   }
   new MutationObserver(sync).observe(workspace,{attributes:true,attributeFilter:['hidden']});sync();
