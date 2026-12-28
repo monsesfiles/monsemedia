@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),w=$('workspace'),grid=$('studioDesktop'),core=window.MonseDesktopCore;
  if(!w||!grid||!core)return;
  const widgets=new Map([...grid.querySelectorAll(':scope > [data-desktop-widget]')].map(n=>[n.dataset.desktopWidget,n]));
- const names={folders:'Folders',ace:'ACE briefing',ash:'Ash portrait',calendar:'Calendar',tasks:'Priorities',music:'Soundtrack',vision:'Vision board',inquiries:'Studio inbox',upcoming:'Upcoming sessions',projects:'Active projects',galleries:'Delivered galleries',weather:'Weather'};
+ const names={folders:'Needs you today',ace:'ACE briefing',ash:'Ash portrait',calendar:'Calendar',tasks:'Priorities',music:'Soundtrack',vision:'Vision board',inquiries:'Studio inbox',upcoming:'Upcoming sessions',projects:'Active projects',galleries:'Delivered galleries',weather:'Weather'};
  const key='monse-os-desktop-v1';
  let prefs=core.normalize(null),editing=false,dragged=null,epoch=0,portraitURL=null,walkURL=null,ownerClient=null,ownerId=null;
  try{prefs=core.normalize(JSON.parse(localStorage.getItem(key)||'null'));}catch{}
@@ -52,7 +52,7 @@
   $('desktopCalendarMonth').textContent=$('plannerMonth').textContent||'—';
   $('desktopCalendarSelected').textContent=$('plannerSelectedDate').textContent||'Loading calendar…';
   $('desktopCalendarAppointments').replaceChildren(...[...$('plannerDayAppointments').children].map(n=>E('p',n.textContent)));
-  const children=[...dateSource.children];calDays.replaceChildren(...children.map(n=>{if(n.tagName!=='BUTTON')return E('span');const b=B(n.textContent,()=>{const value=n.textContent;n.click();requestAnimationFrame(()=>[...calDays.querySelectorAll('button')].find(x=>x.textContent===value)?.focus());});b.dataset.booked=n.dataset.booked||'false';for(const a of ['aria-pressed','aria-current'])if(n.hasAttribute(a))b.setAttribute(a,n.getAttribute(a));if(n.dataset.booked==='true')b.setAttribute('aria-label',n.textContent+', confirmed session');return b;}));
+  const children=[...dateSource.children];calDays.replaceChildren(...children.map(n=>{if(n.tagName!=='BUTTON')return E('span');const b=B(n.textContent,()=>{const value=n.textContent;n.click();requestAnimationFrame(()=>[...calDays.querySelectorAll('button')].find(x=>x.textContent===value)?.focus());});b.dataset.booked=n.dataset.booked||'false';b.dataset.work=n.dataset.work||'false';for(const a of ['aria-pressed','aria-current','aria-label','title'])if(n.hasAttribute(a))b.setAttribute(a,n.getAttribute(a));return b;}));
   $('desktopCalendarPrev').disabled=!children.length;$('desktopCalendarNext').disabled=!children.length;
  }
  $('desktopCalendarPrev').addEventListener('click',()=>$('plannerPrev').click());$('desktopCalendarNext').addEventListener('click',()=>$('plannerNext').click());
@@ -95,3 +95,4 @@
  function sync(){if(w.hidden){epoch++;ownerClient=null;ownerId=null;clearImages();if(dialog.open)dialog.close();setEditing(false);$('desktopEditCount').textContent='—';calDays.replaceChildren();$('desktopCalendarAppointments').replaceChildren();$('desktopCalendarSelected').textContent='';$('desktopCalendarMonth').textContent='—';$('desktopTasks').replaceChildren();$('desktopGoals').replaceChildren();$('desktopTaskStatus').textContent='';}else{open();taskRender();calendar();}}
  new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{syncAshVisibility();if(w.dataset.opsSection!=='overview'&&editing)setEditing(false);if(dialog.open&&w.dataset.opsSection!=='overview')dialog.close();if(w.dataset.opsSection==='overview'){taskRender();calendar();editCount();}}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();
+
