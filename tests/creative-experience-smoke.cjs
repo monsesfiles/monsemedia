@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const path=require('node:path');
+const root=path.resolve(__dirname,"..");
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));let remote=0;page.on('request',r=>{if(/^https?:/.test(r.url()))remote++;});
+ await page.setContent('<html lang="en"><body><main class="mm-creative"><div id="creativeVaultList"></div><button id="creativePrintLaunch">Preview print</button><div id="demo"></div></main></body></html>');
+ for(const name of ['creative-experience-core.js','creative-print.js','creative-vault.js'])await page.addScriptTag({path:path.join(root,name)});
+ await page.addStyleTag({path:path.join(root,'creative-experience.css')});
+ await page.evaluate(async()=>{const canvas=document.createElement('canvas');canvas.width=300;canvas.height=200;const ctx=canvas.getContext('2d');ctx.fillStyle='#888';ctx.fillRect(0,0,300,200);const img=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));const copy=await MonseCreative.imageCopy(img);if(copy.width!==300||copy.height!==200)throw Error('image dimensions');const u=URL.createObjectURL(copy.blob);document.getElementById('demo').append(MonseCreative.comparison(u,u,'Test photo'));window.testImage=copy.blob;});
+ const slider=page.getByRole('slider',{name:'Before and after reveal percentage'});await slider.focus();await page.keyboard.press('ArrowRight');assert.equal(await slider.inputValue(),'51');assert.equal(await page.locator('.mm-compare-media').evaluate(el=>el.style.getPropertyValue('--split')),'51%');
+ await page.evaluate(()=>{MonseVault.projects([{id:'p',event_type:'Portrait',event_date:'2026-10-01',published:true,signed_at:'yes'},{id:'x',event_type:'Not authorized',published:false,signed_at:'yes'}]);MonseVault.direct([{id:'g',title:'Recent',session_date:'2026-12-01',locked:false},{id:'hidden',title:'Locked',locked:true}]);});
+ assert.equal(await page.locator('#creativeVaultList').getByRole('link').count(),2);assert.ok(!(await page.locator('#creativeVaultList').innerText()).includes('Not authorized'));assert.ok(!(await page.locator('#creativeVaultList').innerText()).includes('Locked'));
+ await page.evaluate(()=>MonsePrint.open(window.testImage));assert.equal(await page.getByRole('dialog').count(),1);await page.getByLabel('Print size',{exact:true}).selectOption('8x10');assert.match(await page.getByRole('dialog').innerText(),/\$7\.94/);
+ await page.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.getByRole('dialog').count(),0);await page.evaluate(()=>MonseVault.reset());assert.equal(await page.locator('#creativeVaultList').getByRole('link').count(),0);assert.equal(remote,0);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS: image resizing, keyboard slider, private vault filtering/reset, local print preview and estimate, 390px layout; no external network.');
+})().catch(e=>{console.error(e);process.exit(1);});
