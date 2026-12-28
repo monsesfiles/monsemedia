@@ -19,3 +19,10 @@ This tracks the client assistant's 100 proposed topics and the [Studio master ch
 - Next owner work: academic grades/deadlines; Studio action desk and capacity planning; stronger imports/credit tracking; guarded intake-to-booking conversion; and separately verified client lifecycle and creative delivery work. Existing draft PR chains are not completed features.
 - Keep contracts and the cinematic homepage intro paused. Preserve current signing and gallery behavior.
 - Apple Music and personal/school Gmail are owner-only integrations. No credentials are stored in site source. Each requires its own provider setup, owner consent and live verification; neither should ever be enabled in Client Space.
+
+## Owner integrations and reminders
+
+- The academic workspace now supports course-linked School deadlines, a local grade-recovery what-if, and calendar export with optional day-before reminders. It does not automatically send messages, add events to external calendars, or change class records. The Today strip surfaces nonzero, already-loaded Studio priorities.
+- Gmail setup is documented in [STUDIO-GMAIL-SETUP.md](STUDIO-GMAIL-SETUP.md). Studio triages a limited unread sample using sender/subject and Gmail labels, and prepares copy-ready drafts. Optional archive removes only Inbox from messages individually reviewed and confirmed; no sends or permanent deletion. Google setup, Pages setup and separate account consent are required. The school may restrict third-party apps.
+- Apple Music setup is documented in [STUDIO-APPLE-MUSIC.md](STUDIO-APPLE-MUSIC.md). It controls only the official Apple player in this Studio tab. It is off until developer configuration and owner authorization, and does not replace the native Music app.
+- Customer questions still use the existing client-reviewed Formspree contact flow and Studio record mirroring. An Ash-specific live delivery has not been tested. The Studio reminder worker supports existing bookings/payments notices and an optional hourly setting for a once-per-Central-day digest to its configured owner inbox. A new digest setting has not been activated. Private student and inbox contents are not included.

@@ -11,6 +11,9 @@
     result=$('aceResult'),summary=$('aceSummary'),link=$('aceReviewLink'),setup=$('aceSetup'),
     mode=$('aceMode'),modeNote=$('aceModeNote'),conversation=$('aceConversation'),editOptions=$('aceEditOptions');
   const photoInput=$('acePhotos'),previews=$('acePhotoPreviews'),photoStatus=$('acePhotoStatus'),tone=$('aceTone'),clearPhotos=$('aceClearPhotos'),newChat=$('aceNewChat');
+  const studioMusic=window.MonseStudioMusicAdapter?.mount({active:()=>!workspace.hidden,workspace,dialog,api});
+  if(studioMusic)window.MonseStudioMusic=studioMusic;
+  function musicCommand(){return asking()&&!drafting()&&!!window.MonseStudioMusicAdapter?.parse(prompt.value);}
   const providerStatus=$('aceProviderStatus'),testGroqButton=$('aceTestGroq'),testVisionButton=$('aceTestVision');
   let groqReady=false,diagnosticsReady=false,lastProviderCheck='AI connection has not been checked.';
   let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,busy=false,checking=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
@@ -31,7 +34,7 @@
   function localProtocol(){return asking()&&!drafting()&&!!window.MonseAceProtocols?.matches(prompt.value);}
   function localCommand(){return asking()&&!drafting()&&!!window.MonseAceLocal?.matches(prompt.value);}
   function buttons(){
-    const local=localProtocol()||localFinance()||localCommand();
+    const local=musicCommand()||localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
     generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to Ash':'Generate preview';
     review.disabled=busy||!proposal;
@@ -217,6 +220,17 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(generate.disabled||workspace.hidden)return;
     const question=prompt.value.trim(),isChat=asking(),isDraft=drafting(),images=photos.map(p=>p.url);
+    if(musicCommand()){
+      const generation=epoch;setBusy(true);
+      renderTurn('user',question,'Apple Music · local control');
+      try{
+        const answer=await studioMusic?.run(question)||'Apple Music is unavailable on this page.';
+        if(generation!==epoch||workspace.hidden)return;
+        renderTurn('assistant',answer+(images.length?'\nAttached photos were not processed.':''),'Apple Music');
+        prompt.value='';resetPhotos();inform('Local music command · no cloud AI request.');
+      }finally{if(generation===epoch)setBusy(false);}
+      return;
+    }
     if(localProtocol()){
       const answer=window.MonseAceProtocols.answer(question,{provider:lastProviderCheck});
       if(!answer)return;

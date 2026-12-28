@@ -1,0 +1,5 @@
+.studio-attention{display:flex;flex-wrap:wrap;gap:12px 26px;margin-bottom:12px}
+.studio-attention[hidden],.studio-attention [hidden]{display:none!important}
+.studio-attention h2{font-size:.82rem;margin:0 0 4px}
+.studio-attention ul{display:flex;flex-wrap:wrap;gap:5px 10px;padding:0;margin:0;list-style:none}
+.studio-attention a{display:inline-flex;align-items:center;min-height:44px;padding:.3rem .65rem;color:inherit;border:1px solid #79545d;border-radius:.5rem;font-size:.82rem}

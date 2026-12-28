@@ -164,6 +164,10 @@
   // playback connects directly to the destination; music has its own gain.
   function togglePlayback(){
     if(!active||workspace.hidden)return;
+    if (window.MonseStudioMusic?.isPlaying()) {
+      void window.MonseStudioMusic.pauseForSoundtrack().then(paused=>{if(paused&&active&&!workspace.hidden)togglePlayback();});
+      return;
+    }
     if(!userPaused&&(isPlaying()||pending||recovering)){
       userPaused=true;rememberPause();cancelRecovery();
       // Mute synchronously before stopping either playback path. ACE voice uses a separate direct output.
@@ -174,7 +178,11 @@
   window.MonseAdminSound={
     getContext:()=>context,
     unlockContext:()=>{unlock();return context;},
-    togglePlayback
+    togglePlayback,
+    pauseForExternalPlayer:()=>{
+      if(!active||workspace.hidden)return;
+      userPaused=true;rememberPause();cancelRecovery();mix();pause();
+    }
   };
   // Unlock the context in the original login gesture, but don't actually
   // start music unless the existing authenticated workspace becomes visible.

@@ -89,6 +89,7 @@
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"><link rel="stylesheet" href="ash-avatar.css?v=1">
 <link rel="stylesheet" href="studio-creative.css?v=1">
+<link rel="stylesheet" href="studio-attention.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -212,6 +213,10 @@
     <div class="desktop-tools"><label>Appearance <select id="desktopTheme"><option value="ivory">Ivory</option><option value="onyx">Onyx</option><option value="burgundy">Burgundy</option></select></label><button id="desktopFocus" type="button" aria-pressed="false">Focus mode</button><button id="desktopCustomize" type="button" aria-expanded="false" aria-controls="desktopSettings">Customize</button></div>
   </div>
   <div id="desktopSettings" hidden><div class="desktop-settings-head"><p>Show or hide widgets. Drag their handles, or use the move and size controls.</p><button type="button" id="desktopReset">Reset layout</button></div><div id="desktopWidgetPicker" class="desktop-picker"></div><p id="desktopSaveStatus" role="status" aria-live="polite"></p></div>
+</section>
+<section class="admin-panel studio-attention" id="studioAttention" data-ops-show="overview" aria-label="Studio overview actions" hidden>
+  <section data-attention-group="today" hidden><h2>Today</h2><ul></ul></section>
+  <section data-attention-group="attention" hidden><h2>Needs attention</h2><ul></ul></section>
 </section>
 <div class="command-grid studio-desktop" id="studioDesktop" aria-label="Monse OS desktop widgets">
 <section class="desktop-widget desktop-folder-widget" data-desktop-widget="folders" data-desktop-cols="4" aria-labelledby="desktopFoldersHeading">
@@ -371,7 +376,41 @@
 <details class="ops-website-links"><summary>Private production &amp; payment planning</summary><p class="admin-muted">Manual records only. Confirm receipts separately. Consent is recorded here, but this planning section does not authorize gallery access, payment collection, or publication.</p><div class="owner-private-actions"><button type="button" data-owner-add="projects" class="admin-button-outline">+ Add project record</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerProjectPlans" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></details><details class="ops-website-links"><summary>Public website links</summary><nav class="ops-links" aria-label="Public website">
 <a href="index.html">Home</a><a href="about.html">About</a><a href="portfolio.html">Public portfolio</a><a href="contact.html">Contact &amp; booking</a><a href="client.html">Client portal</a>
 </nav></details></div></section>
-<section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p class="admin-muted">Saved semesters, courses and an estimated credit-weighted GPA.</p><div class="owner-private-actions"><button type="button" data-owner-add="courses" class="admin-button-outline">+ Add course</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><label>Filter GPA by semester (blank = all)<input id="ownerSemester" placeholder="Fall 2026" maxlength="100"></label><p id="ownerGPA" role="status"></p><div id="ownerCourses" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
+<section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p class="admin-muted">Saved semesters, courses and an estimated credit-weighted GPA.</p><div class="owner-private-actions"><button type="button" data-owner-add="courses" class="admin-button-outline">+ Add course</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><label>Filter GPA by semester (blank = all)<input id="ownerSemester" placeholder="Fall 2026" maxlength="100"></label><p id="ownerGPA" role="status"></p><div id="ownerCourses" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p>
+  <details class="ops-website-links" open><summary>Assignment deadlines</summary>
+    <p class="admin-muted">Assignments join your existing School checklist, calendar, and private briefings. Save the private workspace after changing them.</p>
+    <form id="academicDeadlineForm" class="owner-private-fields">
+      <label>Course (optional)<select id="academicCourse"></select></label>
+      <label>Assignment title<input id="academicAssignment" maxlength="110" required></label>
+      <label>Due date<input id="academicDue" type="date" required></label>
+      <button type="submit" class="admin-button-outline">Add assignment</button>
+    </form>
+    <ul id="academicDeadlines" class="owner-private-entries" aria-label="Upcoming assignments"></ul>
+    <div class="owner-private-actions">
+      <button type="button" class="admin-button-outline" data-owner-save>Save private workspace</button>
+      <label><input type="checkbox" id="academicCalendarAlarm"> Include day-before reminders</label>
+      <button type="button" class="admin-button-outline" id="academicCalendar">Export unfinished School tasks</button>
+    </div>
+    <p class="admin-muted admin-small">Nothing is sent automatically. Import the calendar file and check that your calendar keeps the optional reminders.</p>
+    <p id="academicDeadlineNotice" class="admin-muted" role="status"></p>
+  </details>
+  <details class="ops-website-links"><summary>Grade recovery · what-if</summary>
+    <p class="admin-muted">Use remaining assignments’ percentages of the final course grade. The current grade represents the weight already graded. Enter hypothetical scores or leave them blank to see the weighted average you still need. Refreshing or leaving Studio clears the scenario.</p>
+    <form id="academicGradeForm">
+      <div class="owner-private-fields">
+        <label>Load current and goal grade from a course<select id="academicGradeCourse"></select></label>
+        <label>Current grade (%)<input id="academicGradeCurrent" type="number" min="0" max="100" step=".01" required></label>
+        <label>Target final grade (%)<input id="academicGradeTarget" type="number" min="0" max="100" step=".01" required></label>
+      </div>
+      <div id="academicGradeRows" class="owner-private-entries"></div>
+      <div class="owner-private-actions">
+        <button type="button" class="admin-button-outline" id="academicGradeAddRow">Add remaining assignment</button>
+        <button type="submit" class="admin-button">Calculate scenario</button>
+      </div>
+      <p id="academicGradeResult" role="status" aria-live="polite"></p>
+    </form>
+  </details>
+</section>
 <section class="admin-panel ops-section finance-dashboard" id="studioFinances" data-ops-show="finances">
   <div class="finance-head"><div><h2>Financial Intelligence</h2><p class="admin-muted">Your private plan · Reported figures, not linked bank balances.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
   <p id="financeStatus" role="status" aria-live="polite">Checking studio access…</p>
@@ -1268,7 +1307,7 @@
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261227-workflow" defer></script>
-    <script src="studio-workflow.js?v=1" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261228-cleanup-1" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261228-cleanup-1" defer></script>
     <script src="studio-planner.js?v=20261219-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1295,6 +1334,12 @@
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
     <div class="ace-provider-row"><p id="aceProviderStatus" class="ace-note" role="status" aria-live="polite">Checking AI configuration…</p><button type="button" id="aceTestGroq" class="ace-secondary" disabled>Test Groq</button><button type="button" id="aceTestVision" class="ace-secondary" disabled>Test photo AI</button></div>
     <p id="aceCloudStatus" class="ace-local-status" role="status" hidden></p>
+    <details id="studioGmail"><summary>Gmail inboxes · private to Studio</summary>
+      <p class="ace-note">Personal and school connections start read-only. Optional archive needs separate permission and confirmation. Ash never reads bodies or gives Gmail data to cloud chat.</p>
+      <button id="studioGmailRefresh" class="ace-secondary" type="button">Refresh Gmail connections</button>
+      <p id="studioGmailStatus" class="ace-note" role="status" aria-live="polite"></p>
+      <div id="studioGmailAccounts"></div>
+    </details>
     <div id="aceSetup" hidden><p class="ace-note">Ash needs an encrypted Groq API key for conversations and a GitHub credential for website edit previews. Local studio commands and device voice settings remain available. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
     <form id="aceForm">
       <div class="ace-mode-row">
@@ -1312,6 +1357,19 @@
         <p class="ace-note" id="acePhotoHelp">Up to 3 photos per request. Photos are resized, sent to Groq for analysis when you send, and stay attached for follow-up requests until removed. They are not saved to your galleries. Avoid sharing sensitive client details without permission.</p>
         <p id="acePhotoStatus" class="ace-note" role="status" aria-live="polite"></p>
       </div>
+      <details data-studio-apple-music>
+        <summary>Apple Music</summary>
+        <p class="ace-note" data-am-status role="status">Apple Music only controls its player in this Studio tab. It does not control the Music app.</p>
+        <button type="button" class="ace-secondary" data-am-setup>Set up Apple Music</button>
+        <button type="button" class="ace-secondary" data-am-authorize hidden>Authorize Apple Music</button>
+        <button type="button" class="ace-secondary" data-am-browse hidden>Show my playlists</button>
+        <button type="button" class="ace-secondary" data-am-more hidden>More playlists</button>
+        <select class="ace-mode" aria-label="Apple Music library playlist" data-am-playlists hidden></select>
+        <button type="button" class="ace-secondary" data-am-queue hidden>Load up to 100 playlist tracks</button>
+        <button type="button" class="ace-secondary" data-am-play hidden>Play Apple Music</button>
+        <button type="button" class="ace-secondary" data-am-pause hidden>Pause Apple Music</button>
+        <button type="button" class="ace-secondary" data-am-disconnect hidden>Disconnect Apple Music</button>
+      </details>
       <div class="ace-voice-controls" aria-label="Ash voice">
         <button id="aceMic" class="ace-mic" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span id="aceMicLabel">Speak to Ash</span></button>
         <label class="ace-voice-toggle"><input id="aceSpeakReplies" type="checkbox"> Speak replies</label>
@@ -1347,7 +1405,9 @@
 <script src="studio-finance-ui.js?v=20261228-outlook-1" defer></script>
 <script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
 <script src="ace-local.js?v=20261228-ash-1" defer></script>
-<script src="ace.js?v=20261228-ash-1" defer></script>
+<script src="ash-studio-music.js?v=1" defer></script>
+<script src="ace.js?v=20261228-apple-music-1" defer></script>
+<script src="studio-gmail.js?v=2" defer></script>
 <script src="ash-device-voice.js?v=1" defer></script>
 <script src="ace-voice.js?v=20261228-ash-1" defer></script>
 <script src="ace-briefing.js?v=20261228-ash-1" defer></script>
@@ -1355,11 +1415,12 @@
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
 <script src="studio-weather.js?v=20261226-planning-1" defer></script>
 <script src="studio-command.js?v=20261228-ash-1" defer></script>
-<script src="admin-entrance-music.js?v=20261228-pause-1" defer></script>
+<script src="admin-entrance-music.js?v=20261228-apple-music-1" defer></script>
 <script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
-<script src="studio-owner-workspace.js?v=20261227-workflow" defer></script>
-<script src="studio-operations.js?v=3" defer></script>
+<script src="studio-academics.js?v=1" defer></script>
+<script src="studio-owner-workspace.js?v=20261228-academics-1" defer></script>
+<script src="studio-operations.js?v=4" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261228-ash-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
@@ -1368,6 +1429,7 @@
 
 <script src="studio-creative-core.js?v=1" defer></script>
 <script src="studio-creative-ui.js?v=1" defer></script>
+<script src="studio-attention.js?v=1" defer></script>
 </body>
 </html>
 

@@ -16,10 +16,12 @@
     else {i.type=type;if(type==='number'){i.min='0';i.step='.01';i.max='9999999';}else if(type==='text')i.maxLength=150;}
     i.value=value??(options?options[0][0]:'');i.addEventListener('change',()=>{fn(type==='number'?(i.value===''?null:Number(i.value)):i.value);edit();});l.append(i);return l;
   }
+  const academics=window.MonseAcademics?.mount({getPlan:()=>w.hidden?null:state,addTask, today,toggleTask:id=>{if(!state||w.hidden)return;const task=state.tasks.find(item=>item.id===id);if(task)toggleTask(task,true);}});
   function summary(){
     if(!state)return;
     const s=core.taskStats(state.tasks,today());$('planningBriefingSummary').textContent=s.open+' unfinished private tasks · '+s.today+' due today · '+s.week+' due in the next 7 days · '+s.month+' due this month · '+s.overdue+' overdue.';
     $('ownerTaskSummary').textContent=$('planningBriefingSummary').textContent;
+    academics?.render();
     const g=core.gpa(state.courses.filter(x=>!$('ownerSemester').value||x.term===$('ownerSemester').value));$('ownerGPA').textContent=g.value===null?'Enter credit hours and grade points.':'Estimated GPA '+g.value.toFixed(2)+' · '+g.credits+' credits'+(g.excluded?' · '+g.excluded+' incomplete course(s) excluded':'');
   }
   function toggleTask(t,done){if(!state||w.hidden)return;t.done=done;if(t.done){const next=core.nextDue(t.due,t.repeat);if(next&&state.tasks.length<500&&!state.tasks.some(x=>x.parent===t.id)){state.tasks.push({...t,id:crypto.randomUUID(),due:next,done:false,parent:t.id});}}renderTasks();edit();}
@@ -57,10 +59,19 @@
     });
   }
   function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();notifyDesktop();}
-  form.addEventListener('submit',e=>{e.preventDefault();if(!state||w.hidden||!form.reportValidity())return;const category=$('planningTaskCategory').value,title=$('planningTask').value.trim(),due=$('planningDue').value,repeat=$('ownerTaskRepeat').value;if(!title||!due||state.tasks.length>=500)return message('Enter a valid task; maximum 500 tasks.');if(state.tasks.some(t=>t.title===title&&t.category===category&&t.due===due&&!t.done))return message('This task already exists.');state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat,done:false});form.reset();$('planningTaskCategory').value=category;renderTasks();edit();});
+  function addTask({title,category,due,repeat,done=false}){
+    if(!state||w.hidden)throw Error('Open your private workspace first.');
+    if(!title||!due||state.tasks.length>=500)throw Error('Enter a valid task; maximum 500 tasks.');
+    if(state.tasks.some(t=>t.title===title&&t.category===category&&t.due===due&&!t.done))throw Error('This task already exists.');
+    state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat,done});renderTasks();edit();
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();if(!state||w.hidden||!form.reportValidity())return;const category=$('planningTaskCategory').value;
+    try{addTask({category,title:$('planningTask').value.trim(),due:$('planningDue').value,repeat:$('ownerTaskRepeat').value});form.reset();$('planningTaskCategory').value=category;}
+    catch(error){message(error.message);}
+  });
   $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
   document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
-  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;save.disabled=true;message('Opening private workspace…');
+  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;save.disabled=true;academics?.clear();message('Opening private workspace…');
     try{const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Verified owner sign-in required.');const id=u.data.user.id,role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Owner access required.');const row=await client.from('studio_owner_workspace').select('plan,updated_at').eq('owner_id',id).maybeSingle();if(row.error)throw Error('Could not load saved workspace.');if(run!==epoch||w.hidden)return;const b=blank(),p=row.data?.plan||{};state=Object.fromEntries(Object.keys(b).map(k=>[k,Array.isArray(p[k])?p[k]:b[k]]));owner=id;db=client;stamp=row.data?.updated_at||null;render();save.disabled=false;message('Private workspace loaded.');}catch(e){if(run===epoch&&!w.hidden)message(e.message);}
   }
   async function persist(){if(!state||!owner||w.hidden||saving)return;const run=epoch,snapshot=JSON.stringify(state),next=new Date().toISOString();saving=true;save.disabled=true;message('Saving privately…');
@@ -71,6 +82,6 @@
   const importForm=$('ownerInquiryImport'),importStatus=$('ownerInquiryStatus');
   importForm.addEventListener('submit',async e=>{e.preventDefault();if(w.hidden||!importForm.reportValidity()||!confirm('Create a private pending project from this previous inquiry? No email will be sent.'))return;const btn=importForm.querySelector('button[type=submit]');btn.disabled=true;importStatus.textContent='Importing…';try{const data=Object.fromEntries(new FormData(importForm));const r=await window.MonseAPI.request('/api/admin/inquiries/import','POST',data);if(w.hidden)return;importStatus.textContent=r.existing?'This inquiry is already in Studio.':'Imported into pending Studio inquiries.';importForm.reset();$('refreshProjects').click();}catch(e){if(!w.hidden)importStatus.textContent=e.message;}finally{btn.disabled=false;}});
   window.MonseDesktopWorkspace=Object.freeze({snapshot(){return !w.hidden&&state?{tasks:state.tasks.map(t=>({...t})),goals:state.goals.map(g=>({...g})),care:state.care.map(g=>({next:g.next}))}:null;},toggle(id,done){if(!state||w.hidden)return;const t=state.tasks.find(x=>x.id===id);if(t)toggleTask(t,Boolean(done));}});
-  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
+  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
   new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(state)renderTasks();}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();
