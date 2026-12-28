@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-2">
 <link rel="stylesheet" href="studio-planner.css?v=20261219-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
-<link rel="stylesheet" href="ace.css?v=20261227-local-1">
+<link rel="stylesheet" href="ace.css?v=groq-v2-20261227-local-1">
 <link rel="stylesheet" href="studio-weather.css?v=20261223-1">
 <link rel="stylesheet" href="studio-command.css?v=20261226-music-1">
 <link rel="stylesheet" href="studio-planning.css?v=1">
@@ -1253,8 +1253,9 @@
   <header class="ace-header"><div><h2 class="ace-title" id="aceTitle">ACE</h2><p class="ace-subtitle">Monse Media · Private studio assistant</p></div><button id="aceClose" class="ace-close" type="button" aria-label="Close ACE">×</button></header>
   <div class="ace-content">
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
+    <div class="ace-provider-row"><p id="aceProviderStatus" class="ace-note" role="status" aria-live="polite">Checking AI configuration…</p><button type="button" id="aceTestGroq" class="ace-secondary" disabled>Test Groq</button></div>
     <p id="aceCloudStatus" class="ace-local-status" role="status" hidden></p>
-    <div id="aceSetup" hidden><p class="ace-note">Cloud AI needs its server configuration before ACE can answer advanced questions or make edit previews. Local studio commands and device voice settings remain available. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
+    <div id="aceSetup" hidden><p class="ace-note">ACE needs a configured AI provider for conversations and a GitHub credential for website edit previews. Local studio commands and device voice settings remain available. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
     <form id="aceForm">
       <div class="ace-mode-row">
         <label for="aceMode" class="ace-label">Conversation mode</label>
@@ -1292,7 +1293,7 @@
       <details><summary>Target website files (automatically suggested)</summary><p class="ace-files-help">Select up to three presentation files. Authentication, backend, database and private client records are not accessible to ACE.</p><div id="aceFiles" class="ace-files"></div><button type="button" id="aceAutoFiles" class="ace-secondary">Use suggested files</button></details>
       </div>
       <button class="ace-primary" id="aceGenerate" type="submit" disabled>Send to ACE</button>
-      <p class="ace-note" id="aceModeNote">A preview does not modify your website. The free AI allowance may be limited.</p>
+      <p class="ace-note" id="aceModeNote">Ask ACE questions, share photos, or switch to Edit website to create a reviewable proposal.</p>
     </form>
     <section id="aceProposal" class="ace-review" hidden><h3>Proposed changes</h3><p id="aceSummary"></p><div id="aceDiff" class="ace-diff"></div><div class="ace-actions"><button id="aceReview" type="button" class="ace-primary" disabled>Create review branch</button></div><p class="ace-note">Review and merge through GitHub before publishing. ACE does not directly edit the main branch.</p><div id="aceResult" hidden><a id="aceReviewLink" class="ace-link" target="_blank" rel="noopener noreferrer">Open review ↗</a></div></section>
   </div>
@@ -1302,8 +1303,8 @@
 <script src="studio-finance-ledger-ui.js?v=20261227-workflow" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
-<script src="ace-local.js?v=20261227-local-1" defer></script>
-<script src="ace.js?v=20261227-local-1" defer></script>
+<script src="ace-local.js?v=20261228-groq-v2" defer></script>
+<script src="ace.js?v=20261228-groq-v2" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
 <script src="ace-briefing.js?v=20261227-notifications" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>

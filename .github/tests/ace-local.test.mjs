@@ -47,12 +47,12 @@ class Element {
  close(){this.open=false;this.dispatchEvent({type:'close'});}
  requestSubmit(){return this.dispatchEvent({type:'submit',preventDefault(){}});}
 }
-function chatFixture({limited=true}={}){
- const ids=['workspace','aceLaunch','aceDialog','acePrompt','aceStatus','aceFiles','aceForm','aceGenerate','aceReview','aceProposal','aceDiff','aceResult','aceSummary','aceReviewLink','aceSetup','aceMode','aceModeNote','aceConversation','aceEditOptions','acePhotos','acePhotoPreviews','acePhotoStatus','aceTone','aceClearPhotos','aceNewChat','acePhotoCount','aceChatTools','aceToneWrap','acePromptLabel','aceClose','aceAutoFiles','aceVoiceSettings','aceVoiceSelect','aceBriefingVoiceSettings'];
+function chatFixture({limited=true,groq=false}={}){
+ const ids=['workspace','aceLaunch','aceDialog','acePrompt','aceStatus','aceFiles','aceForm','aceGenerate','aceReview','aceProposal','aceDiff','aceResult','aceSummary','aceReviewLink','aceSetup','aceMode','aceModeNote','aceConversation','aceEditOptions','acePhotos','acePhotoPreviews','acePhotoStatus','aceTone','aceClearPhotos','aceNewChat','acePhotoCount','aceChatTools','aceToneWrap','acePromptLabel','aceClose','aceAutoFiles','aceVoiceSettings','aceVoiceSelect','aceBriefingVoiceSettings','aceProviderStatus','aceTestGroq'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));el.aceMode.value='ask';
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();const command=new Element();command.dataset.aceLocal='Reminders';doc.querySelectorAll=sel=>sel==='[data-ace-local]'?[command]:[];
  let reset=limited?1:0;const calls=[],replies=[];el.aceDialog.addEventListener('ace:reply',e=>replies.push(e.detail));
- const context={document:doc,window:{MonseAceQuota:{resetAt:()=>reset,message:()=> 'Quota paused',isDailyLimit:d=>d?.code==='ai_daily_limit',remember:()=>{reset=1;doc.dispatchEvent({type:'ace:quota-change'});return 'Quota paused';}},MonseAceLocal:{matches:q=>q==='Reminders',answer:()=> 'Charge the camera.'},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}})}},fetch:async(_url,opt)=>{const body=JSON.parse(opt.body);calls.push(body);return body.action==='status'?new Response(JSON.stringify({configured:{ai:true,github:true},files:[]})):new Response(JSON.stringify({code:'ai_daily_limit'}),{status:429});},MutationObserver:class{observe(){}},Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail;}}};
+ const context={document:doc,window:{MonseAceQuota:{resetAt:()=>reset,message:()=> 'Quota paused',isDailyLimit:d=>d?.code==='ai_daily_limit',remember:()=>{reset=1;doc.dispatchEvent({type:'ace:quota-change'});return 'Quota paused';}},MonseAceLocal:{matches:q=>q==='Reminders',answer:()=> 'Charge the camera.'},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}})}},fetch:async(_url,opt)=>{const body=JSON.parse(opt.body);calls.push(body);return body.action==='status'?new Response(JSON.stringify({configured:{ai:true,github:true,groq,cloudflare:true},apiVersion:'groq-diagnostics-v2',files:[]})):body.action==='test_groq'?new Response(JSON.stringify({connected:true,provider:'groq',model:'openai/gpt-oss-120b'})):groq?new Response(JSON.stringify({answer:'Groq response',provider:'groq'})):new Response(JSON.stringify({code:'ai_daily_limit'}),{status:429});},MutationObserver:class{observe(){}},Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail;}}};
  vm.runInNewContext(chatScript,context);
  return {el,calls,replies,doc,command,reset:()=>{reset=0;doc.dispatchEvent({type:'ace:quota-change'});}};
 }
@@ -69,4 +69,19 @@ test('dialog opens voice settings at quota, local commands submit immediately, a
  await f.el.aceForm.requestSubmit();
  assert.deepEqual(f.calls.map(x=>x.action),['status','ask']);
  assert.equal(f.el.aceGenerate.disabled,true);assert.equal(f.el.acePrompt.value,'Tell me a story');
+});
+
+test('saved Cloudflare quota does not block Groq text chat and live provider is shown',async()=>{
+ const f=chatFixture({groq:true});
+ await f.el.aceLaunch.dispatchEvent({type:'click'});
+ assert.match(f.el.aceProviderStatus.textContent,/configured/);
+ assert.equal(f.el.aceTestGroq.disabled,false);
+ await f.el.aceTestGroq.dispatchEvent({type:'click'});
+ assert.match(f.el.aceProviderStatus.textContent,/live test passed/);
+ f.el.acePrompt.value='Tell me a story';await f.el.acePrompt.dispatchEvent({type:'input'});
+ assert.equal(f.el.aceGenerate.disabled,false);
+ await f.el.aceForm.requestSubmit();
+ assert.deepEqual(f.calls.map(x=>x.action),['status','test_groq','ask']);
+ assert.match(f.el.aceProviderStatus.textContent,/confirmed response/);
+ assert.equal(f.replies.at(-1).text,'Groq response');
 });

@@ -5,7 +5,7 @@ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(await 
 const user='12345678-1234-4567-89ab-123456789abc';
 const base='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40);
 const url='https://monsemedia.pages.dev/api/ace';
-let adminAllowed=true, fetches=[], generated=0, authRedirect=false, authDown=false;
+let adminAllowed=true, fetches=[], generated=0, authRedirect=false, authDown=false,groqStatus=200,groqCalls=[];
 const source='body { color: white; }';
 const env={ACE_GITHUB_TOKEN:'test-only-not-a-real-github-token',AI:{run:async()=>{generated++;return {response:JSON.stringify({summary:'Change homepage body color',edits:[{path:'style.css',before:'color: white',after:'color: red'}]})}}}};
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
@@ -14,6 +14,13 @@ globalThis.fetch=async (input, options={})=>{
  // Model the deployed Workers runtime before the redirect:error compatibility flag.
  if(options.redirect==='error')throw new TypeError('Unsupported redirect mode: error');
  fetches.push({path:u.pathname,method:options.method||'GET',data:options.body?JSON.parse(options.body):null,redirect:options.redirect});
+ if(u.hostname==='api.groq.com'){
+  groqCalls.push({data:JSON.parse(options.body),authorization:options.headers.Authorization,redirect:options.redirect});
+  if(groqStatus!==200)return response({error:{message:'upstream error'}},groqStatus);
+  const messages=JSON.parse(options.body).messages;
+  const isPlan=messages[0].content.includes('careful developer');
+  return response({choices:[{message:{content:isPlan?JSON.stringify({summary:'Change color',edits:[{path:'style.css',before:'color: white',after:'color: red'}]}):'Groq test reply'}}]});
+ }
  if(authDown&&u.pathname==='/auth/v1/user')throw new TypeError('network unavailable');
  if(authRedirect&&u.pathname==='/auth/v1/user')return new Response(null,{status:302,headers:{Location:'https://untrusted.example/'}});
  if(u.pathname==='/auth/v1/user')return response({id:user,email_confirmed_at:'2026-12-01'});
@@ -33,7 +40,7 @@ const call=async(body,changes={})=>{const headers={Origin:'https://monsemedia.pa
 test('rejects unauthorized origin before fetch',async()=>{fetches=[];const r=await call({action:'status'},{headers:{Origin:'https://elsewhere.example'}});assert.equal(r.status,403);assert.equal(fetches.length,0);});
 test('missing bearer token is rejected',async()=>{const r=await call({action:'status'},{headers:{Authorization:''}});assert.equal(r.status,401);});
 test('non-admin is denied regardless of client claims',async()=>{adminAllowed=false;const r=await call({action:'status',admin:true});assert.equal(r.status,403);adminAllowed=true;});
-test('reports unconfigured without exposing secrets',async()=>{const r=await call({action:'status'},{env:{}});assert.equal(r.status,200); const d=await r.json();assert.deepEqual(d.configured,{ai:false,github:false});assert.ok(!d.files.includes('auth.js'));});
+test('reports unconfigured without exposing secrets',async()=>{const r=await call({action:'status'},{env:{}});assert.equal(r.status,200); const d=await r.json();assert.deepEqual(d.configured,{ai:false,groq:false,cloudflare:false,github:false});assert.ok(!d.files.includes('auth.js'));});
 test('blocks protected paths prior to AI call',async()=>{const before=generated;const r=await call({action:'plan',prompt:'change authentication',paths:['auth.js']});assert.equal(r.status,400);assert.equal(generated,before);});
 test('plans read-only, detects tampering, writes only review branch',async()=>{
  fetches=[];
@@ -143,4 +150,37 @@ test('confirmed quota errors in chat and edit generation share a typed reset, wh
  const r=await call({action:'status'},{env:daily});assert.equal(r.status,200);
  const transient=await call({action:'ask',messages:[{role:'user',content:'hello'}]},{env:{AI:{run:async()=>{throw Object.assign(Error('busy'),{status:429})}}}});
  const d=await transient.json();assert.equal(d.code,'ai_rate_limit');assert.equal(d.resetAt,undefined);
+});
+
+test('Groq text chat uses supported model without Cloudflare, auth and key stay isolated',async()=>{
+ groqCalls=[];const secret='test-groq-secret-not-real';
+ const r=await call({action:'ask',messages:[{role:'user',content:'Plan a gallery'}]},{env:{GROQ_API_KEY:secret}});
+ assert.equal(r.status,200,await r.clone().text());const d=await r.json();
+ assert.equal(d.provider,'groq');assert.equal(d.answer,'Groq test reply');assert.equal(groqCalls.length,1);
+ const req=groqCalls[0];assert.equal(req.data.model,'openai/gpt-oss-120b');assert.equal(req.data.max_completion_tokens,800);assert.equal(req.data.include_reasoning,false);
+ assert.equal(req.authorization,'Bearer '+secret);assert.equal(req.redirect,'manual');assert.ok(!JSON.stringify(req.data).includes(secret));assert.ok(!JSON.stringify(d).includes(secret));
+});
+test('Groq connection test is direct and never uses Cloudflare fallback',async()=>{
+ groqCalls=[];let fallback=0;const e={GROQ_API_KEY:'test-only-key',GROQ_MODEL:'llama-3.3-70b-versatile',AI:{run:async()=>{fallback++;}}};
+ const ok=await call({action:'test_groq'},{env:e});assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{provider:'groq',connected:true,model:'openai/gpt-oss-120b'});
+ groqStatus=401;try{const bad=await call({action:'test_groq'},{env:e});assert.equal((await bad.json()).issue,'authorization');assert.equal(fallback,0);}finally{groqStatus=200;}
+ const missing=await call({action:'test_groq'},{env:{}});assert.equal((await missing.json()).issue,'missing_secret');
+});
+test('Groq failure reports Cloudflare fallback; photos use only Cloudflare',async()=>{
+ groqCalls=[];let model;const e={GROQ_API_KEY:'test-only-key',AI:{run:async(m)=>{model=m;return {response:'Cloudflare reply'};}}};
+ groqStatus=429;try{
+ const r=await call({action:'ask',messages:[{role:'user',content:'hello'}]},{env:e});const d=await r.json();assert.equal(d.provider,'cloudflare');assert.equal(d.groqIssue,'rate_limit');
+ }finally{groqStatus=200;}
+ groqCalls=[];const r=await call({action:'ask',messages:[{role:'user',content:'Describe this photo'}],images:[photo]},{env:e});
+ assert.equal(r.status,200);assert.equal((await r.json()).provider,'cloudflare');assert.match(model,/gemma-4/);assert.equal(groqCalls.length,0);
+});
+test('Groq website proposals remain signed and read-only',async()=>{
+ const r=await call({action:'plan',prompt:'Change homepage color',paths:['style.css']},{env:{GROQ_API_KEY:'test-only-key',ACE_GITHUB_TOKEN:env.ACE_GITHUB_TOKEN}});
+ assert.equal(r.status,200,await r.clone().text());const d=await r.json();assert.equal(d.provider,'groq');assert.ok(d.signature);assert.equal(d.proposal.edits[0].after,'color: red');
+});
+test('Groq rejection plus Cloudflare daily quota keeps both diagnostic details',async()=>{
+ groqStatus=401;try{
+ const r=await call({action:'ask',messages:[{role:'user',content:'hello'}]},{env:{GROQ_API_KEY:'test-only-key',AI:{run:async()=>{throw Object.assign(Error('daily free allocation'),{code:3036});}}}});
+ assert.equal(r.status,429);const d=await r.json();assert.equal(d.code,'ai_daily_limit');assert.equal(d.groqIssue,'authorization');
+ }finally{groqStatus=200;}
 });

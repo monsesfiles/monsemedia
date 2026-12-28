@@ -14,7 +14,7 @@
   function message(){
     const reset=resetAt();if(!reset)return '';
     const time=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(reset));
-    return 'ACE’s free AI allowance has been used up. It resets at '+time+'. Local studio commands and compatible device voice remain available.';
+    return 'Cloudflare’s free AI allowance has been used up. It resets at '+time+'. Groq text chat (when connected), local commands and compatible device voice remain available.';
   }
   function sync(){
     clearTimeout(timer);const reset=resetAt();

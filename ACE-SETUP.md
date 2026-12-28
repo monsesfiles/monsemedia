@@ -20,19 +20,17 @@ data.
    Actions, secrets, organization, or other access is needed. This credential
    lets ACE create review branches and pull requests; the backend never writes
    directly to main. Paste it only into the Cloudflare encrypted secret field.
-5. Redeploy after saving the binding and secret. The Pages build must include
+5. Add a separate encrypted Production secret named **GROQ_API_KEY** with your Groq API key. Never expose it in browser code. Groq text uses `openai/gpt-oss-120b` by default; Cloudflare handles photos and natural voice and is the text fallback. Redeploy after saving the bindings and secrets. The Pages build must include
    the repository-root functions/ directory and serve static site files from
    the existing output directory. Retain the current build settings.
-6. Sign in to the studio at /admin, open ACE, and make a small test proposal
+6. Sign in to the studio at /admin, open ACE, select **Test Groq** and confirm the live test passes. A configured key is not proof of a working connection. Then make a small test proposal
    (e.g. change homepage mobile type size). Inspect the exact edits, then use
    **Create review branch**. Open GitHub's pull request and review the diff and
    Cloudflare preview if configured before merging. Merging main triggers the
    usual Pages deployment. Do not merge a test PR if you do not want the change.
 
 ## Limits and rollback
-- Uses the specified Workers AI model on the Cloudflare free plan. Cloudflare's
-  daily free allocation and availability limit requests. If exhausted, retry
-  after reset; do not enable billing. Cloudflare quotas may change.
+- Groq and Cloudflare have separate limits. Cloudflare daily limits do not block Groq text. A failed Groq request may fall back to Cloudflare; the display reports the provider that answered. Use the device voice or local commands when Cloudflare is exhausted. No plan upgrade is required or performed. Check your Groq plan and limits in its console.
 - ACE handles small changes to the presented public HTML/CSS and selected visual
   JavaScript. It does not modify authentication, server logic, Supabase schema,
   admin HTML/JS, or client data. Larger or multi-page edits should be split up.
@@ -41,14 +39,14 @@ data.
   a branch is created. AI-generated changes may still be incorrect; review them.
 - No production deployment is triggered by ACE itself. Close an unwanted PR;
   if a merged PR needs undoing, revert it in GitHub and deploy the revert.
-- To disable ACE edits, remove/revoke ACE_GITHUB_TOKEN. Remove the AI binding
-  to disable AI requests.
+- To disable ACE edits, remove/revoke ACE_GITHUB_TOKEN. Remove the AI binding and revoke/remove the Groq secret
+  to disable external AI requests.
 - Keep the token scoped to this repository only and rotate it on expiration.
 
 ## Voice conversation
-- **Talk to ACE** asks questions using the Cloudflare AI binding; it cannot inspect
+- **Talk to ACE** asks text questions using Groq with Cloudflare as fallback; it cannot inspect
   private data or change files. **Edit website** creates a preview and still
-  requires a separate GitHub review. Talk mode only needs the AI binding; editing
+  requires a separate GitHub review. Talk mode only needs a configured AI provider; editing
   additionally needs the repository credential.
 - The microphone button uses the browser's Web Speech recognition where supported
   (some browsers process audio using their own speech servers). Only recognised
@@ -76,8 +74,8 @@ data.
   confidential client information without permission. Models can misread images
   and drafts require owner review.
 - Requests with photographs select the vision-capable Gemma 4 model using the
-  same AI binding and free-plan allowance; text-only requests use the existing
-  text model. No new API key is required. GitHub credentials remain required
+  same Cloudflare binding and allowance; text-only requests use Groq when its
+  secret is configured. GitHub credentials remain required
   only for website editing.
 - After login, the ACE studio briefing uses the existing authorized dashboard
   counts and planner data. It reports pending inquiries, upcoming sessions,
@@ -126,11 +124,10 @@ cloud conversation history or sent to the natural speech endpoint. The existing
 private finance review remains separate and does not send financial answers to
 the cloud voice service.
 
-Natural cloud voice, advanced chat, image analysis, response drafts and edit
-previews share the free Workers AI allowance. When the provider explicitly
-reports daily depletion, the browser records only the reset timestamp (not
-private content), pauses further generation requests until midnight UTC, and
-shows the reset in Amarillo time (6 PM CST / 7 PM CDT). Transient rate limits do
+Natural cloud voice, image analysis and text fallback use the Workers AI allowance.
+When Cloudflare explicitly reports daily depletion, the browser records only the reset timestamp (not
+private content), pauses Cloudflare-only requests until midnight UTC while
+allowing Groq text requests, and shows the reset in Amarillo time (6 PM CST / 7 PM CDT). Transient rate limits do
 not trigger that daily pause. Existing cached audio can be replayed; otherwise
 natural voice falls back to a compatible installed device voice. If no such
 voice is installed, the written briefing and local commands still work.
