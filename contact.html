@@ -866,6 +866,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         function explodeFirework(x, y) {
 
             if (!fireworksContext) return;
+            window.monseFireworkSound?.();
 
             const colors = [
 
@@ -962,6 +963,46 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         // FIREWORK SHOW
         // ======================================
 
+        // Unlock audio during the user's submit gesture, before the async request.
+        let celebrationAudio;
+        function unlockCelebrationAudio(event) {
+            if (!event.target?.closest?.("form") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            try {
+                const Audio = window.AudioContext || window.webkitAudioContext;
+                if (!Audio) return;
+                celebrationAudio ||= new Audio();
+                if (celebrationAudio.state === "suspended") celebrationAudio.resume().catch(() => {});
+            } catch (_) { /* Audio is optional; submission must never be affected. */ }
+        }
+        document.addEventListener("submit", unlockCelebrationAudio, true);
+        document.addEventListener("click", event => {
+            if (event.target?.closest?.('button[type="submit"], input[type="submit"], #contact-submit-button')) unlockCelebrationAudio(event);
+        }, true);
+        window.monseFireworkSound = () => {
+            try {
+                const ctx = celebrationAudio;
+                if (!ctx || ctx.state !== "running" || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                const duration = .48, length = Math.floor(ctx.sampleRate * duration);
+                const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+                const samples = buffer.getChannelData(0);
+                let smooth = 0;
+                for (let i = 0; i < length; i++) {
+                    const t = i / ctx.sampleRate, noise = Math.random() * 2 - 1;
+                    smooth = .88 * smooth + .12 * noise;
+                    const attack = Math.min(1, t / .004);
+                    const boom = smooth * Math.exp(-t * 12);
+                    const crackle = noise * Math.exp(-t * 8) * (Math.random() < .13 ? .65 : .12);
+                    samples[i] = attack * (boom + crackle);
+                }
+                const source = ctx.createBufferSource(), gain = ctx.createGain();
+                source.buffer = buffer;
+                gain.gain.value = .23;
+                source.connect(gain); gain.connect(ctx.destination);
+                source.onended = () => { source.disconnect(); gain.disconnect(); };
+                source.start();
+            } catch (_) { /* Silent fallback on unsupported devices. */ }
+        };
+
         function launchFireworks() {
 
             if (!fireworksCanvas ||
@@ -1055,7 +1096,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
          ========================================== -->
 
     <script src="supabase.js?v=20261226-intake-1" defer></script>
-    <script src="contact-fireworks-mobile.js?v=20261220-1" defer></script>
+    <script src="contact-fireworks-mobile.js?v=20261228-audio" defer></script>
 <script id="monse-quote-script">
 /* Public quote requests use the existing booking.js Formspree transport.
    Only a starting estimate is generated; no booking, payment or availability is confirmed. */
