@@ -41,6 +41,7 @@ body.delivery-page{background:#080708;color:#f5eff1}
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-1">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
+<link rel="stylesheet" href="studio-workspace-ux.css?v=1">
 </head><body class="delivery-page noir-page noir-connected studio-system studio-connected"><header class="studio-connected-header"><a class="studio-connected-brand" href="admin.html?section=overview" aria-label="Monse Media studio dashboard"><img src="images/monse-logo.jpg.gif" alt="" width="45" height="37"><span>MONSE MEDIA<small>PRIVATE STUDIO</small></span></a><nav class="studio-connected-nav" aria-label="Studio navigation"><a href="admin.html?section=overview">Overview</a><a href="admin.html?section=business">Studio</a><a href="admin-deliveries.html">Galleries</a><a href="portfolio-editor.html">Portfolio editor</a><a href="portfolio-admin.html" aria-current="page">Selections</a><a href="palettes.html">Palettes</a></nav><details class="studio-sites-menu"><summary>Website</summary><nav aria-label="Public website links"><a href="index.html">Home</a><a href="about.html">About</a><a href="portfolio.html">Portfolio</a><a href="contact.html">Contact</a><a href="client.html">Client portal</a></nav></details></header>
 <main class="studio-connected-main portfolio-admin">
 <h1>Portfolio selections.</h1><p><a class="delivery-button secondary" href="portfolio-editor.html">Edit public portfolio &amp; upload new photos ↗</a></p><p class="portfolio-muted">Curate the work you want visitors to see. Each published client gallery adds 20 positions to its chosen category. Select up to 20 photos per gallery.</p>
@@ -48,12 +49,12 @@ body.delivery-page{background:#080708;color:#f5eff1}
 <section id="portfolioWorkspace" class="delivery-panel" hidden>
 <div class="portfolio-selection-toolbar"><label>Completed gallery<select id="portfolioGallery"></select></label>
 <label>Public portfolio category<select id="portfolioCategory"><option value="photography">Photography</option><option value="videography">Videography</option><option value="graphic-design">Graphic design</option><option value="web-design">Web design</option></select></label></div>
-<div id="portfolioEditor" hidden>
-<h2>Portfolio placement</h2><p class="portfolio-muted">Choose the numbered position for each selected photo. New selections begin in the first open position. Photos from other galleries cannot be overwritten.</p><p id="slotCount" class="portfolio-muted" aria-live="polite"></p><div id="slotGrid" class="portfolio-slot-grid" aria-label="Portfolio category positions"></div><div class="placement-legend"><span><i></i> Open</span><span><i class="filled"></i> Selected</span><span><i class="occupied"></i> Other gallery</span></div><div id="placementList" class="placement-list" aria-label="Assign photo positions"></div>
-<p class="portfolio-muted">Select up to 20 photos. Changes are not public until you save. Public copies are resized JPEGs with original metadata removed; original gallery files and client links are untouched.</p>
+<div id="portfolioEditor" hidden><nav class="studio-page-jumps" id="studioSelectionsJumps" aria-label="On this page"><button type="button" class="secondary" data-studio-jump="studioSelectionPhotos">Choose photos</button><button type="button" class="secondary" data-studio-jump="studioSelectionPlacement">Position photos</button><button type="button" class="secondary" data-studio-jump="studioSelectionSave">Review & save</button></nav>
+<h2 id="studioSelectionPhotos">Select gallery photos</h2><p class="portfolio-muted">Select up to 20 photos. Changes are not public until you save. Public copies are resized JPEGs with original metadata removed; original gallery files and client links are untouched.</p>
 <label>Find photos<input id="portfolioSearch" type="search" placeholder="Search filenames"></label>
-<div id="portfolioPicker" class="portfolio-picker"></div>
-<div class="portfolio-savebar">
+<div id="portfolioPicker" class="portfolio-picker"></div><h2 id="studioSelectionPlacement">Portfolio placement</h2><p class="portfolio-muted">Choose the numbered position for each selected photo. New selections begin in the first open position. Photos from other galleries cannot be overwritten.</p><p id="slotCount" class="portfolio-muted" aria-live="polite"></p><div id="slotGrid" class="portfolio-slot-grid" aria-label="Portfolio category positions"></div><div class="placement-legend"><span><i></i> Open</span><span><i class="filled"></i> Selected</span><span><i class="occupied"></i> Other gallery</span></div><div id="placementList" class="placement-list" aria-label="Assign photo positions"></div>
+
+<div class="portfolio-savebar" id="studioSelectionSave">
 <p id="portfolioChanges" role="status"></p>
 <label><input type="checkbox" id="portfolioPermission"> I have permission to display the selected photos publicly on Monse Media.</label>
 <p class="portfolio-muted">Portfolio copies are separate from client delivery. To take a photo off the website, deselect it here and save, even if the client gallery is later unpublished or deleted.</p>
@@ -64,4 +65,5 @@ body.delivery-page{background:#080708;color:#f5eff1}
 </div></section></main>
 <script src="supabase.js?v=20261218-availability" defer></script>
 <script src="portfolio-admin.js?v=20261227-release-1" defer></script>
+<script src="studio-workspace-ux.js?v=1" defer></script>
 </body></html>

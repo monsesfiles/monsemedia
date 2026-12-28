@@ -1,0 +1,136 @@
+/* Monse Media | Owner workspace navigation and readability.
+   Scoped to the existing signed-in Studio and private connected workspaces. */
+[hidden].studio-page-jumps,.studio-page-jumps [hidden],#workspace .studio-ux-inactive{display:none!important}
+.studio-page-jumps,.studio-finance-nav{
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 0 18px;
+  padding:4px 0 13px;border-bottom:1px solid var(--studio-line-soft,#55323a)
+}
+.studio-page-jumps button,.studio-finance-nav button{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:9px 14px;border:1px solid var(--studio-line,#71454e);
+  border-radius:8px;background:var(--studio-control,#1b1216);color:var(--studio-ink,#fff3ef);
+  font:500 13px/1.3 Poppins,system-ui,sans-serif;text-align:center;cursor:pointer;white-space:normal
+}
+.studio-page-jumps button:hover,.studio-finance-nav button:hover{border-color:var(--studio-accent,#ff9b9a);color:var(--studio-ink,#fff3ef)}
+.studio-finance-nav button[aria-pressed="true"],.studio-notice-filter button[aria-pressed="true"]{
+  background:#721b29;color:#fff3ef;border-color:#c56772;box-shadow:inset 0 -2px #ff9b9a
+}
+.studio-page-jumps button:focus-visible,.studio-finance-nav button:focus-visible{outline:2px solid var(--studio-accent,#ff9b9a);outline-offset:3px}
+body.studio-system #workspace[data-ops-section]:not([data-ops-section="overview"]):not([data-ops-section="business"]) [data-studio-business-action]{display:none!important}
+/* Retain the restored floral greeting on Overview. Inner pages need a compact
+   heading so the current work is visible without scrolling past the banner. */
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview{
+  min-height:unset;padding:clamp(14px,2vw,23px) clamp(16px,3vw,30px);gap:8px;margin-bottom:12px;border-radius:14px
+}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview h1{
+  font-size:clamp(22px,2.7vw,35px);margin:0;line-height:1.18
+}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview .admin-eyebrow{font-size:10px}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview .noir-clock-time{font-size:clamp(23px,3vw,36px)}
+#workspace[data-ops-section="business"]:not([data-ops-business-view="projects"]) #workflowStudio,
+#workspace[data-ops-section="business"]:not([data-ops-business-view="creative"]) #studioCreativeTools{display:none!important}
+#workspace #studioCreativeTools{display:grid;gap:10px;margin-top:18px;min-width:0}
+#workspace #studioCreativeTools>.ops-website-links{
+  border:1px solid var(--studio-line,#71454e);border-radius:11px;padding:0 16px;
+  background:var(--studio-surface,#1a1014);min-width:0
+}
+#workspace #studioCreativeTools>.ops-website-links>summary{padding:15px 0;font-size:15px;line-height:1.5}
+#workspace #studioCreativeTools>.ops-website-links[open]{padding-bottom:16px}
+#workspace .ops-hub-groups{gap:18px}
+#workspace .ops-hub-group .ops-links a{min-height:76px;align-items:flex-start;justify-content:center}
+#workspace .ops-hub-group .ops-links small{line-height:1.45}
+#workspace .ops-business-nav a{white-space:normal;min-height:44px}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-business-nav a[aria-current=page]{background:#711b28;border-color:#c56874;color:#fff3ef;box-shadow:inset 0 -2px #ff9b9a;border-radius:8px}
+#workspace [id]{scroll-margin-top:125px}
+#workspace :is(.admin-panel,.ops-section,.noir-quick,.owner-private-entries,.planning-grid,.finance-dashboard,.finance-entries,.studio-tool-stack){min-width:0}
+#workspace :is(.owner-private-fields,.finance-ledger-fields,.scenario-fields,.studio-override-fields){align-items:start}
+#workspace :is(.owner-private-fields,.finance-ledger-fields,.scenario-fields,.studio-override-fields) label{min-width:0}
+#workspace :is(.owner-private-fields,.finance-ledger-fields,.scenario-fields) :is(input,select,textarea){max-width:100%;min-width:0}
+#workspace :is(.owner-private-actions,.finance-debt-actions,.finance-save){gap:8px;align-items:center}
+#workspace :is(.owner-private-entries,.finance-entries) :is(strong,span,p){overflow-wrap:anywhere}
+#workspace :is(.ops-section,.studio-tool-stack) details>summary{font-weight:600;cursor:pointer;min-height:44px}
+#workspace #studioPlanningTools .planning-grid{align-items:start}
+#workspace .finance-metrics>div{min-width:0}
+#workspace .finance-metrics strong{overflow-wrap:anywhere}
+#workspace .finance-review>summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:600}
+#workspace #financePlan .finance-save{
+  position:sticky;bottom:0;z-index:6;display:flex;justify-content:flex-end;
+  padding:11px 0;margin-top:15px;background:var(--studio-bg,#10090c);
+  border-top:1px solid var(--studio-line,#71454e)
+}
+#workspace #financePlan .finance-save button{min-height:46px;min-width:160px}
+#workspace[data-ops-section="finances"][data-studio-finance-view]:not([data-studio-finance-view="paychecks"]) #studioPlanningTools{display:none!important}
+#workspace #studioPersonalScenarios form{min-width:0}
+#workspace #studioCalendarPreview{margin-bottom:12px}
+#workspace #studioPlanner{margin-bottom:12px}
+#workspace #studioFiles .admin-sidebar{min-width:0}
+#workspace #studioFiles #projectList{max-height:65vh;overflow:auto;overscroll-behavior:contain}
+#workspace #studioPortfolio{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+/* Connected pages use the existing controls/permission boundaries, a consistent
+   action rail, and a less sprawling layout. */
+body.studio-client-admin{
+  --studio-ink:#fff3ef;--studio-line:#71454e;--studio-line-soft:#452b33;--studio-control:#1b1216;--studio-accent:#ff9b9a;
+  background:#10090c;color:#fff3ef
+}
+body.studio-client-admin .sc-shell{max-width:1260px}
+body.studio-client-admin .sc-layout{grid-template-columns:minmax(235px,1fr) minmax(0,2fr);gap:26px;align-items:start}
+body.studio-client-admin .studio-client-work{min-width:0}
+body.studio-client-admin .sc-panel{padding:18px;background:#1a1014;border:1px solid #55323a;border-radius:12px;margin:0 0 15px}
+body.studio-client-admin #scDirectory{position:sticky;top:12px}
+body.studio-client-admin .sc-list{max-height:55vh;overflow:auto}
+body.studio-client-admin .sc-row{border-bottom-color:#55323a}
+body.studio-client-admin .sc-brand span,body.studio-client-admin .sc-eyebrow{color:#ff9b9a}
+body.studio-client-admin .sc-primary{background:#9d1c2d;border-color:#c56874;color:#fff3ef;border-radius:8px}
+body.studio-client-admin .sc-primary:hover:not(:disabled){background:#b92135;color:#fff}
+body.studio-client-admin .sc-secondary{border-color:#71454e;border-radius:8px;color:#fff3ef}
+body.studio-client-admin label{color:#d3b6bc}
+body.studio-client-admin .sc-title h1{font-size:clamp(27px,4vw,43px)}
+body.studio-client-admin .sc-panel h2{font-size:clamp(22px,2.4vw,29px)}
+body.studio-client-admin :is(.sc-panel,.sc-metrics,.sc-row,.sc-grid){min-width:0}
+body.studio-client-admin [id],body.studio-connected .studio-connected-main [id]{scroll-margin-top:100px}
+body.studio-connected .studio-connected-main .studio-page-jumps{
+  --studio-line:#71454e;--studio-line-soft:#452b33;--studio-control:#1b1216;--studio-accent:#ff9b9a
+}
+body.studio-connected .studio-connected-main .studio-delivery-clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+body.studio-connected #galleryEditor{border-color:#89515c}
+body.studio-connected #galleryHistory,body.studio-connected #galleryEditor{min-width:0}
+body.studio-connected #studioGalleryHistory .delivery-list{max-height:min(65vh,650px);overflow:auto;overscroll-behavior:contain}
+body.studio-connected .studio-connected-main .editor-toolbar,body.studio-connected .studio-connected-main .portfolio-selection-toolbar{align-items:end;gap:12px}
+body.studio-connected .studio-connected-main .editor-summary{margin:12px 0}
+body.studio-connected .studio-connected-main .reorder-toolbar{margin:12px 0}
+body.studio-connected .studio-connected-main #studioSelectionPlacement{margin-top:28px}
+body.studio-connected .studio-connected-main .portfolio-picker{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:12px}
+body.studio-connected .studio-connected-main .palette-intro{gap:14px}
+body.studio-connected .studio-connected-main .palette-tools{align-items:end}
+body.studio-connected .studio-connected-main .palette-tools button{min-height:44px}
+@media(max-width:1023px){
+  #workspace [id]{scroll-margin-top:calc(var(--ops-mobile-header,78px) + 18px)}
+  #workspace #financePlan .finance-save{position:static}
+}
+@media(max-width:700px){
+  .studio-page-jumps,.studio-finance-nav{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 0 9px;gap:6px;margin-bottom:14px}
+  .studio-page-jumps button,.studio-finance-nav button{flex:0 0 auto;max-width:190px;min-height:44px;padding:9px 12px}
+  body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview{
+    min-height:unset;padding:13px 14px;border-radius:12px;background-size:auto,auto 140%,auto
+  }
+  body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview h1{font-size:24px}
+  #workspace .ops-business-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:8px}
+  #workspace .ops-business-nav a{flex:none;white-space:nowrap;min-height:44px}
+  #workspace #studioCreativeTools>.ops-website-links{padding-inline:12px}
+  #workspace #studioFiles #projectList{max-height:43vh}
+  #workspace #financePlan .finance-save button{width:100%}
+  body.studio-client-admin .sc-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  body.studio-client-admin #scDirectory{position:static}
+  body.studio-client-admin .sc-list{max-height:42vh}
+  body.studio-client-admin .sc-panel{padding:14px}
+  body.studio-connected #studioGalleryHistory .delivery-list{max-height:52vh}
+  body.studio-connected .studio-connected-main .portfolio-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body.studio-connected .studio-connected-main .palette-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  body.studio-connected .studio-connected-main .palette-tools button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.studio-page-jumps *, .studio-finance-nav *{scroll-behavior:auto!important}}
+
+#workspace #studioNotificationInbox .notice-list{max-height:none;overflow:visible;gap:9px}
+#workspace #studioNotificationInbox .notice-item{min-width:0;border-color:var(--studio-line-soft,#452b33);background:var(--studio-surface,#1a1014);padding:14px}
+#workspace #studioNotificationInbox .notice-item.notice-unread{border-inline-start:3px solid #db6673}
+#workspace #studioNotificationInbox .notice-item .notice-actions{margin-bottom:0}

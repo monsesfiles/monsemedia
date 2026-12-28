@@ -176,3 +176,8 @@ Use the existing private owner workspace, financial ledger, academic and goals t
 
 ### Groq speech access and audio format diagnosis
 - The actual account error was `model_terms_required`; owner accepted English Orpheus terms. Verified Free plan and existing model quota; re-enabled optional speech in production via `ACE_GROQ_SPEECH_ENABLED=true` without changing plan. Groq returned HTTP 200 for a synthetic voice preview. An independently downloaded synthetic WAV shows streaming placeholder RIFF/data lengths and finite metadata. Fix: normalize bounded complete PCM streams to standard WAV lengths, retaining validation, fallback, and private local protocol isolation. Verify playback after deployment; not a guarantee of British accent.
+
+
+### Private Studio usability review — December 28
+- [x] Reorganized all eight Studio routes and reviewed connected owner pages (clients, galleries, portfolio editor, portfolio selections and palettes). Retained the restored floral Overview and private Ash, existing authenticated controls and client-facing ACE. Business now separates creative tools from client work; projects show booking/payment inbox only where relevant. Finance switches between budget, paycheck, debt/credit, savings and tax/document views without clearing unsaved inputs. School, personal, pet care and calendar have contextual jumps; gallery history, selected client services and photo selection precede secondary tools. Notifications have an owner-only unread filter. No data, contract, publication or payment behavior changes.
+- [ ] Confirm live authenticated layout on desktop and phone after deployment; verify representative saved forms, notification filtering and gallery navigation using owner-approved test records only.

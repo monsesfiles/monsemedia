@@ -16,7 +16,7 @@ test('new widgets, walking companion and old authenticated controls remain uniqu
  for(const id of ['studioDesktop','studioAshWalker','studioAshMotion','desktopAshImage','aceBriefing','adminEntranceAudio','adminMusicToggle','studioWeather','ownerPlanSave','plannerDays','desktopTaskStatus','studioInquiryCount','studioUpcomingCount','studioActiveCount','studioGalleryCount']){
    assert.equal(html.split('id="'+id+'"').length,2,id);assert.ok(html.indexOf('id="'+id+'"')>start,id);
  }
- assert.equal((html.match(/data-desktop-widget=/g)||[]).length,12);assert.doesNotMatch(html,/AAEB28E4|data:image\/(?:webp|gif);base64/);
+ assert.equal((html.match(/<section\b[^>]*data-desktop-widget=/g)||[]).length,12);assert.doesNotMatch(html,/AAEB28E4|data:image\/(?:webp|gif);base64/);
 });
 test('new private asset access checks owner and studio-admin membership and does not persist image bytes',()=>{
  const js=read('studio-desktop.js'),schema=read('database/studio-desktop-images.sql');
