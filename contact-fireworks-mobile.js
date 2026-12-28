@@ -192,6 +192,10 @@
             }
             const sinceBurst = local-cue.flight;
             if (sinceBurst < 1.65) {
+                if (!cue.soundPlayed) {
+                    cue.soundPlayed = true;
+                    if (sinceBurst < .25) window.monseFireworkSound?.();
+                }
                 burst(ctx,cue,sinceBurst,viewport);
                 unfinished = true;
             }
