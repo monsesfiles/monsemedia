@@ -3,6 +3,7 @@
 @import url("studio-finance-refresh.css?v=20261227-1");
 @import url("studio-workflow-refresh.css?v=20261227-1");
 @import url("studio-ash-refresh.css?v=20261227-1");
+@import url("studio-action-desk.css?v=20261228-1");
 /* Compact notification inbox, aligned with the existing Studio / Client Space palette. */
 .notice-panel{margin-block:1rem;min-width:0;scroll-margin-top:6rem}
 .notice-panel[hidden]{display:none!important}
@@ -20,3 +21,4 @@
 #booking-email-notifications .checkline{display:flex;align-items:flex-start;gap:.5rem;margin:.8rem 0;text-align:start}
 #booking-email-notifications .checkline input{width:auto;flex-shrink:0;min-height:0}
 @media(max-width:600px){.notice-list{max-height:30rem}.notice-item{padding:.7rem}.notice-header{gap:.4rem}.notice-item time{font-size:.7rem}}
+
