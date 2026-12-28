@@ -1,0 +1,76 @@
+/* Monse Media | Studio finances, academics and personal modules. Styling only.
+   Replaces the burgundy, cyan and rounded-card looks with obsidian, ivory and champagne.
+   No markup, scripts, data, calculations or authentication are changed. */
+
+/* ---- Business finance dashboard ---- */
+body.studio-system.studio-command #workspace .finance-dashboard{padding:0}
+body.studio-system.studio-command #workspace .finance-metrics{gap:0 36px;margin:22px 0}
+body.studio-system.studio-command #workspace :is(.finance-metrics>div,.finance-checks>section,.finance-review){background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:18px 0 14px}
+body.studio-system.studio-command #workspace :is(.finance-metrics span,.finance-check-number span){color:#cdb893;font:500 11px/1.4 Poppins,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+body.studio-system.studio-command #workspace :is(.finance-metrics strong,.finance-check-number strong){font:400 clamp(30px,4vw,54px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.02em;color:#f1ebe2;margin-top:10px}
+body.studio-system.studio-command #workspace :is(.finance-review h3,.finance-checks h3,.finance-block summary){font:400 clamp(20px,2vw,26px)/1.25 Georgia,serif;letter-spacing:-.01em;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-dashboard label{color:#a39a8f;letter-spacing:.04em}
+body.studio-system.studio-command #workspace .finance-checks p{color:#a39a8f}
+body.studio-system.studio-command #workspace .finance-checks p[data-deficit=true]{color:#e0a898}
+body.studio-system.studio-command #workspace .finance-block{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.2);border-radius:0;padding:10px 0}
+body.studio-system.studio-command #workspace .finance-entry{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.16);border-radius:0;padding:12px 0}
+
+/* ---- Personal debt command: from cyan to champagne ---- */
+body.studio-system.studio-command #workspace .finance-debt-command{--fd-cyan:#cdb893;--fd-ink:#f1ebe2;--fd-muted:#a39a8f;--fd-edge:rgba(205,184,147,.22);--fd-panel:#0a0a0b;
+  background:transparent;border:0;border-top:1px solid rgba(205,184,147,.25);border-radius:0;box-shadow:none;padding:32px 0 12px}
+body.studio-system.studio-command #workspace .finance-debt-head h3{font:400 clamp(28px,3.4vw,44px)/1.1 Georgia,serif;letter-spacing:-.025em;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-debt-head .finance-debt-kicker{color:#cdb893;letter-spacing:.24em;font-weight:500}
+body.studio-system.studio-command #workspace :is(.finance-debt-stats>div,.finance-simulator,.finance-debt-history){background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:16px 0}
+body.studio-system.studio-command #workspace .finance-debt-stats{gap:0 36px}
+body.studio-system.studio-command #workspace :is(.finance-debt-stats strong,.finance-sim-result strong){font:400 clamp(26px,3vw,40px)/1.15 Georgia,serif;letter-spacing:-.02em;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-debt-ring{box-shadow:none;background:rgba(205,184,147,.14)}
+body.studio-system.studio-command #workspace .finance-debt-ring:before{background:#0a0a0b;border-color:rgba(205,184,147,.25)}
+body.studio-system.studio-command #workspace .finance-debt-ring span{color:#cdb893}
+body.studio-system.studio-command #workspace :is(.finance-debt-inventory h4,.finance-simulator h4,.finance-debt-history h4){font:400 22px/1.25 Georgia,serif;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-debt-card{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.2);border-radius:0;padding:14px 0}
+body.studio-system.studio-command #workspace .finance-debt-card[data-overdue=true]{border-bottom-color:#c98a76}
+body.studio-system.studio-command #workspace .finance-debt-card[data-overdue=true] .finance-debt-cardhead small,body.studio-system.studio-command #workspace .finance-debt-command #financeDebtError,body.studio-system.studio-command #workspace .finance-payment-dialog #financePaymentError{color:#e0a898}
+body.studio-system.studio-command #workspace .finance-debt-cardhead .finance-debt-balance{color:#cdb893;font-family:Georgia,serif}
+body.studio-system.studio-command #workspace .finance-debt-bar{height:2px;border-radius:0;background:rgba(205,184,147,.18)}
+body.studio-system.studio-command #workspace .finance-debt-bar>span{background:#cdb893;border-radius:0}
+body.studio-system.studio-command #workspace .finance-debt-fields summary,body.studio-system.studio-command #workspace .finance-debt-history summary{color:#cdb893;letter-spacing:.04em}
+body.studio-system.studio-command #workspace .finance-debt-fields .finance-entry{background:transparent;border-color:rgba(205,184,147,.16)}
+body.studio-system.studio-command #workspace .finance-sim-result{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:14px 0}
+body.studio-system.studio-command #workspace .finance-sim-chart{border-bottom-color:rgba(205,184,147,.3);background:repeating-linear-gradient(to top,transparent 0,transparent 26px,rgba(205,184,147,.12) 27px,rgba(205,184,147,.12) 28px)}
+body.studio-system.studio-command #workspace .finance-sim-chart span{background:linear-gradient(#cdb893,#8a6d3b);border-radius:0}
+body.studio-system.studio-command #workspace .finance-history-row{border-bottom-color:rgba(205,184,147,.18)}
+body.studio-system.studio-command #workspace .finance-history-value{color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-paid-badge{background:transparent;border:1px solid #cdb893;color:#cdb893;border-radius:0}
+body.studio-system.studio-command #workspace .finance-debt-command :is(input:not([type=range]),select,textarea),body.studio-system.studio-command #workspace .finance-payment-dialog input{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.4);border-radius:0;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-debt-command label,body.studio-system.studio-command #workspace .finance-payment-dialog label{color:#a39a8f}
+body.studio-system.studio-command #workspace .finance-payment-dialog{background:#0d0d0f;color:#f1ebe2;border:1px solid rgba(205,184,147,.4);border-radius:0;box-shadow:0 24px 80px #000c}
+body.studio-system.studio-command #workspace .finance-payment-dialog h3{font:400 28px/1.15 Georgia,serif;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-payment-dialog p{color:#a39a8f}
+
+/* ---- Monthly ledger ---- */
+body.studio-system.studio-command #workspace .finance-ledger{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.25);border-radius:0;padding:32px 0 12px}
+body.studio-system.studio-command #workspace :is(.finance-ledger h3,.finance-ledger h4){font:400 clamp(24px,2.6vw,34px)/1.15 Georgia,serif;letter-spacing:-.02em;color:#f1ebe2}
+body.studio-system.studio-command #workspace .finance-ledger-metrics{gap:0 36px}
+body.studio-system.studio-command #workspace .finance-ledger-metric{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:16px 0}
+body.studio-system.studio-command #workspace .finance-ledger-metric span{color:#cdb893;font:500 11px/1.4 Poppins,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+body.studio-system.studio-command #workspace .finance-ledger-metric strong{font:400 clamp(26px,3vw,40px)/1.15 Georgia,serif;color:#f1ebe2;margin-top:8px}
+body.studio-system.studio-command #workspace :is(.finance-ledger-metric strong.finance-ledger-negative,.finance-ledger-warnings){color:#e0a898}
+body.studio-system.studio-command #workspace .finance-ledger-row{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.18);border-radius:0;padding:14px 0}
+body.studio-system.studio-command #workspace .finance-ledger progress{height:3px}
+body.studio-system.studio-command #workspace .finance-ledger summary{color:#cdb893}
+
+/* ---- Academics and personal records ---- */
+body.studio-system.studio-command #workspace .owner-private-card{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.2);border-radius:0;padding:16px 0;color:#f1ebe2}
+body.studio-system.studio-command #workspace :is(.owner-private-card label,.owner-private-actions label){color:#a39a8f;letter-spacing:.04em}
+body.studio-system.studio-command #workspace .owner-task-row{border-bottom-color:rgba(205,184,147,.18)}
+body.studio-system.studio-command #workspace :is(.owner-private-card :is(input,select),.owner-private-actions select,#ownerSemester){background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.4);border-radius:0;color:#f1ebe2}
+body.studio-system.studio-command #workspace :is(.owner-task-row input[type=checkbox],.finance-ledger input[type=checkbox]){accent-color:#cdb893}
+
+@media(max-width:650px){
+  body.studio-system.studio-command #workspace .finance-metrics{gap:0 22px}
+  body.studio-system.studio-command #workspace :is(.finance-metrics strong,.finance-ledger-metric strong,.finance-debt-stats strong){font-size:clamp(24px,8vw,34px)}
+}
+@media(prefers-reduced-motion:reduce){
+  body.studio-system.studio-command #workspace :is(.finance-debt-bar>span,.finance-sim-chart span){transition:none}
+}
+
