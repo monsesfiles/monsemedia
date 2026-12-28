@@ -198,7 +198,7 @@
   let adminEpoch=0, context=null, pending=false, draftPaymentId=null, selectedProject=null;
   const admin=$('productionAdmin');
   function resetAdmin(){
-    adminEpoch++;context=null;pending=false;draftPaymentId=null;selectedProject=null;
+    adminEpoch++;context=null;pending=false;draftPaymentId=null;selectedProject=null;$('creativeDirectionAdmin')?.replaceChildren();
     if(!admin)return;
     admin.hidden=true;$('productionAccountStatus').textContent='';$('productionLinkAccount').hidden=true;
     $('productionPlan').reset();$('productionPayment').reset();$('productionStatus').textContent='';$('productionPayAlternates').replaceChildren();$('productionPayPreview').replaceChildren();$('productionPayHint').textContent='';
@@ -228,7 +228,8 @@
   async function loadAdmin(id){
     if(!admin)return;resetAdmin();selectedProject=id;const token=adminEpoch;admin.hidden=false;$('productionReload').disabled=false;setStatus('Loading saved project records…');
     try{
-      const {s}=await getDb(true);
+      const {s,user}=await getDb(true);
+      if(token===adminEpoch&&$('creativeDirectionAdmin'))window.MonseDirection?.mount($('creativeDirectionAdmin'),s,id,true,user.id);
       const project=take(await s.from('projects').select('id,name,email,account_id,portfolio_permission').eq('id',id).single());
       const plan=take(await s.from('project_production').select('*').eq('project_id',id).maybeSingle());
       const records=plan?await readPayments(s,id):[];

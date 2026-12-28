@@ -1,0 +1,17 @@
+# Creative experience — preview and release checklist
+
+This draft supersedes PR #9's initial creative board. **Do not merge both**: the new migration creates that board with comments and image attachments. It has not been run on the production database. Existing project, booking, gallery and payment policies are not replaced.
+
+## Before deploying
+1. Use an isolated Supabase database or preview project with the same schema. Apply the new migration there, not to the production database first. Test with a studio administrator, two unrelated verified client accounts, and an anonymous browser.
+2. Verify clients cannot read or write another client's board/items/comments/media, or list the location scout, private source mapping, or unpublished comparisons. Verify the administrator can manage the new tables and storage buckets. Check the Supabase security advisor.
+3. Create an approved gallery, a pending gallery, a private gallery, a legacy gallery, and an approved gallery linked to a private payment project. Ensure only explicitly approved eligible sources can publish a comparison and that each existing gallery retains its original access rules. Verify changing permission to private or unpublishing the source prevents new public URLs.
+4. Publish a comparison using synthetic photos. Ensure the public sees only resized JPEGs, has no access to private gallery originals or IDs, can filter comparisons and use the keyboard slider. Check image alignment and mobile width. Test unpublish/remove and content replacement (unpublish/remove old comparison, then create a new pair). Previously issued signed URLs may work for up to three minutes; previously downloaded files cannot be revoked.
+5. Create, edit, search and delete a private location and its sample. Confirm no access from client or anonymous sessions.
+6. From a verified client account add a board reference, an HTTPS Pinterest link and a photograph; comment, approve, request changes. Switch to owner, make a studio review and check visibility. Sign out and verify private data is cleared.
+7. Check the memory vault lists only available account-authorized galleries, in date order, alongside the existing gallery UI; locked galleries remain in existing delivery list. Check the calendar download on iOS/Android or desktop.
+8. Open the print preview using an authorized gallery photo or local upload. Upload a room image, set the measured wall width, test orientation and position, and verify the estimate against the current contact form. Nothing should be sent to a server from the preview itself; selecting a gallery photo uses its already-authorized preview URL. The result is approximate, not a precise room measurement. Annual reminders are calendar files, not app-generated email or SMS reminders. Location weather is manually saved observation, not a new forecast service.
+9. Regression check: anonymous public portfolio, existing client sign-in/sign-out, guest gallery access, payment locks, client galleries, downloads, favorites, editing requests, booking, Studio navigation, ACE, mobile layouts, and Perplexity's CSS drafts.
+
+## Local checks
+All new and modified JS is checked using `node --check`. A synthetic Playwright smoke test is provided as `tests/creative-experience-smoke.cjs`; run with Playwright and an installed Chromium browser. Production migration and authenticated Cloudflare preview have not been verified.

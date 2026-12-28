@@ -236,7 +236,7 @@ body.portfolio-page .portfolio-card img{max-height:none;width:100%;height:auto;o
 body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:has(>a.has-missing-image){display:none!important}
 }
 </style>
-</head>
+<link rel="stylesheet" href="creative-experience.css?v=1"></head>
 
 
 <body class="portfolio-page">
@@ -1688,6 +1688,6 @@ const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.i
 <script>
 (()=>{const gallery=document.getElementById('my-work');if(!gallery||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const seen=new WeakSet();const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){e.target.classList.add('pi-visible');observer.unobserve(e.target);}},{threshold:.12});function observe(){for(const card of gallery.querySelectorAll('.portfolio-card:not([hidden])'))if(!seen.has(card)){seen.add(card);observer.observe(card);}}new MutationObserver(observe).observe(gallery,{childList:true});observe();})();
 </script>
-</body>
+<script src="creative-experience-core.js?v=1" defer></script><script src="creative-comparisons-public.js?v=1" defer></script></body>
 
 </html>
