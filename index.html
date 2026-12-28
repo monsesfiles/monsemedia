@@ -219,16 +219,18 @@
 #monse-logo-intro[hidden]{display:none!important}
 /* The globally fixed sound button must not cover the intro's skip control. */
 body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
-/* Frosted-glass logo opening; the original mark and rotation stay intact. */
-#monse-logo-intro{position:fixed;inset:0;z-index:100000;background-color:#e8e7e3;background-image:radial-gradient(ellipse at 50% 48%,#f9f8f38c 0%,#f9f8f32b 40%,transparent 72%),linear-gradient(135deg,#ffffff26,#e4ebef1a),url("images/monse-intro-glass.webp");background-size:cover;background-position:center,center,center 42%;background-repeat:no-repeat;display:grid;place-items:center;perspective:1000px;transition:opacity .45s ease}
+/* Quiet pearl-glass logo opening with native desktop and mobile compositions. */
+#monse-logo-intro{position:fixed;inset:0;z-index:100000;background:#f6f5f3 url("images/monse-intro-pearl-glass.webp") center/cover no-repeat;display:grid;place-items:center;perspective:1000px;transition:opacity .45s ease}
 #monse-logo-intro.is-leaving{opacity:0;pointer-events:none}
 #monse-logo-intro img{width:min(58vw,320px);height:auto;max-height:45dvh;object-fit:contain;filter:brightness(0);animation:monse-logo-turn 2.4s cubic-bezier(.45,0,.25,1) both}
-#monse-logo-intro button{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));min-height:44px;min-width:44px;padding:10px 18px;background:#f9f9f4d9;color:#111;border:1px solid #1115;font:12px Raleway,sans-serif;letter-spacing:.12em;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#monse-logo-intro button:focus-visible{outline:2px solid #111;outline-offset:4px}
-@media(max-width:760px){#monse-logo-intro{background-position:center,center,center 38%}}
+#monse-logo-intro button{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));min-height:44px;min-width:44px;padding:10px 18px;background:transparent;color:#242424;border:1px solid transparent;font:500 11px Raleway,sans-serif;letter-spacing:.16em;cursor:pointer}
+#monse-logo-intro button:focus-visible{outline:1px solid #1119;outline-offset:2px}
+@media(max-width:760px) and (orientation:portrait){#monse-logo-intro{background-image:url("images/monse-intro-pearl-glass-mobile.webp")}}
 @keyframes monse-logo-turn{0%{opacity:0;transform:rotateY(0deg)}15%{opacity:1;transform:rotateY(0deg)}85%,100%{opacity:1;transform:rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){#monse-logo-intro{display:none!important}}
 </style>
+<link rel="preload" as="image" href="images/monse-intro-pearl-glass-mobile.webp" media="(max-width:760px) and (orientation:portrait)">
+<link rel="preload" as="image" href="images/monse-intro-pearl-glass.webp" media="(min-width:761px), (orientation:landscape)">
 </head>
 
 <body class="home-page">
