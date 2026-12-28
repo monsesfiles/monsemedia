@@ -48,19 +48,24 @@
   }
   const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'});
   function priority(){
-    const t=today(), rows=[],missing=[];
-    const add=(n,label,href)=>{if(Number.isInteger(n)&&n>0)rows.push({label:n+' '+label,href});};
+    const t=today(), rows=[],missing=[],counts={inquiries:null,payments:null,changes:null,notifications:null,overdue:null};
+    if(w.hidden||w.classList?.contains('hidden'))return {rows,missing:['Studio records'],counts};
+    const add=(n,label,href,key)=>{
+      const known=Number.isSafeInteger(n)&&n>=0;
+      if(key&&known)counts[key]=n;
+      if(known&&n>0)rows.push({label:n+' '+label,href});
+    };
     const tasks=window.MonseDesktopWorkspace?.snapshot?.();
-    if(tasks){const open=tasks.tasks.filter(x=>!x.done);add(open.filter(x=>x.due&&x.due<t).length,'overdue tasks','admin.html?section=calendar');add(open.filter(x=>x.due===t).length,'tasks due today','admin.html?section=calendar');}else missing.push('tasks');
+    if(tasks){const open=tasks.tasks.filter(x=>!x.done);add(open.filter(x=>x.due&&x.due<t).length,'overdue tasks','admin.html?section=calendar','overdue');add(open.filter(x=>x.due===t).length,'tasks due today','admin.html?section=calendar');}else missing.push('tasks');
     const f=window.MonseFinanceLocal?.briefing?.(t,t);
     if(f){add(f.overdue,'overdue planned payments','admin.html?section=finances');add(f.due,'unpaid payments in today’s ledger','admin.html?section=finances');}else missing.push('ledger');
     const b=window.MonseWorkflow?.briefing?.();
-    if(b){add(b.due,'booking payment deadlines due or overdue','admin.html?section=business#studioProjects');add(b.pending,'booking changes awaiting review','admin.html?section=business#studioProjects');}else missing.push('booking workflow');
+    if(b){add(b.due,'projects with booking payments due or overdue','admin.html?section=business#workflowStudio','payments');add(b.pending,'booking changes awaiting review','admin.html?section=business#workflowStudio','changes');}else missing.push('booking workflow');
     const count=id=>{const value=$(id)?.textContent.trim();return /^\d+$/.test(value||'')?Number(value):null;};
-    const n=count('studioInquiryCount');if(n===null)missing.push('inquiries');else add(n,'new inquiries','admin.html?section=overview');
-    const u=window.MonseNotifications?.unread?.();if(Number.isInteger(u))add(u,'unread Studio notifications','admin.html?section=overview');else missing.push('notifications');
+    const n=count('studioInquiryCount');if(n===null)missing.push('inquiries');else add(n,'new inquiries','admin.html?section=business#studioProjects','inquiries');
+    const u=window.MonseNotifications?.unread?.();if(Number.isInteger(u))add(u,'unread Studio notifications','admin.html?section=business#studioNotificationInbox','notifications');else missing.push('notifications');
     if(tasks){add((tasks.care||[]).filter(x=>x.next&&x.next<=t).length,'care entries due or overdue','admin.html?section=ash');add((tasks.goals||[]).filter(x=>Number(x.progress)<100&&x.due&&x.due<=t).length,'goal target dates due or overdue','admin.html?section=personal');}
-    return {rows,missing};
+    return {rows,missing,counts};
   }
   const noteSecret=/\b(?:password|passcode|api[ -]?key|secret key|access token|social security|ssn|card number|cvv|contrase[ñn]a|clave secreta)\b/i;
   const isUuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -117,4 +122,5 @@
     setInterval(()=>{if(!document.hidden)refresh();},15000);refresh();
   }
 })();
+
 
