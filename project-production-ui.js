@@ -127,6 +127,74 @@
     }else if(!option.url)card.append(E('p','Contact Monse Media to arrange this payment method.','production-muted'));
     return card;
   }
+  // Payment planning is display-only. No action here transfers money or changes ledger records.
+  const tr=(en,es)=>document.documentElement.lang?.startsWith('es')?es:en;
+  function paymentSummary(host,plan,records,project={},guest=false){
+    const state=C.paymentSchedule(plan,records,project,localDate()),{totals,action}=state;
+    const panel=E('section',null,'production-payment-overview');
+    const head=E('div',null,'production-payment-head'),next=E('div');
+    const nextLabel=state.kind==='deposit'?tr('Next payment · deposit','Próximo pago · depósito'):state.kind==='balance'?tr('Next payment · remaining balance','Próximo pago · saldo restante'):plan.total_cents==null?tr('Quote pending','Cotización pendiente'):totals.remaining===0?tr('No payment due','Sin pago pendiente'):tr('Payment status','Estado del pago');
+    next.append(E('p',nextLabel,'production-payment-kicker'),E('strong',state.amount==null?(totals.remaining===0?C.money(0):'—'):C.money(state.amount),'production-next-amount'));
+    const bookingLabels={confirmed:tr('Date confirmed','Fecha confirmada'),completed:tr('Session complete','Sesión completada'),cancelled:tr('Project cancelled','Proyecto cancelado'),'cancelled-session':tr('Session cancelled','Sesión cancelada'),'awaiting-deposit':tr('Deposit pending · date not reserved','Depósito pendiente · fecha sin reservar'),tentative:tr('Date not confirmed','Fecha sin confirmar')};
+    const badge=E('span',bookingLabels[state.booking],'production-state-badge');badge.dataset.state=state.booking;
+    head.append(next,badge);panel.append(head);
+    const a=project.appointment;
+    if(a?.status==='confirmed'||a?.status==='completed'){
+      panel.append(E('p',tr('Session: ','Sesión: ')+dateLabel(a.date)+(a.time?' · '+String(a.time).slice(0,5):'')+(a.timezone?' ('+a.timezone+')':''),'production-muted'));
+    }else if(project.event_date){
+      const dates=dateLabel(project.event_date)+(project.event_date_end&&project.event_date_end!==project.event_date?' – '+dateLabel(project.event_date_end):'');
+      panel.append(E('p',tr('Requested date: ','Fecha solicitada: ')+dates+' · '+tr('Not a reservation','No es una reserva'),'production-muted'));
+    }
+    if(state.kind){
+      const timing=state.timing==='overdue'?tr('Overdue','Vencido'):state.timing==='today'?tr('Due today','Vence hoy'):state.timing==='upcoming'?tr('Due','Vence'):tr('No deadline set','Sin fecha límite');
+      const due=E('p',timing+(state.deadline?' · '+dateLabel(state.deadline):''),'production-due-status');due.dataset.timing=state.timing;panel.append(due);
+    }
+    const metrics=E('div',null,'production-payment-grid');
+    const amounts=[[tr('Agreed quote','Cotización acordada'),C.money(plan.total_cents)],[tr('Verified payments (net)','Pagos verificados (netos)'),C.money(totals.paid)],[tr('Remaining balance','Saldo restante'),C.money(totals.remaining)]];
+    for(const [name,value] of amounts){const card=E('div',null,'production-payment-stat');card.append(E('small',name),E('strong',value));metrics.append(card);}
+    panel.append(metrics);
+    if(plan.total_cents>0){const percent=Math.max(0,Math.min(100,Math.floor(totals.paid/plan.total_cents*100)));const meter=E('progress',null,'production-payment-meter');meter.max=100;meter.value=percent;meter.setAttribute('aria-label',tr('Percentage paid','Porcentaje pagado'));panel.append(meter,E('p',percent+'% '+tr('verified paid','pagado y verificado'),'production-muted'));}
+    const deposit=state.depositStatus==='waived'?tr('Deposit waived','Depósito exento'):state.depositStatus==='satisfied'?tr('Deposit satisfied','Depósito cubierto'):state.depositStatus==='not-set'?tr('Deposit not set','Depósito sin definir'):tr('Deposit still due: ','Depósito pendiente: ')+C.money(totals.depositRemaining);
+    if(plan.deposit_cents!=null&&plan.deposit_cents>0)panel.append(E('p',tr('Required deposit: ','Depósito requerido: ')+C.money(plan.deposit_cents),'production-muted'));
+    panel.append(E('p',deposit+(plan.deposit_due&&state.depositStatus==='due'?' · '+dateLabel(plan.deposit_due):''),'production-deposit-line'));
+    if(totals.remaining>0&&plan.balance_due)panel.append(E('p',tr('Final balance deadline: ','Fecha límite del saldo final: ')+dateLabel(plan.balance_due),'production-muted'));
+    if(totals.credit>0)panel.append(E('p',tr('Overpayment / credit recorded: ','Pago excedente / crédito registrado: ')+C.money(totals.credit),'production-deposit-line'));
+    if(state.kind==='deposit')panel.append(E('p',tr('The deposit is part of the total, not an extra charge. Only Monse Media can confirm your session date.','El depósito forma parte del total; no es un cargo adicional. Solo Monse Media puede confirmar tu fecha.'),'production-muted'));
+    host.append(panel);
+    const pay=E('section',null,'production-pay-section');pay.append(E('h4',tr('Payment options','Opciones de pago')));
+    if(!action.available){
+      let reason=tr('No remaining balance is recorded.','No hay saldo pendiente registrado.');
+      if(plan.stage==='cancelled'||['cancelled','declined'].includes(project.status))reason=tr('This project is cancelled. Contact Monse about payment arrangements.','Este proyecto está cancelado. Contacta a Monse para acordar pagos.');
+      else if(project.appointment?.status==='cancelled')reason=tr('The session was cancelled. Contact Monse before sending another payment.','La sesión fue cancelada. Contacta a Monse antes de enviar otro pago.');
+      else if(totals.remaining==null)reason=tr('Payment options will appear after Monse sets your quote.','Las opciones aparecerán cuando Monse confirme tu cotización.');
+      pay.append(E('p',reason,'production-muted'));
+    }else{
+      const payOptions=C.paymentOptions(plan);
+      if(payOptions.length||plan.payment_note){
+        const choose=E('fieldset',null,'production-payment-planner'),legend=E('legend',tr('Choose an amount to pay','Elige un monto para pagar'));
+        const field=E('label',tr('Amount (USD)','Monto (USD)')),input=E('input');input.type='number';input.inputMode='decimal';input.min='0.01';input.max=C.dollars(totals.remaining);input.step='0.01';input.value=C.dollars(state.amount);field.append(input);
+        const actions=E('div',null,'production-payment-actions'),status=E('p',null,'production-muted');status.setAttribute('role','status');
+        const button=(text,fn)=>{const b=E('button',text,'production-button secondary');b.type='button';b.onclick=fn;return b;};
+        if(totals.depositRemaining>0)actions.append(button(tr('Use deposit amount','Usar monto del depósito'),()=>{input.value=C.dollars(totals.depositRemaining);status.textContent='';}));
+        actions.append(button(tr('Use full remaining balance','Usar saldo completo'),()=>{input.value=C.dollars(totals.remaining);status.textContent='';}));
+        actions.append(button(tr('Copy amount','Copiar monto'),async()=>{
+          try{
+            const cents=C.parseCents(input.value);if(cents<=0||cents>totals.remaining)throw Error(tr('Enter an amount greater than zero and no more than your remaining balance.','Ingresa un monto mayor que cero y no superior a tu saldo.'));
+            try{await navigator.clipboard.writeText(C.dollars(cents));status.textContent=tr('Amount copied. Enter it in your payment provider.','Monto copiado. Ingrésalo en tu proveedor de pago.');}catch{input.focus();status.textContent=tr('Copy this amount manually: ','Copia este monto manualmente: ')+C.dollars(cents);}
+          }catch(e){status.textContent=e.message;}
+        }));
+        choose.append(legend,field,actions,E('p',tr('Pay the deposit, make a partial payment, or pay the full remaining balance. This amount is for planning only; enter it yourself in your chosen provider.','Puedes pagar el depósito, hacer un pago parcial o pagar el saldo completo. Este monto solo sirve de guía; ingrésalo en el proveedor que elijas.'),'production-muted'),status);pay.append(choose);
+        if(!plan.payment_method&&plan.payment_note)pay.append(E('p',plan.payment_note,'production-pay-instructions'));
+        if(payOptions.length){const grid=E('div',null,'production-pay-options');for(const option of payOptions)grid.append(clientPayOption(option));pay.append(grid);}
+        pay.append(E('p',tr('Check the recipient and amount before sending. Opening a link or scanning a QR code never sends money or marks your balance paid.','Verifica el destinatario y el monto antes de enviar. Abrir un enlace o escanear un QR no envía dinero ni marca tu saldo como pagado.'),'production-muted'));
+      }else{
+        const info=guest?tr('Payment instructions have not been shared on this private invitation. Ask Monse or open Client Space.','No se han compartido instrucciones de pago en esta invitación. Pregúntale a Monse o abre el portal de clientes.'):tr('Monse has not added payment instructions yet. Contact the studio to arrange payment.','Monse aún no ha agregado instrucciones. Contacta al estudio para acordar el pago.');
+        pay.append(E('p',info,'production-muted'));
+      }
+    }
+    const help=E('div',null,'production-payment-help');help.append(E('strong',tr('Already paid?','¿Ya pagaste?')),E('p',tr('Do not pay twice. If you paid in cash or through another method, contact Monse with the payment date, amount and method. Your balance updates after she verifies and records it.','No pagues dos veces. Si pagaste en efectivo o por otro medio, contacta a Monse con la fecha, el monto y el método. Tu saldo se actualizará cuando lo verifique y registre.'),'production-muted'));
+    const aHelp=E('a',tr('Contact Monse','Contactar a Monse'),'production-button secondary');aHelp.href='contact.html#contact';help.append(aHelp);pay.append(help);host.append(pay);
+  }
   let adminEpoch=0, context=null, pending=false, draftPaymentId=null, selectedProject=null;
   const admin=$('productionAdmin');
   function resetAdmin(){
@@ -151,6 +219,7 @@
     $('productionStage').value=plan?.stage||'inquiry';$('productionTotal').value=C.dollars(plan?.total_cents);
     $('productionDeposit').value=C.dollars(plan?.deposit_cents);$('productionDue').value=plan?.delivery_due||'';$('productionDepositDue').value=plan?.deposit_due||'';$('productionBalanceDue').value=plan?.balance_due||'';
     $('productionShare').checked=plan?.client_visible===true;
+    $('productionGuestPay').checked=plan?.guest_payments_visible===true&&plan?.client_visible===true;$('productionGuestPay').disabled=!$('productionShare').checked;
     $('productionPayMethod').value=plan?.payment_method||'';$('productionPayURL').value=plan?.payment_url||'';$('productionPayNote').value=plan?.payment_note||'';primaryPreview();$('productionPayAlternates').replaceChildren();for(const p of Array.isArray(plan?.payment_options)?plan.payment_options:[])addAlternate(p);
     $('productionPermission').value=project.portfolio_permission||'legacy';$('productionPermission').querySelector('option[value=legacy]').disabled=project.portfolio_permission!=='legacy';
     summary($('productionSummary'),plan||{},records);progress($('productionProgress'),plan?.stage||'inquiry');
@@ -178,7 +247,9 @@
       const nextOptions=JSON.stringify(C.paymentOptions({payment_method:method,payment_url:link,payment_note:note,payment_options:alternates}));
       if(oldOptions!==nextOptions&&(method||alternates.length)&&!confirm('Confirm every payment option belongs to your business and is eligible to receive business payments. Client sharing makes these recipient details visible to the linked client.'))return;
       if(note&&!method&&note!==c.plan?.payment_note&&!confirm('Confirm these general payment instructions are correct and do not include private account credentials.'))return;
-      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,deposit_due:$('productionDepositDue').value||null,balance_due:$('productionBalanceDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note,payment_options:alternates};
+      const guestShare=$('productionShare').checked&&$('productionGuestPay').checked;
+      if(guestShare&&(!c.plan?.guest_payments_visible||oldOptions!==nextOptions||note!==c.plan?.payment_note)&&!confirm('Show these configured payment instructions on the private service invitation? Anyone holding its active link can see them. Confirm they contain only business payment details.'))return;
+      const changes={guest_payments_visible:guestShare,stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,deposit_due:$('productionDepositDue').value||null,balance_due:$('productionBalanceDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note,payment_options:alternates};
       busy(true);setStatus('Saving project tracking…');
       const query=c.plan?c.s.from('project_production').update(changes).eq('project_id',c.id).eq('updated_at',c.plan.updated_at):c.s.from('project_production').insert({project_id:c.id,...changes});
       const row=take(await query.select().maybeSingle());
@@ -253,6 +324,7 @@
     $('productionPayMethod').addEventListener('change',()=>{$('productionPayURL').value='';primaryPreview();});$('productionPayURL').addEventListener('input',primaryPreview);$('productionPayAdd').onclick=()=>addAlternate();
     $('productionLinkAccount').onclick=linkAccount;
     options($('productionStage'),C.stages);options($('productionMethod'),C.methods);
+    $('productionShare').addEventListener('change',()=>{if(!$('productionShare').checked)$('productionGuestPay').checked=false;$('productionGuestPay').disabled=!$('productionShare').checked;});
     $('productionPlan').addEventListener('submit',savePlan);$('productionPayment').addEventListener('submit',recordPayment);
     $('productionReload').onclick=()=>{if(selectedProject&&confirm('Reload saved values and discard any unsaved changes?'))loadAdmin(selectedProject);};
     resetAdmin();
@@ -276,24 +348,10 @@
         if(!plan)continue;
         const records=await readPayments(s,id);if(token!==clientEpoch)return;
         const card=E('article',null,'production-client-card');
-        card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p','Estimated delivery: '+dateLabel(plan.delivery_due),'production-muted'));
-        const step=E('div');progress(step,plan.stage);const metrics=E('div',null,'production-metrics');summary(metrics,plan,records);
-        const details=E('details');details.append(E('summary','Payment history'));const entries=E('div');history(entries,records);details.append(entries);
-        card.append(step,metrics,details);window.MonseWorkflow?.financialDownloads(card,p,plan,records);if(plan.deposit_due||plan.balance_due)card.append(E('p',[plan.deposit_due&&'Deposit due: '+dateLabel(plan.deposit_due),plan.balance_due&&'Final balance due: '+dateLabel(plan.balance_due)].filter(Boolean).join(' · '),'production-muted'));
-        const payOptions=C.paymentOptions(plan);
-        if(payOptions.length||plan.payment_note){
-          const pay=E('section',null,'production-pay-section');pay.append(E('h4','Payment options'));
-          const action=C.paymentAction(plan,records);
-          if(action.available){
-            const balance=C.summarize(plan,records);
-            pay.append(E('p','Remaining balance: '+C.money(balance.remaining),'production-pay-balance'));
-            if(balance.depositRemaining>0)pay.append(E('p','Deposit remaining: '+C.money(balance.depositRemaining),'production-muted'));
-            if(!plan.payment_method&&plan.payment_note)pay.append(E('p',plan.payment_note,'production-pay-instructions'));
-            const grid=E('div',null,'production-pay-options');for(const option of payOptions)grid.append(clientPayOption(option));pay.append(grid);
-            pay.append(E('p','Check the recipient and amount in the payment provider before sending. Opening or scanning a code does not send money or mark your project paid. Monse Media confirms received payments separately.','production-muted'));
-          }else pay.append(E('p',action.reason,'production-muted'));
-          card.append(pay);
-        }
+        card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p',tr('Estimated delivery: ','Entrega estimada: ')+dateLabel(plan.delivery_due),'production-muted'));
+        paymentSummary(card,plan,records,p);
+        const details=E('details');details.append(E('summary',tr('Payment history & receipts','Historial de pagos y recibos')+' · '+records.filter(r=>!r.voided_at).length));const entries=E('div');history(entries,records);details.append(entries);window.MonseWorkflow?.financialDownloads(details,p,plan,records);card.append(details);
+        const timeline=E('details');timeline.append(E('summary',tr('Project timeline','Cronograma del proyecto')));const step=E('div');progress(step,plan.stage);timeline.append(step);card.append(timeline);
         cards.push(card);
       }
       if(token!==clientEpoch)return;
@@ -301,6 +359,6 @@
     }catch(e){if(token===clientEpoch){list.replaceChildren();status.textContent='Project tracking is temporarily unavailable. Your existing sessions and galleries are unaffected.';}}
   }
   if($('productionClientReload'))$('productionClientReload').onclick=()=>{if(lastData)loadClient(lastData);};
-  window.MonseProduction=Object.freeze({loadAdmin,resetAdmin,loadClient,resetClient});
+  window.MonseProduction=Object.freeze({loadAdmin,resetAdmin,loadClient,resetClient,paymentSummary,history});
 })();
 

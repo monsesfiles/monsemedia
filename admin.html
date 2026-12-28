@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="studio-finance.css?v=20261226-owner-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
-<link rel="stylesheet" href="project-production.css?v=20261227-qr-1">
+<link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"></head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -567,6 +567,7 @@
         <p class="production-muted">QR codes are generated locally from the exact saved link. Clients must verify the recipient and amount in the payment app. Zelle codes must come from your bank; Chime, OnePay, cash and check use instructions unless an eligible payment service provides a supported link.</p>
       </details>
       <label class="production-check"><input type="checkbox" id="productionShare"> Share this timeline, quote, payment history and configured payment instructions with the linked client account.</label>
+      <label class="production-check"><input type="checkbox" id="productionGuestPay" disabled> Also show the configured business payment methods on the private service invitation. Only enable for a trusted client; anyone with that active link can view the instructions.</label>
       <button type="submit" class="production-button">Save project tracking</button>
     </fieldset></form>
   </details>
@@ -1317,8 +1318,8 @@
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
-<script src="project-production-core.js?v=20261227-qr-1" defer></script>
-<script src="project-production-ui.js?v=20261227-workflow" defer></script>
+<script src="project-production-core.js?v=20261227-payments-2" defer></script>
+<script src="project-production-ui.js?v=20261227-payments-2" defer></script>
 
 </body>
 </html>

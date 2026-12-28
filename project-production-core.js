@@ -57,12 +57,26 @@
     for(const item of Array.isArray(plan.payment_options)?plan.payment_options:[])add(item?.method,item?.url,item?.note);
     return options;
   }
-  function paymentAction(plan,records){
+  function paymentAction(plan,records,project={}){
     const balance=summarize(plan,records).remaining;
-    if(plan.stage==='cancelled')return {available:false,reason:'Project cancelled. Contact the studio about any remaining arrangements.'};
+    if(plan.stage==='cancelled'||['cancelled','declined'].includes(project.status))return {available:false,reason:'Project cancelled. Contact the studio about any remaining arrangements.'};
+    if(project.appointment?.status==='cancelled')return {available:false,reason:'Session cancelled. Contact the studio to confirm payment arrangements before sending more money.'};
     if(balance===null)return {available:false,reason:'Payment options will be available once the studio sets your quote.'};
     if(balance===0)return {available:false,reason:'No remaining balance is recorded.'};
     return {available:true,reason:null};
+  }
+  // Deadlines are calendar dates in the studio's America/Chicago timezone.
+  function paymentSchedule(plan,records,project={},today){
+    const totals=summarize(plan,records),action=paymentAction(plan,records,project);
+    const depositStatus=plan.deposit_cents==null?'not-set':plan.deposit_cents===0?'waived':totals.depositRemaining===0?'satisfied':'due';
+    const depositOutstanding=totals.depositRemaining!==null&&totals.depositRemaining>0;
+    const kind=action.available?(depositOutstanding?'deposit':'balance'):null;
+    const amount=kind==='deposit'?totals.depositRemaining:kind==='balance'?totals.remaining:null;
+    const deadline=kind==='deposit'?plan.deposit_due:kind==='balance'?plan.balance_due:null;
+    const timing=!deadline?'not-set':deadline<today?'overdue':deadline===today?'today':'upcoming';
+    const a=project.appointment;
+    const booking=['cancelled','declined'].includes(project.status)||plan.stage==='cancelled'?'cancelled':a?.status==='confirmed'?'confirmed':a?.status==='completed'||project.status==='delivered'?'completed':a?.status==='cancelled'?'cancelled-session':depositOutstanding?'awaiting-deposit':'tentative';
+    return {totals,action,depositStatus,kind,amount,deadline,timing,booking};
   }
   const draftInvoice=(project,plan,records)=>{
     if(!plan||plan.total_cents==null)throw Error('Save the agreed project total before preparing an invoice.');
@@ -75,6 +89,6 @@
       !plan.payment_method&&plan.payment_note?'Payment instructions: '+plan.payment_note:'',
       'Prepared for studio review.'].filter(Boolean).join('\n\n');
   };
-  return Object.freeze({stages,methods,paymentMethods,parseCents,money,dollars,summarize,paymentLink,normalizePaymentOptions,paymentOptions,paymentAction,draftInvoice});
+  return Object.freeze({stages,methods,paymentMethods,parseCents,money,dollars,summarize,paymentLink,normalizePaymentOptions,paymentOptions,paymentAction,paymentSchedule,draftInvoice});
 });
 
