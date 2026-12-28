@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
-<link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"></head>
+<link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="creative-experience.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"></head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
     
@@ -345,7 +345,7 @@
 </div></section>
 <section class="ops-hub-group"><h3>Creative studio</h3><div class="ops-links">
 <a href="#studioPortfolio"><strong>Portfolio tools</strong><small>Arrange and select your published work</small></a>
-<a id="studioPalette" href="palettes.html"><strong>Color palette studio ↗</strong><small>Open the dedicated palette generator</small></a>
+<a href="studio-creative-tools.html"><strong>Creative tools ↗</strong><small>Before &amp; after comparisons and private location scout</small></a><a id="studioPalette" href="palettes.html"><strong>Color palette studio ↗</strong><small>Open the dedicated palette generator</small></a>
 </div></section>
 <details class="ops-website-links"><summary>Private production &amp; payment planning</summary><p class="admin-muted">Manual records only. Confirm receipts separately. Consent is recorded here, but this planning section does not authorize gallery access, payment collection, or publication.</p><div class="owner-private-actions"><button type="button" data-owner-add="projects" class="admin-button-outline">+ Add project record</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerProjectPlans" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></details><details class="ops-website-links"><summary>Public website links</summary><nav class="ops-links" aria-label="Public website">
 <a href="index.html">Home</a><a href="about.html">About</a><a href="portfolio.html">Public portfolio</a><a href="contact.html">Contact &amp; booking</a><a href="client.html">Client portal</a>
@@ -545,7 +545,7 @@
                     <div id="projectPanel" hidden><section id="workflowReview" class="admin-panel workflow-panel" hidden></section>
 <section id="productionAdmin" class="admin-panel production-panel" hidden aria-labelledby="productionAdminHeading">
   <header class="production-header"><div><h2 id="productionAdminHeading">Project progress &amp; payments</h2><p class="production-muted">Manage the production timeline and confirmed transactions for this project.</p></div><button id="productionReload" type="button" class="production-button secondary">Reload</button></header>
-  <p id="productionStatus" class="production-muted" role="status" aria-live="polite"></p>
+  <div id="creativeDirectionAdmin"></div><p id="productionStatus" class="production-muted" role="status" aria-live="polite"></p>
 <div class="production-account"><p id="productionAccountStatus" class="production-muted"></p><button id="productionLinkAccount" type="button" class="production-button secondary" hidden>Link verified client account</button></div>
   <div id="productionProgress"></div><div id="productionSummary" class="production-metrics"></div>
   <details open><summary>Production and quote</summary>
@@ -1319,7 +1319,7 @@
 <script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
 <script src="project-production-core.js?v=20261227-payments-2" defer></script>
-<script src="project-production-ui.js?v=20261227-payments-2" defer></script>
+<script src="creative-experience-core.js?v=1" defer></script><script src="creative-direction.js?v=1" defer></script><script src="project-production-ui.js?v=20261228-creative-1" defer></script>
 
 </body>
 </html>
