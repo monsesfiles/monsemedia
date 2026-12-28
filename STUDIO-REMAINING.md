@@ -31,3 +31,7 @@
 - Exercised 14 frontend payment-core assertions for exact cents, refunds/voids, remaining balance, paid/cancelled payment actions, validated official payment links and duplicate methods. No actual payment, email or client record was created or changed; all test fixtures were rolled back.
 - Still pending: authenticated mobile/desktop browser walkthrough, real email delivery, configured recipient/QR verification without transferring money, and live gallery download/asset delivery. Database security advisor reports leaked-password protection disabled; review account configuration separately. Existing restricted contact-receipt table has RLS enabled without client policies (informational).
 - No contract or styling changes made during this verification.
+
+## Public quote usability audit
+- Live contact and signed-out booking UI reviewed without submitting a request. Verified date request, location and inspiration link fields; the booking page now displays a friendly sign-in prompt.
+- Fixed public wedding photography delivery discrepancy: 3–4 weeks included, two weeks +$200, general non-wedding choices preserved. Clarified optional private project preference and expedited editing/delivery in English and Spanish. No contract or payment record changed. Seven quote logic checks passed; live updated deployment and signed-in walkthrough still need verification.
