@@ -79,3 +79,76 @@ test('creative brief exports blank generic prompts rather than personal form inp
   assert.doesNotMatch(brief,/Pat Sample/);
   assert.equal(tools.createDraft('brief',{kind:'constructor'},'en'),null);
 });
+
+test('calendar choices preserve confirmed instants and do not invent an end', () => {
+  const now=Date.parse('2027-01-01T00:00:00Z');
+  const slots=tools.confirmedCalendarSlots([
+    {start:'2027-01-20T11:30:00-08:00',end:'2027-01-20T20:15:00Z'},
+    {start:'2027-01-16T12:00:00Z'},
+    {start:'2027-01-22T00:00:00Z',minutes:'90'},
+    {start:'2027-01-23T00:00:00Z',end:'2027-01-22T00:00:00Z',minutes:'90'},
+    {start:'2026-12-30T12:00:00Z',minutes:'90'},
+    {start:'2027-02-16T12:00:00',minutes:'90'},
+    {start:'not a timestamp',minutes:'90'}
+  ],now);
+  assert.deepEqual(slots.map(({date,time,minutes})=>({date,time,minutes})),[
+    {date:'2027-01-16',time:'06:00',minutes:''},
+    {date:'2027-01-20',time:'13:30',minutes:'45'},
+    {date:'2027-01-21',time:'18:00',minutes:'90'},
+    {date:'2027-01-22',time:'18:00',minutes:''}
+  ]);
+});
+
+test('a selected confirmed timestamp preserves the correct fall-back hour', () => {
+  const now=Date.parse('2027-01-01T00:00:00Z'), start='2027-11-07T07:30:00Z';
+  const [slot]=tools.confirmedCalendarSlots([{start,end:'2027-11-07T08:30:00Z'}],now);
+  assert.equal(slot.time,'01:30');
+  assert.equal(tools.calendar(slot.date,slot.time,'60','en',now,'synthetic'),null);
+  const file=tools.calendarAt(slot.start,slot.minutes,'en',now,'synthetic');
+  assert.match(file,/DTSTART:20271107T073000Z/);
+  assert.match(file,/DTEND:20271107T083000Z/);
+  assert.doesNotMatch(file,/mailto|LOCATION/i);
+});
+
+test('calendar picker requires explicit choice, keeps unknown duration blank, and clears removed selections', async () => {
+  const {readFileSync}=await import('node:fs'), {runInNewContext}=await import('node:vm');
+  let doc;
+  class Element extends EventTarget {
+    constructor(tag){super();this.tag=tag;this.ownerDocument=doc;this.children=[];this.hidden=false;this.textContent='';this.open=false;}
+    append(...items){this.children.push(...items);}
+    replaceChildren(...items){this.children=items;this.selectedValue=undefined;}
+    setAttribute(){}
+    remove(){}
+    click(){this.dispatchEvent(new Event('click'));}
+    set value(value){this.selectedValue=String(value);}
+    get value(){return this.selectedValue??(this.tag==='select'?this.children[0]?.value??'':'');}
+  }
+  doc={body:new Element('body'),createElement:tag=>new Element(tag)};
+  const urls=[],root={document:doc,Blob,setTimeout(){},URL:{createObjectURL(blob){urls.push(blob);return 'blob:synthetic';},revokeObjectURL(){}}};
+  runInNewContext(readFileSync(new URL('../../ash-client-tools.js',import.meta.url),'utf8'),root);
+  const container=new Element('div');
+  let source=[
+    {start:'2099-01-02T15:00:00Z'},
+    {start:'2099-01-03T15:00:00Z',end:'2099-01-03T16:30:00Z'}
+  ];
+  root.MonseAshClientTools.mount(container,'en',()=>source);
+  const descendants=node=>[node,...node.children.flatMap(descendants)];
+  const cal=descendants(container).find(node=>node.tag==='details'&&node.children[0]?.textContent==='Add a confirmed session to your calendar');
+  assert.ok(cal);cal.open=true;cal.dispatchEvent(new Event('toggle'));
+  const nodes=descendants(cal), select=nodes.find(x=>x.tag==='select'), [date,time,duration]=nodes.filter(x=>x.tag==='input'),button=nodes.find(x=>x.tag==='button');
+  assert.equal(select.children.length,3);
+  assert.deepEqual([date.value,time.value,duration.value],['','','']);
+  select.value=select.children[1].value;select.dispatchEvent(new Event('change'));
+  assert.deepEqual([date.value,time.value,duration.value],['2099-01-02','09:00','']);
+  button.click();assert.equal(urls.length,0);
+  select.value=select.children[2].value;select.dispatchEvent(new Event('change'));
+  assert.deepEqual([date.value,time.value,duration.value],['2099-01-03','09:00','90']);
+  button.click();assert.equal(urls.length,1);
+  assert.match(await urls[0].text(),/DTEND:20990103T163000Z/);
+  source=[source[0]];button.click();
+  assert.equal(urls.length,1);assert.equal(date.value,'');
+  select.value='';select.dispatchEvent(new Event('change'));
+  date.value='2099-01-07';time.value='09:00';duration.value='90';
+  button.click();assert.equal(urls.length,2);
+  assert.match(await urls[1].text(),/DTSTART:20990107T150000Z/);
+});

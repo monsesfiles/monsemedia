@@ -1,0 +1,10 @@
+.gallery-print-request { max-inline-size:100%; margin:1rem 0; padding:.75rem; border:1px solid var(--border,#775461); border-radius:.65rem; }
+.gallery-print-request summary { cursor:pointer; min-block-size:44px; align-content:center; font-weight:700; }
+.gallery-print-request fieldset { min-inline-size:0; margin:.5rem 0; padding:.55rem; border:1px solid var(--border,#775461); border-radius:.45rem; }
+.gallery-print-request label { display:grid; gap:.2rem; min-inline-size:0; }
+.gallery-print-request :is(select,input) { min-block-size:44px; inline-size:100%; max-inline-size:100%; box-sizing:border-box; font-size:16px; }
+.gallery-print-line,.gallery-print-controls { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; margin:.5rem 0; }
+.gallery-print-line label { flex:1 1 8rem; }
+.gallery-print-request pre { max-block-size:12rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.gallery-print-request [hidden] { display:none!important; }
+.gallery-print-add { min-block-size:44px; }
