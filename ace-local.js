@@ -128,6 +128,34 @@
   }
   const textOf=id=>$(id)?.textContent?.trim()||'';
   const count=(id,label,plural=label+'s')=>{const raw=textOf(id);return /^\d+$/.test(raw)?Number(raw)+' '+(Number(raw)===1?label:plural)+'.':'The '+label+' count is not confirmed yet. Check the dashboard.';};
+
+  /* Small talk, clock, weather and how-to answers. Fixed replies, no AI, no network. */
+  const NAMES=['ma’am','Menace','Monse','Mindy','love'];
+  const callName=()=>{let v='';try{v=localStorage.getItem('monse-ace-greeting-name-v1')||'';}catch{}return v==='rotate'?NAMES[Math.floor(Math.random()*NAMES.length)]:NAMES.includes(v)?v:'ma’am';};
+  const pick=list=>list[Math.floor(Math.random()*list.length)];
+  const SPANISH=/\b(hola|buenos|buenas|gracias|como|quien|adios|hasta|clima|pronostico|cual|fecha|hora|dia|donde|puedo|hago|tareas?|recordatorios?|pagos?|paraguas|chaqueta|estas|tal)\b/;
+  function chat(q){
+    if(!q||q.split(' ').length>10||/\b(draft|write|rewrite|reply|email|redacta|escribe|escribir|responde|correo)\b/.test(q))return '';
+    const es=SPANISH.test(q),n=callName(),T=(en,sp)=>es?sp:en;
+    if(/^(?:hi|hello|hey|hola|good (?:morning|afternoon|evening)|buenos dias|buenas tardes)(?: ace)?$/.test(q))return pick(es?['Hola, '+n+'. ¿En qué te ayudo?','Hola, '+n+'. Aquí estoy.']:['Hello, '+n+'. What can I do for you?','Hi, '+n+'. I’m here whenever you need me.']);
+    if(/^(?:how are you(?: doing)?|hows it going|como estas|que tal)(?: today| hoy)?(?: ace)?$/.test(q))return T('I’m doing well, '+n+'. Ready when you are.','Muy bien, '+n+'. Lista cuando tú lo estés.');
+    if(/^(?:thanks|thank you|thanks so much|thank you so much|gracias|muchas gracias)(?: ace)?$/.test(q))return pick(es?['Con gusto, '+n+'.','Para eso estoy.']:['Of course, '+n+'.','Anytime.']);
+    if(/^(?:who are you|what are you|what is your name|whats your name|quien eres|como te llamas)$/.test(q))return T('I’m ACE, your studio assistant. I can read your briefing, tasks, sessions and more without cloud AI. Say help to see what I can do.','Soy ACE, tu asistente del estudio. Puedo leer tu resumen, tareas y sesiones sin IA en la nube. Di ayuda o help para ver lo que puedo hacer.');
+    if(/^(?:bye|goodbye|see you later|good night|goodnight|buenas noches|adios|hasta luego)(?: ace)?$/.test(q))return pick(es?['Hasta luego, '+n+'.','Descansa, '+n+'.']:['Good night, '+n+'.','Until next time, '+n+'.']);
+    if(/\b(?:what time is it|whats the time|what is the time|current time|que hora es)\b/.test(q))return T('It is '+new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date())+'.','Son las '+new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date())+'.');
+    if(/\b(?:what day is it|whats the date|what is the date|whats todays date|what is todays date|que dia es|cual es la fecha)\b/.test(q))return (es?'Hoy es ':'Today is ')+new Intl.DateTimeFormat(es?'es-US':'en-US',{timeZone:zone,weekday:'long',month:'long',day:'numeric'}).format(new Date())+'.';
+    if(/\b(weather|forecast|jacket|umbrella|raining|what should i wear|what do i wear|clima|pronostico|paraguas|que me pongo)\b/.test(q)){
+      const clothing=textOf('studioWeatherClothing');
+      if(clothing&&/^Today/.test(textOf('studioWeatherDate')))return 'Weather: '+clothing+(/saved forecast/i.test(textOf('studioWeatherStatus'))?' This is based on a saved forecast.':'');
+      return T('Today’s forecast is not loaded yet. Open the studio overview and try again.','El pronóstico de hoy aún no está cargado. Abre el resumen del estudio e inténtalo de nuevo.');
+    }
+    if(/\b(?:how (?:do|can) i|where (?:do|can) i|como (?:puedo|hago)|donde (?:puedo|esta))\b/.test(q)){
+      if(/\b(tasks?|reminders?|todo|tareas?|recordatorios?)\b/.test(q))return T('Open the Studio Planner to add or update tasks and reminders. All dated tasks shows everything that has a due date.','Abre el Planificador del estudio para agregar o actualizar tareas y recordatorios.');
+      if(/\b(payments?|finances?|bills?|ledger|pagos?|finanzas)\b/.test(q))return T('Open Finances to see and manage this month’s planned payments.','Abre Finanzas para ver y administrar los pagos planeados de este mes.');
+      if(/\b(briefing|voice|audio|greeting|resumen|voz)\b/.test(q))return T('In the briefing panel you can switch between daily, weekly and monthly, tap Hear briefing, turn the automatic briefing on or off, and choose the name I use. Voice settings and preview has the voice options.','En el panel del resumen puedes cambiar entre diario, semanal y mensual, tocar Hear briefing, activar o desactivar el resumen automático y elegir el nombre que uso. Voice settings and preview tiene las opciones de voz.');
+    }
+    return '';
+  }
   function answer(text){
     if($('workspace')?.hidden!==false)return '';
     switch(command(text)){
@@ -141,11 +169,11 @@
       case 'inquiries':return count('studioInquiryCount','pending inquiry','pending inquiries');
       case 'sessions':return [count('studioUpcomingCount','upcoming confirmed session'),$('plannerNextSession')?.querySelector('small')?.textContent?.trim()||''].filter(Boolean).join(' ');
       case 'projects':return count('studioActiveCount','active project');
-      case 'help':return 'I can read your studio briefing, reminders, inquiries, upcoming sessions and active projects without cloud AI. I can also tell you what is overdue or due today, this week or this month (by Business, School, Finances, Ash or Personal), this month\u2019s payments, goals, unread notifications, booking changes, and what needs your attention. Open the planner to add or update tasks. Advanced chat, photo analysis, drafts and website edits need cloud AI.';
-      default:{const kind=intents(plain(text));return kind?smart(kind,plain(text)):'';}
+      case 'help':return 'I can read your studio briefing, reminders, inquiries, upcoming sessions and active projects without cloud AI. I can also tell you what is overdue or due today, this week or this month (by Business, School, Finances, Ash or Personal), this month\u2019s payments, goals, unread notifications, booking changes, and what needs your attention. I can chat, tell you the time, the date and today\u2019s weather, and point you to where things are in the studio. Open the planner to add or update tasks. Advanced chat, photo analysis, drafts and website edits need cloud AI.';
+      default:{const p=plain(text),kind=intents(p);return kind?smart(kind,p):chat(p);}
     }
   }
-  window.MonseAceLocal={matches:text=>!!command(text)||!!intents(plain(text)),answer};
+  window.MonseAceLocal={matches:text=>!!command(text)||!!intents(plain(text))||!!chat(plain(text)),answer};
   sync();
 })();
 
