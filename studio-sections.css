@@ -1,0 +1,88 @@
+/* Monse Media | Studio sections ("The Desk", chapters I-VI). Styling only.
+   Shared chrome for every section except the Overview, plus the Business hub.
+   No markup, scripts, data, authentication or behaviour is changed.
+   Palette: obsidian, ivory, champagne. Red belongs to ACE alone. */
+
+/* ---- Shared chrome: masthead, bar, sections ---- */
+body.studio-system.studio-command:has(#workspace:not([hidden])) .admin-hero{border-bottom:1px solid rgba(205,184,147,.2)}
+body.studio-system.studio-command:has(#workspace:not([hidden])) .admin-hero .admin-eyebrow{color:#cdb893;letter-spacing:.26em;font-size:12px}
+body.studio-system.studio-command:has(#workspace:not([hidden])) .admin-hero :is(.noir-welcome-name,.noir-clock-label,[data-clock-period]){color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .noir-topbar{background:#0a0a0bf5;border-bottom:1px solid rgba(205,184,147,.18);padding:12px 0}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .noir-kicker{color:#cdb893;letter-spacing:.2em;font-size:12px}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) #workspaceHeading{font:400 clamp(26px,3vw,40px)/1.15 Georgia,serif;letter-spacing:-.02em;color:#f1ebe2}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-panel,.noir-quick,.ops-section,.noir-workbench>.admin-panel){
+  background:transparent;border:0;border-top:1px solid rgba(205,184,147,.2);border-radius:0;box-shadow:none;padding:30px 0 12px}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-panel>h2,.ops-section h2,.noir-section-heading h2,.finance-head h2,.studio-planner-heading h2){
+  font:400 clamp(28px,3.2vw,42px)/1.12 Georgia,"Times New Roman",serif;letter-spacing:-.025em;color:#f1ebe2}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-muted,.planning-note,.studio-hours-help){color:#a39a8f}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-eyebrow,.eyebrow){color:#cdb893;letter-spacing:.22em;font-size:11px}
+
+/* ---- Buttons and fields ---- */
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-button-outline,.finance-action,.weather-refresh,.studio-folder-close,.studio-folder-back,button.noir-secondary){
+  background:transparent;border:1px solid rgba(205,184,147,.28);border-radius:0;box-shadow:none;color:#f1ebe2;letter-spacing:.04em}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-button-outline,.finance-action,.weather-refresh):hover:not(:disabled){background:transparent;border-color:#cdb893;color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-button:not(.admin-danger),.finance-action.finance-primary,button.noir-primary){
+  background:#cdb893!important;border:1px solid #cdb893!important;border-radius:0;box-shadow:none;color:#0b0a0a!important}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-button:not(.admin-danger),.finance-action.finance-primary,button.noir-primary):hover:not(:disabled){background:#e3d2b0!important;border-color:#e3d2b0!important}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.35);border-radius:0;color:#f1ebe2}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(input,select,textarea):focus{border-bottom-color:#cdb893;box-shadow:none}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#cdb893}
+
+/* ---- Sub-navigation: text tabs ---- */
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .ops-business-nav{gap:26px;margin:18px 0 0;padding:0;border-bottom:1px solid rgba(205,184,147,.2)}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .ops-business-nav a{background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:12px 0;color:#a39a8f;font:500 13px/1.3 Poppins,sans-serif;letter-spacing:.03em;box-shadow:none}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .ops-business-nav a:hover{color:#f1ebe2;border-color:transparent}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .ops-business-nav a[aria-current="page"]{background:transparent;color:#f1ebe2;border-bottom-color:#cdb893;box-shadow:none}
+
+/* ---- Business hub: an editorial index instead of tiles ---- */
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-groups{gap:44px;margin-top:30px}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group h3{font:400 clamp(24px,2.4vw,32px)/1.2 Georgia,serif;letter-spacing:-.02em;color:#f1ebe2;margin-bottom:6px}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links{counter-reset:ops;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 56px;margin-top:10px}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a{
+  counter-increment:ops;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;min-height:84px;
+  padding:18px 44px 18px 0;background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.2);border-radius:0;box-shadow:none;
+  transition:padding-left .25s ease,border-color .25s ease}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a::before{content:counter(ops,decimal-leading-zero);font:500 11px/1 Poppins,sans-serif;letter-spacing:.2em;color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a::after{content:"\2197";position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#cdb893;font-size:18px;transition:transform .25s ease}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a strong{font:400 21px/1.3 Georgia,serif;letter-spacing:-.01em;color:#f1ebe2}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a small{color:#a39a8f;font-size:13px}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a:hover{background:transparent;border-bottom-color:#cdb893;padding-left:12px}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a:hover::after{transform:translate(3px,-55%)}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-website-links{border-top:1px solid rgba(205,184,147,.2)}
+body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-website-links summary{color:#cdb893;letter-spacing:.06em}
+
+/* ---- Projects and records ---- */
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.noir-project-row,.admin-project-list button,.admin-project-item,.admin-private-gallery){
+  background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.18);border-radius:0;transition:padding-left .2s ease,background .2s ease}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.noir-project-row,.admin-project-list button,.admin-project-item,.admin-private-gallery):hover{background:rgba(205,184,147,.07);border-color:rgba(205,184,147,.4);padding-left:8px}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .noir-initials{background:transparent;border:1px solid rgba(205,184,147,.4);border-radius:0;color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .noir-project-status{border-radius:0;letter-spacing:.05em}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .noir-project-head{border-bottom:1px solid rgba(205,184,147,.25);color:#a39a8f;letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-info-grid>div,.studio-override-row,.studio-week-row,.studio-override-fields){background:transparent;border:0;border-top:1px solid rgba(205,184,147,.18);border-radius:0}
+
+/* ---- Planner and calendar ---- */
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-heading svg{color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-calendar{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.2);border-radius:0;padding:14px 0}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-day{background:transparent;border-radius:0;color:#f1ebe2;min-height:44px}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-day[data-booked="true"]:after{background:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-day[aria-current="date"]{border-color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-day[aria-pressed="true"],body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-day:hover{background:#cdb893;border-color:#cdb893;color:#0b0a0a}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-selected{color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-next{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.25);border-left:1px solid #cdb893;border-radius:0}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-next small{color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-task{border-bottom:1px solid rgba(205,184,147,.16)}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner-delete:hover{background:transparent;color:#cdb893}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .studio-planner :is(button,input,textarea):focus-visible,body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :focus-visible{outline:2px solid #cdb893!important;outline-offset:3px}
+
+/* ---- Phones ---- */
+@media(max-width:650px){
+  body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.admin-panel,.noir-quick,.ops-section,.noir-workbench>.admin-panel){padding:24px 0 8px}
+  body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .ops-business-nav{gap:22px;overflow-x:auto;flex-wrap:nowrap}
+  body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) .ops-business-nav a{flex:none;white-space:nowrap}
+  body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links{grid-template-columns:minmax(0,1fr);gap:0}
+  body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a strong{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a,body.studio-system.studio-command #workspace[data-ops-section="business"] .ops-hub-group .ops-links a::after,body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(.noir-project-row,.admin-project-list button,.admin-project-item,.admin-private-gallery){transition:none}
+}
+
