@@ -139,3 +139,26 @@ This is a browser-side convenience guard, not a replacement for Cloudflare's
 server-side quota enforcement. No paid service is enabled. Tasks and reminders
 shown locally come from the signed-in dashboard; these commands do not create
 tasks or schedule background notifications.
+
+
+### Optional Groq text provider
+
+1. Create a key at https://console.groq.com/keys. Check your Groq account plan
+   and rate limits; this integration does not enable paid billing.
+2. Cloudflare Pages: Workers & Pages → Monse Media → Settings → Variables and
+   Secrets. Add the encrypted secret `GROQ_API_KEY` for the Preview environment
+   and, after review, Production. Never put the key in a repository, HTML,
+   browser storage, or a chat message. Redeploy after adding the secret.
+3. Sign in as the owner on the preview. Open ACE, confirm the Groq text provider
+   label and ask "Reply with ACE Groq connection check" (no client details).
+   The reply should be labelled Groq text AI. A configured label only confirms
+   that a key is present, not that the key or account is valid.
+4. Text chat and response writing use Groq's openai/gpt-oss-20b model when
+   configured. Groq has its own rate limits; no unlimited usage is implied.
+   Image requests, website previews and natural voice continue to use
+   Cloudflare. Local commands still work without either model. Changing
+   providers clears the cloud conversation context. Do not attach sensitive
+   client material to external AI.
+5. Verify the Cloudflare quota pause does not block Groq text. Verify photos
+   still route to Cloudflare, and a Groq rate-limit error does not pause local
+   commands or Cloudflare. Remove the Groq secret and redeploy to revert.
