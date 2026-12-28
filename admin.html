@@ -113,7 +113,62 @@
 #aceDialog .ace-secondary,#aceDialog .ace-mode,#aceDialog .ace-protocols,#aceDialog .ace-close{background:#252525!important;border-color:#414141!important;color:#eee!important}
 #aceDialog textarea,#aceDialog input:not([type=checkbox]):not([type=file]){background:#252525!important;border-color:#444!important;color:#fff}
 #aceDialog .ace-note,#aceDialog .ace-subtitle{color:#bdbdbd!important}
-</style></head>
+</style><style id="studio-floral-restoration">
+/* Signed-in Studio only. The existing flower poster gives the welcome card its
+   cinematic backdrop without loading or playing a video in the workspace. */
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])){
+  --studio-bg:#10090c;--studio-surface:#1a1014;--studio-card:#24151a;--studio-control:#1b1216;
+  --studio-ink:#fff3ef;--studio-muted:#d3b6bc;--studio-accent:#ff9b9a;
+  --studio-line:#71454e;--studio-line-soft:#452b33;--studio-primary:linear-gradient(135deg,#be1726,#8d1522);
+  --desk-bg:#10090c;--desk-paper:#22151a;--desk-ink:#fff3ef;--desk-muted:#d3b6bc;
+  --desk-line:#71454e;--desk-accent:#ff9b9a;
+  --os-bg:#10090c;--os-paper:#22151a;--os-ink:#fff3ef;--os-muted:#d3b6bc;
+  --os-line:#71454e;--os-accent:#ff9b9a;
+  background:radial-gradient(ellipse at 72% 0%,#330e18 0%,#10090c 50%)!important;
+}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) .admin-main{background:transparent!important}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview{
+  min-height:clamp(160px,21vw,292px);
+  padding:clamp(22px,4vw,52px);gap:16px;
+  border:1px solid #89515c!important;border-radius:22px;
+  background:
+    linear-gradient(90deg,#2c101b 0%,#220d16f2 26%,#230c17a8 49%,#16080e51 66%,#090608e8 100%),
+    url("studio-amaryllis-poster.jpg") 91% 48% / auto 146% no-repeat,
+    #11080d;
+  box-shadow:0 16px 44px #05020350;
+}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview .admin-eyebrow{
+  color:#e9aeb2!important;letter-spacing:.21em;
+}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview h1{
+  font:400 clamp(29px,4.3vw,62px)/1.08 Raleway,system-ui,sans-serif;letter-spacing:-.045em;
+  color:#fff3ef;
+}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.noir-welcome-prefix,.noir-clock-time){color:#fff3ef!important}
+body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.noir-welcome-name,.noir-welcome-name span,.noir-clock-label,[data-clock-period]){color:#ff9b9a!important}
+body.studio-system.studio-command #workspace .noir-topbar-actions .noir-primary{
+  background:var(--studio-primary)!important;color:#fff7f4!important;border-color:#da737e!important;
+}
+body.studio-system.studio-command #workspace .noir-topbar-actions .noir-primary:hover{background:#a91b2b!important}
+body.studio-system.studio-command #workspace .noir-topbar-actions :is(.noir-primary,.admin-button-outline){border-radius:10px}
+body.studio-system.studio-command #workspace .noir-sidebar{
+  background:linear-gradient(160deg,#211218,#100a0d 72%);border-color:#6c3e48;
+}
+body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[aria-current="page"]){
+  background:linear-gradient(90deg,#761623,#32141c);border-color:#a2515c;color:#fff3ef;box-shadow:inset 2px 0 #ff8988;
+}
+@media(max-width:650px){
+  body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview{
+    min-height:164px;padding:20px 16px;border-radius:16px;
+    background-position:center,75% 52%,center;
+    background-size:auto,auto 125%,auto;
+  }
+  body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview .noir-clock-face{
+    border-left:0!important;padding-left:0;
+  }
+}
+</style>
+</head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
     
