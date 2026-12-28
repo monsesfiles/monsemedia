@@ -72,3 +72,17 @@
 #clientAshDialog .ash-crop-area { width:var(--crop-width); height:var(--crop-height); border:2px dashed #f1d2a3; background:#604c2e; }
 #clientAshDialog .ash-client-draft { max-height:13em; overflow:auto; margin-block:8px; padding:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:#fff8ea; background:#272018; border:1px solid #a18c69; border-radius:7px; }
 #clientAshDialog .ash-client-draft[hidden] { display:none; }
+
+/* Client messenger: understated red chat interface, no branded avatar. */
+.client-ash-launch{padding:10px 16px;background:#42171e;border-color:#a94b55;color:#fff;gap:9px}
+.client-ace-chat-icon{width:22px;height:22px;flex:none}
+#clientAshDialog{background:#171316;border-color:#87414b;color:#fff;border-radius:16px}
+#clientAshDialog .ash-client-head{background:linear-gradient(120deg,#501d27,#24151a);padding:16px;border-bottom:1px solid #71333e}
+#clientAshDialog .ash-client-head p,#clientAshDialog .ash-client-foot{color:#e6bfc3}
+#clientAshDialog .ash-client-log{min-height:125px;padding:4px}
+#clientAshDialog .ash-client-assistant{background:#30252a;color:#fff}
+#clientAshDialog .ash-client-user{background:#722d3a;color:#fff}
+#clientAshDialog button,#clientAshDialog .ash-client-link,#clientAshDialog input{border-color:#78414a;background:#281d22;color:#fff}
+#clientAshDialog button:hover,#clientAshDialog .ash-client-link:hover{background:#50252e}
+#clientAshDialog form button{background:#792e3b}
+#clientAshDialog :focus-visible,.client-ash-launch:focus-visible{outline-color:#ffa7af}
