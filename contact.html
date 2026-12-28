@@ -399,7 +399,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         </div>
                         <fieldset class="mq-addons">
                             <legend data-mq-en="OPTIONAL ADD-ONS" data-mq-es="SERVICIOS ADICIONALES">OPTIONAL ADD-ONS</legend>
-                            <div class="mq-addons-grid" id="mq-extras"></div><label class="mq-details-note" style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input id="mq-private-project" type="checkbox" disabled><span data-mq-en="Keep my project private (+$20 proposed fee)" data-mq-es="Mantener mi proyecto privado (cargo propuesto de $20)">Keep my project private (+$20 proposed fee)</span></label><p class="mq-details-note" data-mq-en="Choose this if you want your finished photos, videos or creative work kept private and not posted on Monse Media’s website, portfolio, social media or promotional materials. Monse will confirm the $20 privacy fee and terms. Submitting this quote never gives Monse Media permission to post your work." data-mq-es="Elige esta opción si quieres que tus fotos, videos o trabajo creativo se mantengan privados, sin publicarse en el sitio web, portafolio, redes sociales ni materiales promocionales de Monse Media. Monse confirmará el cargo de $20 y las condiciones. Enviar esta cotización nunca autoriza a Monse Media a publicar tu trabajo.">Choose this if you want your finished photos, videos or creative work kept private and not posted on Monse Media’s website, portfolio, social media or promotional materials. Monse will confirm the $20 privacy fee and terms. Submitting this quote never gives Monse Media permission to post your work.</p>
+                            <div class="mq-addons-grid" id="mq-extras"></div><label class="mq-details-note" style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input id="mq-private-project" type="checkbox" disabled><span data-mq-en="Request a private project (+$20, subject to confirmation)" data-mq-es="Solicitar un proyecto privado (+$20, sujeto a confirmación)">Request a private project (+$20, subject to confirmation)</span></label><p class="mq-details-note" data-mq-en="Choose this if you want your finished photos, videos or creative work kept private and not posted on Monse Media’s website, portfolio, social media or promotional materials. Monse will confirm the $20 privacy fee and terms. Submitting this quote never gives Monse Media permission to post your work." data-mq-es="Elige esta opción si quieres que tus fotos, videos o trabajo creativo se mantengan privados, sin publicarse en el sitio web, portafolio, redes sociales ni materiales promocionales de Monse Media. Monse confirmará el cargo de $20 y las condiciones. Enviar esta cotización nunca autoriza a Monse Media a publicar tu trabajo.">Choose this if you want your finished photos, videos or creative work kept private and not posted on Monse Media’s website, portfolio, social media or promotional materials. Monse will confirm the $20 privacy fee and terms. Submitting this quote never gives Monse Media permission to post your work.</p>
                         </fieldset>
                         <p class="mq-details-note" id="mq-standard-delivery" hidden data-mq-en="Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge." data-mq-es="Entrega estándar: una galería descargable en el portal de clientes de este sitio web, lista en 2–3 semanas sin costo adicional.">Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge.</p>
                         <div id="mq-addon-pool" hidden>
@@ -420,7 +420,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                             </div>
                         </section>
                         <section class="mq-priced-options" id="mq-delivery-options" aria-labelledby="mq-delivery-heading" hidden>
-                            <h3 class="mq-priced-title" id="mq-delivery-heading" data-mq-en="FASTER DELIVERY (EXPEDITED)" data-mq-es="ENTREGA MÁS RÁPIDA (URGENTE)">FASTER DELIVERY (EXPEDITED)</h3>
+                            <h3 class="mq-priced-title" id="mq-delivery-heading" data-mq-en="FASTER EDITING &amp; DELIVERY" data-mq-es="EDICIÓN Y ENTREGA MÁS RÁPIDAS">FASTER EDITING &amp; DELIVERY</h3>
                             <div class="mq-field">
                                 <label for="mq-delivery-speed" data-mq-en="DELIVERY SPEED" data-mq-es="PLAZO DE ENTREGA">DELIVERY SPEED</label>
                                 <select id="mq-delivery-speed" disabled>
@@ -509,7 +509,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                                 </select>
                             </div>
                         </div>
-                        <p class="mq-details-note" data-mq-en="Preferred dates and times are requests, not confirmed availability." data-mq-es="Las fechas y horas preferidas son solicitudes, no disponibilidad confirmada.">Preferred dates and times are requests, not confirmed availability.</p>
+                        <p class="mq-details-note" data-mq-en="Your requested date and time are not reserved until Monse confirms your booking." data-mq-es="Tu fecha y hora solicitadas no quedan reservadas hasta que Monse confirme tu reserva.">Your requested date and time are not reserved until Monse confirms your booking.</p>
                         <div class="mq-field">
                             <label for="mq-location" data-mq-en="PREFERRED LOCATION (OPTIONAL)" data-mq-es="LUGAR PREFERIDO (OPCIONAL)">PREFERRED LOCATION (OPTIONAL)</label>
                             <input type="text" id="mq-location" name="event_location" maxlength="200" placeholder="Location or address" data-mq-placeholder-en="Location or address" data-mq-placeholder-es="Lugar o dirección" disabled>
@@ -1531,8 +1531,8 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 const title = document.createElement("span");
                 title.className = "mq-addon-name";
                 title.id = "mq-extra-name-" + index;
-                title.dataset.mqEn = name === "Expedited delivery" ? "Faster delivery (expedited)" : name;
-                title.dataset.mqEs = name === "Expedited delivery" ? "Entrega más rápida (urgente)" : values[1];
+                title.dataset.mqEn = name === "Expedited delivery" ? "Faster editing and delivery" : name;
+                title.dataset.mqEs = name === "Expedited delivery" ? "Edición y entrega más rápidas" : values[1];
                 localizeElement(title);
                 const description = document.createElement("span");
                 description.className = "mq-addon-description";
