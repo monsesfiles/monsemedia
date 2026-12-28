@@ -4,7 +4,7 @@
   const data = {
     en: {
       open:'Open Ash, Client Space guide', sub:'CLIENT SPACE GUIDE', close:'Close Ash', intro:'Hi, I’m Ash. I can help you find your booking, payments, photos, or the right way to reach Monsé.',
-      placeholder:'Ask about your project…', send:'Ask', voice:'Read aloud', stop:'Stop audio', privacy:'Questions stay here unless you choose to send one to Monsé.', forward:'Send this question to Monsé', handoff:'You can review and send this question on the contact page.',
+      placeholder:'Ask about your project…', send:'Ask', voice:'Read aloud', stop:'Stop audio', privacy:'Questions stay here unless you choose to send one to Monsé.', forward:'Send this question to Monsé', handoff:'You can review and send this question on the contact page.', clientSpace:'Open Client Space',
       missing:'No on-device British male voice is available. You can keep chatting in text.', failure:'Audio couldn’t play. Try tapping Read aloud again.', spanish:'The British English voice is available in English. This answer is shown in Spanish.',
       fallback:'I can help with booking, payments, galleries, photo edits, or delivery. For something specific to your project, contact Monsé.',
       booking:['My booking','Open your sessions to see the date and time. To ask for a change, use the options on your booking if shown, or contact Monsé. A request isn’t a confirmed change.','View booking'],
@@ -16,7 +16,7 @@
     },
     es: {
       open:'Abrir Ash, guía del portal', sub:'GUÍA DEL PORTAL', close:'Cerrar Ash', intro:'Hola, soy Ash. Puedo ayudarte a encontrar tu reserva, pagos y fotos, o a contactar a Monsé.',
-      placeholder:'Pregunta sobre tu proyecto…', send:'Preguntar', voice:'Leer en voz alta', stop:'Detener audio', privacy:'Tus preguntas se quedan aquí a menos que decidas enviarlas a Monsé.', forward:'Enviar esta pregunta a Monsé', handoff:'Puedes revisar y enviar esta pregunta en la página de contacto.',
+      placeholder:'Pregunta sobre tu proyecto…', send:'Preguntar', voice:'Leer en voz alta', stop:'Detener audio', privacy:'Tus preguntas se quedan aquí a menos que decidas enviarlas a Monsé.', forward:'Enviar esta pregunta a Monsé', handoff:'Puedes revisar y enviar esta pregunta en la página de contacto.', clientSpace:'Abrir el portal de clientes',
       missing:'No hay una voz británica masculina instalada. Puedes seguir usando el chat por escrito.', failure:'No se pudo reproducir el audio. Vuelve a tocar Leer en voz alta.', spanish:'La voz británica está disponible en inglés. Esta respuesta aparece en español.',
       fallback:'Puedo ayudarte con reservas, pagos, galerías, retoques y entregas. Para algo específico de tu proyecto, contacta a Monsé.',
       booking:['Mi reserva','Abre tus sesiones para ver la fecha y hora. Para solicitar un cambio, usa las opciones de tu reserva si aparecen o contacta a Monsé. La solicitud no confirma el cambio.','Ver mi reserva'],
@@ -75,7 +75,7 @@
   const launch = $('.client-ash-launch'), close = $('.ash-client-close'), dialog = $('dialog'), form = $('form'), input = $('input');
   const log = $('.ash-client-log'), link = $('.ash-client-link'), forward = $('[data-forward]'), options = $('.ash-client-actions');
   const speaking = $('[data-speak]'), stop = $('[data-stop]'), message = $('[data-voice-status]');
-  let current = 'intro', utterance = null, latest = '', unresolved = '';
+  let current = 'intro', utterance = null, latest = '', unresolved = '', destination = null;
   const lang = () => /^es\b/i.test(document.documentElement.lang) ? 'es' : 'en';
   const strings = () => data[lang()];
   const buttons = known.filter(key => key !== 'delivery').map(key => {
@@ -120,7 +120,7 @@
     link.hidden = !href;
     if (href) {
       link.setAttribute('href',href);
-      link.textContent = detail[2];
+      link.textContent = !dashboard && href.startsWith('dashboard.html') ? t.clientSpace : detail[2];
     } else link.removeAttribute('href');
   }
   function labels() {
@@ -148,8 +148,27 @@
   }
   launch.addEventListener('click', () => { if (!host.hidden && !dialog.open) dialog.showModal(); });
   close.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => { silence(); if (!host.hidden) launch.focus(); });
-  link.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    silence();
+    const target = destination;
+    destination = null;
+    if (host.hidden) return;
+    if (!target) { launch.focus(); return; }
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex','-1');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  });
+  link.addEventListener('click', event => {
+    const href = link.getAttribute('href') || '';
+    // Guest invitation credentials are stored in location.hash. Do not let
+    // in-page Ash links replace the fragment or trigger the portal's logout.
+    if (!dashboard && href.startsWith('#')) {
+      event.preventDefault();
+      const target = document.getElementById(href.slice(1));
+      if (target && !target.closest('[hidden]')) destination = target;
+    }
+    dialog.close();
+  });
   forward.addEventListener('click', event => {
     if (!unresolved || host.hidden) { event.preventDefault(); return; }
     try { sessionStorage.setItem('monse-ash-contact-draft', unresolved); } catch {}
