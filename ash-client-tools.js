@@ -152,11 +152,27 @@
     });
     return matches.length===1?matches[0]:null;
   }
+  function confirmedCalendarSlots(rows, now=Date.now()) {
+    const instant=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)?Date.parse(value):NaN;
+    return Array.from(rows||[]).map(row=>{
+      const start=instant(row?.start);
+      if(!Number.isFinite(start)||start<=now)return null;
+      const part=Object.fromEntries(tz.formatToParts(start).map(p=>[p.type,p.value]));
+      const date=part.year+'-'+part.month+'-'+part.day,time=part.hour+':'+part.minute;
+      const confirmedEnd=instant(row.end);
+      const duration=Number.isFinite(confirmedEnd)?(confirmedEnd-start)/60000:
+        typeof row.minutes==='string'&&/^\d+$/.test(row.minutes)?Number(row.minutes):NaN;
+      const minutes=Number.isInteger(duration)&&duration>=1&&duration<=1440?String(duration):'';
+      return {start,date,time,minutes};
+    }).filter(Boolean).sort((a,b)=>a.start-b.start);
+  }
   const stamp = millis => new Date(millis).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
   function calendar(date,time,minutes,locale='en',now=Date.now(),uid) {
-    const start=centralTime(date,time);
+    return calendarAt(centralTime(date,time),minutes,locale,now,uid);
+  }
+  function calendarAt(start,minutes,locale='en',now=Date.now(),uid) {
     const duration=Number(minutes);
-    if(start===null || !Number.isInteger(duration) || duration<1 || duration>1440 || !Number.isFinite(now)) return null;
+    if(!Number.isFinite(start) || !Number.isInteger(duration) || duration<1 || duration>1440 || !Number.isFinite(now)) return null;
     const end=start+duration*60000, lang=locale==='es'?'es':'en';
     const token=typeof uid==='string'&&/^[A-Za-z0-9-]+$/.test(uid)?uid:start+'-'+now;
     return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Monse Media//Ash Calendar//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+token+'@monsemedia.pages.dev','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),'SUMMARY:'+L[lang].summary,'END:VEVENT','END:VCALENDAR',''].join('\r\n');
@@ -171,7 +187,7 @@
     const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(u),1000);
   }
-  function mount(container,locale) {
+  function mount(container,locale,getConfirmedSlots) {
     if (!container) return null;
     const d=container.ownerDocument, t=L[locale==='es'?'es':'en'], i=locale==='es'?1:0;
     const el=(tag,text,parent)=>{const e=d.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e;};
@@ -191,12 +207,53 @@
     button(t.save,p,()=>download(checklist(category.value,[...state[category.value]],locale),'monse-media-shoot-prep.txt','text/plain;charset=utf-8'));
 
     const c=section(t.calendar);el('p',t.guide,c);
+    const copy=i?{
+      select:'Sesiones confirmadas en este portal',manual:'Introducir datos manualmente',
+      selected:'Datos tomados de tu sesión confirmada. Revisa antes de descargar.',
+      minutes:'La sesión no incluye una duración confirmada. Introduce los minutos antes de descargar.',
+      stale:'La sesión ya no está disponible. Selecciona otra sesión o escribe los datos manualmente.'
+    }:{
+      select:'Confirmed sessions shown in this portal',manual:'Enter the details manually',
+      selected:'Details filled from your confirmed session. Review before downloading.',
+      minutes:'This session does not show a confirmed duration. Enter the minutes before downloading.',
+      stale:'That session is no longer available. Select another session or use manual entry.'
+    };
+    const selectLabel=el('label',copy.select,c), bookings=el('select',null,selectLabel);
+    selectLabel.hidden=true;
     const input=(type,text)=>{const label=el('label',text,c);const x=el('input',null,label);x.type=type;x.required=true;return x;};
     const date=input('date',t.date), time=input('time',t.time), duration=input('number',t.duration);
     duration.min='1';duration.max='1440';duration.step='1';
     const status=el('p',null,c);status.setAttribute('role','status');
+    let selected=null, choices=new Map();
+    const slotKey=slot=>slot.start+'|'+slot.minutes;
+    const loaded=()=>confirmedCalendarSlots(getConfirmedSlots?.());
+    function menu(){
+      const available=loaded();choices=new Map();
+      bookings.replaceChildren();el('option',copy.manual,bookings).value='';
+      for(const slot of available){
+        const key=slotKey(slot);if(choices.has(key))continue;
+        choices.set(key,slot);
+        el('option',slot.date+' · '+slot.time+' CT ('+choices.size+')',bookings).value=key;
+      }
+      selectLabel.hidden=!choices.size;
+      if(selected&&choices.has(slotKey(selected)))bookings.value=slotKey(selected);
+      else if(selected){
+        selected=null;date.value='';time.value='';duration.value='';status.textContent=copy.stale;
+      }
+    }
+    c.addEventListener('toggle',()=>{if(c.open)menu();});
+    bookings.addEventListener('change',()=>{
+      selected=choices.get(bookings.value)||null;
+      date.value=selected?.date||'';time.value=selected?.time||'';duration.value=selected?.minutes||'';
+      status.textContent=selected?(selected.minutes?copy.selected:copy.minutes):'';
+    });
     button(t.download,c,()=>{
-      const body=calendar(date.value,time.value,duration.value,locale,Date.now(),root.crypto?.randomUUID?.());
+      const unchanged=selected&&date.value===selected.date&&time.value===selected.time;
+      if(unchanged&&!loaded().some(slot=>slotKey(slot)===slotKey(selected))){
+        menu();status.textContent=copy.stale;return;
+      }
+      const now=Date.now(),id=root.crypto?.randomUUID?.();
+      const body=unchanged?calendarAt(selected.start,duration.value,locale,now,id):calendar(date.value,time.value,duration.value,locale,now,id);
       if(!body){status.textContent=t.invalid;return;}
       download(body,'monse-media-session.ics','text/calendar;charset=utf-8');status.textContent=t.ready;
     });
@@ -290,7 +347,7 @@
     });
     return tool;
   }
-  const api=Object.freeze({centralTime,calendar,checklist,crop,storage,locationNote,createDraft,mount});
+  const api=Object.freeze({centralTime,calendar,calendarAt,confirmedCalendarSlots,checklist,crop,storage,locationNote,createDraft,mount});
   if(typeof module==='object'&&module.exports) module.exports=api;
   else root.MonseAshClientTools=api;
 })(typeof globalThis==='object'?globalThis:this);

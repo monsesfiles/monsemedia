@@ -138,7 +138,14 @@
   function resetTools() {
     const tools = $('[data-ash-tools]');
     tools.replaceChildren();
-    window.MonseAshClientTools?.mount(tools, lang());
+    const getSlots = dashboard ? () => Array.from(
+      workspace.querySelectorAll('#upcomingSessions [data-ash-session-start]')
+    ).filter(node => !node.closest('[hidden],.hidden')).map(node => ({
+      start: node.dataset.ashSessionStart,
+      end: node.dataset.ashSessionEnd,
+      minutes: node.dataset.ashSessionMinutes
+    })) : undefined;
+    window.MonseAshClientTools?.mount(tools, lang(), getSlots);
   }
   function showGuidance(topic, question) {
     silence();
@@ -207,6 +214,7 @@
       show('intro');
     }
   }
+  if (dashboard) workspace.addEventListener('monse-dashboard-lock', () => { if (dialog.open) dialog.close(); resetTools(); });
   launch.addEventListener('click', () => { if (!host.hidden && !dialog.open) dialog.showModal(); });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {

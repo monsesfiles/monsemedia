@@ -48,6 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const ashList=(status,rows)=>Object.freeze({status,rows:Object.freeze(rows.map(row=>Object.freeze({...row,types:Object.freeze(row.types)})))});
     window.MonseStudioRecords=Object.freeze({snapshot(){
         return signedIn&&!leaving&&$('workspace')?.hidden===false?Object.freeze({...ashRecordIndex}):null;
+    },selectedProjectId(){
+        return signedIn&&!leaving&&$('workspace')?.hidden===false&&$('projectPanel')?.hidden===false&&project?.id!=null&&String(project.id)===String(selectedId)?String(project.id):null;
     }});
 
 
@@ -119,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function resetProject() {
         window.MonseProduction?.resetAdmin();
         window.MonseWorkflow?.resetReview();
+        window.MonseFollowUp?.reset();
 
         project = null;
         show("projectPortfolioLink", false);
@@ -127,6 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
         appointmentRecord = null;
 
         show("projectPanel", false);
+        window.dispatchEvent(new Event("monse-selected-project-change"));
 
         show("emptySelection", true);
 
@@ -1836,6 +1840,8 @@ document.addEventListener("DOMContentLoaded", () => {
             show("emptySelection", false);
 
             show("projectPanel", true);
+            window.dispatchEvent(new Event("monse-selected-project-change"));
+            window.MonseFollowUp?.setProject(project);
             window.MonseProduction?.loadAdmin(id);
             window.MonseWorkflow?.review(id);
 

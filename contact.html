@@ -216,6 +216,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 }
 @media(prefers-reduced-motion:reduce){body.contact-page .contact-story-track{transition:none}}
 </style>
+<script src="gallery-print-request.js?v=1" defer></script>
 </head>
 
 
@@ -1831,12 +1832,13 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         // Explicitly forwarded questions are transferred only in this tab,
         // never in a URL, and still require normal contact-form submission.
         try {
+            const printRequest = window.MonseGalleryPrints?.consume(sessionStorage);
             const ashQuestion = sessionStorage.getItem("monse-ash-contact-draft");
-            if (ashQuestion) {
-                sessionStorage.removeItem("monse-ash-contact-draft");
-                normalSubject = "Client Space question for Monsé";
+            if (ashQuestion) sessionStorage.removeItem("monse-ash-contact-draft");
+            if (printRequest || ashQuestion) {
+                normalSubject = printRequest ? "Gallery print request for Monsé" : "Client Space question for Monsé";
                 setMode("message");
-                if (!textarea.value) textarea.value = ashQuestion.slice(0, 180);
+                if (!textarea.value) textarea.value = printRequest || ashQuestion.slice(0, 180);
             }
         } catch {}
 

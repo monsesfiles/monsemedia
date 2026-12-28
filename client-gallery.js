@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let collections = [];
     let selected = null;
+    let printDraft = null;
     let files = [];
     let visible = [];
 
@@ -238,6 +239,8 @@ document.addEventListener("DOMContentLoaded", () => {
     /* CLEAR SELECTED GALLERY */
 
     function clearGallery() {
+        printDraft?.destroy();
+        printDraft = null;
         zipController?.abort();
 
         closePreview(false);
@@ -1161,6 +1164,8 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
 
+        if (fileType(file) === 'image') printDraft?.action(file, card.querySelector('.private-file-information'));
+
         return card;
 
     }
@@ -1473,6 +1478,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         );
 
+
+        printDraft = window.MonseGalleryPrints?.mount({
+            container: $("galleryPrintSlot"), kind: "project", reference: selected.id,
+            files: files.filter(file => fileType(file) === "image"),
+            isActive: () => active && selected != null && !$("selectedGallery").hidden
+        });
 
         /* ENABLE COLLECTION DOWNLOAD */
 

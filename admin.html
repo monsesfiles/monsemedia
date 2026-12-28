@@ -94,6 +94,7 @@
 <link rel="stylesheet" href="studio-capacity.css?v=1">
 <link rel="stylesheet" href="studio-personal-scenarios.css?v=1">
 <link rel="stylesheet" href="studio-creative-desk.css?v=1">
+<link rel="stylesheet" href="studio-shot-list.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -355,8 +356,48 @@
 </div></section>
 <section class="ops-hub-group"><h3>Creative studio</h3><div class="ops-links">
 <a href="#studioPortfolio"><strong>Portfolio tools</strong><small>Arrange and select your published work</small></a>
+<a href="#studioLocations"><strong>Location archive</strong><small>Find scouting notes, parking, light, and private references</small></a>
 <a id="studioPalette" href="palettes.html"><strong>Color palette studio ↗</strong><small>Open the dedicated palette generator</small></a>
 </div></section>
+<details class="ops-website-links" id="studioLocations">
+  <summary>Location archive · Scouting notes</summary>
+  <p class="admin-muted">Private planning references. Parking, light, and permit information are your notes, not verified facts. Confirm current access and permission with the appropriate venue or authority before a shoot.</p>
+  <div class="owner-private-fields">
+    <label>Search location notes<input id="locationArchiveSearch" type="search" maxlength="160" placeholder="Name, parking, light, tags"></label>
+    <label>Filter by permit note<select id="locationArchivePermitFilter"><option value="">All permit notes</option></select></label>
+    <button type="button" class="admin-button-outline" id="locationArchiveNew">New location</button>
+  </div>
+  <div id="locationArchiveList" class="owner-private-entries"></div>
+  <form id="locationArchiveForm" autocomplete="off" hidden>
+    <div class="owner-private-fields">
+      <label>Location name<input name="name" required maxlength="100"></label>
+      <label>Area or location detail<input name="area" maxlength="140"></label>
+      <label>Search tags<input name="tags" maxlength="120" placeholder="Indoor, portraits, sunset"></label>
+      <label>Parking notes<textarea name="parking" maxlength="320" rows="3"></textarea></label>
+      <label>Best light (your observation)<textarea name="light" maxlength="320" rows="3"></textarea></label>
+      <label>Permit note status<select name="permitStatus"></select></label>
+      <label>Permission, permit, or access notes<textarea name="permit" maxlength="420" rows="3"></textarea></label>
+      <label>Last manually checked<input name="checked" type="date"></label>
+    </div>
+    <button type="submit" class="admin-button-outline">Add / update location</button>
+  </form>
+  <section id="locationArchivePhotos" hidden aria-labelledby="locationArchivePhotoHeading">
+    <h3 id="locationArchivePhotoHeading">Private reference photos</h3>
+    <p class="admin-muted">Up to four JPG, PNG, or WebP photos per location (12 MB each). Reference copies are resized and encrypted locally using your Vault passphrase. Never paste a public URL or a credential. If a passphrase is lost, the photo cannot be recovered.</p>
+    <div class="owner-private-fields">
+      <label>Choose reference photo<input type="file" id="locationArchiveFile" accept="image/jpeg,image/png,image/webp"></label>
+      <label>Vault passphrase<input type="password" id="locationArchivePass" autocomplete="off" minlength="12"></label>
+      <button type="button" class="admin-button-outline" id="locationArchiveAttach">Encrypt &amp; attach</button>
+      <button type="button" class="admin-button-outline" id="locationArchiveLock">Lock photos</button>
+    </div>
+    <div id="locationArchivePhotoList"></div>
+    <div id="locationArchivePreview"></div>
+    <p class="admin-muted admin-small">The saved archive holds private notes and opaque references, not photos. Removing a link leaves the encrypted copy in your private document Vault.</p>
+  </section>
+  <button type="button" class="admin-button" data-owner-save>Save private workspace</button>
+  <p id="locationArchiveStatus" class="admin-muted" role="status"></p>
+  <p data-owner-status class="admin-muted" role="status"></p>
+</details>
 <details class="ops-website-links" id="studioProjectMargin">
 <summary>Project profitability · Time &amp; costs</summary>
 <p class="admin-muted">Compare your quote, verified direct costs, and estimated or recorded time. Results are planning figures before overhead and taxes, not verified revenue, take-home pay, or a price recommendation. Nothing is saved or sent.</p>
@@ -382,6 +423,19 @@
 <div><dt>Quote minus direct costs</dt><dd data-margin-net></dd></div><div><dt>Time included</dt><dd data-margin-time></dd></div>
 <div><dt>Margin on quote</dt><dd data-margin-margin></dd></div><div><dt>Effective hourly after direct costs</dt><dd data-margin-hourly></dd></div>
 </dl>
+</details>
+
+<details class="ops-website-links" id="studioCaptions">
+  <summary>Captions · Check timing and export</summary>
+  <p class="admin-muted">Use a transcript you already have with timestamps, or edit a caption file. This doesn't listen to recordings or generate a transcription. Edits stay in this tab until downloaded.</p>
+  <label>Open a local SRT, VTT, or timed text file <input type="file" data-caption-file accept=".srt,.vtt,.txt,text/vtt,text/plain"></label>
+  <label>Timed plain-text captions <textarea data-caption-source rows="8" maxlength="200000" placeholder="00:00:01.000 --> 00:00:03.000&#10;Your caption here."></textarea></label>
+  <div class="owner-private-actions">
+    <button type="button" class="admin-button-outline" data-caption-check>Check captions</button>
+    <button type="button" class="admin-button-outline" data-caption-srt>Download SRT</button>
+    <button type="button" class="admin-button-outline" data-caption-vtt>Download WebVTT</button>
+  </div>
+  <p class="admin-muted" data-caption-status role="status"></p>
 </details>
 <details class="ops-website-links creative-prep" id="studioCreativePlanner"><summary>Creative prep · Shot list &amp; call sheet</summary>
 <p class="admin-muted">Build a private, editable shoot plan. This draft stays in this tab until you download it. It does not confirm a booking or notify anyone. Only enter details you are authorized to use.</p>
@@ -728,6 +782,30 @@
 
 
                     <div id="projectPanel" hidden><section id="workflowReview" class="admin-panel workflow-panel" hidden></section>
+<details id="studioProjectShots" class="admin-panel project-shots" hidden>
+  <summary>Private shot list <span data-shot-count></span></summary>
+  <p class="admin-muted">This list belongs to the selected project and is visible only to your Studio account. Checking off a shot does not update the client, booking, or agreement.</p>
+  <p data-shot-status class="admin-muted" role="status" aria-live="polite"></p>
+  <fieldset disabled>
+    <p data-shot-empty hidden>No shots saved for this project yet.</p>
+    <ul aria-label="Project shots"></ul>
+    <form class="project-shot-form"><label>New shot<input name="shot" type="text" maxlength="180" required></label><button type="submit" class="admin-button-outline">Add shot</button></form>
+    <button type="button" class="admin-button" data-shot-save disabled>Save this shot list</button>
+  </fieldset>
+</details>
+<details id="studioFollowUp" class="admin-panel workflow-panel" hidden>
+  <summary>Follow-up draft · private</summary>
+  <p class="admin-muted" data-follow-condition></p>
+  <label>Greeting name<input data-follow-name maxlength="100"></label>
+  <label>Language<select data-follow-language><option value="en">English</option><option value="es">Español</option></select></label>
+  <label>Verified detail to add (optional)<textarea data-follow-note maxlength="800" rows="3"></textarea></label>
+  <label><input data-follow-verify type="checkbox"> I checked the project and confirmed this follow-up is appropriate.</label>
+  <button class="admin-button-outline" type="button" data-follow-draft disabled>Prepare draft</button>
+  <textarea aria-label="Editable follow-up draft" data-follow-output rows="9" hidden></textarea>
+  <button class="admin-button-outline" type="button" data-follow-copy disabled>Copy draft</button>
+  <p class="admin-muted" data-follow-status role="status"></p>
+</details>
+
 <section id="productionAdmin" class="admin-panel production-panel" hidden aria-labelledby="productionAdminHeading">
   <header class="production-header"><div><h2 id="productionAdminHeading">Project progress &amp; payments</h2><p class="production-muted">Manage the production timeline and confirmed transactions for this project.</p></div><button id="productionReload" type="button" class="production-button secondary">Reload</button></header>
   <p id="productionStatus" class="production-muted" role="status" aria-live="polite"></p>
@@ -1436,7 +1514,7 @@
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261227-workflow" defer></script>
-    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261228-finder-1" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="admin.js?v=20261228-project-tools-1" defer></script>
     <script src="studio-planner.js?v=20261228-capacity-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1528,8 +1606,8 @@
   </div>
 </dialog>
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
-<script src="studio-statement-import.js?v=20261227-1" defer></script>
-<script src="studio-finance-ledger-ui.js?v=20261228-ash-1" defer></script>
+<script src="studio-statement-import.js?v=20261228-mapping-1" defer></script>
+<script src="studio-finance-ledger-ui.js?v=20261228-mapping-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-outlook.js?v=1" defer></script>
 <script src="studio-credit-tracker.js?v=1" defer></script>
@@ -1537,6 +1615,7 @@
 <script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
 <script src="ace-local.js?v=20261228-ash-1" defer></script>
 <script src="ash-studio-music.js?v=1" defer></script>
+<script src="ash-studio-inquiry.js?v=1" defer></script>
 <script src="studio-ash-finder.js?v=1" defer></script>
 <script src="ace.js?v=20261228-finder-1" defer></script>
 <script src="studio-gmail.js?v=2" defer></script>
@@ -1551,8 +1630,10 @@
 <script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
 <script src="studio-academics.js?v=1" defer></script>
-<script src="studio-owner-workspace.js?v=20261228-academics-1" defer></script>
-<script src="studio-operations.js?v=4" defer></script>
+<script src="studio-shot-list-core.js?v=1" defer></script>
+<script src="studio-locations.js?v=1" defer></script>
+<script src="studio-owner-workspace.js?v=20261228-project-tools-1" defer></script>
+<script src="studio-operations.js?v=20261228-locations-1" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261228-ash-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
@@ -1568,6 +1649,8 @@
 <script src="studio-personal-scenarios.js?v=1" defer></script>
 <script src="studio-creative-desk-core.js?v=1" defer></script>
 <script src="studio-creative-desk.js?v=1" defer></script>
+<script src="studio-captions.js?v=1" defer></script>
+<script src="studio-shot-list-ui.js?v=1" defer></script>
 </body>
 </html>
 

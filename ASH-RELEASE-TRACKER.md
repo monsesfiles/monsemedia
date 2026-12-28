@@ -42,3 +42,14 @@ This tracks the client assistant's 100 proposed topics and the [Studio master ch
 - Project profitability offers quote-minus-direct-cost and effective hourly estimates using only owner-entered information; it neither verifies revenue nor posts ledger records.
 
 - Ash can look up already-loaded Studio project, inquiry, gallery and session summaries in English or Spanish. Explicit private lookups, including misses, stay in Studio and do not enter the cloud conversation history. Calendar, project, gallery and settings routes use existing Studio navigation.
+
+## Project toolkit
+
+- The selected Studio project now has a private mobile shot list with explicit save and check-off. It uses the existing owner-only workspace and saves just that project's list, not unrelated unsaved edits. Project deletion does not automatically discard its saved shot list.
+- Location Archive saves searchable private scouting notes, permits/access as owner observations, and optional reference images encrypted through the existing Vault. The owner supplies the Vault passphrase; no public source or public photo link is created. Notes and the opaque photo references are included when the owner saves the workspace.
+- Clients can select print sizes and quantities for specific images in an already-authorized gallery. They review and submit a single contact message themselves. It is not an order, payment, or quote, and carries no private invite or media URL. Studio Gallery history can match a guest-gallery reference, and the open gallery can locate an exact photo reference.
+- Ash's calendar export can fill timing from a confirmed session the client explicitly selects in their existing Dashboard. No appointment is queried separately or changed, and missing durations stay blank. Manual entry remains.
+- Studio inquiry and follow-up tools prepare editable drafts with owner-entered facts and quote line items. They never send messages or convert inquiries to bookings. An accepted booking's linked transactional project/calendar/invoice workflow remains separate.
+- The ledger accepts local CSV or TSV with editable column mapping, slash-date format, and signed amounts or separate debit/credit fields. It still needs individual review and confirmation, and neither scans receipt images nor uploads the original file.
+- The timed-caption editor validates and exports user-supplied plain-text cues as SRT or WebVTT. It does not transcribe recordings. Durable project editing/delivery milestones and audio transcription remain to do.
+- Live signed-in persistence, Vault access, gallery contact delivery, and client lifecycle tests were not performed against production. Gmail, Apple Music and the owner email digest remain disabled; the homepage intro and contract expansion remain paused.

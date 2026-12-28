@@ -448,6 +448,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const a = row.appointment || {};
 
+        // Export only timing already authorized and rendered in the upcoming
+        // session cards. No names, addresses, account IDs or project references.
+        const timing = card.firstElementChild?.dataset;
+        if (timing && confirmed && a.status === "confirmed" && typeof a.starts_at === "string") {
+            timing.ashSessionStart = a.starts_at;
+            if (typeof a.ends_at === "string") timing.ashSessionEnd = a.ends_at;
+            if (Number.isInteger(a.duration_minutes)) timing.ashSessionMinutes = String(a.duration_minutes);
+        }
+
 
         /* SESSION STATUS */
 

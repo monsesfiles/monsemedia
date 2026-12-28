@@ -114,14 +114,31 @@
       function statementPanel(){
         const api=window.MonseStatementImport;if(!api)return el('p','','Statement import is unavailable.');
         const target=period,section=el('details','finance-ledger-group');
-        section.append(el('summary','','Review statement or receipt CSV'));
-        section.append(el('p','finance-ledger-muted','Use a CSV with Date, Description and Amount columns. Dates may be YYYY-MM-DD or MM/DD/YYYY. The file is read locally. Nothing is added automatically. Skip transfers, duplicates and expenses already recorded in your payment checklist.'));
-        const scope=el('select');for(const name of scopes){const o=el('option','',name);o.value=name;scope.append(o);}
-        const scopeLabel=el('label','','Personal / business');scopeLabel.append(scope);
-        const sign=el('select');for(const [v,t] of [['negative','Negative amounts are expenses'],['positive','Positive amounts are expenses']]){const o=el('option','',t);o.value=v;sign.append(o);}
-        const signLabel=el('label','','Statement amount convention');signLabel.append(sign);
-        const file=el('input');file.type='file';file.accept='.csv,text/csv';const fileLabel=el('label','','CSV file');fileLabel.append(file);
-        const settings=el('div','finance-ledger-fields');settings.append(fileLabel,signLabel,scopeLabel);section.append(settings);
+        section.append(el('summary','','Review statement or receipt export'));
+        section.append(el('p','finance-ledger-muted','Choose a CSV or TSV and review the column mapping. A signed Amount column or separate Debit and Credit columns are supported, in USD. Files stay on this device; nothing is added automatically. PDFs and receipt photos are not supported here.'));
+        const select=(label,choices)=>{
+          const input=el('select');
+          for(const [v,title] of choices){const opt=el('option','',title);opt.value=v;input.append(opt);}
+          const wrapper=el('label','',label);wrapper.append(input);return {input,wrapper};
+        };
+        const scopeControl=select('Personal / business',scopes.map(name=>[name,name])),scope=scopeControl.input;
+        const signControl=select('Signed amount convention',[['negative','Negative amounts are expenses'],['positive','Positive amounts are expenses']]),sign=signControl.input;
+        const format=select('Statement layout',[['signed','One signed Amount column'],['split','Separate Debit and Credit columns']]);
+        const delim=select('Field separator',[['','Detect separator'],[',','Comma'],['\t','Tab'],[';','Semicolon']]);
+        const order=select('Date order for slashes',[['mdy','Month / day / year'],['dmy','Day / month / year']]);
+        const file=el('input');file.type='file';file.accept='.csv,.tsv,text/csv,text/tab-separated-values';const fileLabel=el('label','','Statement export file');fileLabel.append(file);
+        const settings=el('div','finance-ledger-fields');settings.append(fileLabel,delim.wrapper,format.wrapper,order.wrapper,signControl.wrapper,scopeControl.wrapper);section.append(settings);
+        const roles={date:'Date column',description:'Description column',amount:'Amount column',debit:'Debits / money out column',credit:'Credits / money in column'};
+        const mapping=el('div','finance-ledger-fields'), columns={};
+        for(const [key,label] of Object.entries(roles)){columns[key]=select(label,[]);mapping.append(columns[key].wrapper);}
+        mapping.hidden=true;section.append(mapping);
+        function showLayout(){
+          const split=format.input.value==='split';
+          signControl.wrapper.hidden=split;
+          columns.amount.wrapper.hidden=split;
+          columns.debit.wrapper.hidden=!split;
+          columns.credit.wrapper.hidden=!split;
+        }
         const status=el('p','finance-ledger-muted');status.setAttribute('role','status');const list=el('div','finance-ledger-group');let selected=[],version=0;
         function clearPreview(){version++;selected=[];list.replaceChildren();status.textContent='';apply.disabled=true;}
         const apply=button('Add checked entries to this month',()=>{
@@ -140,21 +157,45 @@
           for(const x of target.income)if(core.known(x.actual)&&x.date)set.add(api.key({kind:'income',date:x.date,name:x.name||'',cents:core.cents(x.actual)}));
           return set;
         }
-        async function preview(){
-          clearPreview();const run=version,chosen=file.files?.[0];if(!chosen)return;if(chosen.size>500000){status.textContent='Use a CSV under 500 KB.';return;}
+        function preview(){
+          if(!statement)return;
+          clearPreview();
+          if(!getPlan()||period!==target||section.isConnected===false)return;
           try{
-            const result=api.parse(await chosen.text(),target.month,sign.value);
-            if(run!==version||!getPlan()||period!==target||section.isConnected===false)return;
+            const result=api.parse(statement,target.month,sign.value,{
+              mode:format.input.value,delimiter:delim.input.value,dateOrder:order.input.value,
+              columns:Object.fromEntries(Object.entries(columns).map(([k,c])=>[k,c.input.value===''?-1:Number(c.input.value)]))
+            });
             const seen=existing();for(const record of result.items){
               const duplicate=seen.has(api.key(record));seen.add(api.key(record));
               const row=el('label','finance-ledger-paid'),check=el('input');check.type='checkbox';check.disabled=duplicate;check.checked=false;
               check.addEventListener('change',()=>apply.disabled=!selected.some(x=>x.check.checked));
               row.append(check,document.createTextNode(record.date+' · '+record.name+' · '+(record.kind==='expense'?'Expense ':'Income ')+fmt(record.cents)+(duplicate?' · Possible duplicate (skipped)':'')));list.append(row);selected.push({record,check});
             }
-            status.textContent=result.items.length+' matching rows; '+result.otherMonth+' outside this month; '+result.invalid+' invalid rows. Review and check only transactions that should be recorded.';
-          }catch(error){if(run===version)status.textContent=error.message||'CSV could not be read.';}
+            status.textContent=result.items.length+' matching rows; '+result.otherMonth+' outside this month; '+result.invalid+' invalid rows. Check only entries you want to add; review transfers and duplicates.';
+          }catch(error){status.textContent=error.message||'Statement could not be read.';}
         }
-        file.addEventListener('change',preview);sign.addEventListener('change',preview);section.append(status,list,apply);return section;
+        let statement='';
+        async function loadStatement(){
+          clearPreview();statement='';mapping.hidden=true;const run=version,chosen=file.files?.[0];
+          if(!chosen)return;if(chosen.size>500000){status.textContent='Use a statement under 500 KB.';return;}
+          try{
+            const raw=await chosen.text();
+            if(run!==version||!getPlan()||period!==target||section.isConnected===false)return;
+            const {headers,suggestions}=api.inspect(raw,delim.input.value);
+            for(const [key,c] of Object.entries(columns)){
+              const first=el('option','','Select a column');first.value='';c.input.replaceChildren(first);
+              headers.forEach((h,i)=>{const opt=el('option','',(i+1)+'. '+(h||'(blank heading)'));opt.value=String(i);c.input.append(opt);});
+              c.input.value=suggestions[key]>=0?String(suggestions[key]):'';
+            }
+            format.input.value=suggestions.amount<0&&suggestions.debit>=0&&suggestions.credit>=0?'split':'signed';
+            showLayout();mapping.hidden=false;statement=raw;preview();
+          }catch(error){if(run===version)status.textContent=error.message||'Statement could not be read.';}
+        }
+        file.addEventListener('change',loadStatement);delim.input.addEventListener('change',loadStatement);
+        format.input.addEventListener('change',()=>{showLayout();preview();});
+        for(const c of [sign,order.input,...Object.values(columns).map(x=>x.input)])c.addEventListener('change',preview);
+        showLayout();section.append(status,list,apply);return section;
       }
       function render(){
         body.replaceChildren();
