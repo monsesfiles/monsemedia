@@ -387,7 +387,7 @@ export async function onRequest(context) {
     const raw=await readBody(request);
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
-    stage=['status','apple_music_config','test_groq','test_groq_vision','ask','speak_groq','speak','plan','review'].includes(body.action)?body.action:'unknown action';
+    stage=['status','apple_music_config','test_groq','test_groq_vision','ask','speak_elevenlabs','speak_groq','speak','plan','review'].includes(body.action)?body.action:'unknown action';
     if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:groqModel(env),visionModel:VISION_MODEL,speechModel:'eleven_multilingual_v2',speechProvider:'elevenlabs',speechEnabled:speechEnabled(env),primaryProvider:'groq',apiVersion:API_VERSION});
     if(body.action==='apple_music_config'){
       const token=env.APPLE_MUSIC_DEVELOPER_TOKEN;
@@ -397,7 +397,8 @@ export async function onRequest(context) {
     if(body.action==='test_groq')return reply(await testGroq(env));
     if(body.action==='test_groq_vision')return reply(await testVision(env));
     if(body.action==='ask')return reply(await ask(env,body));
-    if(body.action==='speak_groq')return await speak(env,body);
+    if(body.action==='speak_elevenlabs')return await speak(env,body);
+    if(body.action==='speak_groq')fail(409,'Refresh Ash and opt in to ElevenLabs voice.','voice_refresh_required');
     if(body.action==='speak')fail(409,'Refresh ACE and opt in to the new Groq voice first.','voice_refresh_required');
     if(body.action==='plan')return reply(await plan(env,userId,body));
     if(body.action==='review')return reply(await prepareReview(env,userId,body));
