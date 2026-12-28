@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
-<link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=20261228-action-1"></head>
+<link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=20261228-today-1"></head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
     
@@ -204,6 +204,16 @@
     <span id="adminMusicStatus" role="status">Admin soundtrack</span>
   </button>
   <label class="command-music-volume"><span>Volume</span><input id="adminMusicVolume" type="range" min="0" max="100" value="55" aria-label="Admin soundtrack volume"></label>
+</section>
+<section id="studioTodayStrip" class="studio-today-strip" data-ops-show="overview" aria-labelledby="studioTodayHeading" hidden>
+  <div class="studio-today-heading"><h2 id="studioTodayHeading">Today</h2><p id="studioTodayStatus" role="status" aria-live="polite"></p></div>
+  <div class="studio-today-links" aria-label="Studio attention summary">
+    <a href="#studioProjects" data-command-filter="inquiry" data-today-count="inquiries" hidden><strong data-today-value></strong><span>Open inquiries</span></a>
+    <a href="#workflowStudio" data-today-count="payments" hidden><strong data-today-value></strong><span>Projects with payments due</span></a>
+    <a href="#workflowStudio" data-today-count="changes" hidden><strong data-today-value></strong><span>Booking changes</span></a>
+    <a href="#studioNotificationInbox" data-today-count="notifications" hidden><strong data-today-value></strong><span>Unread notifications</span></a>
+    <a href="#studioPlanningTools" data-today-count="overdue" hidden><strong data-today-value></strong><span>Overdue tasks</span></a>
+  </div>
 </section>
 <section id="desktopToolbar" class="desktop-toolbar" data-ops-show="overview" aria-label="Desktop customization">
   <div class="desktop-toolbar-main"><div><h2 class="desktop-screen-name">My desktop</h2><p class="desktop-toolbar-sub">Your studio, life and next moves.</p></div>
@@ -1318,7 +1328,7 @@
 <script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
 <script src="ace-local.js?v=20261227-local-1" defer></script>
 <script src="ace-autopilot.js?v=20261228-work-2" defer></script>
-<script src="ace-executive.js?v=20261228-2" defer></script>
+<script src="ace-executive.js?v=20261228-today-1" defer></script>
 <script src="ace.js?v=20261228-executive-1" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
 <script src="ace-briefing.js?v=20261227-notifications" defer></script>
@@ -1330,16 +1340,18 @@
 <script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
 <script src="studio-owner-workspace.js?v=20261227-workflow" defer></script>
-<script src="studio-operations.js?v=3" defer></script>
+<script src="studio-operations.js?v=20261228-today-1" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261228-action-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
 <script src="project-production-core.js?v=20261227-payments-2" defer></script>
 <script src="studio-needs-today.js?v=20261228-1" defer></script>
+<script src="studio-today-strip.js?v=20261228-1" defer></script>
 <script src="project-production-ui.js?v=20261227-payments-2" defer></script>
 
 </body>
 </html>
+
 
 
 
