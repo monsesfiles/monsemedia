@@ -3,12 +3,31 @@
   const $=id=>document.getElementById(id),w=$('workspace'),core=window.MonseOwnerCore;
   if(!w||!core||!$('planningTasks'))return;
   const list=$('planningTasks'),form=$('planningTaskForm'),status=$('ownerPlanStatus'),save=$('ownerPlanSave');
-  let state=null,db=null,owner=null,stamp=null,epoch=0,dirty=false,saving=false,basePlan={},shotNotice=null;
-  const shotCore=window.MonseProjectShotLists;
-  const blank=()=>({tasks:[],courses:[],goals:[],care:[],projects:[],shotLists:[],locations:[]});
-  const workspacePlan=p=>{const b=blank();return Object.fromEntries(Object.keys(b).map(k=>[k,k==='shotLists'&&shotCore?shotCore.lists(p[k]):Array.isArray(p[k])?JSON.parse(JSON.stringify(p[k])):b[k]]));};
-  const selectedShotProject=()=>{const id=window.MonseStudioRecords?.selectedProjectId?.();return shotCore?.projectId(id)?id:null;};
-  const listFor=(plan,id)=>shotCore?.lists(plan.shotLists).find(x=>x.projectId===id)?.items||[];
+  let state=null,db=null,owner=null,stamp=null,epoch=0,dirty=false,saving=false,basePlan={},projectNotice=null;
+  const shotCore=window.MonseProjectShotLists,milestones=window.MonseMilestones;
+  const normalizeMilestones=rows=>{
+    const used=new Set();
+    return (Array.isArray(rows)?rows:[]).flatMap(row=>{
+      if(!shotCore?.projectId(row?.projectId)||used.has(row.projectId)||used.size>=100)return [];
+      const items=milestones.normalize(row.items);
+      if(!items.length)return [];
+      used.add(row.projectId);return [{projectId:row.projectId,items}];
+    });
+  };
+  const sections={
+    shotLists:shotCore&&{name:'Shot list',normalize:shotCore.lists,replace:shotCore.replace},
+    projectMilestones:milestones&&shotCore&&{name:'Milestones',normalize:normalizeMilestones,replace(rows,id,items){
+      const list=normalizeMilestones(rows),i=list.findIndex(r=>r.projectId===id),next=milestones.normalize(items);
+      if(i<0&&next.length&&list.length>=100)throw Error('Maximum 100 project milestone plans. Clear an unused plan first.');
+      if(i>=0)list.splice(i,1,...(next.length?[{projectId:id,items:next}]:[]));
+      else if(next.length)list.push({projectId:id,items:next});
+      return list;
+    }}
+  };
+  const blank=()=>({tasks:[],courses:[],goals:[],care:[],projects:[],shotLists:[],locations:[],projectMilestones:[]});
+  const workspacePlan=p=>{const b=blank();return Object.fromEntries(Object.keys(b).map(k=>[k,sections[k]?sections[k].normalize(p[k]):Array.isArray(p[k])?JSON.parse(JSON.stringify(p[k])):b[k]]));};
+  const selectedProject=()=>{const id=window.MonseStudioRecords?.selectedProjectId?.();return shotCore?.projectId(id)?id:null;};
+  const listFor=(key,plan,id)=>sections[key].normalize(plan[key]).find(x=>x.projectId===id)?.items||[];
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   function notifyShotSave(){window.dispatchEvent(new Event('monse-shot-save-state'));}
 
@@ -79,17 +98,17 @@
   });
   $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
   document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
-  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;basePlan={};shotNotice=null;save.disabled=true;academics?.clear();locations?.clear();message('Opening private workspace…');
+  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;academics?.clear();locations?.clear();message('Opening private workspace…');
     try{const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Verified owner sign-in required.');const id=u.data.user.id,role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Owner access required.');const row=await client.from('studio_owner_workspace').select('plan,updated_at').eq('owner_id',id).maybeSingle();if(row.error)throw Error('Could not load saved workspace.');if(run!==epoch||w.hidden)return;basePlan=row.data?.plan||{};state=workspacePlan(basePlan);owner=id;db=client;stamp=row.data?.updated_at||null;render();save.disabled=false;message('Private workspace loaded.');}catch(e){if(run===epoch&&!w.hidden)message(e.message);}
   }
-  async function persist(only=null){
+  async function persist(only=null,key=null){
     if(!state||!owner||w.hidden||saving)return;
     if(typeof only!=='string')only=null;
-    if(only&&selectedShotProject()!==only)return;
+    if(only&&(!sections[key]||selectedProject()!==only))return;
     const run=epoch,next=new Date().toISOString(),current=JSON.parse(JSON.stringify(state));
-    if(only)shotNotice=null;
+    if(only)projectNotice=null;
     try{
-      const plan=only?{...basePlan,shotLists:shotCore.replace(basePlan.shotLists,only,listFor(current,only))}:{...basePlan,...current};
+      const plan=only?{...basePlan,[key]:sections[key].replace(basePlan[key],only,listFor(key,current,only))}:{...basePlan,...current};
       // PostgreSQL JSON text adds whitespace; leave headroom below the existing 500,000-byte check.
       if(new TextEncoder().encode(JSON.stringify(plan)).byteLength>440000)throw Error('The private workspace is nearly full. Remove old entries before saving.');
       saving=true;save.disabled=true;message('Saving privately…');
@@ -100,30 +119,32 @@
       if(result.error||!result.data)throw Error('Save failed or another session changed the workspace. Reload before retrying.');
       stamp=result.data.updated_at;basePlan=plan;
       dirty=!same(state,workspacePlan(basePlan));
-      if(only)shotNotice={id:only,text:'Shot list saved privately.'};
+      if(only)projectNotice={key,id:only,text:sections[key].name+' saved privately.'};
       message(dirty?'Previous edits saved; more edits remain.':'Saved privately.');
     }catch(e){
-      if(run===epoch){if(only)shotNotice={id:only,text:e.message};message(e.message);}
+      if(run===epoch){if(only)projectNotice={key,id:only,text:e.message};message(e.message);}
     }finally{if(run===epoch){saving=false;save.disabled=false;notifyShotSave();}}
   }
-  if(shotCore)window.MonsePrivateProjectShots=Object.freeze({
+  const projectBridge=key=>Object.freeze({
     get(){
-      const id=selectedShotProject();if(!id||w.hidden)return null;
+      const id=selectedProject();if(!id||w.hidden)return null;
       if(!state||!owner)return {projectId:id,ready:false,items:[],status:status.textContent};
-      const items=listFor(state,id),changed=!same(items,listFor(basePlan,id));
-      return {projectId:id,ready:true,items,changed,saving,status:saving?'Saving privately…':shotNotice?.id===id?shotNotice.text:changed?'Unsaved changes in this shot list.':''};
+      const items=listFor(key,state,id),changed=!same(items,listFor(key,basePlan,id));
+      return {projectId:id,ready:true,items,changed,saving,status:saving?'Saving privately…':projectNotice?.id===id&&projectNotice.key===key?projectNotice.text:changed?'Unsaved changes.':''};
     },
     stage(id,items){
-      if(!state||!owner||w.hidden||saving||selectedShotProject()!==id)throw Error('Select an authorized project and wait for its workspace.');
-      state.shotLists=shotCore.replace(state.shotLists,id,items);shotNotice=null;edit();
+      if(!state||!owner||w.hidden||saving||selectedProject()!==id)throw Error('Select an authorized project and wait for its workspace.');
+      state[key]=sections[key].replace(state[key],id,items);projectNotice=null;edit();
     },
-    async save(id){if(selectedShotProject()===id)await persist(id);}
+    async save(id){if(selectedProject()===id)await persist(id,key);}
   });
+  if(sections.shotLists)window.MonsePrivateProjectShots=projectBridge('shotLists');
+  if(sections.projectMilestones)window.MonsePrivateProjectMilestones=projectBridge('projectMilestones');
   $('ownerCalendarExport')?.addEventListener('click',()=>{if(!state||w.hidden)return;const items=state.tasks.filter(t=>!t.done&&/^\d{4}-\d{2}-\d{2}$/.test(t.due));if(!items.length)return message('No unfinished dated tasks to export.');const escape=v=>String(v).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Monse Media//Private task export//EN','CALSCALE:GREGORIAN'];for(const t of items){const d=t.due.replaceAll('-',''),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');lines.push('BEGIN:VEVENT','UID:'+t.id+'@monsemedia.local','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d,'SUMMARY:'+escape(t.category+' · '+t.title),'DESCRIPTION:Private workspace task; verify calendar reminder settings.','END:VEVENT');}lines.push('END:VCALENDAR');const url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})),a=E('a');a.href=url;a.download='monse-private-tasks.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Calendar export prepared. Import it into your calendar and choose notification settings.');});
   save.addEventListener('click',persist);document.querySelectorAll('[data-owner-save]').forEach(b=>b.addEventListener('click',persist));$('ownerPlanReload').addEventListener('click',()=>{if(!dirty||confirm('Discard unsaved workspace edits and reload?'))load();});
   const importForm=$('ownerInquiryImport'),importStatus=$('ownerInquiryStatus');
   importForm.addEventListener('submit',async e=>{e.preventDefault();if(w.hidden||!importForm.reportValidity()||!confirm('Create a private pending project from this previous inquiry? No email will be sent.'))return;const btn=importForm.querySelector('button[type=submit]');btn.disabled=true;importStatus.textContent='Importing…';try{const data=Object.fromEntries(new FormData(importForm));const r=await window.MonseAPI.request('/api/admin/inquiries/import','POST',data);if(w.hidden)return;importStatus.textContent=r.existing?'This inquiry is already in Studio.':'Imported into pending Studio inquiries.';importForm.reset();$('refreshProjects').click();}catch(e){if(!w.hidden)importStatus.textContent=e.message;}finally{btn.disabled=false;}});
   window.MonseDesktopWorkspace=Object.freeze({snapshot(){return !w.hidden&&state?{tasks:state.tasks.map(t=>({...t})),goals:state.goals.map(g=>({...g})),care:state.care.map(g=>({next:g.next}))}:null;},toggle(id,done){if(!state||w.hidden)return;const t=state.tasks.find(x=>x.id===id);if(t)toggleTask(t,Boolean(done));}});
-  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;basePlan={};shotNotice=null;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();locations?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
+  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();locations?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
   new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(state)renderTasks();}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();

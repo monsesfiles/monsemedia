@@ -42,7 +42,7 @@ test('real owner workspace bridge stages and saves only the selected list with a
       }
     })}};
   ctx.window=ctx;vm.createContext(ctx);
-  for(const file of ['studio-owner-core.js','studio-shot-list-core.js','studio-owner-workspace.js'])vm.runInContext(read(file),ctx);
+  for(const file of ['studio-owner-core.js','studio-shot-list-core.js','studio-milestones-core.js','studio-owner-workspace.js'])vm.runInContext(read(file),ctx);
   await tick();
   const api=ctx.MonsePrivateProjectShots;
   assert.equal(api.get().ready,true);
@@ -59,8 +59,18 @@ test('real owner workspace bridge stages and saves only the selected list with a
   assert.equal(ctx.MonseDesktopWorkspace.snapshot().tasks[0].done,true);
   assert.equal(api.get().changed,false);assert.match(api.get().status,/saved privately/i);
   selection=B;assert.equal(api.get().changed,true);assert.equal(api.get().items[0].text,'Unsaved other');
+  const milestones=ctx.MonsePrivateProjectMilestones;
+  selection=A;
+  milestones.stage(A,[{key:'edit',due:'2027-02-01',done:false},{key:'deliver',done:true}]);
+  await milestones.save(A);
+  assert.equal(writes.length,2);
+  assert.deepEqual(writes[1].row.plan.shotLists,writes[0].row.plan.shotLists);
+  assert.deepEqual(writes[1].row.plan.projectMilestones,[{projectId:A,items:[{key:'edit',due:'2027-02-01',done:false},{key:'deliver',due:'',done:true}]}]);
+  assert.equal(milestones.get().changed,false);
+  selection=B;
+  assert.equal(milestones.get().items.length,0);
   locked=true;await api.save(B);assert.match(api.get().status,/another session/);assert.equal(api.get().changed,true);
-  workspace.hidden=true;observers[0]();assert.equal(api.get(),null);await api.save(B);assert.equal(writes.length,2);
+  workspace.hidden=true;observers[0]();assert.equal(api.get(),null);await api.save(B);assert.equal(writes.length,3);
   workspace.hidden=false;allow=false;observers[0]();await tick();assert.equal(api.get().ready,false);
 });
 test('Studio integration sits in the existing authorized project panel',()=>{

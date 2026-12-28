@@ -343,6 +343,8 @@ const publicFiles = new Set([
     "studio-creative-desk.js",
     "studio-shot-list-core.js",
     "studio-shot-list-ui.js",
+    "studio-milestones-core.js",
+    "studio-milestones-ui.js",
     "studio-attention.js",
     "studio-personal-scenarios.js",
     "studio-capacity-core.js",
