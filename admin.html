@@ -103,7 +103,17 @@
 #studioDesktop > #aceBriefing::before,#studioDesktop > #aceBriefing::after{border:0!important;box-shadow:none!important}
 #studioNotificationInbox.ops-inactive,#studioDesktop.ops-inactive{display:none!important}
 </style>
-</head>
+<style id="ash-neutral-chat">
+#aceDialog{background:#171717!important;border:1px solid #383838!important;color:#f5f5f5;box-shadow:0 18px 70px #0008}
+#aceDialog .ace-header,#aceDialog .ace-content,#aceDialog #aceForm{background:#171717!important}
+#aceDialog .ace-header{border-color:#333!important}
+#aceDialog .ace-conversation{background:#171717!important;min-height:180px;border:0!important}
+#aceDialog .ash-chat-settings{border:1px solid #383838;border-radius:9px;padding:9px 12px;margin-bottom:10px;background:#202020}
+#aceDialog .ash-chat-settings>summary{cursor:pointer;color:#ddd;font-size:13px}
+#aceDialog .ace-secondary,#aceDialog .ace-mode,#aceDialog .ace-protocols,#aceDialog .ace-close{background:#252525!important;border-color:#414141!important;color:#eee!important}
+#aceDialog textarea,#aceDialog input:not([type=checkbox]):not([type=file]){background:#252525!important;border-color:#444!important;color:#fff}
+#aceDialog .ace-note,#aceDialog .ace-subtitle{color:#bdbdbd!important}
+</style></head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
     
@@ -1555,6 +1565,7 @@
 <script src="cinematic-noir.js?v=20261219-2" defer></script><dialog id="aceDialog" aria-labelledby="aceTitle">
   <header class="ace-header"><div class="ash-title-row"><span class="ash-avatar" aria-hidden="true"></span><div><h2 class="ace-title" id="aceTitle">Ash</h2><p class="ace-subtitle">Private studio assistant</p></div></div><button id="aceClose" class="ace-close" type="button" aria-label="Close Ash">×</button></header>
   <div class="ace-content">
+    <details class="ash-chat-settings"><summary>Connection settings</summary>
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
     <div class="ace-provider-row"><p id="aceProviderStatus" class="ace-note" role="status" aria-live="polite">Checking AI configuration…</p><button type="button" id="aceTestGroq" class="ace-secondary" disabled>Test Groq</button><button type="button" id="aceTestVision" class="ace-secondary" disabled>Test photo AI</button></div>
     <p id="aceCloudStatus" class="ace-local-status" role="status" hidden></p>
@@ -1565,15 +1576,17 @@
       <div id="studioGmailAccounts"></div>
     </details>
     <div id="aceSetup" hidden><p class="ace-note">Ash needs an encrypted Groq API key for conversations and a GitHub credential for website edit previews. Local studio commands and device voice settings remain available. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
+    </details>
     <form id="aceForm">
       <div class="ace-mode-row">
         <label for="aceMode" class="ace-label">Conversation mode</label>
         <select id="aceMode" class="ace-mode"><option value="ask">Chat with Ash</option><option value="draft">Write a response</option><option value="edit">Edit website</option></select>
       </div>
       <div class="ace-chat-tools" id="aceChatTools"><span>Conversation</span><button type="button" id="aceNewChat" class="ace-secondary">New chat</button></div>
-      <div class="ace-local-commands" aria-label="Local studio commands"><span>Studio commands · no cloud AI</span><div><button type="button" class="ace-secondary" data-ace-local="Studio briefing">Briefing</button><button type="button" class="ace-secondary" data-ace-local="Reminders">Reminders</button><button type="button" class="ace-secondary" data-ace-local="Pending inquiries">Inquiries</button><button type="button" class="ace-secondary" data-ace-local="Next session">Next session</button><button type="button" class="ace-secondary" data-ace-local="Active projects">Projects</button></div></div>
+      <details class="ash-chat-settings"><summary>Studio tools</summary><div class="ace-local-commands" aria-label="Local studio commands"><span>Studio commands · no cloud AI</span><div><button type="button" class="ace-secondary" data-ace-local="Studio briefing">Briefing</button><button type="button" class="ace-secondary" data-ace-local="Reminders">Reminders</button><button type="button" class="ace-secondary" data-ace-local="Pending inquiries">Inquiries</button><button type="button" class="ace-secondary" data-ace-local="Next session">Next session</button><button type="button" class="ace-secondary" data-ace-local="Active projects">Projects</button></div></div>
       <details class="ace-protocols"><summary>Find a Studio record</summary><p class="ace-note">Try “Find project named River,” “Find inquiry by type graduation,” “Find gallery named sunset,” or “Open calendar.” Only the records already loaded in this Studio are searched. No cloud AI, payment, or record changes.</p></details>
       <details id="aceProtocols" class="ace-protocols"><summary>Ash protocols</summary><p class="ace-note">Private routines based on loaded Studio records. No cloud AI or automatic changes.</p><div class="ace-protocol-buttons"><button type="button" class="ace-secondary" data-ace-protocol="Morning protocol">Morning</button><button type="button" class="ace-secondary" data-ace-protocol="Studio protocol">Studio</button><button type="button" class="ace-secondary" data-ace-protocol="Week ahead">Week ahead</button><button type="button" class="ace-secondary" data-ace-protocol="End of day protocol">End of day</button><button type="button" class="ace-secondary" data-ace-protocol="Creative protocol">Creative</button><button type="button" class="ace-secondary" data-ace-protocol="System diagnostics">Diagnostics</button></div></details>
+      </details>
       <div id="aceConversation" class="ace-conversation" aria-label="Conversation with Ash" role="log" aria-live="polite"></div>
       <div id="aceToneWrap" class="ace-tone" hidden><label for="aceTone" class="ace-label">Tone</label><select id="aceTone" class="ace-mode"><option value="professional">Professional</option><option value="kind">Kind &amp; warm</option><option value="friendly">Friendly</option><option value="firm">Firm &amp; respectful</option><option value="casual">Casual</option><option value="concise">Short &amp; direct</option></select></div>
       <div class="ace-attachment-area">
