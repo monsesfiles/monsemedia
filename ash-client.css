@@ -51,3 +51,14 @@
 @media (max-width: 1023px) {
   .dashboard-page .client-ash-launch { bottom: calc(12px + var(--ash-client-dock, 124px)); }
 }
+#clientAshDialog .ash-client-toolbox { padding: 6px 8px; border: 1px solid #604653; border-radius: 8px; }
+#clientAshDialog .ash-client-toolbox > details { padding: 4px 0; border-top: 1px solid #44313e; }
+#clientAshDialog .ash-client-toolbox summary { cursor: pointer; min-height: 40px; align-content: center; color: #f8dce2; }
+#clientAshDialog .ash-client-toolbox label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 5px 0; font: inherit; }
+#clientAshDialog .ash-client-toolbox label span { flex: 1; }
+#clientAshDialog .ash-client-toolbox input { width: auto; max-width: 100%; min-height: 40px; padding: 4px 7px; border-radius: 7px; }
+#clientAshDialog .ash-client-toolbox input[type=checkbox] { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; accent-color: #ae4b68; }
+#clientAshDialog .ash-client-toolbox select { max-width: 100%; min-height: 40px; background: #24171f; color: #fff8f3; border: 1px solid #94606b; border-radius: 7px; padding: 4px 7px; font: inherit; }
+
+#clientAshDialog .ash-client-topics summary { cursor: pointer; color: #f0c7cd; padding: 5px 0; font-size: 12px; }
+#clientAshDialog .ash-client-topics select { width: 100%; min-height: 44px; border-radius: 8px; background: #251a24; color: #fff9f6; border: 1px solid #94606b; padding: 5px; font-size: 16px; }
