@@ -55,15 +55,17 @@ document.addEventListener("DOMContentLoaded", () => {
         for(let i=0;i<first.getUTCDay();i++)grid.append(make("span"));
         for(let day=1;day<=last.getUTCDate();day++){
             const date=month+"-"+String(day).padStart(2,"0"),count=appointments.filter(a=>localDate(a.starts_at)===date).length;
-            const button=make("button",String(day),"studio-planner-day");button.type="button";
+            const shift=window.MonseWorkSchedule?.forDay(date)?.shift;
+            const button=make("button",String(day),"studio-planner-day");button.type="button";button.dataset.work=String(!!shift);if(shift)button.title=shift.label;
             button.dataset.booked=String(count>0);button.setAttribute("aria-pressed",String(date===selected));
             if(date===today)button.setAttribute("aria-current","date");
-            button.setAttribute("aria-label",prettyDate(date)+(count?", "+count+" confirmed session"+(count===1?"":"s"):""));
+            button.setAttribute("aria-label",prettyDate(date)+(count?", "+count+" confirmed session"+(count===1?"":"s"):"")+(shift?", "+shift.label:""));
             button.addEventListener("click",()=>{selected=date;renderCalendar();[...grid.querySelectorAll("button")].find(b=>b.textContent===String(day))?.focus();});
             grid.append(button);
         }
         $("plannerSelectedDate").textContent=prettyDate(selected);
         const list=$("plannerDayAppointments");list.replaceChildren();
+        const work=window.MonseWorkSchedule?.forDay(selected);if(work?.shift)list.append(make("p",work.shift.label,"studio-calendar-work"));else if(work&&!work.known)list.append(make("p","Work schedule not available."));
         if(calendarState!=="ready"){list.append(make("p",calendarState==="loading"?"Loading confirmed sessions…":"Calendar unavailable. Try refreshing."));return;}
         const sessions=appointments.filter(a=>localDate(a.starts_at)===selected);
         if(!sessions.length) list.append(make("p","No confirmed sessions."));
@@ -145,6 +147,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     new MutationObserver(()=>{if(workspace.hidden)close();else void open();}).observe(workspace,{attributes:true,attributeFilter:["hidden","class"]});
     window.addEventListener("monse:studio-schedule-updated",()=>{if(opened&&owner)void loadCalendar();});
+    window.addEventListener("monse-work-shifts-updated",()=>{if(opened&&!workspace.hidden)renderCalendar();});
     window.addEventListener("pagehide",close);
     if(!workspace.hidden)void open();
 });
+

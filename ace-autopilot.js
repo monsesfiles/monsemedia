@@ -148,6 +148,7 @@
     }
     if(pending===undefined)flags.push('Booking-change requests could not be checked.');
     else if(pending.length)flags.push(pending.length+' pending booking change request(s); review before confirming.');
+    const shift=window.MonseWorkSchedule?.forDay(date);if(shift?.shift){facts.push(shift.shift.label+' · private schedule');if(a.timezone===zone&&a.time&&a.time.slice(0,5)>=shift.shift.start&&a.time.slice(0,5)<shift.shift.end)flags.push('The confirmed appointment starts during your saved work shift. Review the conflict.');}else if(shift&&!shift.known)flags.push('Private work schedule could not be verified.');
     facts.push(forecastFor(date,p,a,now));
     return {facts,flags,gear:equipment(p),canDraft:!!(a.date&&a.time&&a.location&&a.timezone&&fmtTime(a.time)!=='Time not set'&&plan&&plan.stage!=='cancelled'&&plan.stage!=='delivered'&&pending&&pending.length===0&&flags.length===0)};
   }
@@ -222,9 +223,10 @@
     let displayed=0;
     for(let i=0;i<7;i++){
       const d=addDays(start,i),bookings=base.confirmed.filter(x=>x.date===d),tentative=base.tentative.filter(x=>(x.date<=d&&(x.end||x.date)>=d)&&(x.date===d||d===start)),deadlines=deadlineFacts.filter(x=>x.date===d),due=tasks.rows.filter(t=>t.due===d);
-      if(!bookings.length&&!tentative.length&&!deadlines.length&&!due.length)continue;
+      const shift=window.MonseWorkSchedule?.forDay(d)?.shift;
+      if(!bookings.length&&!tentative.length&&!deadlines.length&&!due.length&&!shift)continue;
       displayed++;
-      lines.push('',dateLabel(d));
+      lines.push('',dateLabel(d));if(shift)lines.push('• '+shift.label);
       if(sameStart(bookings))lines.push('• Overlapping recorded start times — review.');
       for(const x of bookings.slice(0,7)){lines.push('• Confirmed: '+appointmentText(x));links.set(x.p.id,projectLink(x.p));}
       for(const x of tentative.slice(0,5)){lines.push('• Tentative: '+tentativeText(x));links.set(x.p.id,projectLink(x.p));}
@@ -235,7 +237,8 @@
     if(!displayed)lines.push('No dated items found in the available records.');
     if(deadlinePlans===null)lines.push('Project deadlines could not be fully verified. Check the booking and payment inbox.');
     if(!tasks.known)lines.push('Private task checklist is not loaded.');
-    lines.push('','This is a planning view, not a booking reservation or an availability guarantee. Payment figures are owner-recorded; deposit and final balance deadlines can overlap. Work/class shifts and travel duration may not be tracked.');
+    if(!window.MonseWorkSchedule?.forDay(start)?.known)lines.push('Private work schedule was not verified.');
+    lines.push('','This is a planning view, not a booking reservation or an availability guarantee. Payment figures are owner-recorded; deposit and final balance deadlines can overlap. Class meeting times and travel duration may not be tracked.');
     return {text:lines.join('\n'),actions:[{label:'Open Studio calendar',href:calendarLink},{label:'Review business projects',href:'admin.html?section=business#studioProjects'},...Array.from(links.values()).slice(0,12)],speak:false};
   }
   async function answer(s,input,now=new Date()){
