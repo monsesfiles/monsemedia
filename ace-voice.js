@@ -13,18 +13,18 @@
   const supportCloud=!!(natural||briefNatural)&&typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
   let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null,deviceStartTimer=0;
-  const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1',voiceRejectionPref='monse-ace-groq-voice-rejected-v1';
-  const rejectionMessages={voice_model_access:'Groq did not grant access to its speech model.',voice_model_rejected:'Groq rejected its speech model or request.',voice_paid_required:'Groq speech requires paid access.'};
+  const naturalPref='monse-ash-elevenlabs-voice-consent-v1',groqVoicePref='monse-ash-elevenlabs-female-voice-v1',voiceRejectionPref='monse-ash-elevenlabs-voice-rejected-v1';
+  const rejectionMessages={voice_model_access:'ElevenLabs did not grant access to its speech model.',voice_model_rejected:'ElevenLabs rejected its speech model or request.',voice_paid_required:'ElevenLabs speech requires paid access.'};
   const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a male English (UK) voice, such as enhanced Daniel or Oliver if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
-  const groqVoices={hannah:'Hannah',diana:'Diana',autumn:'Autumn'};
-  const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'hannah';
+  const groqVoices={nathaniel:'Nathaniel'};
+  const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'nathaniel';
   const pref='monse-ash-british-male-voice-v1',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
   function set(key,val){try{localStorage.setItem(key,val);}catch{}}
   function inform(message,error=false){status.textContent=message;status.dataset.error=String(error);}
   const voiceId=v=>v.voiceURI||v.name;
   function useNatural(){return cloudEnabled&&supportCloud&&get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));}
-  function rejectionNote(){if(!natural&&!briefNatural)return '';if(!cloudEnabled)return 'Groq speech is paused until speech-model access is verified. Chat and photo AI are unaffected. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Groq speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
+  function rejectionNote(){if(!natural&&!briefNatural)return '';if(!cloudEnabled)return 'ElevenLabs speech is paused until speech-model access is verified. Chat and photo AI are unaffected. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' ElevenLabs speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
   function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!cloudEnabled||!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
   function changeNatural(e){if(!cloudEnabled){syncNatural();return;}if(e.target.checked)set(voiceRejectionPref,'');set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
@@ -40,7 +40,7 @@
     if(voiceLabel)voiceLabel.hidden=!available;
   }
   function loadVoices(){
-    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));showDeviceSelector(false);test.disabled=false;toggle.disabled=!supportCloud;return;}
+    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'ElevenLabs '+groqVoices[getGroqVoice()]+' is selected for short English speech; British English.':'Try a browser with installed device speech support. '+deviceHelp));showDeviceSelector(false);test.disabled=false;toggle.disabled=!supportCloud;return;}
     // Never automatically select a female, unknown or network-backed voice.
     try{voices=globalThis.MonseAshVoice?.list(synth)||[];}catch{voices=[];}
     const wanted=get(pref)||selected;selected=voices.some(v=>voiceId(v)===wanted)?wanted:'';
@@ -48,7 +48,7 @@
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
     voiceSelect.value=selected;showDeviceSelector(voices.length>0);
     const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. Ash will never use an unverified voice fallback.':'No recognised British male voice is installed. '+deviceHelp;
-    voiceAvailability(rejectionNote()+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':(voices.length?'British device voice selected. No cloud AI usage. ':'Device speech needs setup. No cloud AI usage. '))+note);
+    voiceAvailability(rejectionNote()+(useNatural()?'ElevenLabs '+groqVoices[getGroqVoice()]+' selected for short English speech (British voice). Long and private local replies use device voice. ':(voices.length?'British device voice selected. No cloud AI usage. ':'Device speech needs setup. No cloud AI usage. '))+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
   function unlockAudio(){
@@ -125,7 +125,7 @@
   function playing(op){
     if(cloudOp!==op)return;
     clearTimeout(op.timer);op.phase='playing';
-    voiceAvailability('Groq '+groqVoices[getGroqVoice()]+' voice is connected. British accent is not guaranteed.');op.report?.('playing');
+    voiceAvailability('ElevenLabs '+groqVoices[getGroqVoice()]+' voice is connected. ');op.report?.('playing');
   }
   function playNative(op){
     if(cloudOp!==op||workspace.hidden)return;
@@ -176,16 +176,16 @@
         const client=await window.MonseAPI.deliveryClient();const {data,error}=await client.auth.getSession();
         if(error||!data?.session?.access_token)throw Error('Sign in to the studio again to restore Ash’s voice.');
         if(cloudOp!==op||workspace.hidden)return;
-        const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak_groq',text,voice:getGroqVoice(),consent:true}),signal:op.controller.signal});
+        const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak_elevenlabs',text,voice:getGroqVoice(),consent:true}),signal:op.controller.signal});
         if(!result.ok){
           let data=null;try{data=await result.json();}catch{}
           const messages={
-            voice_binding_missing:'Groq voice is not configured in this deployment.',
-            voice_provider_unavailable:'Groq voice could not complete the request.',
-            voice_model_access:'Groq did not grant access to its speech model.',
-            voice_model_rejected:'Groq rejected its speech model or request.',
-            voice_text_too_long:'This reply is too long for Groq voice.',
-            voice_refresh_required:'Refresh Ash to use Groq voice.',
+            voice_binding_missing:'ElevenLabs voice is not configured in this deployment.',
+            voice_provider_unavailable:'ElevenLabs voice could not complete the request.',
+            voice_model_access:'ElevenLabs did not grant access to its speech model.',
+            voice_model_rejected:'ElevenLabs rejected its speech model or request.',
+            voice_text_too_long:'This reply is too long for ElevenLabs voice.',
+            voice_refresh_required:'Refresh Ash to use ElevenLabs voice.',
             voice_rate_limit:'The voice service has reached a limit. Please try again later.',
             voice_invalid_response:'The voice service sent audio in an unsupported format.',
             auth_service_unavailable:'Ash could not reach the studio authentication service. Please retry in a moment.',
@@ -237,9 +237,9 @@
       return true;
     }
     stopListening(true);cancelSpeech();
-    // Never spend more than four Groq speech requests for a reply. Local
+    // Never spend more than four ElevenLabs speech requests for a reply. Local
     // protocols always stay on-device; a long reply is not silently truncated.
-    if(selectedCloud&&!cloud){const reason='This reply is longer than the Groq voice limit. Using your British device voice.';inform(reason);return speakDevice(line,briefing,reason,manual);}
+    if(selectedCloud&&!cloud){const reason='This reply is longer than the ElevenLabs voice limit. Using your British device voice.';inform(reason);return speakDevice(line,briefing,reason,manual);}
     return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing,'',manual);
   }
   document.addEventListener('ace:briefing-read',event=>{
