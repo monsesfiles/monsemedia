@@ -226,14 +226,14 @@
     history($('productionHistory'),records,voidPayment);window.MonseWorkflow?.financialDownloads($('productionHistory'),project,plan,records);busy(false);
   }
   async function loadAdmin(id){
-    if(!admin)return;resetAdmin();selectedProject=id;const token=adminEpoch;admin.hidden=false;$('productionReload').disabled=false;setStatus('Loading saved project records…');
+    if(!admin)return;admin.querySelector('.creative-direction-board')?.remove();resetAdmin();selectedProject=id;const token=adminEpoch;admin.hidden=false;$('productionReload').disabled=false;setStatus('Loading saved project records…');
     try{
       const {s}=await getDb(true);
       const project=take(await s.from('projects').select('id,name,email,account_id,portfolio_permission').eq('id',id).single());
       const plan=take(await s.from('project_production').select('*').eq('project_id',id).maybeSingle());
       const records=plan?await readPayments(s,id):[];
       if(token!==adminEpoch)return;
-      context={s,id,plan,records,token,project};paintAdmin();$('productionDate').value=localDate();
+      context={s,id,plan,records,token,project};paintAdmin();admin.querySelector('.creative-direction-board')?.remove();window.MonseDirection?.mount(admin,s,id,true);$('productionDate').value=localDate();
       setStatus(plan?'Saved project tracking loaded.':'No tracking record yet. Save a stage or quote to begin.');
     }catch(e){if(token===adminEpoch)setStatus('Project tracking unavailable. Existing project controls still work.');}
   }
@@ -345,14 +345,14 @@
       for(const [id,p] of unique){
         const plan=take(await s.from('project_production').select('*').eq('project_id',id).eq('client_visible',true).maybeSingle());
         if(token!==clientEpoch)return;
-        if(!plan)continue;
+        if(!plan){const card=E('article',null,'production-client-card');card.append(E('h3',p.event_type||p.service||'Creative project'));window.MonseDirection?.mount(card,s,id);cards.push(card);continue;}
         const records=await readPayments(s,id);if(token!==clientEpoch)return;
         const card=E('article',null,'production-client-card');
         card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p',tr('Estimated delivery: ','Entrega estimada: ')+dateLabel(plan.delivery_due),'production-muted'));
         paymentSummary(card,plan,records,p);
         const details=E('details');details.append(E('summary',tr('Payment history & receipts','Historial de pagos y recibos')+' · '+records.filter(r=>!r.voided_at).length));const entries=E('div');history(entries,records);details.append(entries);window.MonseWorkflow?.financialDownloads(details,p,plan,records);card.append(details);
         const timeline=E('details');timeline.append(E('summary',tr('Project timeline','Cronograma del proyecto')));const step=E('div');progress(step,plan.stage);timeline.append(step);card.append(timeline);
-        cards.push(card);
+        window.MonseDirection?.mount(card,s,id);cards.push(card);
       }
       if(token!==clientEpoch)return;
       list.replaceChildren(...cards);status.textContent=cards.length?'':'No project tracking has been shared by the studio yet.';
