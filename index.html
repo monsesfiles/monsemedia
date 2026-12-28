@@ -217,6 +217,8 @@
 <style>.home-page .hero .pi-replay{position:absolute;right:5%;bottom:65px;z-index:6;color:white;background:#09090980;margin:0}</style>
 <style>
 #monse-logo-intro[hidden]{display:none!important}
+/* The globally fixed sound button must not cover the intro's skip control. */
+body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
 /* Frosted-glass logo opening; the original mark and rotation stay intact. */
 #monse-logo-intro{position:fixed;inset:0;z-index:100000;background-color:#e8e7e3;background-image:radial-gradient(ellipse at 50% 48%,#f9f8f38c 0%,#f9f8f32b 40%,transparent 72%),linear-gradient(135deg,#ffffff26,#e4ebef1a),url("images/monse-intro-glass.webp");background-size:cover;background-position:center,center,center 42%;background-repeat:no-repeat;display:grid;place-items:center;perspective:1000px;transition:opacity .45s ease}
 #monse-logo-intro.is-leaving{opacity:0;pointer-events:none}
