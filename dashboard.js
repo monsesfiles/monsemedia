@@ -122,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function lock(reason, error = false) {
         window.MonseProduction?.resetClient();
+        window.MonseDirection?.resetClient();window.MonseVault?.reset();window.MonsePrint?.close();
 
         active = false;
 
@@ -1153,6 +1154,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         show("dashboardWorkspace", true);
         window.MonseProduction?.loadClient(data);
+        window.MonseDirection?.mountClient(data);window.MonseVault?.projects(data.past);
 
     }
 
