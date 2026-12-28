@@ -21,17 +21,31 @@
     if(s){
       const all=s.tasks.filter(t=>!t.done),due=all.filter(t=>inRange(t.due)),overdue=all.filter(t=>t.due&&t.due<today);
       const categories=['Business','School','Finances','Ash','Personal'];
-      notes.push('Private workspace: '+plural(due.length,'task')+' due '+(scope==='daily'?'today':scope==='weekly'?'in the next seven days':'by month end')+'; '+plural(overdue.length,'task')+' overdue.');
+      const taskParts=[];
+      if(due.length)taskParts.push(plural(due.length,'task')+' due '+(scope==='daily'?'today':scope==='weekly'?'in the next seven days':'by month end'));
+      if(overdue.length)taskParts.push(plural(overdue.length,'task')+' overdue');
+      if(taskParts.length)notes.push('Private workspace: '+taskParts.join('; ')+'.');
       const split=categories.map(k=>[k,due.filter(t=>t.category===k).length]).filter(([,n])=>n).map(([k,n])=>k+': '+n);
       if(split.length)notes.push('Due by category: '+split.join(', ')+'.');
       const care=(s.care||[]).filter(t=>inRange(t.next)).length,goals=(s.goals||[]).filter(t=>Number(t.progress)<100&&inRange(t.due)).length;
-      if(care||goals)notes.push('Scheduled care entries: '+care+'. Goal target dates: '+goals+'. These may also be in your tasks.');
+      const extra=[];if(care)extra.push('Scheduled care entries: '+care+'.');if(goals)extra.push('Goal target dates: '+goals+'.');
+      if(extra.length)notes.push(extra.join(' ')+' These may also be in your tasks.');
     }else if(period)notes.push('Your private workspace is not loaded yet.');
     const f=window.MonseFinanceLocal?.briefing?.(today,end);
-    if(f)notes.push('Current monthly ledger: '+f.completed+' of '+f.total+' planned payments marked complete; '+f.due+' unpaid due in this period, '+f.overdue+' overdue.');
+    if(f){
+      const ledger=[];
+      if(f.completed)ledger.push(f.completed+' of '+f.total+' planned payments marked complete');
+      if(f.due)ledger.push(f.due+' unpaid due in this period');
+      if(f.overdue)ledger.push(f.overdue+' overdue');
+      if(ledger.length)notes.push('Current monthly ledger: '+ledger.join(', ')+'.');
+    }
     else if(period)notes.push('No current-month ledger is available for this briefing.');
-    const b=window.MonseWorkflow?.briefing?.();if(b)notes.push(b.pending+' booking change request(s) awaiting review. '+b.due+' unpaid deadline(s) due or overdue.');
-    const unread=window.MonseNotifications?.unread?.();if(Number.isInteger(unread))notes.push(unread+' unread Studio notification(s).');
+    const b=window.MonseWorkflow?.briefing?.();
+    if(b){
+      if(b.pending)notes.push(b.pending+' booking change request(s) awaiting review.');
+      if(b.due)notes.push(b.due+' unpaid deadline(s) due or overdue.');
+    }
+    const unread=window.MonseNotifications?.unread?.();if(Number.isInteger(unread)&&unread>0)notes.push(unread+' unread Studio notification(s).');
     return notes;
   }
   window.addEventListener('monse-workflow-updated',()=>refresh());
@@ -71,13 +85,14 @@
     if(!active||workspace.hidden)return;
     const label=timeGreeting();greeting=label+', '+chosenName+'.';heading.textContent=greeting;
     const {counts:c,tasks,nextTime,nextReady}=data(),notes=[];
-    if(c.inquiries!==null)notes.push(c.inquiries===0?'You have no new pending inquiries.':'You have '+plural(c.inquiries,'new pending inquiry','new pending inquiries')+' to review.');
-    if(c.sessions!==null)notes.push(c.sessions===0?'No sessions are currently scheduled.':c.sessions===1?'You have one confirmed session coming up.':'You have '+plural(c.sessions,'upcoming confirmed session')+'.');
+    if(c.inquiries)notes.push('You have '+plural(c.inquiries,'new pending inquiry','new pending inquiries')+' to review.');
+    if(c.sessions)notes.push(c.sessions===1?'You have one confirmed session coming up.':'You have '+plural(c.sessions,'upcoming confirmed session')+'.');
     if(nextTime)notes.push('Your next session is '+nextTime.replace(/\s*CT$/i,' Central time')+'.');
-    if(c.active!==null&&c.galleries!==null)notes.push((c.active===0?'There are no active projects right now.':'You have '+plural(c.active,'active project')+'.')+' '+(c.galleries===0?'No galleries have been delivered yet.':c.galleries===1?'One gallery has been delivered.':plural(c.galleries,'gallery','galleries')+' have been delivered.'));
-    else if(c.active!==null)notes.push('You have '+plural(c.active,'active project')+'.');
-    else if(c.galleries!==null)notes.push('You have '+plural(c.galleries,'delivered gallery','delivered galleries')+'.');
-    if(tasks!==null){notes.push(tasks.length?'Your planner has '+plural(tasks.length,'unfinished task')+'. '+(tasks.slice(0,3).map((task,i)=>(i+1)+'. '+task+'.').join(' '))+(tasks.length>3?' Visit your planner for the rest.':''):'Your planner has no unfinished tasks.');}
+    const projects=[];
+    if(c.active)projects.push('You have '+plural(c.active,'active project')+'.');
+    if(c.galleries)projects.push(c.galleries===1?'One gallery has been delivered.':plural(c.galleries,'gallery','galleries')+' have been delivered.');
+    if(projects.length)notes.push(projects.join(' '));
+    if(tasks!==null&&tasks.length)notes.push('Your planner has '+plural(tasks.length,'unfinished task')+'. '+(tasks.slice(0,3).map((task,i)=>(i+1)+'. '+task+'.').join(' '))+(tasks.length>3?' Visit your planner for the rest.':''));
     notes.push(...workspaceNotes());
     const current={...c,tasks:tasks===null?null:tasks.length};
     const labels={inquiries:'pending inquiries',sessions:'upcoming sessions',active:'active projects',galleries:'delivered galleries',tasks:'unfinished planner tasks'};
@@ -88,6 +103,7 @@
     const ready=Object.values(c).every(v=>v!==null)&&tasks!==null&&nextReady;
     const timedOut=Date.now()-loadingSince>=8000;
     if(!ready)notes.push(timedOut?'Some studio information could not be confirmed yet. Refresh the dashboard to check it.':'I’m still checking the remaining studio information.');
+    if(ready&&!notes.length)notes.push('Nothing needs your attention right now.');
     const clothing=$('studioWeatherClothing')?.textContent?.trim();
     if(clothing&&/^Today/.test($('studioWeatherDate')?.textContent||'')){notes.push('Weather: '+clothing);if(/saved forecast/i.test($('studioWeatherStatus')?.textContent||''))notes.push('This is based on a saved forecast.');}
     body=notes.join(' ');
