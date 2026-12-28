@@ -7,7 +7,7 @@ async function rows(s,table,cols,decorate=q=>q){const result=[];for(let from=0;;
 function fileInput(){const f=input('file');f.accept='image/jpeg,image/png,image/webp';return f;}
 async function comparisons(s,host){
  const message=status(),list=e('div',null,'mm-list'),form=e('form'),fields=e('div',null,'mm-fields'),preview=e('div'),gallery=select({'':'Choose an approved gallery'}),photo=select({'':'Choose the finished photograph'}),original=fileInput(),title=input(),category=select(cats),order=input('number'),consent=input('checkbox'),prepare=button('Preview comparison'),save=button('Publish comparison'),reload=button('Refresh',null,true);
- title.required=true;order.min='0';order.max='10000';order.value='0';original.required=true;gallery.required=photo.required=true;
+ title.required=true;order.min='0';order.max='10000';order.step='1';order.required=true;order.value='0';original.required=true;gallery.required=photo.required=true;
  const check=field('I have separate written permission to publicly show BOTH the original and edited photograph.',consent);check.className='mm-check';
  fields.append(field('Approved gallery',gallery),field('Finished photograph',photo),field('Upload original photograph',original),field('Public caption (no client-identifying information)',title),field('Category',category),field('Display order (lower first)',order));
  const actions=e('div',null,'mm-actions');actions.append(prepare,save,reload);save.disabled=true;
@@ -47,8 +47,10 @@ async function comparisons(s,host){
   const a=before.width/before.height,b=after.width/after.height;if(Math.abs(a/b-1)>.025)throw Error('The two images have different crops. Match their aspect ratios before using the slider.');
   prepared={before,after,src,f};objectUrls=[URL.createObjectURL(before.blob),URL.createObjectURL(after.blob)];preview.append(comparison(...objectUrls,title.value.trim()));message.textContent='Review the alignment and confirm permission before publishing.';
  });
- save.onclick=()=>guarded(async()=>{
-  if(!prepared||!consent.checked||!form.reportValidity())return;
+ save.onclick=()=>{
+  if(busy||!prepared||!consent.checked||!form.reportValidity())return;
+  if(!title.value.trim()){message.textContent='Enter a public caption before publishing.';return;}
+  return guarded(async()=>{
   if(!confirm('Publish BOTH versions publicly on Monse Media? Visitors can save published copies.'))return;
   const id=crypto.randomUUID(),{before,after,src,f}=prepared;
   let created=false;try{
@@ -58,10 +60,10 @@ async function comparisons(s,host){
    take(await s.from('studio_comparisons').update({published:true}).eq('id',id).select('id').single());
   }catch(err){if(created){const check=await s.from('studio_comparisons').select('published').eq('id',id).maybeSingle();if(!check.error&&check.data&&!check.data.published){await s.from('studio_comparisons').delete().eq('id',id);await bucket.remove([id+'/before.jpg',id+'/after.jpg']);}}throw err;}
   form.reset();files.clear();photo.replaceChildren(new Option('Choose the finished photograph',''));clearPreview();await render();message.textContent='Comparison published.';
- });
+ });};
  async function render(){
   list.replaceChildren();const records=await rows(s,'studio_comparisons','id,title,category,position,published',q=>q.order('position').order('created_at'));if(!records.length){list.append(e('p','No comparisons yet.'));return;}
-  for(const row of records){const article=e('article',null,'mm-item'),label=e('p',row.published?'Marked published — still subject to source permission':'Unpublished'),t=input(),cat=select(cats),pos=input('number');t.value=row.title;t.required=true;cat.value=row.category;pos.value=row.position;pos.min='0';pos.max='10000';
+  for(const row of records){const article=e('article',null,'mm-item'),label=e('p',row.published?'Marked published — still subject to source permission':'Unpublished'),t=input(),cat=select(cats),pos=input('number');t.value=row.title;t.required=true;cat.value=row.category;pos.value=row.position;pos.min='0';pos.max='10000';pos.step='1';pos.required=true;
    const a=e('div',null,'mm-fields');a.append(field('Caption',t),field('Category',cat),field('Order',pos));const actions=e('div',null,'mm-actions');
    const edit=button('Save details',()=>guarded(async()=>{if(!t.reportValidity()||!pos.reportValidity())return;take(await s.from('studio_comparisons').update({title:t.value.trim(),category:cat.value,position:Number(pos.value)}).eq('id',row.id).select('id').single());await render();message.textContent='Comparison details saved.';}));
    const toggle=button(row.published?'Unpublish':'Publish',()=>guarded(async()=>{if(!row.published&&!confirm('Confirm current written permission for BOTH versions before republishing.'))return;take(await s.from('studio_comparisons').update({published:!row.published}).eq('id',row.id).select('id').single());await render();message.textContent=row.published?'Unpublished. Previously issued URLs can remain usable briefly.':'Published.';}),true);
