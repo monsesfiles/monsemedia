@@ -493,6 +493,22 @@
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"><link rel="stylesheet" href="ash-avatar.css?v=1">
 <link rel="stylesheet" href="ash-client.css?v=5">
+<style id="private-journey-refresh">
+body.dashboard-page.noir-space .dashboard-main{--mm-bg:#050505;--mm-ink:#fff;--mm-champ:#d83a3e;--mm-line:#363636;background:#050505}
+body.dashboard-page.noir-space .dashboard-main .dashboard-hero{min-height:220px;border:0;padding:32px 20px;box-shadow:none}
+body.dashboard-page.noir-space .dashboard-main .dashboard-hero h1{font-family:Georgia,serif;font-weight:600;font-size:clamp(32px,4vw,52px);color:#fff}
+body.dashboard-page.noir-space .dashboard-main .eyebrow{color:#e17b7d;text-transform:uppercase;letter-spacing:.14em;font-size:11px}
+body.dashboard-page.noir-space .dashboard-main :is(.panel,.delivery-panel,.dashboard-stat){background:#181818!important;border:1px solid #343434;border-top:2px solid #a82c30;padding:22px;box-shadow:none;border-radius:0}
+body.dashboard-page.noir-space .dashboard-main :is(.panel,.delivery-panel) h2{font-family:Georgia,serif;font-weight:600;color:#fff;text-transform:none;letter-spacing:0}
+body.dashboard-page.noir-space .dashboard-main .noir-client-sections{gap:20px}
+body.dashboard-page.noir-space .dashboard-main :is(a.secondary,button.secondary){border-color:#963236!important;color:#fff!important}
+body.dashboard-page.noir-space .dashboard-main :is(a.secondary,button.secondary):hover{background:#a91f25!important;color:#fff!important}
+body.dashboard-page:not(.mm-gallery-view) #deliveredGalleries,body.dashboard-page:not(.mm-gallery-view) #history,body.dashboard-page:not(.mm-gallery-view) .dashboard-stat:has(#galleryCount){display:none!important}
+body.dashboard-page.mm-gallery-view .dashboard-main > :not(#deliveredGalleries):not(.noir-client-sections):not(#dashboardMessage){display:none!important}
+body.dashboard-page.mm-gallery-view .noir-client-sections > :not(#history){display:none!important}
+@media(max-width:760px){body.dashboard-page.noir-space .dashboard-main :is(.panel,.delivery-panel,.dashboard-stat){padding:16px}}
+</style>
+<script>document.addEventListener("DOMContentLoaded",()=>{const sync=()=>document.body.classList.toggle("mm-gallery-view",["#deliveredGalleries","#history"].includes(location.hash));window.addEventListener("hashchange",sync);sync();});</script>
 </head>
 
 
@@ -543,7 +559,7 @@
             </p>
 
             <h1 id="accessHeading">
-                YOUR PRIVATE CREATIVE SPACE.
+                MONSE MEDIA / PRIVATE CLIENT EXPERIENCE.
             </h1>
 
             <p class="muted">
@@ -587,7 +603,7 @@
                         YOUR PRIVATE CREATIVE SPACE
                     </p>
 
-                    <h1 class="noir-welcome"><span class="noir-welcome-prefix">Welcome back,</span> <span class="noir-welcome-name"><span id="clientFirstName">Client</span>.</span></h1>
+                    <h1 class="noir-welcome">Your creative journey.</h1><p class="muted">Welcome back, <span id="clientFirstName">Client</span>.</p>
 
                     <p class="muted">
                         Your memories, your vision,
@@ -603,7 +619,7 @@
                 <div class="dashboard-actions">
                     <a href="booking.html" class="secondary noir-primary"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16 M4 12h16"/></svg><span>New booking</span><span class="dashboard-action-arrow" aria-hidden="true">→</span></a>
                     <a href="client-settings.html" class="secondary"><span>Account settings</span><span class="dashboard-action-arrow" aria-hidden="true">→</span></a>
-                    <a href="#deliveredGalleries" class="secondary"><span>My galleries</span><span class="dashboard-action-arrow" aria-hidden="true">→</span></a>
+                    
 
                     <button type="button"
                             id="dashboardLogout"
