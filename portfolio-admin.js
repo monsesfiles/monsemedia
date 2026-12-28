@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
  async function signed(bucket,paths){
   const result=new Map(),unique=[...new Set(paths.filter(Boolean))];
   for(let i=0;i<unique.length;i+=100){
-   const data=take(await s.storage.from(bucket).createSignedUrls(unique.slice(i,i+100),900))||[];
+   const data=take(await (bucket==="private-deliveries"?window.MonseDeliveryStorage?.privateBucket(s)||s.storage.from(bucket):s.storage.from(bucket)).createSignedUrls(unique.slice(i,i+100),900))||[];
    for(const item of data)if(item.signedUrl&&!item.error)result.set(item.path,item.signedUrl);
   }return result;
  }
@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     // Ask only for known preview object names. Older unsplit photos can use originals.
     const existing=new Set();
     for(let offset=0;;offset+=100){
-     const result=await s.storage.from(bucket).list(g.id,{limit:100,offset,sortBy:{column:"name",order:"asc"}});
+     const result=await (window.MonseDeliveryStorage?.privateBucket(s)||s.storage.from(bucket)).list(g.id,{limit:100,offset,sortBy:{column:"name",order:"asc"}});
      if(result.error)break;const batch=result.data||[];
      for(const x of batch)if(x.id&&x.name.endsWith(".preview.jpg"))existing.add(g.id+"/"+x.name);
      if(batch.length<100)break;
@@ -190,7 +190,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   finally{if(token===version){busy=false;renderPhotos();}}
  }
  async function sourceBlob(g,f){
-  const bucket=s.storage.from(g.type==="delivery"?"private-deliveries":"client-files");
+  const bucket=g.type==="delivery"?(window.MonseDeliveryStorage?.privateBucket(s)||s.storage.from("private-deliveries")):s.storage.from("client-files");
   const preview=previewPaths.get(f.id);
   if(g.type==="delivery"&&preview?.endsWith(".preview.jpg")){
    const r=await bucket.download(preview);if(!r.error&&r.data?.size)return new Blob([r.data],{type:"image/jpeg"});
@@ -289,3 +289,4 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   $("portfolioWorkspace").hidden=false;await loadGallery(picker.value);
  }catch(error){status(error.message==="Auth session missing!"?"Please sign in from the studio dashboard first.":error.message,true);}
 });
+

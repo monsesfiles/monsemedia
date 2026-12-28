@@ -181,3 +181,9 @@ Use the existing private owner workspace, financial ledger, academic and goals t
 ### Private Studio usability review — December 28
 - [x] Reorganized all eight Studio routes and reviewed connected owner pages (clients, galleries, portfolio editor, portfolio selections and palettes). Retained the restored floral Overview and private Ash, existing authenticated controls and client-facing ACE. Business now separates creative tools from client work; projects show booking/payment inbox only where relevant. Finance switches between budget, paycheck, debt/credit, savings and tax/document views without clearing unsaved inputs. School, personal, pet care and calendar have contextual jumps; gallery history, selected client services and photo selection precede secondary tools. Notifications have an owner-only unread filter. No data, contract, publication or payment behavior changes.
 - [ ] Confirm live authenticated layout on desktop and phone after deployment; verify representative saved forms, notification filtering and gallery navigation using owner-approved test records only.
+
+
+## Cloudflare storage transition — Dec 28, 2026
+- Added opt-in, private R2 direct-gallery upload/download pilot, authenticated owner adapter, signed rechecked media links, and 72-hour pilot access. Default routing/writes remain off; legacy Supabase galleries are unchanged. Physical deletion, existing media migration, project-based galleries, and live Cloudflare verification remain pending.
+- Added D1 shadow-staging schema and private local integrity/manifest verifier for delivery client/gallery/file metadata; no production D1 database or cutover yet. See `CLOUDFLARE-STORAGE-MIGRATION.md` for binding, test, cost and rollback steps.
+
