@@ -696,7 +696,12 @@ document.addEventListener("DOMContentLoaded",()=>{
 <script src="site-music.js?v=20261216-1" defer></script>
 <script src="footer-video.js?v=20261216-mobile-2" defer></script>
 <script>
-(()=>{const intro=document.getElementById('portfolio-intro'),hero=document.querySelector('.hero'),image=intro.querySelector('.pi-image'),copy=intro.querySelector('.pi-copy'),title=intro.querySelector('.pi-title'),kicker=intro.querySelector('.pi-kicker'),skip=intro.querySelector('.pi-skip'),progress=intro.querySelector('.pi-progress span');const replay=document.createElement('button');replay.type='button';replay.className='pi-replay';replay.textContent='REPLAY INTRO';hero.append(replay);
+(()=>{
+ // Keep the cinematic intro and its assets intact while the photo collection is incomplete.
+ // Set this to true only after Monsé approves showing the introduction again.
+ const HOMEPAGE_INTRO_ENABLED = false;
+ if (!HOMEPAGE_INTRO_ENABLED) return;
+ const intro=document.getElementById('portfolio-intro'),hero=document.querySelector('.hero'),image=intro.querySelector('.pi-image'),copy=intro.querySelector('.pi-copy'),title=intro.querySelector('.pi-title'),kicker=intro.querySelector('.pi-kicker'),skip=intro.querySelector('.pi-skip'),progress=intro.querySelector('.pi-progress span');const replay=document.createElement('button');replay.type='button';replay.className='pi-replay';replay.textContent='REPLAY INTRO';hero.append(replay);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:760px)');
 const frames=[['A MONSE MEDIA PRODUCTION','MONSE MONTES','images/meeeeeeefinal.jpg'],['MONSE MONTES','THE WOMAN BEHIND THE VISION.','images/Monse_montes6.jpg'],['PHOTOGRAPHY / FILM / DESIGN','CAPTURE. CREATE. DEFINE.','images/IMG_5510.jpeg'],['THE CREATIVE PROCESS','BEHIND THE FRAME.','images/Monse_montes6.jpg'],['IMAGE / EMOTION','NOT JUST SEEN. FELT.','images/flowers.jpg'],['THE ART OF SEEING.','MONSE MEDIA','images/portfolio-banner.jpg']];
 let timers=[],oldOverflow='',focus=null,active=false;const clear=()=>{timers.forEach(clearTimeout);timers=[];};function close(){if(!active)return;active=false;clear();intro.querySelector('.pi-bts-video').pause();intro.classList.add('pi-exit');setTimeout(()=>{if(!active){intro.hidden=true;intro.classList.remove('pi-exit');}},450);document.body.style.overflow=oldOverflow;for(const el of blocked)el.inert=false;focus?.focus({preventScroll:true});}
