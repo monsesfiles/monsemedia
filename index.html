@@ -217,24 +217,38 @@
 <style>.home-page .hero .pi-replay{position:absolute;right:5%;bottom:65px;z-index:6;color:white;background:#09090980;margin:0}</style>
 <style>
 #monse-logo-intro[hidden]{display:none!important}
-/* The globally fixed sound button must not cover the intro's skip control. */
+/* The globally fixed music toggle must not cover the intro's close control. */
 body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
-/* Quiet pearl-glass logo opening with native desktop and mobile compositions. */
-#monse-logo-intro{position:fixed;inset:0;z-index:100000;background:#f6f5f3 url("images/monse-intro-pearl-glass.webp") center/cover no-repeat;display:grid;place-items:center;perspective:1000px;transition:opacity .45s ease}
+#monse-logo-intro{--portrait-long:calc(108vw + 245dvh);--window-w:clamp(250px,calc(var(--portrait-long) * .18),86vw);--window-h:clamp(104px,calc(var(--portrait-long) * .057),205px);position:fixed;inset:0;z-index:100000;background:#f6f5f3;display:grid;place-items:center;perspective:1000px;transition:opacity .45s ease;overflow:hidden}
 #monse-logo-intro.is-leaving{opacity:0;pointer-events:none}
-#monse-logo-intro img{width:min(58vw,320px);height:auto;max-height:45dvh;object-fit:contain;filter:brightness(0);animation:monse-logo-turn 2.4s cubic-bezier(.45,0,.25,1) both}
-#monse-logo-intro button{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));min-height:44px;min-width:44px;padding:10px 18px;background:transparent;color:#242424;border:1px solid transparent;font:500 11px Raleway,sans-serif;letter-spacing:.16em;cursor:pointer}
-#monse-logo-intro button:focus-visible{outline:1px solid #1119;outline-offset:2px}
-@media(max-width:760px) and (orientation:portrait){#monse-logo-intro{background-image:url("images/monse-intro-pearl-glass-mobile.webp")}}
+/* Both portrait layers use exactly the same original photograph, angle and eye anchor. */
+#monse-logo-intro .monse-intro-portrait{position:absolute;inset:0;overflow:hidden;isolation:isolate;animation:monse-portrait-stage 2.7s ease both}
+#monse-logo-intro .monse-intro-fog,#monse-logo-intro .monse-intro-clear{position:absolute;inset:0;overflow:hidden}
+#monse-logo-intro .monse-intro-portrait img{position:absolute;left:50%;top:43%;width:calc(var(--portrait-long) * .5625);height:var(--portrait-long);max-width:none;max-height:none;object-fit:fill;transform-origin:66.83% 50.18%;transform:translate(-66.83%,-50.18%) rotate(-68.5deg)}
+#monse-logo-intro .monse-intro-fog{background:#929ba0}
+#monse-logo-intro .monse-intro-fog img{filter:blur(clamp(14px,1.5vw,24px)) saturate(.68) contrast(.94) brightness(.96)}
+#monse-logo-intro .monse-intro-fog::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 15% 12%,#f2f8fa69,transparent 66%),linear-gradient(135deg,#e2eef038,#e9eff014 50%,#8f9ba326);pointer-events:none}
+#monse-logo-intro .monse-intro-glass{position:absolute;inset:0;background:url("images/monse-intro-pearl-glass.webp") center/cover no-repeat;mix-blend-mode:screen;opacity:.17;pointer-events:none}
+#monse-logo-intro .monse-intro-clear{clip-path:inset(calc(40.5% - var(--window-h) * .5) calc(50% - var(--window-w) * .5) calc(59.5% - var(--window-h) * .5) calc(50% - var(--window-w) * .5) round 3px);animation:monse-eye-window 2.7s cubic-bezier(.2,.7,.2,1) both}
+#monse-logo-intro .monse-intro-clear img{filter:saturate(.88) contrast(1.03)}
+#monse-logo-intro .monse-intro-window{position:absolute;left:50%;top:40.5%;width:var(--window-w);height:var(--window-h);transform:translate(-50%,-50%);border:1px solid #ffffff73;border-radius:3px;box-shadow:0 0 14px #ffffff18;pointer-events:none;animation:monse-window-edge 2.7s cubic-bezier(.2,.7,.2,1) both}
+#monse-logo-intro .monse-intro-mark{position:relative;z-index:2;width:min(58vw,320px);height:auto;max-height:45dvh;object-fit:contain;filter:brightness(0);animation:monse-logo-turn 2.4s cubic-bezier(.45,0,.25,1) 2.2s both;pointer-events:none}
+#monse-logo-intro.no-portrait .monse-intro-portrait{display:none}
+#monse-logo-intro.no-portrait .monse-intro-mark{animation-delay:0s}
+#monse-logo-intro button{position:absolute;z-index:3;bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));display:grid;place-items:center;width:44px;height:44px;padding:0;background:#f7f7f4d9;color:#242424;border:1px solid #ffffff52;border-radius:50%;font:300 26px/1 system-ui,sans-serif;cursor:pointer}
+#monse-logo-intro button:focus-visible{outline:1px solid #1119;outline-offset:3px}
+@media(max-width:760px) and (orientation:portrait){#monse-logo-intro .monse-intro-glass{background-image:url("images/monse-intro-pearl-glass-mobile.webp")}}
+@keyframes monse-portrait-stage{0%{opacity:0}10%,77%{opacity:1}100%{opacity:0}}
+@keyframes monse-eye-window{0%,10%{clip-path:inset(calc(40.5% - var(--window-h) * .5) 50% calc(59.5% - var(--window-h) * .5) 50% round 3px)}35%,100%{clip-path:inset(calc(40.5% - var(--window-h) * .5) calc(50% - var(--window-w) * .5) calc(59.5% - var(--window-h) * .5) calc(50% - var(--window-w) * .5) round 3px)}}
+@keyframes monse-window-edge{0%,10%{opacity:0;transform:translate(-50%,-50%) scaleX(0)}35%,100%{opacity:1;transform:translate(-50%,-50%) scaleX(1)}}
 @keyframes monse-logo-turn{0%{opacity:0;transform:rotateY(0deg)}15%{opacity:1;transform:rotateY(0deg)}85%,100%{opacity:1;transform:rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){#monse-logo-intro{display:none!important}}
 </style>
-<link rel="preload" as="image" href="images/monse-intro-pearl-glass-mobile.webp" media="(max-width:760px) and (orientation:portrait)">
-<link rel="preload" as="image" href="images/monse-intro-pearl-glass.webp" media="(min-width:761px), (orientation:landscape)">
+<link rel="preload" as="image" href="images/monse-intro-eye-portrait.webp" media="(prefers-reduced-motion:no-preference)">
 </head>
 
 <body class="home-page">
-<div id="monse-logo-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><img src="images/monse-logo.jpg.gif" alt="Monse Media"><button type="button">SKIP</button></div>
+<div id="monse-logo-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><div class="monse-intro-portrait" aria-hidden="true"><div class="monse-intro-fog"><img src="images/monse-intro-eye-portrait.webp" alt="" decoding="async"></div><div class="monse-intro-glass"></div><div class="monse-intro-clear"><img src="images/monse-intro-eye-portrait.webp" alt="" decoding="async"></div><div class="monse-intro-window"></div></div><img class="monse-intro-mark" src="images/monse-logo.jpg.gif" alt="Monse Media"><button type="button" aria-label="Skip introduction">×</button></div>
 
 <div id="portfolio-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><img class="pi-image" alt=""><video class="pi-bts-video" muted playsinline preload="none" hidden aria-hidden="true"></video><div class="pi-shade"></div><div class="pi-scan"></div><div class="pi-grid" aria-hidden="true"></div><div class="pi-cross" aria-hidden="true">+</div><div class="pi-file" aria-hidden="true"></div><div class="pi-strip" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div><div class="pi-sweep" aria-hidden="true"></div><div class="pi-meta">MONSE MEDIA / SELECTED WORK</div><div class="pi-copy"><div class="pi-kicker"></div><div class="pi-title"></div></div><button class="pi-skip" type="button">SKIP INTRO</button><div class="pi-progress"><span></span></div></div>
 
@@ -735,14 +749,17 @@ try{if(!location.hash&&!reduce.matches&&!sessionStorage.getItem('monse-home-intr
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  if(!intro||reduced.matches||location.hash)return;
  try{if(sessionStorage.getItem('monse-logo-intro-seen'))return;}catch{}
- const img=intro.querySelector('img'),skip=intro.querySelector('button');
- let active=false, timer, fallback, priorFocus, priorOverflow, blocked=[];
+ const img=intro.querySelector('.monse-intro-mark'),portrait=intro.querySelector('.monse-intro-fog img'),clearPortrait=intro.querySelector('.monse-intro-clear img'),skip=intro.querySelector('button');
+ let active=false,started=false,abandoned=false,timer,fallback,priorFocus,priorOverflow,blocked=[];
  function close(){if(!active)return;active=false;clearTimeout(timer);intro.classList.add('is-leaving');setTimeout(()=>{intro.hidden=true;blocked.forEach(el=>el.inert=false);document.body.style.overflow=priorOverflow;if(priorFocus&&priorFocus!==document.body)priorFocus.focus({preventScroll:true});},450);}
- function start(){clearTimeout(fallback);if(active||reduced.matches||!img.naturalWidth)return;active=true;priorFocus=document.activeElement;priorOverflow=document.body.style.overflow;blocked=[...document.body.children].filter(el=>el!==intro&&!el.inert&&!['SCRIPT','STYLE','LINK'].includes(el.tagName));blocked.forEach(el=>el.inert=true);document.body.style.overflow='hidden';intro.hidden=false;skip.focus({preventScroll:true});try{sessionStorage.setItem('monse-logo-intro-seen','1');}catch{}timer=setTimeout(close,2600);}
+ function start(){clearTimeout(fallback);if(started||abandoned||reduced.matches||!img.naturalWidth)return;started=true;active=true;const hasPortrait=!!(portrait.naturalWidth&&clearPortrait.naturalWidth);intro.classList.toggle('no-portrait',!hasPortrait);priorFocus=document.activeElement;priorOverflow=document.body.style.overflow;blocked=[...document.body.children].filter(el=>el!==intro&&!el.inert&&!['SCRIPT','STYLE','LINK'].includes(el.tagName));blocked.forEach(el=>el.inert=true);document.body.style.overflow='hidden';intro.hidden=false;skip.focus({preventScroll:true});try{sessionStorage.setItem('monse-logo-intro-seen','1');}catch{}timer=setTimeout(close,hasPortrait?4800:2600);}
  skip.addEventListener('click',close);
  document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Escape')close();if(e.key==='Tab'){e.preventDefault();skip.focus();}});
  reduced.addEventListener?.('change',()=>{if(reduced.matches)close();});
- if(img.complete){start();}else{fallback=setTimeout(()=>img.removeEventListener('load',start),1200);img.addEventListener('load',start,{once:true});}
+ const tryStart=()=>{if(img.complete&&portrait.complete&&clearPortrait.complete)start();};
+ fallback=setTimeout(()=>{if(!started){if(img.naturalWidth)start();else abandoned=true;}},1700);
+ for(const asset of [img,portrait,clearPortrait]){asset.addEventListener('load',tryStart,{once:true});asset.addEventListener('error',tryStart,{once:true});}
+ tryStart();
 })();
 </script>
 </body>
