@@ -7,7 +7,7 @@ const base='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40);
 const url='https://monsemedia.pages.dev/api/ace';
 let adminAllowed=true,fetches=[],authRedirect=false,authDown=false,groqStatus=200,groqCalls=[],cloudCalls=0,audioMode='valid';
 const source='body { color: white; }',secret='test-groq-secret-not-real';
-const env={GROQ_API_KEY:secret,ACE_GITHUB_TOKEN:'test-only-not-a-real-github-token',AI:{run:async()=>{cloudCalls++;throw Error('Retired Cloudflare AI must never run');}}};
+const env={ACE_GROQ_SPEECH_ENABLED:'true',GROQ_API_KEY:secret,ACE_GITHUB_TOKEN:'test-only-not-a-real-github-token',AI:{run:async()=>{cloudCalls++;throw Error('Retired Cloudflare AI must never run');}}};
 function wav(samples=[1,2,3,4]){
  const b=new Uint8Array(44+samples.length),v=new DataView(b.buffer);
  const put=(i,s)=>b.set(new TextEncoder().encode(s),i);
@@ -129,8 +129,8 @@ test('longer speech splits at safe boundaries into bounded requests and combines
 });
 test('voice service errors do not fall back to Cloudflare or trigger text pause',async()=>{
  const body={action:'speak_groq',text:'Good morning.',voice:'autumn',consent:true};
- assert.equal((await (await call(body,{env:{AI:env.AI}})).json()).code,'voice_binding_missing');
- for(const [status,code] of [[429,'voice_rate_limit'],[403,'voice_model_access'],[400,'voice_model_rejected'],[404,'voice_model_rejected'],[503,'voice_provider_unavailable']]){groqStatus=status;try{assert.equal((await (await call(body)).json()).code,code);}finally{groqStatus=200;}}
+ assert.equal((await (await call(body,{env:{AI:env.AI,ACE_GROQ_SPEECH_ENABLED:'true'}})).json()).code,'voice_binding_missing');
+ for(const [status,code] of [[429,'voice_rate_limit'],[403,'voice_model_access'],[400,'voice_model_access'],[404,'voice_model_access'],[422,'voice_model_access'],[503,'voice_provider_unavailable']]){groqStatus=status;try{assert.equal((await (await call(body)).json()).code,code);}finally{groqStatus=200;}}
  audioMode='invalid';try{assert.equal((await (await call(body)).json()).code,'voice_invalid_response');}finally{audioMode='valid';}
  assert.equal(cloudCalls,0);
 });
@@ -142,4 +142,13 @@ test('uses older Workers-compatible manual redirects and never forwards credenti
 test('auth network error fails closed before AI call',async()=>{
  authDown=true;groqCalls=[];let result;try{result=await call({action:'speak_groq',text:'Good afternoon',voice:'hannah',consent:true});}finally{authDown=false;}
  assert.equal(result.status,502);assert.equal((await result.json()).code,'auth_service_unavailable');assert.equal(groqCalls.length,0);
+});
+
+test('unverified speech model is paused server-side before contacting Groq, including old tabs; text stays enabled',async()=>{
+ const paused={...env,ACE_GROQ_SPEECH_ENABLED:undefined};groqCalls=[];
+ const d=await (await call({action:'status'},{env:paused})).json();
+ assert.equal(d.speechEnabled,false);assert.equal(d.configured.groq,true);
+ const r=await call({action:'speak_groq',text:'Good morning.',voice:'hannah',consent:true},{env:paused});
+ assert.equal(r.status,503);assert.equal((await r.json()).code,'voice_model_access');assert.equal(groqCalls.length,0);
+ const d2=await (await call({action:'status'})).json();assert.equal(d2.speechEnabled,true);
 });

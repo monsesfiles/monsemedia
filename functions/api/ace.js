@@ -314,7 +314,11 @@ function combineWavs(parts){
   let pos=20+fmt.length+fmtPad;write(pos,'data');view.setUint32(pos+4,length,true);pos+=8;for(const w of wavs){bytes.set(w.data,pos);pos+=w.data.length;}
   return bytes;
 }
+function speechEnabled(env){return env.ACE_GROQ_SPEECH_ENABLED==='true'&&groqConfigured(env);}
 async function speak(env,body){
+  // Fail closed before sending any text or incurring speech usage. Keep the
+  // established error code so older open Studio tabs also handle the pause.
+  if(env.ACE_GROQ_SPEECH_ENABLED!=='true')fail(503,'Groq speech is paused until account access is verified. Use the installed British device voice.','voice_model_access');
   if(body.consent!==true)fail(400,'Enable Groq voice before sending spoken text.');
   if(typeof body.text!=='string'||!body.text.trim()||body.text.length>600)fail(422,'Groq voice supports short replies up to 600 characters here. Use the British device voice for longer replies.','voice_text_too_long');
   if(!SPEECH_VOICES.has(body.voice))fail(400,'Choose a supported Groq female voice.');
@@ -332,7 +336,7 @@ async function speak(env,body){
       if(!result.ok){
         if(result.status===429)fail(429,'Groq voice has reached a usage limit. Use device voice or retry later.','voice_rate_limit');
         if([401,403].includes(result.status))fail(503,'Groq denied access to its voice model. Use the device voice.','voice_model_access');
-        if([400,404,422].includes(result.status))fail(422,'Groq rejected this voice model or request. Use the device voice.','voice_model_rejected');
+        if([400,404,422].includes(result.status))fail(503,'Groq rejected this voice model or request. Use the device voice.','voice_model_access');
         fail(503,'Groq voice could not respond. Use the device voice.','voice_provider_unavailable');
       }
       if(!/^audio\/(?:wav|wave|x-wav)|^application\/octet-stream/i.test(result.headers.get('Content-Type')||''))fail(502,'Groq voice did not return WAV audio.','voice_invalid_response');
@@ -385,7 +389,7 @@ export async function onRequest(context) {
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
     if(!body||typeof body!=='object')fail(400,'Invalid request.');
     stage=['status','test_groq','test_groq_vision','ask','speak_groq','speak','plan','review'].includes(body.action)?body.action:'unknown action';
-    if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:groqModel(env),visionModel:VISION_MODEL,speechModel:SPEECH_MODEL,primaryProvider:'groq',apiVersion:API_VERSION});
+    if(body.action==='status')return reply({configured:configured(env),files:[...FILES],model:groqModel(env),visionModel:VISION_MODEL,speechModel:SPEECH_MODEL,speechEnabled:speechEnabled(env),primaryProvider:'groq',apiVersion:API_VERSION});
     if(body.action==='test_groq')return reply(await testGroq(env));
     if(body.action==='test_groq_vision')return reply(await testVision(env));
     if(body.action==='ask')return reply(await ask(env,body));

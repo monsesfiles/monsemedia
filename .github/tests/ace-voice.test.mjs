@@ -13,8 +13,8 @@ class Element {
  append(el){this.children.push(el);}
  requestSubmit(){this.submits++;}
 }
-function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,legacy=false,requestDelay=0,blockFirstPlay=false,webAudio=false,stored=null}={}){
- const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability','aceGroqVoice'];
+function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,legacy=false,requestDelay=0,blockFirstPlay=false,webAudio=false,stored=null,serverEnabled=cloud,cloudErrorStatus=503}={}){
+ const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability','aceGroqVoice','aceVoiceRefresh'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
  const store=stored||new Map(natural?[['monse-ace-groq-voice-consent-v1','on']]:legacy?[['monse-ace-natural-voice-v1','on'],['monse-ace-natural-voice-reset-v1','9999999999999']]:[]);const spoken=[],audio=[],requests=[],sources=[],contexts=[];let plays=0;
  const voices=deviceVoices||[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
@@ -27,9 +27,10 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  class AudioContext {constructor(){contexts.push(this);this.state='suspended';this.destination={};}resume(){this.state='running';this.resumed=true;return Promise.resolve();}async decodeAudioData(){return {duration:1};}createBufferSource(){const node={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};sources.push(node);return node;}}
  const cloudAPI=cloud?{Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
  const timers=new Map();let timerSeq=0;
- const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(){},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:503,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/wav'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},Event:class Event{constructor(type){this.type=type;}}};
+ const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(){},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:cloudErrorStatus,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/wav'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(localScript,context);
  vm.runInNewContext(script,context);
+ el.aceDialog.dispatchEvent({type:'ace:speech-config',detail:{enabled:serverEnabled}});
  return {el,store,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
 }
 test('preview prefers a recognised feminine British device voice',()=>{
@@ -187,4 +188,20 @@ test('a temporary rate limit leaves the optional speech consent enabled',async()
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
  assert.equal(f.el.aceNaturalVoice.checked,true);assert.equal(f.el.aceBriefingNatural.checked,true);
  assert.equal(f.store.has('monse-ace-groq-voice-rejected-v1'),false);
+});
+
+test('paused server speech ignores prior opt-in, disables both controls, and previews only device voice',()=>{
+ const f=fixture({natural:true,cloud:true,serverEnabled:false});
+ assert.equal(f.el.aceNaturalVoice.disabled,true);assert.equal(f.el.aceBriefingNatural.disabled,true);
+ assert.equal(f.el.aceNaturalVoice.checked,false);assert.match(f.el.aceVoiceAvailability.textContent,/speech is paused/);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.requests.length,0);assert.equal(f.spoken[0].voice.name,'Serena');
+ f.el.aceVoiceRefresh.dispatchEvent({type:'click'});assert.match(f.el.aceVoiceStatus.textContent,/refreshed/);
+ f.el.aceDialog.dispatchEvent({type:'ace:speech-config',detail:{enabled:true}});
+ assert.equal(f.el.aceNaturalVoice.checked,false);
+});
+test('unknown HTTP 422 voice response turns off cloud speech and uses device voice',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'future_unknown_code',cloudErrorStatus:422});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.el.aceNaturalVoice.checked,false);assert.equal(f.spoken[0].voice.name,'Serena');
+ assert.doesNotMatch(f.el.aceVoiceStatus.textContent,/endpoint returned an error/);
 });

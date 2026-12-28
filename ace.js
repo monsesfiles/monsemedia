@@ -163,6 +163,7 @@
       const data=await api({action:'status'});
       if(run!==epoch||workspace.hidden)return;
       available=data.files||[];renderFiles();diagnosticsReady=data.apiVersion==='groq-only-v3'&&data.primaryProvider==='groq';
+      dialog.dispatchEvent(new CustomEvent('ace:speech-config',{detail:{enabled:diagnosticsReady&&data.speechEnabled===true}}));
       groqReady=diagnosticsReady&&!!data.configured?.groq;chatReady=groqReady;ready=chatReady&&!!data.configured?.github;
       if(!diagnosticsReady)providerInfo('ACE backend update pending · deploy the latest main commit','warning');
       else if(groqReady)providerInfo('Groq key configured · select Test Groq to verify');

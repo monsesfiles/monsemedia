@@ -12,10 +12,10 @@
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
   const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
-  let voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
+  let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
   const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1',voiceRejectionPref='monse-ace-groq-voice-rejected-v1';
   const rejectionMessages={voice_model_access:'Groq did not grant access to its speech model.',voice_model_rejected:'Groq rejected its speech model or request.',voice_paid_required:'Groq speech requires paid access.'};
-  const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a feminine English (UK) voice, such as enhanced Serena or Kate if offered, then reopen Studio.';
+  const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a feminine English (UK) voice, such as enhanced Serena or Kate if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
   const groqVoices={hannah:'Hannah',diana:'Diana',autumn:'Autumn'};
   const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'hannah';
   const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
@@ -27,12 +27,16 @@
   const isKnownFeminine=v=>/female|sonia|libby|serena|kate|martha|hazel|susan|fiona|sarah|sophie|mia|maisie|lucy|emily|abigail|poppy|lily|samantha|stephanie/i.test(v?.name||'');
   const voiceId=v=>v.voiceURI||v.name;
   const score=v=>(/premium|enhanced|neural|natural/i.test(v.name||'')?100:0)+(v.localService?2:0);
-  function useNatural(){return supportCloud&&get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));}
-  function rejectionNote(){const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Groq speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
+  function useNatural(){return cloudEnabled&&supportCloud&&get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));}
+  function rejectionNote(){if(!cloudEnabled)return 'Groq speech is paused until speech-model access is verified. Chat and photo AI are unaffected. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Groq speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
-  function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
-  function changeNatural(e){if(e.target.checked)set(voiceRejectionPref,'');set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
+  function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!cloudEnabled||!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
+  function changeNatural(e){if(!cloudEnabled){syncNatural();return;}if(e.target.checked)set(voiceRejectionPref,'');set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
   for(const input of [natural,briefNatural])input?.addEventListener('change',changeNatural);
+  // Only a verified server configuration can enable optional cloud speech.
+  // An old saved opt-in cannot issue a request while the service is paused.
+  dialog.addEventListener('ace:speech-config',e=>{const enabled=e.detail?.enabled===true;if(!enabled){if(cloudOp)cancelSpeech();clearCache();set(naturalPref,'off');}cloudEnabled=enabled;syncNatural();});
+  $('aceVoiceRefresh')?.addEventListener('click',()=>{loadVoices();inform(voices.length?'Device voices refreshed. Select a voice and tap Hear ACE’s voice.':'No compatible device voice found. '+deviceHelp,!voices.length);});
   groqVoice?.addEventListener('change',()=>{if(Object.hasOwn(groqVoices,groqVoice.value)){set(groqVoicePref,groqVoice.value);cancelSpeech();clearCache();syncNatural();}});
   function loadVoices(){
     if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));voiceSelect.disabled=true;test.disabled=!useNatural();toggle.disabled=!supportCloud;return;}
@@ -168,11 +172,12 @@
             auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
             ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
           };
-          if(Object.hasOwn(rejectionMessages,data?.code)){
+          const rejectedCode=Object.hasOwn(rejectionMessages,data?.code)?data.code:(result.status===422&&!Object.hasOwn(messages,data?.code)?'voice_model_rejected':null);
+          if(rejectedCode){
             // This model cannot be used with the current account/request. Stop sending
             // speech until an explicit new opt-in; chat and image settings are independent.
-            set(voiceRejectionPref,data.code);set(naturalPref,'off');clearCache();syncNatural();
-            throw Error(rejectionMessages[data.code]+' Switched to device voice.');
+            set(voiceRejectionPref,rejectedCode);set(naturalPref,'off');clearCache();syncNatural();
+            throw Error(rejectionMessages[rejectedCode]+' Switched to device voice.');
           }
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
@@ -280,7 +285,7 @@
   if(!Recognition)inform('This browser does not support in-page speech recognition. Tap your keyboard’s dictation microphone to enter a request, then send it.',true);
   dialog.addEventListener('ace:busy',event=>{busy=event.detail?.busy===true;if(busy){stopListening(true);if(briefingState)cancelSpeech();}updateControls();});
   dialog.addEventListener('close',()=>{stopListening(true);cancelSpeech();});
-  dialog.addEventListener('ace:signout',()=>{stopListening(true);cancelSpeech();clearCache();reply='';replyLocal=false;updateControls();});
+  dialog.addEventListener('ace:signout',()=>{stopListening(true);cancelSpeech();clearCache();cloudEnabled=false;syncNatural();reply='';replyLocal=false;updateControls();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}});
   updateControls();
 })();
