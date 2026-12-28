@@ -26,7 +26,14 @@
   return clientPromise;
  }
  function take(result){if(result.error)throw new ApiError(result.error.message||"Request failed.",result.error.status||0);return result.data;}
- async function current(s){const u=take(await s.auth.getUser()).user;if(!u||!u.email_confirmed_at)throw new ApiError("Please sign in to your verified account.",401);return u;}
+ async function current(s){
+  const result=await s.auth.getUser();
+  // Supabase's missing-session error is an expected signed-out state, not a technical failure.
+  if(result.error&&(result.error.name==="AuthSessionMissingError"||result.error.code==="session_not_found"||result.error.message==="Auth session missing!"))throw new ApiError("Please sign in to your verified account.",401);
+  const u=take(result)?.user;
+  if(!u||!u.email_confirmed_at)throw new ApiError("Please sign in to your verified account.",401);
+  return u;
+ }
  async function profile(s,u){
   let row=take(await s.from("client_profiles").select("*").eq("account_id",u.id).maybeSingle());
   if(!row){const m=u.user_metadata||{};row=take(await s.from("client_profiles").upsert({account_id:u.id,first_name:String(m.first_name||"").slice(0,80),last_name:String(m.last_name||"").slice(0,80)},{onConflict:"account_id",ignoreDuplicates:true}).select().maybeSingle())||take(await s.from("client_profiles").select("*").eq("account_id",u.id).single());}
