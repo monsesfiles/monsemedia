@@ -1,0 +1,24 @@
+/* The Desk — slim owner-only Today summary, aligned to existing theme tokens. */
+body.studio-system.studio-command #workspace .studio-today-strip{
+  min-width:0;border-block:1px solid var(--os-line,rgba(205,184,147,.2));
+  padding:14px 0;margin:12px 0 20px;color:var(--os-ink,#f1ebe2);background:transparent
+}
+body.studio-system.studio-command #workspace .studio-today-strip :is([hidden]),body.studio-system.studio-command #workspace .studio-today-strip[hidden]{display:none!important}
+body.studio-system.studio-command #workspace .studio-today-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+body.studio-system.studio-command #workspace .studio-today-heading h2{font:400 25px/1.15 Georgia,serif;color:var(--os-ink,#f1ebe2);margin:0}
+body.studio-system.studio-command #workspace .studio-today-heading p{font:400 12px/1.5 Poppins,sans-serif;color:var(--os-muted,#a39a8f);margin:0}
+body.studio-system.studio-command #workspace .studio-today-links{display:flex;flex-wrap:wrap;gap:6px 0;min-width:0;margin-top:8px}
+body.studio-system.studio-command #workspace .studio-today-links:not(:has(>a:not([hidden]))){margin-top:0}
+body.studio-system.studio-command #workspace .studio-today-links>a{
+  display:flex;align-items:center;gap:9px;flex:1 1 145px;box-sizing:border-box;min-height:44px;min-width:0;
+  padding:8px 12px;border-inline-start:1px solid var(--os-line,rgba(205,184,147,.2));border-radius:0;
+  color:var(--os-ink,#f1ebe2);background:transparent;text-decoration:none;overflow-wrap:anywhere;
+}
+body.studio-system.studio-command #workspace .studio-today-links>a strong{flex:none;font:400 25px/1 Georgia,serif;color:var(--os-accent,#cdb893);font-variant-numeric:tabular-nums}
+body.studio-system.studio-command #workspace .studio-today-links>a span{font:500 12px/1.4 Poppins,sans-serif}
+body.studio-system.studio-command #workspace .studio-today-links>a:hover span{text-decoration:underline;text-underline-offset:.2em}
+body.studio-system.studio-command #workspace .studio-today-links>a:focus-visible{outline:2px solid var(--os-accent,#cdb893);outline-offset:-2px}
+@media(max-width:480px){
+  body.studio-system.studio-command #workspace .studio-today-strip{padding:12px 0;margin-block:8px 14px}
+  body.studio-system.studio-command #workspace .studio-today-links>a{flex-basis:130px;padding:8px 9px}
+}
