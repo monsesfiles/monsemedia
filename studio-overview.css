@@ -1,0 +1,128 @@
+/* Monse Media | Studio Overview ("The Desk"). Styling only.
+   Loaded last through studio-notifications.css. No markup, scripts, data, authentication,
+   widgets, drag-and-drop, audio, Ash, or ACE behaviour is changed.
+   Palette: obsidian, warm ivory, champagne. Red belongs to ACE alone. */
+
+/* ---- Themes: keep the three existing choices, retune them ---- */
+body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])){
+  --os-bg:#ebe5da;--os-paper:#f7f3ea;--os-ink:#1b1819;--os-muted:#6a635a;--os-line:rgba(27,24,25,.22);--os-accent:#8a6d3b;
+  --desk-bg:var(--os-bg);--desk-paper:var(--os-paper);--desk-ink:var(--os-ink);--desk-muted:var(--os-muted);--desk-line:var(--os-line);--desk-accent:var(--os-accent);
+  --ace-red:#c8102e;background:var(--os-bg)!important;
+}
+body.studio-system.studio-command[data-desktop-theme="onyx"]:has(#workspace[data-ops-section="overview"]:not([hidden])){
+  --os-bg:#0a0a0b;--os-paper:#0a0a0b;--os-ink:#f1ebe2;--os-muted:#a39a8f;--os-line:rgba(205,184,147,.2);--os-accent:#cdb893}
+body.studio-system.studio-command[data-desktop-theme="burgundy"]:has(#workspace[data-ops-section="overview"]:not([hidden])){
+  --os-bg:#100b0d;--os-paper:#100b0d;--os-ink:#f1e7e1;--os-muted:#b3a39d;--os-line:rgba(205,184,147,.18);--os-accent:#d6bf9a}
+
+/* ---- Masthead ---- */
+body.studio-system.studio-command #workspace[data-ops-section="overview"]{color:var(--os-ink)}
+body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero{border:0;border-bottom:1px solid var(--os-line)!important;padding:34px 0 30px}
+body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero .admin-eyebrow{color:var(--os-accent)!important;font:500 12px/1.5 Poppins,sans-serif;letter-spacing:.26em}
+body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero h1{font:400 clamp(38px,5.2vw,76px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.03em}
+body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero :is(.noir-welcome-name,[data-clock-period],.noir-clock-label){color:var(--os-accent)!important}
+body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero .noir-clock-face{border-left:1px solid var(--os-line)!important}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .noir-topbar{border-bottom:0}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .noir-kicker{color:var(--os-accent);letter-spacing:.2em;font-size:12px}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #workspaceHeading{font:400 clamp(22px,2.2vw,30px)/1.2 Georgia,serif;color:var(--os-ink)}
+
+/* ---- Buttons: hairline, square. ACE keeps its own red ---- */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .noir-topbar-actions :is(.admin-button-outline,button:not(#aceLaunch)){
+  background:transparent!important;color:var(--os-ink)!important;border:1px solid var(--os-line)!important;border-radius:0;box-shadow:none;min-height:44px;font:500 12px/1.4 Poppins,sans-serif;letter-spacing:.06em}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .noir-topbar-actions :is(.admin-button-outline,button:not(#aceLaunch)):hover{border-color:var(--os-accent)!important;color:var(--os-accent)!important}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .noir-topbar-actions .noir-primary{
+  background:var(--os-accent)!important;color:#0b0a0a!important;border:1px solid var(--os-accent)!important;border-radius:0;box-shadow:none}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #aceLaunch{
+  background:#1a0509!important;color:#fff!important;border:1px solid var(--ace-red)!important;border-radius:0;box-shadow:0 0 14px rgba(200,16,46,.28);min-height:44px;font:700 12px/1 Poppins,sans-serif;letter-spacing:.24em}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .command-music{border-bottom:1px solid var(--os-line)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .command-music button{background:transparent;border:1px solid var(--os-line);border-radius:0;color:var(--os-ink)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .command-music button svg{color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .command-music button[aria-pressed="true"]{border-color:var(--os-accent);background:transparent}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #adminMusicVolume{accent-color:var(--os-accent)}
+
+/* ---- Desktop toolbar ---- */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopToolbar .desktop-screen-name{font:400 clamp(26px,2.8vw,38px)/1.12 Georgia,serif!important;letter-spacing:-.02em}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopToolbar :is(button,select){border-radius:0;background:transparent!important;border:1px solid var(--os-line)!important;min-height:44px;font-size:12px}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopToolbar :is(button[aria-pressed="true"],button[aria-expanded="true"]){background:var(--os-ink)!important;color:var(--os-paper)!important}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopSettings{background:transparent;border:0;border-top:1px solid var(--os-line);border-radius:0;padding:16px 0}
+
+/* ---- Widgets: ruled sections, not cards ---- */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop>[data-desktop-widget]:not(#aceBriefing){
+  background:transparent!important;border:0;border-top:1px solid var(--os-line);border-radius:0;box-shadow:none;color:var(--os-ink);
+  padding:24px 0 10px;--desk-ink:var(--os-ink);--desk-muted:var(--os-muted);--desk-line:var(--os-line);--desk-accent:var(--os-accent);--desk-paper:var(--os-paper)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop>#studioWeather[data-desktop-widget]{background:#0d0d0f!important;color:#f1ebe2;border:1px solid rgba(205,184,147,.28);padding:22px}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-widget-heading{margin-bottom:18px}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop :is(.desktop-widget-heading h2,.command-module-header h2){font:400 clamp(22px,2vw,30px)/1.15 Georgia,"Times New Roman",serif!important;letter-spacing:-.02em;color:var(--os-ink)!important}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-widget-heading span{font:500 11px/1.4 Poppins,sans-serif;letter-spacing:.22em;color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop :is(.desktop-widget-heading a,.desktop-task-actions a){
+  color:var(--os-accent);text-decoration:none;background:linear-gradient(currentColor,currentColor) left bottom/100% 1px no-repeat;padding-bottom:2px;transition:background-size .3s ease}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop :is(.desktop-widget-heading a,.desktop-task-actions a):hover{background-size:0 1px;background-position:right bottom}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop :is(.desktop-detail,.desktop-appointments p,#desktopTaskStatus,#desktopTasks p,#desktopGoals p,.desktop-goal small,.desktop-task small,.command-record small,.command-empty){font-size:12px;color:var(--os-muted)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop :focus-visible{outline:2px solid var(--os-accent)!important;outline-offset:3px}
+
+/* Folders */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-folder-icon{background:linear-gradient(165deg,var(--os-accent) 0 23%,color-mix(in srgb,var(--os-accent) 30%,transparent) 24%);border-radius:2px;box-shadow:none;transition:transform .25s ease}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-folder-icon::before{background:var(--os-accent);border-radius:2px 2px 0 0}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-folder-grid button{color:var(--os-ink)}
+
+/* Calendar */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-calendar-days button[aria-current="date"],
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-calendar-days button[aria-pressed="true"]{background:var(--os-accent);color:#0b0a0a;border-radius:0}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-calendar-days button[data-booked="true"]::after{background:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-calendar-days button[aria-pressed="true"][data-booked="true"]::after,
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-calendar-days button[aria-current="date"][data-booked="true"]::after{background:#0b0a0a}
+
+/* Priorities, soundtrack, vision, Ash */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-task{color:var(--os-ink)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-task input{accent-color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-task-actions button{border:1px solid var(--os-line);border-radius:0;color:var(--os-ink);min-height:44px}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-goal progress{accent-color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-record span{background:var(--os-accent);border-color:rgba(0,0,0,.4);box-shadow:none}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopPlay{background:transparent;border:1px solid var(--os-accent);color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopMusicStatus,body.studio-system.studio-command #workspace[data-ops-section="overview"] .desktop-music-controls label{color:var(--os-muted)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopVolume{accent-color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] :is(.desktop-vision-photo,.desktop-ash-frame){border-radius:0}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop[data-editing="true"]>[data-desktop-widget]{outline:1px dashed var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop>[data-drop="true"]{outline:2px solid var(--os-accent)!important}
+
+/* Inbox, sessions, projects, galleries */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .command-module-header{border-bottom:1px solid var(--os-line);color:var(--os-ink)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop :is(.command-module-header svg,.command-chevron){color:var(--os-accent)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .command-count{font-weight:400;color:var(--os-ink)}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .command-record{border-bottom:1px solid var(--os-line);transition:padding-left .2s ease,background .2s ease}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .command-record:is(button,a):hover{background:color-mix(in srgb,var(--os-accent) 10%,transparent);padding-left:8px}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .command-record-status{border:1px solid var(--os-accent);color:var(--os-accent);background:transparent;border-radius:0;font-size:11px;letter-spacing:.06em}
+
+/* ---- ACE keeps its own red identity ---- */
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop>#aceBriefing{
+  border-radius:0;border:1px solid rgba(200,16,46,.6);box-shadow:inset 0 0 40px rgba(200,16,46,.07);overflow:hidden}
+body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop>#aceBriefing .command-speak{border-radius:0;border-color:var(--ace-red);box-shadow:0 0 14px rgba(200,16,46,.3)}
+
+/* ---- Folder dialog ---- */
+#desktopFolderDialog{background:#0d0d0f;color:#f1ebe2;border:1px solid rgba(205,184,147,.4);border-radius:0;box-shadow:0 24px 80px #000c}
+#desktopFolderDialog #desktopFolderTitle{font:400 30px/1.15 Georgia,serif;letter-spacing:-.02em;color:#f1ebe2}
+#desktopFolderDialog #desktopFolderClose{border:1px solid rgba(205,184,147,.4);border-radius:0;color:#f1ebe2;min-width:44px;min-height:44px}
+#desktopFolderDialog .desktop-folder-links a{color:#e8e0d3!important;border-bottom:1px solid rgba(205,184,147,.2);padding:15px 2px;transition:padding-left .2s ease,color .2s ease}
+#desktopFolderDialog .desktop-folder-links a:hover{color:#cdb893!important;padding-left:8px}
+#desktopFolderDialog :focus-visible{outline:2px solid #cdb893!important}
+
+/* ---- Navigation across the whole Studio: champagne instead of red glow ---- */
+body.studio-system.studio-command #workspace .noir-sidebar{background:#0a0a0b;border-right:1px solid rgba(205,184,147,.18);box-shadow:none}
+body.studio-system.studio-command #workspace .noir-sidebar-links a{border-radius:0;color:#b5ada1}
+body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[aria-current="page"]){background:transparent;border-color:transparent;box-shadow:inset 2px 0 #cdb893;color:#f1ebe2}
+body.studio-system.studio-command #workspace .noir-sidebar-links a .noir-icon{color:#cdb893}
+body.studio-system.studio-command #workspace .ops-mobile-footer{background:#0a0a0bf5;border-top:1px solid rgba(205,184,147,.18)}
+body.studio-system.studio-command #workspace .ops-mobile-footer a:is(:hover,[aria-current="page"]){background:transparent;box-shadow:none;color:#cdb893}
+
+/* ---- Phones ---- */
+@media(max-width:650px){
+  body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero{padding:18px 0 22px}
+  body.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .admin-hero h1{font-size:clamp(34px,10.5vw,46px)}
+  body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop>[data-desktop-widget]:not(#aceBriefing){padding:22px 0 8px}
+  body.studio-system.studio-command #workspace[data-ops-section="overview"] #studioDesktop .desktop-widget-heading span{display:none}
+  body.studio-system.studio-command #workspace[data-ops-section="overview"] #desktopToolbar :is(button,select){min-height:48px}
+  body.studio-system.studio-command #workspace .ops-mobile-footer a span{font-size:10px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  body.studio-system.studio-command #workspace[data-ops-section="overview"] :is(.desktop-folder-icon,.command-record,.desktop-widget-heading a),#desktopFolderDialog .desktop-folder-links a{transition:none}
+}
