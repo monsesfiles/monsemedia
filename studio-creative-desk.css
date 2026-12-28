@@ -1,0 +1,11 @@
+.creative-desk :is(.creative-desk-fields,.creative-desk-week){display:grid;gap:10px}
+.creative-desk .creative-desk-fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
+.creative-desk .creative-desk-fields[hidden],.creative-desk [hidden]{display:none!important}
+.creative-desk .creative-desk-fields [data-desk-wide]{grid-column:1/-1}
+.creative-desk .creative-desk-fields :is(input,textarea,select){box-sizing:border-box;width:100%;margin-top:5px}
+.creative-desk .creative-desk-week{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.creative-desk :is(.creative-desk-week section,li){border:1px solid #74505a;border-radius:8px;padding:.55rem .7rem;overflow-wrap:anywhere}
+.creative-desk ul{list-style:none;margin:.4rem 0;padding:0;display:grid;gap:6px}
+.creative-desk li small{display:block}.creative-desk li p{white-space:pre-wrap;margin:.35rem 0}
+.creative-desk .creative-desk-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:.45rem}
+@media(max-width:620px){.creative-desk .creative-desk-fields{grid-template-columns:minmax(0,1fr)}}

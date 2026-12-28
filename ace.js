@@ -33,8 +33,14 @@
   }
   function localProtocol(){return asking()&&!drafting()&&!!window.MonseAceProtocols?.matches(prompt.value);}
   function localCommand(){return asking()&&!drafting()&&!!window.MonseAceLocal?.matches(prompt.value);}
+  function finderCommand(){
+    if(window.MonseStudioFinder)return !!window.MonseStudioFinder.parse(prompt.value);
+    // If the local helper is missing, still keep explicit record requests out of cloud AI.
+    const q=prompt.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    return /^(?:(?:hey|hi|oye|hola)\s+)?(?:(?:ash|ace)[:,]?\s+)?(?:(?:please|por favor)\s+)?(?:find|look up|search(?: for)?|busca|buscar|encuentra|encontrar)\s+(?:(?:the|a|my|mis|mi|la|el|un|una)\s+)?(?:studio\s+)?(?:projects?|inquir(?:y|ies)|galler(?:y|ies)|sessions?|proyectos?|consultas?|galerias?|sesion(?:es)?)\b/i.test(q.trim());
+  }
   function buttons(){
-    const local=musicCommand()||localProtocol()||localFinance()||localCommand();
+    const local=finderCommand()||musicCommand()||localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
     generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to Ash':'Generate preview';
     review.disabled=busy||!proposal;
@@ -220,6 +226,13 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(generate.disabled||workspace.hidden)return;
     const question=prompt.value.trim(),isChat=asking(),isDraft=drafting(),images=photos.map(p=>p.url);
+    if(finderCommand()){
+      const answer=window.MonseStudioFinder?.answer(question,{active:!workspace.hidden,snapshot:window.MonseStudioRecords?.snapshot()})||
+        {text:'Local Studio lookup did not load. Refresh Studio; this request was not sent to cloud AI.',actions:[]};
+      renderTurn('user',question,'Private Studio lookup');
+      renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Local · read only',answer.actions);
+      prompt.value='';resetPhotos();providerInfo('Local mode · private Studio lookup','alternate');inform('Private lookup complete · no cloud AI request.');buttons();return;
+    }
     if(musicCommand()){
       const generation=epoch;setBusy(true);
       renderTurn('user',question,'Apple Music · local control');
