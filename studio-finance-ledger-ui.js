@@ -103,6 +103,8 @@
         const total=Object.values(s.buckets).reduce((a,b)=>a+b,0);
         for(const [name,amount] of Object.entries(s.buckets).sort((a,b)=>b[1]-a[1])){const d=el('div','finance-ledger-category');d.append(el('span','',name+' · '+fmt(amount)));const bar=el('progress');bar.max=Math.max(total,1);bar.value=amount;d.append(bar);breakdown.append(d);}
         $('financeLedgerScopes').textContent='Personal outflow '+fmt(s.scopes.Personal)+' · Business outflow '+fmt(s.scopes.Business);
+        const businessIncome=period.income.filter(x=>x.scope==='Business'&&core.known(x.actual)).reduce((n,x)=>n+core.cents(x.actual),0),businessExpense=s.scopes.Business||0;
+        $('financeLedgerBusiness').textContent='Business ledger: recorded income '+fmt(businessIncome)+' · recorded expenses '+fmt(businessExpense)+' · recorded net '+fmt(businessIncome-businessExpense)+'. Verify and categorize all transactions; this is not taxable profit or a bank balance.';
         $('financeLedgerReview').textContent=core.budgetReview(period,today());
         const recentStart=new Date(today()+'T12:00:00Z');recentStart.setUTCDate(recentStart.getUTCDate()-6);
         const start=recentStart.toISOString().slice(0,10),end=today();
@@ -164,7 +166,7 @@
         body.append(section('Payment checklist','lines',period.lines,()=>core.budgetLine('',null,'','Other')));
         const weekly=button('+ Add a weekly allowance',()=>{if(period.lines.length>=80)return setNotice('Maximum 80 planned entries.');const x=core.budgetLine('Weekly allowance',null,'','Weekly allowance');period.lines.push(x);render();changed();});body.append(weekly);
         body.append(section('Unplanned spending','extras',period.extras,()=>({name:'',amount:null,category:'Other',scope:'Personal',date:today()})));
-        const review=el('section','finance-ledger-group');review.append(el('h4','','Spending breakdown & ACE review'));const scopes=el('p','finance-ledger-muted');scopes.id='financeLedgerScopes';const breakdown=el('div','finance-ledger-breakdown');breakdown.id='financeLedgerBreakdown';const text=el('p','');text.id='financeLedgerReview';const week=el('p','finance-ledger-muted');week.id='financeLedgerWeek';review.append(scopes,breakdown,text,week);body.append(review);summary();
+        const review=el('section','finance-ledger-group');review.append(el('h4','','Spending breakdown & ACE review'));const scopes=el('p','finance-ledger-muted');scopes.id='financeLedgerScopes';const breakdown=el('div','finance-ledger-breakdown');breakdown.id='financeLedgerBreakdown';const text=el('p','');text.id='financeLedgerReview';const week=el('p','finance-ledger-muted');week.id='financeLedgerWeek';const business=el('p','finance-ledger-muted');business.id='financeLedgerBusiness';review.append(scopes,business,breakdown,text,week);body.append(review);summary();
       }
       function clear(){month='';period=null;select.replaceChildren();picker.value='';body.replaceChildren();setNotice('');}
       select.addEventListener('change',()=>{month=select.value;period=getPlan()?.budgetMonths.find(x=>x.month===month)||null;render();});$('financeLedgerCreate').addEventListener('click',newMonth);

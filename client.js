@@ -125,6 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function clearPrivate() {
 
+        window.MonseWorkflow?.resetClient();
         project = null;
 
         for (const id of [
@@ -548,6 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         project = result.project;
+        if(accountMode)void window.MonseWorkflow?.client(project);
 
         const status = project.status || "pending";
 
@@ -587,7 +589,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 project.event_date &&
 
-                    `Date: ${project.event_date}`,
+                    `Requested date: ${project.event_date}${project.event_date_end ? " to "+project.event_date_end : ""}`,
 
                 project.event_location &&
 

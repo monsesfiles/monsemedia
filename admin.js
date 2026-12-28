@@ -112,6 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function resetProject() {
         window.MonseProduction?.resetAdmin();
+        window.MonseWorkflow?.resetReview();
 
         project = null;
         show("projectPortfolioLink", false);
@@ -688,7 +689,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ...archive.rows.map(g=>({title:g.title||"Untitled gallery",sub:[g.session_date,"Published"].filter(Boolean).join(" · "),href:"admin-deliveries.html?gallery="+encodeURIComponent(g.id)})),
             ...delivered.map(commandProject)
         ],archive.failed?"Gallery service unavailable.":"No delivered galleries.");
-        renderStudioOverview();void refreshStudioUpcoming();
+        renderStudioOverview();void refreshStudioUpcoming();void window.MonseWorkflow?.refreshStudio();
     }
     document.querySelectorAll("[data-command-filter]").forEach(link=>link.addEventListener("click",()=>{
         const filter=$("studioProjectFilter"),search=$("studioProjectSearch");
@@ -1780,7 +1781,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ) {
 
-                text(key, project[field]);
+                text(key, field==="event_date" && project.event_date_end ? project.event_date+" to "+project.event_date_end : project[field]);
 
             }
 
@@ -2002,6 +2003,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             show("projectPanel", true);
             window.MonseProduction?.loadAdmin(id);
+            window.MonseWorkflow?.review(id);
 
             message("adminMessage");
 

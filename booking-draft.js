@@ -1,6 +1,6 @@
 "use strict";
 (()=>{
- const $=id=>document.getElementById(id), form=()=> $("booking-form"), fields=["service","event_type","event_date","event_time","timezone","event_location","event_address","message","pinterest"];
+ const $=id=>document.getElementById(id), form=()=> $("booking-form"), fields=["service","event_type","event_date","event_date_end","event_time","timezone","event_location","event_address","message","pinterest"];
  const mimeExt={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};
  const fileMime=f=>f.type||({"jpg":"image/jpeg","jpeg":"image/jpeg","png":"image/png","webp":"image/webp","heic":"image/heic","heif":"image/heif"})[String(f.name).split(".").pop().toLowerCase()];
  let db=null,owner=null,revision=null,stored=[],pending=[],removed=[],dirty=false,epoch=0,timer=null,job=null,submitting=false,loading=false,enabled=false,changed=0;

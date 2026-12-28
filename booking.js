@@ -273,6 +273,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (accountBooking) {
 
+            inquiry.event_date_end = read("event_date_end");
+            if(inquiry.event_date_end && (!inquiry.event_date || inquiry.event_date_end < inquiry.event_date || (Date.parse(inquiry.event_date_end)-Date.parse(inquiry.event_date))/86400000>366))throw new Error("Choose an end date within one year of your preferred date.");
             inquiry.event_time = read("event_time");
             inquiry.event_address = read("event_address");
             inquiry.pinterest = read("pinterest");

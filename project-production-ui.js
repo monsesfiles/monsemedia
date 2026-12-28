@@ -149,12 +149,12 @@
     $('productionAccountStatus').textContent=project.account_id?'Linked to a client account.':'No linked client account. The client must register and verify this project’s email before you can link it.';
     $('productionLinkAccount').hidden=!!project.account_id;
     $('productionStage').value=plan?.stage||'inquiry';$('productionTotal').value=C.dollars(plan?.total_cents);
-    $('productionDeposit').value=C.dollars(plan?.deposit_cents);$('productionDue').value=plan?.delivery_due||'';
+    $('productionDeposit').value=C.dollars(plan?.deposit_cents);$('productionDue').value=plan?.delivery_due||'';$('productionDepositDue').value=plan?.deposit_due||'';$('productionBalanceDue').value=plan?.balance_due||'';
     $('productionShare').checked=plan?.client_visible===true;
     $('productionPayMethod').value=plan?.payment_method||'';$('productionPayURL').value=plan?.payment_url||'';$('productionPayNote').value=plan?.payment_note||'';primaryPreview();$('productionPayAlternates').replaceChildren();for(const p of Array.isArray(plan?.payment_options)?plan.payment_options:[])addAlternate(p);
     $('productionPermission').value=project.portfolio_permission||'legacy';$('productionPermission').querySelector('option[value=legacy]').disabled=project.portfolio_permission!=='legacy';
     summary($('productionSummary'),plan||{},records);progress($('productionProgress'),plan?.stage||'inquiry');
-    history($('productionHistory'),records,voidPayment);busy(false);
+    history($('productionHistory'),records,voidPayment);window.MonseWorkflow?.financialDownloads($('productionHistory'),project,plan,records);busy(false);
   }
   async function loadAdmin(id){
     if(!admin)return;resetAdmin();selectedProject=id;const token=adminEpoch;admin.hidden=false;$('productionReload').disabled=false;setStatus('Loading saved project records…');
@@ -178,14 +178,14 @@
       const nextOptions=JSON.stringify(C.paymentOptions({payment_method:method,payment_url:link,payment_note:note,payment_options:alternates}));
       if(oldOptions!==nextOptions&&(method||alternates.length)&&!confirm('Confirm every payment option belongs to your business and is eligible to receive business payments. Client sharing makes these recipient details visible to the linked client.'))return;
       if(note&&!method&&note!==c.plan?.payment_note&&!confirm('Confirm these general payment instructions are correct and do not include private account credentials.'))return;
-      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note,payment_options:alternates};
+      const changes={stage:$('productionStage').value,total_cents:total,deposit_cents:deposit,delivery_due:$('productionDue').value||null,deposit_due:$('productionDepositDue').value||null,balance_due:$('productionBalanceDue').value||null,client_visible:$('productionShare').checked,payment_method:method,payment_url:link,payment_note:note,payment_options:alternates};
       busy(true);setStatus('Saving project tracking…');
       const query=c.plan?c.s.from('project_production').update(changes).eq('project_id',c.id).eq('updated_at',c.plan.updated_at):c.s.from('project_production').insert({project_id:c.id,...changes});
       const row=take(await query.select().maybeSingle());
       if(!row)throw Error('This project changed elsewhere. Reload before saving.');
       if(c.token!==adminEpoch)return;
       c.plan=row;c.records=await readPayments(c.s,c.id);if(c.token!==adminEpoch)return;
-      paintAdmin();setStatus('Saved. '+(row.client_visible?'Clients with the linked account can view this record.':'Visible to studio only.'));
+      paintAdmin();void window.MonseWorkflow?.refreshStudio();setStatus('Saved. '+(row.client_visible?'Clients with the linked account can view this record.':'Visible to studio only.'));
     }catch(e){if(c.token===adminEpoch){setStatus(e.message||'Unable to save.');busy(false);}}
   }
   async function recordPayment(event){
@@ -205,7 +205,7 @@
       }
       if(c.token!==adminEpoch)return;
       c.records=await readPayments(c.s,c.id);if(c.token!==adminEpoch)return;
-      draftPaymentId=null;$('productionPayment').reset();$('productionDate').value=localDate();paintAdmin();setStatus('Confirmed transaction recorded.');
+      draftPaymentId=null;$('productionPayment').reset();$('productionDate').value=localDate();paintAdmin();void window.MonseWorkflow?.refreshStudio();setStatus('Confirmed transaction recorded.');
     }catch(e){if(c.token===adminEpoch){setStatus(e.message||'Unable to record transaction.');busy(false);}}
   }
   async function voidPayment(row){
@@ -215,7 +215,7 @@
       if(!updated)throw Error('Record changed elsewhere. Reload.');
       if(c.token!==adminEpoch)return;
       c.records=await readPayments(c.s,c.id);if(c.token!==adminEpoch)return;
-      paintAdmin();setStatus('Record voided. No money was transferred.');
+      paintAdmin();void window.MonseWorkflow?.refreshStudio();setStatus('Record voided. No money was transferred.');
     }catch(e){if(c.token===adminEpoch){setStatus(e.message||'Unable to void record.');busy(false);}}
   }
   async function linkAccount(){
@@ -279,7 +279,7 @@
         card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p','Estimated delivery: '+dateLabel(plan.delivery_due),'production-muted'));
         const step=E('div');progress(step,plan.stage);const metrics=E('div',null,'production-metrics');summary(metrics,plan,records);
         const details=E('details');details.append(E('summary','Payment history'));const entries=E('div');history(entries,records);details.append(entries);
-        card.append(step,metrics,details);
+        card.append(step,metrics,details);window.MonseWorkflow?.financialDownloads(card,p,plan,records);if(plan.deposit_due||plan.balance_due)card.append(E('p',[plan.deposit_due&&'Deposit due: '+dateLabel(plan.deposit_due),plan.balance_due&&'Final balance due: '+dateLabel(plan.balance_due)].filter(Boolean).join(' · '),'production-muted'));
         const payOptions=C.paymentOptions(plan);
         if(payOptions.length||plan.payment_note){
           const pay=E('section',null,'production-pay-section');pay.append(E('h4','Payment options'));

@@ -7,7 +7,7 @@
   const x=await window.MonseAPI.guestService(token);
   if(!x)throw Error("Unavailable invitation");
   $("svName").textContent=x.name?"Welcome, "+x.name:"Your service";
-  $("svService").textContent=[x.category,x.service,x.date].filter(Boolean).join(" · ");
+  $("svService").textContent=[x.category,x.service,x.date_end?x.date+" to "+x.date_end:x.date].filter(Boolean).join(" · ");
   const paid=Number(x.paid_cents)||0;
   $("svTotal").textContent=money(x.total_cents);$("svPaid").textContent=money(paid);
   $("svDeposit").textContent=x.deposit_cents==null?"Not set":money(Math.max(0,x.deposit_cents-paid));
@@ -18,6 +18,7 @@
   for(const item of rows){const row=document.createElement("div"),label=document.createElement("span"),value=document.createElement("strong");row.className="sc-payment-row";label.textContent=[item.received_on,String(item.method).replaceAll("_"," "),item.kind].join(" · ");value.textContent=money((item.kind==="refund"?-1:1)*item.amount_cents);row.append(label,value);$("svPayments").append(row);}
   if(x.contract){$("svAgreement").hidden=false;$("svContract").textContent=x.contract;}
   $("svNext").textContent=x.signed?"Agreement signed.":x.contract?"Your agreement is ready to review. Sign through a verified Client Space account after Monse Media links your project.":"Monse Media is preparing your agreement.";
+  if(window.MonseWorkflow)window.MonseWorkflow.guest(token,x);
   $("svContent").hidden=false;$("svStatus").hidden=true;
  }catch(e){$("svStatus").textContent="This service invitation is invalid, expired or revoked. Please contact Monse Media for a new link.";}
 })();

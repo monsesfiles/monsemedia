@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
 <link rel="stylesheet" href="project-production.css?v=20261227-qr-1">
-</head>
+<link rel="stylesheet" href="studio-workflow.css?v=1"></head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
     
@@ -367,7 +367,7 @@
         <div id="financeLedgerBody"></div>
         <details><summary>How amounts are counted</summary><p class="finance-ledger-muted">New months copy the recurring plan once. Change the budget for that month without affecting other months. Enter partial amounts even before marking a bill complete; the checklist only marks the remainder resolved. Savings transfers count as planned outflow, not spending available to you. Do not enter the same debt payment or purchase twice. Recorded balance includes money actually logged and starting cash; projected balance uses expected income where actual receipts are missing. Mark complete only after confirming payment. Free to spend excludes unpaid plans and your reserve.</p></details>
       </section>
-      <section class="finance-ledger" id="financeTaxOrganizer" aria-labelledby="financeTaxHeading"><header class="finance-debt-head"><div><h3 id="financeTaxHeading">Tax preparation organizer</h3><p>Track document readiness and export your recorded business ledger for professional review. Do not enter SSNs, W-2 details or account numbers. No tax calculation or filing is performed.</p></div></header><div class="finance-ledger-fields"><label>Tax year <select id="financeTaxYear"></select></label><button type="button" class="finance-action" id="financeTaxExport">Export business records for review</button><button type="submit" class="finance-action finance-primary">Save private plan</button></div><p id="financeTaxStatus" role="status"></p><div id="financeTaxChecklist" class="finance-entries"></div></section>
+      <section id="ownerVault" class="finance-ledger workflow-panel" aria-label="Encrypted owner documents"></section><section class="finance-ledger" id="financeTaxOrganizer" aria-labelledby="financeTaxHeading"><header class="finance-debt-head"><div><h3 id="financeTaxHeading">Tax preparation organizer</h3><p>Track document readiness and export your recorded business ledger for professional review. Do not enter SSNs, W-2 details or account numbers. No tax calculation or filing is performed.</p></div></header><div class="finance-ledger-fields"><label>Tax year <select id="financeTaxYear"></select></label><button type="button" class="finance-action" id="financeTaxExport">Export business records for review</button><button type="submit" class="finance-action finance-primary">Save private plan</button></div><p id="financeTaxStatus" role="status"></p><div id="financeTaxChecklist" class="finance-entries"></div></section>
       <section class="finance-debt-command" aria-labelledby="financeDebtHeading">
         <header class="finance-debt-head"><div><p class="finance-debt-kicker">ACE / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button><button type="submit" class="finance-action finance-primary" id="financeDebtSave">Save private plan</button></div></header>
         <div class="finance-debt-stats">
@@ -441,11 +441,11 @@
       <label>Category<select id="planningTaskCategory"><option>School</option><option>Personal</option><option>Ash</option><option>Business</option><option>Finances</option></select></label><label>Task or assignment<input id="planningTask" required maxlength="150"></label>
       <label>Due date<input id="planningDue" type="date" required></label>
       <label>Repeat<select id="ownerTaskRepeat"><option value="none">Once</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label><button type="submit" class="admin-button-outline">Add to private checklist</button>
-    </form><div class="owner-private-actions"><label>Filter category<select id="ownerTaskFilter"><option value="">All categories</option><option>School</option><option>Personal</option><option>Ash</option><option>Business</option><option>Finances</option></select></label><button id="ownerPlanSave" type="button" class="admin-button">Save private workspace</button><button id="ownerPlanReload" type="button" class="admin-button-outline">Reload saved tasks</button></div><p id="ownerPlanStatus" role="status" aria-live="polite"></p><p id="ownerTaskSummary" class="admin-muted"></p><div id="planningTasks"></div></article>
+    </form><div class="owner-private-actions"><label>Filter category<select id="ownerTaskFilter"><option value="">All categories</option><option>School</option><option>Personal</option><option>Ash</option><option>Business</option><option>Finances</option></select></label><button id="ownerPlanSave" type="button" class="admin-button">Save private workspace</button><button id="ownerPlanReload" type="button" class="admin-button-outline">Reload saved tasks</button><button id="ownerCalendarExport" type="button" class="admin-button-outline">Export tasks to calendar</button></div><p id="ownerPlanStatus" role="status" aria-live="polite"></p><p id="ownerTaskSummary" class="admin-muted"></p><div id="planningTasks"></div></article>
   </div>
   <button type="button" class="admin-button-outline" id="planningPrint">Print current planning view</button>
 </section>
-<div class="noir-workbench" id="studioProjects"><section class="admin-panel noir-project-overview"><div class="noir-section-heading"><div><h2>Projects</h2><p class="admin-muted">Review projects and manage their next steps.</p></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg></div><details class="owner-private-card"><summary>Recover an older Formspree inquiry</summary><p class="admin-muted">Copy the original details from Formspree. This creates a pending private project, not a booking or automatic email.</p><form id="ownerInquiryImport" class="owner-private-fields"><label>Client name<input name="name" required maxlength="120"></label><label>Email<input type="email" name="email" required maxlength="254"></label><label>Service<input name="service" required maxlength="80"></label><label>Project type<input name="event_type" maxlength="100"></label><label>Preferred date<input type="date" name="event_date"></label><label>Location<input name="event_location" maxlength="200"></label><label>Original message<textarea name="message" required maxlength="5000" rows="4"></textarea></label><button type="submit" class="admin-button-outline">Import inquiry</button></form><p id="ownerInquiryStatus" role="status"></p></details><div class="noir-project-filters"><label>Search projects<input id="studioProjectSearch" type="search" placeholder="Name, service or date" autocomplete="off"></label><label>Status<select id="studioProjectFilter"><option value="all">All projects</option><option value="active">Active projects</option><option value="inquiry">Inquiries</option><option value="approved">Approved</option><option value="signed">Signed</option><option value="delivered">Delivered</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label></div><div class="noir-project-head" aria-hidden="true"><span>Project / client</span><span>Date</span><span>Status</span></div><div id="studioProjectOverview" class="noir-project-overview-list"><p class="admin-muted">Loading your projects…</p></div><p id="studioOverviewResult" class="admin-muted admin-small" aria-live="polite"></p><a class="noir-text-action" href="#studioFiles">Browse studio files <svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
+<section id="workflowStudio" class="admin-panel workflow-panel" aria-label="Booking and payment inbox" hidden></section><div class="noir-workbench" id="studioProjects"><section class="admin-panel noir-project-overview"><div class="noir-section-heading"><div><h2>Projects</h2><p class="admin-muted">Review projects and manage their next steps.</p></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg></div><details class="owner-private-card"><summary>Recover an older Formspree inquiry</summary><p class="admin-muted">Copy the original details from Formspree. This creates a pending private project, not a booking or automatic email.</p><form id="ownerInquiryImport" class="owner-private-fields"><label>Client name<input name="name" required maxlength="120"></label><label>Email<input type="email" name="email" required maxlength="254"></label><label>Service<input name="service" required maxlength="80"></label><label>Project type<input name="event_type" maxlength="100"></label><label>Preferred date<input type="date" name="event_date"></label><label>Location<input name="event_location" maxlength="200"></label><label>Original message<textarea name="message" required maxlength="5000" rows="4"></textarea></label><button type="submit" class="admin-button-outline">Import inquiry</button></form><p id="ownerInquiryStatus" role="status"></p></details><div class="noir-project-filters"><label>Search projects<input id="studioProjectSearch" type="search" placeholder="Name, service or date" autocomplete="off"></label><label>Status<select id="studioProjectFilter"><option value="all">All projects</option><option value="active">Active projects</option><option value="inquiry">Inquiries</option><option value="approved">Approved</option><option value="signed">Signed</option><option value="delivered">Delivered</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label></div><div class="noir-project-head" aria-hidden="true"><span>Project / client</span><span>Date</span><span>Status</span></div><div id="studioProjectOverview" class="noir-project-overview-list"><p class="admin-muted">Loading your projects…</p></div><p id="studioOverviewResult" class="admin-muted admin-small" aria-live="polite"></p><a class="noir-text-action" href="#studioFiles">Browse studio files <svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
 </div>
 <section class="noir-quick-grid" id="studioPortfolio" aria-label="Portfolio tools"><a class="noir-quick" href="admin-deliveries.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><div><strong>Gallery delivery</strong><span>Create and send client galleries</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-quick" href="portfolio-editor.html?category=all"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><div><strong>Edit All portfolio</strong><span>Arrange your main collection</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-quick" href="portfolio-editor.html?category=photography"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><div><strong>Edit portfolio categories</strong><span>Upload and rearrange photos</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-quick" href="portfolio-admin.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M8 12l3 3 5-6"/></svg><div><strong>Portfolio selections</strong><span>Curate work from client galleries</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
             <p id="adminMessage"
@@ -542,7 +542,7 @@
                     </section>
 
 
-                    <div id="projectPanel" hidden>
+                    <div id="projectPanel" hidden><section id="workflowReview" class="admin-panel workflow-panel" hidden></section>
 <section id="productionAdmin" class="admin-panel production-panel" hidden aria-labelledby="productionAdminHeading">
   <header class="production-header"><div><h2 id="productionAdminHeading">Project progress &amp; payments</h2><p class="production-muted">Manage the production timeline and confirmed transactions for this project.</p></div><button id="productionReload" type="button" class="production-button secondary">Reload</button></header>
   <p id="productionStatus" class="production-muted" role="status" aria-live="polite"></p>
@@ -554,7 +554,7 @@
         <label>Production stage<select id="productionStage" required></select></label>
         <label>Estimated delivery<input id="productionDue" type="date"></label>
         <label>Agreed quote ($)<input id="productionTotal" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
-        <label>Required deposit ($)<input id="productionDeposit" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label>
+        <label>Required deposit ($)<input id="productionDeposit" type="number" min="0" max="1000000" step="0.01" placeholder="Not set"></label><label>Deposit deadline<input id="productionDepositDue" type="date"></label><label>Final payment deadline<input id="productionBalanceDue" type="date"></label><p class="admin-muted">A new confirmed reservation requires the verified deposit. Set 0 only if you intentionally waive it.</p>
       </div>
       <details id="productionPaySettings"><summary>Payment options &amp; QR codes</summary>
         <p class="production-muted">Select your preferred payment method and add alternatives. Use only business-eligible recipient details you have verified. These details are shared only when you enable client tracking. Do not enter passwords, bank account numbers, routing numbers or card numbers.</p>
@@ -1226,8 +1226,8 @@
 
     <!-- 11 | ADMIN JAVASCRIPT -->
 
-    <script src="supabase.js?v=20261227-cancel-1" defer></script>
-    <script src="admin.js?v=20261227-cancel-1" defer></script>
+    <script src="supabase.js?v=20261227-workflow" defer></script>
+    <script src="studio-workflow.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261227-workflow" defer></script>
     <script src="studio-planner.js?v=20261219-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1298,13 +1298,13 @@
 </dialog>
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261227-1" defer></script>
-<script src="studio-finance-ledger-ui.js?v=20261227-import-1" defer></script>
+<script src="studio-finance-ledger-ui.js?v=20261227-workflow" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
 <script src="ace-local.js?v=20261227-local-1" defer></script>
 <script src="ace.js?v=20261227-local-1" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
-<script src="ace-briefing.js?v=20261227-periods-1" defer></script>
+<script src="ace-briefing.js?v=20261227-workflow" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
 <script src="studio-weather.js?v=20261226-planning-1" defer></script>
@@ -1312,13 +1312,13 @@
 <script src="admin-entrance-music.js?v=20261226-playback-2" defer></script>
 <script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
-<script src="studio-owner-workspace.js?v=20261227-briefing-1" defer></script>
+<script src="studio-owner-workspace.js?v=20261227-workflow" defer></script>
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
 <script src="project-production-core.js?v=20261227-qr-1" defer></script>
-<script src="project-production-ui.js?v=20261227-qr-1" defer></script>
+<script src="project-production-ui.js?v=20261227-workflow" defer></script>
 
 </body>
 </html>

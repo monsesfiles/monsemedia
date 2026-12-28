@@ -96,7 +96,7 @@
   if(method==="POST"&&path==="/inquiries"){
    if(data.booking_acknowledgment!==true)throw new ApiError("Please acknowledge this booking request.");
    const p=await profile(s,u);
-   const row={account_id:u.id,name:[p.first_name,p.last_name].filter(Boolean).join(" ")||u.email,email:u.email,service:data.service,event_type:data.event_type||"Custom project",event_date:data.event_date||null,event_time:data.event_time||null,event_location:data.event_location||null,event_address:data.event_address||null,pinterest:data.pinterest||null,timezone:data.timezone||"America/Chicago",message:data.message};
+   const row={account_id:u.id,name:[p.first_name,p.last_name].filter(Boolean).join(" ")||u.email,email:u.email,service:data.service,event_type:data.event_type||"Custom project",event_date:data.event_date||null,event_date_end:data.event_date_end||null,event_time:data.event_time||null,event_location:data.event_location||null,event_address:data.event_address||null,pinterest:data.pinterest||null,timezone:data.timezone||"America/Chicago",message:data.message};
    const references=Array.isArray(data.reference_files)?data.reference_files:[];
    const extensionTypes={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",heic:"image/heic",heif:"image/heif"};
    const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};
@@ -204,5 +204,11 @@
   if(!r.ok)throw new ApiError("Invitation unavailable.",r.status);
   return r.json();
  }
- window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,guestService,privateURL,ApiError,deliveryClient:db});
+ async function guestRequest(token,id,payload){
+  if(!isConfigured()||!/^[0-9a-f]{64}$/.test(token))throw new ApiError("Invalid invitation.");
+  const r=await fetch(URL_BASE+"/rest/v1/rpc/studio_submit_service_request",{method:"POST",headers:{apikey:PUBLIC_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_project:null,p_token:token,p_request:id,p_payload:payload}),credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer"});
+  if(!r.ok){const e=await r.json().catch(()=>null);throw new ApiError(e?.message||"Request unavailable.",r.status);}
+  return r.json();
+ }
+ window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,guestService,guestRequest,privateURL,ApiError,deliveryClient:db});
 })();

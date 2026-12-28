@@ -1,0 +1,19 @@
+# Monse Media: follow-up checklist (contracts paused)
+
+## This update
+- Invitation and verified-account requests: date windows, add-ons, notes, Pinterest, owner review; verified-account inspiration uploads. Requests cannot edit quotes, book dates, or alter signed materials.
+- Payment deadline fields, verified net deposit enforcement for new confirmed appointments; existing confirmed appointments preserved. Deposit zero is explicit waiver.
+- Owner booking/payment inbox with tentative and confirmed dates, outstanding balances, manually copied payment reminders, invoice/balance statement and owner-recorded receipt PDF exports.
+- Owner encrypted document vault for uploads, browser-side AES-GCM encryption; unique safe passphrase required, no recovery or AI access. Before real W-2 uploads, verify a synthetic file can be uploaded, downloaded and decrypted from the actual deployed site.
+- Business ledger net cash view; goal savings tracking, recurring care task metadata, calendar export; ACE reads private inbox counts.
+
+## Follow-up
+- Finish individual contract catalog only after the owner resumes contract discussion; no agreement templates/signing behavior changed in this update.
+- Real account and invitation mobile end-to-end tests; image upload and private vault storage tests, gallery regression test, payments and cancellation.
+- Owner must provide verified eligible payment recipient details through Studio (do not guess or store secrets here). Actual processor integrations or automated receipt checks require separate configured credentials/webhooks.
+- Guest image uploads currently require verified linked account; private invitation supports text, date, add-on and Pinterest updates. Quote changes remain owner-approved manual changes.
+- Automated payment reminders and server-triggered client notification delivery need a verified sender and consent/delivery rules. Currently owner can copy messages and export task calendar events.
+- Actual invoice issuance/numbering/tax requirements should be reviewed before use as official tax invoices. Payment receipts reflect only owner-verified ledger entries.
+- ACE cloud voice and free quota depend on Cloudflare configuration/provider. No billing changes. Further language coverage and actual mobile tests are pending.
+- Structured statement import still supports CSV; other statement formats and automated receipt extraction remain future work.
+- Custom domain/DNS and full deployed site verification require live configuration access. Do not alter domain settings without verifying current records and ownership.
