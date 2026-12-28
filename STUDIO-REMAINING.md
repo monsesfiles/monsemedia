@@ -12,8 +12,13 @@
 - Real account and invitation mobile end-to-end tests; image upload and private vault storage tests, gallery regression test, payments and cancellation.
 - Owner must provide verified eligible payment recipient details through Studio (do not guess or store secrets here). Actual processor integrations or automated receipt checks require separate configured credentials/webhooks.
 - Guest image uploads currently require verified linked account; private invitation supports text, date, add-on and Pinterest updates. Quote changes remain owner-approved manual changes.
-- Automated payment reminders and server-triggered client notification delivery need a verified sender and consent/delivery rules. Currently owner can copy messages and export task calendar events.
+- Automatic booking updates and configured deposit/balance deadline notices now use a private inbox and the existing SMTP worker. Client email is opt-in, rechecked before send, and only goes to verified linked accounts; guests can view updates on their invitation. Live SMTP delivery and authenticated mobile walkthrough still need verification. No actual clients were used in the rollback tests.
 - Actual invoice issuance/numbering/tax requirements should be reviewed before use as official tax invoices. Payment receipts reflect only owner-verified ledger entries.
 - ACE cloud voice and free quota depend on Cloudflare configuration/provider. No billing changes. Further language coverage and actual mobile tests are pending.
 - Structured statement import still supports CSV; other statement formats and automated receipt extraction remain future work.
 - Custom domain/DNS and full deployed site verification require live configuration access. Do not alter domain settings without verifying current records and ownership.
+
+## Booking notification verification
+- Live signed-out booking and invalid invitation reviewed; signed-out technical error replaced with a sign-in prompt.
+- Rolled-back synthetic database tests passed: draft ownership isolation, inquiry and quote notices, cross-account denial, verified deposit gate, payment, date changes, cancellations and consent recheck. No real client records changed.
+- New reminders run through the existing scheduled worker, with opt-in and paid-deadline suppression. Delivery can be unconfirmed after an ambiguous SMTP failure and is not automatically retried. No direct test email sent.

@@ -31,9 +31,11 @@
     if(f)notes.push('Current monthly ledger: '+f.completed+' of '+f.total+' planned payments marked complete; '+f.due+' unpaid due in this period, '+f.overdue+' overdue.');
     else if(period)notes.push('No current-month ledger is available for this briefing.');
     const b=window.MonseWorkflow?.briefing?.();if(b)notes.push(b.pending+' booking change request(s) awaiting review. '+b.due+' unpaid deadline(s) due or overdue.');
+    const unread=window.MonseNotifications?.unread?.();if(Number.isInteger(unread))notes.push(unread+' unread Studio notification(s).');
     return notes;
   }
   window.addEventListener('monse-workflow-updated',()=>refresh());
+  window.addEventListener('monse-notifications-updated',()=>refresh());
   if(period)period.addEventListener('change',()=>{scope=['daily','weekly','monthly'].includes(period.value)?period.value:'daily';if(periodLabel)periodLabel.textContent=scope.toUpperCase()+' BRIEFING';document.dispatchEvent(new Event('ace:briefing-stop'));refresh();});
   let chosenName='ma’am', active=false,attempted=false,baseline=null,body='',greeting='',timer=0,deadline=0,loadingSince=0,voiceTimeout=0;
   const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};

@@ -85,7 +85,7 @@ def windows(appointment):
 
 def eligible(appointment, kind):
     project = one("projects", select="id,account_id,status", id="eq." + appointment["project_id"])
-    if not project or not project["account_id"] or project["status"] not in ("approved", "signed", "delivered"):
+    if not project or not project["account_id"] or project["status"] in ("cancelled", "declined"):
         return None
     account = project["account_id"]
     prefs = one("email_preferences", select="account_id,week_before,day_before,morning_of", account_id="eq." + account)
@@ -229,6 +229,110 @@ def process_gallery_invitations():
                     "PATCH", {"status":final,"token":None,"updated_at":iso(now())}, "return=minimal")
     print("Gallery invitation run: sent=%d uncertain=%d" % (sent, unknown))
 
+
+def notice_mark(row_id, state):
+    data = {"email_state": state}
+    if state == "sent":
+        data["sent_at"] = iso(now())
+    result = request("/rest/v1/studio_notifications",
+                     {"id": "eq." + row_id, "email_state": "eq.processing", "select": "id"},
+                     "PATCH", data, "return=representation")
+    if not result:
+        raise RuntimeError("Notification state changed before final update.")
+
+def process_studio_notifications():
+    """Private notifications; emails contain only a sign-in link and generic update."""
+    request("/rest/v1/rpc/studio_prepare_payment_notices", method="POST", data={})
+    path = "/rest/v1/studio_notifications"
+    request(path, {"email_state":"eq.processing", "claimed_at":"lt."+iso(now()-timedelta(hours=1))},
+            "PATCH", {"email_state":"unknown"}, "return=minimal")
+    request(path, {"email_state":"eq.pending", "email_expires_at":"lte."+iso(now())},
+            "PATCH", {"email_state":"skipped"}, "return=minimal")
+    groups = {}
+    sent = skipped = uncertain = 0
+    for audience in ("studio", "client"):
+        pending = rows("studio_notifications", select="id,audience,kind,title", audience="eq."+audience,
+                       email_state="eq.pending", email_expires_at="gt."+iso(now()),
+                       order="created_at.asc,id.asc", limit=30)
+        for row in pending:
+            rid = row["id"]
+            claimed = request(path, {"id":"eq."+rid, "email_state":"eq.pending", "select":"id"},
+                              "PATCH", {"email_state":"processing","claimed_at":iso(now())}, "return=representation")
+            if not claimed:
+                continue
+            try:
+                ctx = request("/rest/v1/rpc/studio_notice_email_context", method="POST", data={"p_id":rid})
+                if not ctx or ctx.get("audience") != audience:
+                    notice_mark(rid, "skipped")
+                    skipped += 1
+                    continue
+                key = (audience, ctx.get("account_id"))
+                groups.setdefault(key, []).append((row,ctx))
+            except Exception:
+                try:
+                    notice_mark(rid, "unknown")
+                except Exception:
+                    pass
+                uncertain += 1
+    for (audience, account), batch in groups.items():
+        ready = []
+        try:
+            for row, ctx in batch:
+                fresh = request("/rest/v1/rpc/studio_notice_email_context", method="POST", data={"p_id":row["id"]})
+                if fresh and fresh.get("audience") == audience and fresh.get("account_id") == account:
+                    ready.append((row,fresh))
+                else:
+                    notice_mark(row["id"], "skipped")
+                    skipped += 1
+            if not ready:
+                continue
+            if audience == "studio":
+                recipient = SENDER
+                counts = {}
+                for row, _ in ready:
+                    counts[row["title"]] = counts.get(row["title"],0)+1
+                subject = "Monse Media — Studio notification"
+                body = "You have new studio updates:\n\n" + "\n".join(
+                    title + " (" + str(count) + ")" for title,count in counts.items())
+                body += "\n\nReview securely in Studio: " + SITE + "admin.html?section=business#studioNotificationInbox"
+            else:
+                user = request("/auth/v1/admin/users/" + quote(account, safe=""))
+                if user and "user" in user:
+                    user = user["user"]
+                if (not user or not user.get("email_confirmed_at") or not user.get("email")
+                    or user.get("deleted_at") or user.get("is_anonymous")
+                    or (user.get("banned_until") and parse(user["banned_until"]) > now())):
+                    for row,_ in ready:
+                        notice_mark(row["id"], "skipped")
+                        skipped += 1
+                    continue
+                recipient = user["email"]
+                if ready[-1][1].get("language") == "es":
+                    subject = "Monse Media — Actualización de tu servicio"
+                    body = ("Tienes una actualización en tu espacio de cliente. Inicia sesión para revisarla:\n"
+                            + SITE + "dashboard.html#clientNotificationInbox\n\nPreferencias de correo: "
+                            + SITE + "client-settings.html#booking-email-notifications")
+                else:
+                    subject = "Monse Media — Client Space update"
+                    body = ("You have an update to your service. Sign in to review it securely:\n"
+                            + SITE + "dashboard.html#clientNotificationInbox\n\nEmail preferences: "
+                            + SITE + "client-settings.html#booking-email-notifications")
+            send(recipient, subject, body)
+            for row,_ in ready:
+                notice_mark(row["id"], "sent")
+                sent += 1
+        except Exception:
+            # A connection error may happen after SMTP accepts the message.
+            # Never auto-resend uncertain claims.
+            for row,_ in batch:
+                try:
+                    notice_mark(row["id"], "unknown")
+                    uncertain += 1
+                except Exception:
+                    pass
+    print("Studio notice run: sent=%d skipped=%d uncertain=%d" % (sent,skipped,uncertain))
+    return uncertain
+
 def main():
     if not KEY.startswith("sb_secret_") or not PASSWORD:
         raise RuntimeError("Configure SUPABASE_REMINDER_KEY and MONSE_SMTP_PASSWORD in Actions secrets.")
@@ -246,7 +350,8 @@ def main():
             "PATCH", {"status":"unknown", "updated_at":iso(now())}, "return=minimal")
     sent, skipped, uncertain = process()
     print("Reminder run: sent=%d skipped=%d uncertain=%d" % (sent, skipped, uncertain))
-    if uncertain:
+    notice_uncertain = process_studio_notifications()
+    if uncertain or notice_uncertain:
         sys.exit(1)
 
 if __name__ == "__main__":

@@ -52,7 +52,7 @@
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
 <script src="site-language.js?v=20261223-1" defer></script>
-</head>
+<link rel="stylesheet" href="studio-notifications.css?v=1"></head>
 
 
 <body class="settings-page noir-page noir-connected">
@@ -81,7 +81,7 @@
     <section class="settings-profile-summary"><div id="profileInitials" class="settings-avatar">MM</div><div class="settings-profile-details"><h2 id="settingsClientName"></h2><p id="settingsClientEmail" class="muted"></p><p id="memberSince" class="muted small"></p></div><button type="button" id="settingsLogout" class="secondary" disabled>SIGN OUT ↗</button></section>
     <p id="settingsMessage" role="status" aria-live="polite"></p>
     <div class="settings-layout">
-      <aside class="settings-sidebar"><nav class="panel settings-menu" aria-label="Settings sections"><a href="#profile">Personal information</a><a href="#notifications">Email reminders</a><a href="#email">Email address</a><a href="#password">Password</a><a href="#account-deletion">Account deletion</a></nav></aside>
+      <aside class="settings-sidebar"><nav class="panel settings-menu" aria-label="Settings sections"><a href="#profile">Personal information</a><a href="#notifications">Session reminders</a><a href="#booking-email-notifications">Booking emails</a><a href="#email">Email address</a><a href="#password">Password</a><a href="#account-deletion">Account deletion</a></nav></aside>
       <div class="settings-content">
         <section id="profile" class="settings-section panel"><h2>PERSONAL INFORMATION.</h2><form id="profileForm" method="post"><fieldset id="profileFields" disabled><label for="firstName">FIRST NAME</label><input id="firstName" maxlength="80" autocomplete="given-name" required><label for="lastName">LAST NAME</label><input id="lastName" maxlength="80" autocomplete="family-name" required><label for="profileEmail">EMAIL ADDRESS</label><input type="email" id="profileEmail" readonly><label for="preferredLanguage">PREFERRED LANGUAGE</label><select id="preferredLanguage"><option value="en">English</option><option value="es">Español</option></select><button type="submit">SAVE PROFILE ↗</button></fieldset></form><p id="profileStatus" role="status" aria-live="polite"></p></section>
         <!-- EMAIL NOTIFICATION SETTINGS -->
@@ -163,7 +163,7 @@
        aria-live="polite"></p>
 
 </section>
-        <section id="email" class="settings-section panel"><h2>EMAIL ADDRESS.</h2><p id="currentEmail"></p><p id="emailVerificationStatus" role="status"></p><form id="emailForm" method="post"><fieldset id="emailFields" disabled><label for="newEmail">NEW EMAIL</label><input id="newEmail" type="email" maxlength="254" autocomplete="email" required><label for="emailPassword">CURRENT PASSWORD</label><input id="emailPassword" type="password" autocomplete="current-password" required><button type="submit">REQUEST EMAIL CHANGE ↗</button></fieldset></form><p id="emailStatus" role="status" aria-live="polite"></p></section>
+        <section id="booking-email-notifications" class="settings-section panel"><h2>BOOKING EMAIL UPDATES.</h2><p>Choose which updates to receive. Your private notifications remain available in Client Space even if email updates are off.</p><form id="bookingEmailForm"><fieldset id="bookingEmailFields" disabled><label class="checkline"><input type="checkbox" id="bookingUpdatesEmail"><span>Booking updates, date confirmations, quote and verified payment updates</span></label><label class="checkline"><input type="checkbox" id="paymentReminderEmail"><span>Deposit and balance deadline reminders</span></label><button type="submit">SAVE EMAIL PREFERENCES ↗</button></fieldset></form><p id="bookingEmailStatus" role="status" aria-live="polite"></p></section><section id="email" class="settings-section panel"><h2>EMAIL ADDRESS.</h2><p id="currentEmail"></p><p id="emailVerificationStatus" role="status"></p><form id="emailForm" method="post"><fieldset id="emailFields" disabled><label for="newEmail">NEW EMAIL</label><input id="newEmail" type="email" maxlength="254" autocomplete="email" required><label for="emailPassword">CURRENT PASSWORD</label><input id="emailPassword" type="password" autocomplete="current-password" required><button type="submit">REQUEST EMAIL CHANGE ↗</button></fieldset></form><p id="emailStatus" role="status" aria-live="polite"></p></section>
         <section id="password" class="settings-section panel"><h2>CHANGE PASSWORD.</h2><form id="passwordForm" method="post"><fieldset id="passwordFields" disabled><label for="currentPassword">CURRENT PASSWORD</label><input id="currentPassword" type="password" autocomplete="current-password" required><label for="newPassword">NEW PASSWORD (12–128 CHARACTERS)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label for="confirmPassword">CONFIRM NEW PASSWORD</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><label class="checkline"><input id="showPasswords" type="checkbox"> Show passwords</label><button type="submit">UPDATE PASSWORD ↗</button></fieldset></form><p id="passwordStatus" role="status" aria-live="polite"></p></section>
         <section id="account-deletion" class="settings-section panel"><h2>ACCOUNT DELETION.</h2><p class="muted">Submit an account deletion request for studio review. This does not immediately delete your account.</p><button id="requestAccountDeletion" type="button" class="secondary" disabled>REQUEST ACCOUNT DELETION</button><p id="deletionStatus" role="status" aria-live="polite"></p></section>
       </div>
@@ -215,7 +215,7 @@
         </p>
 
     </div></footer>
-<script src="supabase.js" defer></script><script src="client-settings.js" defer></script>
+<script src="supabase.js" defer></script><script src="client-settings.js" defer></script><script src="studio-notifications.js?v=1" defer></script>
 <script src="footer-video.js?v=20261216-1" defer></script>
 </body></html>
 

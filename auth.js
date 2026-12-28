@@ -986,11 +986,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
 
             if (!leaving) {
-
-                lock(
-                    error.message,
-                    true
-                );
+                const missing = /Auth session missing|Please sign in|session not found/i.test(error.message || "");
+                lock(missing ? "Sign in to continue your booking. Your saved progress will be available after sign-in." : error.message, !missing);
 
             }
 
