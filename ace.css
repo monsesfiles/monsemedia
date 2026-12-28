@@ -140,3 +140,12 @@
 #aceBriefing #aceBriefingVoiceSettings{margin-top:8px}
 
 #aceDialog .ace-provider-row{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap} #aceDialog .ace-provider-row .ace-note{flex:1;min-width:150px;overflow-wrap:anywhere} #aceDialog #aceProviderStatus[data-state=online]{color:#8de6b0} #aceDialog #aceProviderStatus[data-state=warning]{color:#ffba9e}
+
+/* Compact private ACE protocol selector and local navigation actions. */
+#aceDialog .ace-protocols{border:1px solid #684050;border-radius:9px;padding:10px 12px;margin:8px 0 12px;background:#28151f}
+#aceDialog .ace-protocols summary{cursor:pointer;color:#f4a8bc;font-size:13px;font-weight:600;min-height:28px;display:list-item}
+#aceDialog .ace-protocol-buttons,#aceDialog .ace-protocol-links{display:flex;flex-wrap:wrap;gap:7px}
+#aceDialog .ace-protocol-buttons button{font-size:12px;min-height:44px}
+#aceDialog .ace-protocol-links{margin-top:10px}
+#aceDialog .ace-protocol-links .ace-link{font-size:11px;min-height:44px}
+#aceDialog .ace-protocols summary:focus-visible,#aceDialog .ace-protocol-buttons button:focus-visible,#aceDialog .ace-protocol-links a:focus-visible{outline:2px solid #ffbccb;outline-offset:3px}

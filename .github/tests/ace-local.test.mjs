@@ -47,14 +47,15 @@ class Element {
  close(){this.open=false;this.dispatchEvent({type:'close'});}
  requestSubmit(){return this.dispatchEvent({type:'submit',preventDefault(){}});}
 }
-function chatFixture({limited=true,groq=false}={}){
+function chatFixture({limited=true,groq=false,protocols=false}={}){
  const ids=['workspace','aceLaunch','aceDialog','acePrompt','aceStatus','aceFiles','aceForm','aceGenerate','aceReview','aceProposal','aceDiff','aceResult','aceSummary','aceReviewLink','aceSetup','aceMode','aceModeNote','aceConversation','aceEditOptions','acePhotos','acePhotoPreviews','acePhotoStatus','aceTone','aceClearPhotos','aceNewChat','acePhotoCount','aceChatTools','aceToneWrap','acePromptLabel','aceClose','aceAutoFiles','aceVoiceSettings','aceVoiceSelect','aceBriefingVoiceSettings','aceProviderStatus','aceTestGroq'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));el.aceMode.value='ask';
- const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();const command=new Element();command.dataset.aceLocal='Reminders';doc.querySelectorAll=sel=>sel==='[data-ace-local]'?[command]:[];
+ const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();const command=new Element();command.dataset.aceLocal='Reminders';const protocol=new Element();protocol.dataset.aceProtocol='Morning protocol';doc.querySelectorAll=sel=>sel==='[data-ace-local]'?[command]:sel==='[data-ace-protocol]'?[protocol]:[];
  let reset=limited?1:0;const calls=[],replies=[];el.aceDialog.addEventListener('ace:reply',e=>replies.push(e.detail));
  const context={document:doc,window:{MonseAceQuota:{resetAt:()=>reset,message:()=> 'Quota paused',isDailyLimit:d=>d?.code==='ai_daily_limit',remember:()=>{reset=1;doc.dispatchEvent({type:'ace:quota-change'});return 'Quota paused';}},MonseAceLocal:{matches:q=>q==='Reminders',answer:()=> 'Charge the camera.'},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}})}},fetch:async(_url,opt)=>{const body=JSON.parse(opt.body);calls.push(body);return body.action==='status'?new Response(JSON.stringify({configured:{ai:true,github:true,groq,cloudflare:true},apiVersion:'groq-diagnostics-v2',files:[]})):body.action==='test_groq'?new Response(JSON.stringify({connected:true,provider:'groq',model:'openai/gpt-oss-120b'})):groq?new Response(JSON.stringify({answer:'Groq response',provider:'groq'})):new Response(JSON.stringify({code:'ai_daily_limit'}),{status:429});},MutationObserver:class{observe(){}},Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail;}}};
+ if(protocols){context.window.MonseAceProtocols={matches:q=>q==='Morning protocol',answer:(_q,info)=>({text:'Private daily overview. '+info.provider,actions:[{label:'Calendar',href:'admin.html?section=calendar'}]})};context.window.MonseFinanceLocal={matches:q=>q==='Morning protocol',answer:()=>{throw Error('Local protocol must have priority');}};}
  vm.runInNewContext(chatScript,context);
- return {el,calls,replies,doc,command,reset:()=>{reset=0;doc.dispatchEvent({type:'ace:quota-change'});}};
+ return {el,calls,replies,doc,command,protocol,reset:()=>{reset=0;doc.dispatchEvent({type:'ace:quota-change'});}};
 }
 test('dialog opens voice settings at quota, local commands submit immediately, and chat re-enables after reset',async()=>{
  const f=chatFixture();
@@ -84,4 +85,31 @@ test('saved Cloudflare quota does not block Groq text chat and live provider is 
  assert.deepEqual(f.calls.map(x=>x.action),['status','test_groq','ask']);
  assert.match(f.el.aceProviderStatus.textContent,/confirmed response/);
  assert.equal(f.replies.at(-1).text,'Groq response');
+});
+
+test('protocol buttons use private local handling even during quota pause, and do not enter cloud history',async()=>{
+ const f=chatFixture({groq:true,protocols:true});
+ await f.el.aceLaunch.dispatchEvent({type:'click'});
+ await f.el.aceTestGroq.dispatchEvent({type:'click'});
+ await f.protocol.dispatchEvent({type:'click'});
+ assert.deepEqual(f.calls.map(x=>x.action),['status','test_groq']);
+ assert.equal(f.replies.at(-1).local,true);
+ assert.match(f.replies.at(-1).text,/Private daily overview.*live test passed/);
+ assert.match(f.el.aceStatus.textContent,/no cloud AI request/);
+ const links=f.el.aceConversation.children.at(-1).children.at(-1);
+ assert.equal(links.children[0].href,'admin.html?section=calendar');
+ f.el.acePrompt.value='Tell me a story';await f.el.acePrompt.dispatchEvent({type:'input'});
+ await f.el.aceForm.requestSubmit();
+ assert.equal(f.calls.at(-1).action,'ask');
+ assert.deepEqual(f.calls.at(-1).messages,[{role:'user',content:'Tell me a story'}]);
+ f.el.workspace.hidden=true;
+ await f.protocol.dispatchEvent({type:'click'});
+ assert.equal(f.calls.length,3);
+});
+test('protocol button fails closed if its local module did not load',async()=>{
+ const f=chatFixture({groq:true});
+ await f.el.aceLaunch.dispatchEvent({type:'click'});
+ await f.protocol.dispatchEvent({type:'click'});
+ assert.equal(f.calls.length,1);
+ assert.match(f.el.aceStatus.textContent,/Local protocols are not loaded/);
 });

@@ -23,7 +23,7 @@ function fixture({hour=15,hidden=false,missing=false,previous=null,periods=false
  const doc=new E();doc.getElementById=id=>els[id];const speech=[];doc.addEventListener('ace:briefing-read',e=>speech.push(e.detail));
  const observers=[];let now=Date.UTC(2026,11,23,hour+6);
  class Time extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
- let seq=0;const timers=new Map();const context={document:doc,window:{speechSynthesis:{},SpeechSynthesisUtterance:function(){},...(periods?{MonseDesktopWorkspace:{snapshot:()=>({tasks:[{category:'School',due:'2026-12-23'},{category:'Ash',due:'2026-12-27'},{category:'Business',due:'2026-12-31'},{category:'Personal',due:'2026-12-21'}],care:[],goals:[]})},MonseFinanceLocal:{briefing:()=>({completed:2,total:4,due:1,overdue:1})}}:{})},Date:Time,Intl,
+ let seq=0;const timers=new Map();const context={document:doc,window:{addEventListener(){},speechSynthesis:{},SpeechSynthesisUtterance:function(){},...(periods?{MonseDesktopWorkspace:{snapshot:()=>({tasks:[{category:'School',due:'2026-12-23'},{category:'Ash',due:'2026-12-27'},{category:'Business',due:'2026-12-31'},{category:'Personal',due:'2026-12-21'}],care:[],goals:[]})},MonseFinanceLocal:{briefing:()=>({completed:2,total:4,due:1,overdue:1})}}:{})},Date:Time,Intl,
  localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
  MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this);}observe(){}},
  Event:class{constructor(type){this.type=type;}},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail;}},

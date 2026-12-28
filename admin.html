@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="cinematic-noir.css?v=20261219-2">
 <link rel="stylesheet" href="studio-planner.css?v=20261219-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
-<link rel="stylesheet" href="ace.css?v=groq-v2-20261227-local-1">
+<link rel="stylesheet" href="ace.css?v=20261228-protocols-1">
 <link rel="stylesheet" href="studio-weather.css?v=20261223-1">
 <link rel="stylesheet" href="studio-command.css?v=20261226-music-1">
 <link rel="stylesheet" href="studio-planning.css?v=1">
@@ -1263,6 +1263,7 @@
       </div>
       <div class="ace-chat-tools" id="aceChatTools"><span>Conversation</span><button type="button" id="aceNewChat" class="ace-secondary">New chat</button></div>
       <div class="ace-local-commands" aria-label="Local studio commands"><span>Studio commands · no cloud AI</span><div><button type="button" class="ace-secondary" data-ace-local="Studio briefing">Briefing</button><button type="button" class="ace-secondary" data-ace-local="Reminders">Reminders</button><button type="button" class="ace-secondary" data-ace-local="Pending inquiries">Inquiries</button><button type="button" class="ace-secondary" data-ace-local="Next session">Next session</button><button type="button" class="ace-secondary" data-ace-local="Active projects">Projects</button></div></div>
+      <details id="aceProtocols" class="ace-protocols"><summary>ACE protocols</summary><p class="ace-note">Private routines based on loaded Studio records. No cloud AI or automatic changes.</p><div class="ace-protocol-buttons"><button type="button" class="ace-secondary" data-ace-protocol="Morning protocol">Morning</button><button type="button" class="ace-secondary" data-ace-protocol="Studio protocol">Studio</button><button type="button" class="ace-secondary" data-ace-protocol="Week ahead">Week ahead</button><button type="button" class="ace-secondary" data-ace-protocol="End of day protocol">End of day</button><button type="button" class="ace-secondary" data-ace-protocol="Creative protocol">Creative</button><button type="button" class="ace-secondary" data-ace-protocol="System diagnostics">Diagnostics</button></div></details>
       <div id="aceConversation" class="ace-conversation" aria-label="Conversation with ACE" role="log" aria-live="polite"></div>
       <div id="aceToneWrap" class="ace-tone" hidden><label for="aceTone" class="ace-label">Tone</label><select id="aceTone" class="ace-mode"><option value="professional">Professional</option><option value="kind">Kind &amp; warm</option><option value="friendly">Friendly</option><option value="firm">Firm &amp; respectful</option><option value="casual">Casual</option><option value="concise">Short &amp; direct</option></select></div>
       <label id="acePromptLabel" for="acePrompt" class="ace-label">What would you like to change?</label>
@@ -1303,8 +1304,9 @@
 <script src="studio-finance-ledger-ui.js?v=20261227-workflow" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
-<script src="ace-local.js?v=20261228-groq-v2" defer></script>
-<script src="ace.js?v=20261228-groq-v2" defer></script>
+<script src="ace-protocols.js?v=20261228-1" defer></script>
+<script src="ace-local.js?v=20261228-protocols-1" defer></script>
+<script src="ace.js?v=20261228-protocols-1" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
 <script src="ace-briefing.js?v=20261227-notifications" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>

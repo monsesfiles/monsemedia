@@ -12,7 +12,7 @@
     mode=$('aceMode'),modeNote=$('aceModeNote'),conversation=$('aceConversation'),editOptions=$('aceEditOptions');
   const photoInput=$('acePhotos'),previews=$('acePhotoPreviews'),photoStatus=$('acePhotoStatus'),tone=$('aceTone'),clearPhotos=$('aceClearPhotos'),newChat=$('aceNewChat');
   const providerStatus=$('aceProviderStatus'),testGroqButton=$('aceTestGroq');
-  let groqReady=false,cloudflareReady=true,diagnosticsReady=false;
+  let groqReady=false,cloudflareReady=true,diagnosticsReady=false,lastProviderCheck='AI connection has not been checked.';
   let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,busy=false,checking=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
   const asking=()=>mode.value!=='edit';
   const drafting=()=>mode.value==='draft';
@@ -25,15 +25,16 @@
   const textGroq=()=>groqReady&&!photos.length;
   const cloudBlocked=()=>!textGroq()&&(!!quota()||!cloudflareReady);
   const issueLabels={missing_secret:'GROQ_API_KEY is missing in this deployment.',authorization:'Groq rejected the API key or model access.',rate_limit:'Groq is temporarily rate limited.',model_or_request:'Groq rejected the model or request.',unavailable:'Groq could not be reached.',invalid_response:'Groq returned an unusable response.'};
-  function providerInfo(message,state='pending'){if(providerStatus){providerStatus.textContent=message;providerStatus.dataset.state=state;}}
+  function providerInfo(message,state='pending'){if(!message.startsWith('Local mode'))lastProviderCheck=message;if(providerStatus){providerStatus.textContent=message;providerStatus.dataset.state=state;}}
   function showProvider(data,hasPhotos=false){
     if(data.provider==='groq')providerInfo('Groq active · confirmed response','online');
     else if(data.provider==='cloudflare')providerInfo(hasPhotos?'Cloudflare · photo analysis':data.groqIssue?'Cloudflare fallback · '+(issueLabels[data.groqIssue]||'Groq unavailable.'):'Cloudflare · confirmed response',data.groqIssue?'warning':'alternate');
     else providerInfo('Provider not reported · deployment may be outdated','warning');
   }
+  function localProtocol(){return asking()&&!drafting()&&!!window.MonseAceProtocols?.matches(prompt.value);}
   function localCommand(){return asking()&&!drafting()&&!!window.MonseAceLocal?.matches(prompt.value);}
   function buttons(){
-    const local=localFinance()||localCommand();
+    const local=localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
     generate.textContent=local?'Run locally':cloudBlocked()?'Cloudflare paused':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
     review.disabled=busy||!proposal;
@@ -92,12 +93,13 @@
     try{await navigator.clipboard.writeText(text);button.textContent='Copied!';}
     catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(button.previousElementSibling);selection.removeAllRanges();selection.addRange(range);button.textContent='Text selected — copy it';}
   }
-  function renderTurn(role,message,meta=''){
+  function renderTurn(role,message,meta='',actions=[]){
     const turn=document.createElement('div'),name=document.createElement('strong'),copy=document.createElement('p');
     turn.className='ace-turn ace-turn-'+role;name.textContent=role==='user'?'You':'ACE';copy.textContent=message;
     turn.append(name,copy);
     if(meta){const info=document.createElement('span');info.className='ace-turn-meta';info.textContent=meta;turn.append(info);}
     if(role==='assistant'){const button=document.createElement('button');button.className='ace-secondary ace-copy';button.type='button';button.textContent='Copy response';button.addEventListener('click',()=>copyReply(message,button));turn.append(button);}
+    if(role==='assistant'&&actions.length){const links=document.createElement('div');links.className='ace-protocol-links';for(const action of actions){const a=document.createElement('a');a.className='ace-link';a.href=action.href;a.textContent=action.label;links.append(a);}turn.append(links);}
     conversation.append(turn);
     while(conversation.children.length>14)conversation.firstElementChild.remove();
     conversation.scrollTop=conversation.scrollHeight;
@@ -107,7 +109,7 @@
     $('acePromptLabel').textContent=draft?'What should ACE write?':chat?'What is on your mind?':'What would you like to change?';
     prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell ACE what you want to say…':chat?'Ask ACE a question…':'Describe the change or attach a design reference…';
     generate.textContent=draft?'Write response':chat?'Send to ACE':'Generate preview';
-    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask ACE questions, draft replies or run studio commands. Text uses Groq when configured; photos use Cloudflare. Switch to Edit website to create a reviewable proposal.':'ACE prepares a preview for your approval. Nothing is published automatically.';
+    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask ACE questions, draft replies or run private local protocols. Text uses Groq when configured; photos use Cloudflare. Switch to Edit website to create a reviewable proposal.':'ACE prepares a preview for your approval. Nothing is published automatically.';
     clearProposal();buttons();
   }
   async function api(body){
@@ -200,9 +202,22 @@
     if(busy||processing||workspace.hidden)return;
     mode.value='ask';syncMode();prompt.value=button.dataset.aceLocal;buttons();form.requestSubmit();
   }));
+  document.querySelectorAll('[data-ace-protocol]').forEach(button=>button.addEventListener('click',()=>{
+    if(busy||processing||workspace.hidden)return;
+    const phrase=button.dataset.aceProtocol;
+    if(!window.MonseAceProtocols?.matches(phrase)){inform('Local protocols are not loaded. Refresh the dashboard.',true);return;}
+    mode.value='ask';syncMode();prompt.value=phrase;buttons();form.requestSubmit();
+  }));
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(generate.disabled||workspace.hidden)return;
     const question=prompt.value.trim(),isChat=asking(),isDraft=drafting(),images=photos.map(p=>p.url);
+    if(localProtocol()){
+      const answer=window.MonseAceProtocols.answer(question,{provider:lastProviderCheck});
+      if(!answer)return;
+      renderTurn('user',question,'Private local protocol');
+      renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Local · read only',answer.actions);
+      prompt.value='';resetPhotos();inform('Protocol complete · no cloud AI request.');voiceReply(answer.text,true);buttons();return;
+    }
     if(localFinance()){
       // Keep both the question and answer out of the cloud history and voice API.
       const answer=window.MonseFinanceLocal.answer(question);
