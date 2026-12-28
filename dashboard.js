@@ -138,7 +138,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             "pastSessions",
 
-            "bookingRequests"
+            "bookingRequests",
+            "clientAgreementList"
 
         ]) {
 
@@ -146,6 +147,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
+
+        show("savedBookingDraft",false);
+        text("savedBookingDraftDate");
+        text("clientAgreementStatus");
 
         /* CLEAR STATISTICS */
 
@@ -947,6 +952,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } = data;
 
+
+        /* Account-private unfinished form and agreement archive. */
+        show("savedBookingDraft",Boolean(data.bookingDraft?.updated_at));
+        if(data.bookingDraft?.updated_at)text("savedBookingDraftDate","Saved "+new Date(data.bookingDraft.updated_at).toLocaleString());
+        const agreements=$("clientAgreementList");
+        if(agreements){
+            agreements.replaceChildren();
+            const all=[...new Map([...upcoming,...past,...requests].map(row=>[row.id,row])).values()].filter(row=>row.contract_text||row.signature_contract_text);
+            if(!all.length)agreements.textContent="No agreements available yet.";
+            for(const row of all){
+                const card=document.createElement("article");card.className="panel";
+                const title=document.createElement("h3");title.textContent=[row.event_type,row.service].filter(Boolean).join(" · ")||"Service agreement";
+                const status=document.createElement("p");status.className="muted";status.textContent=row.signed_at?"Signed "+new Date(row.signed_at).toLocaleString()+" · Payment tracked separately":row.status==="approved"?"Ready to review and sign":"Agreement available for review";
+                const link=document.createElement("a");link.className="secondary";link.href=pageLink("client.html",row.id)+"#contractSection";link.textContent=row.signed_at?"View signed agreement":"Review agreement";card.append(title,status,link);
+                if(row.signed_at){const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="Download signed PDF";button.addEventListener("click",()=>{if(!active||leaving)return;try{window.MonseAgreement.download(row);feedback("clientAgreementStatus","Signed PDF prepared.");}catch(e){feedback("clientAgreementStatus",e.message+" Open the agreement to use Print / Save as PDF.",true);}});card.append(button);}
+                agreements.append(card);
+            }
+        }
 
         /* PERSONALIZED CLIENT GREETING */
 

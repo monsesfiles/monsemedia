@@ -969,6 +969,10 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
 
+            /* Restore private saved progress before enabling the form. */
+            await window.MonseBookingDraft?.initialize(p);
+            if (leaving) return;
+
             /* UNLOCK RETURNING CLIENT BOOKING */
 
             verified = true;

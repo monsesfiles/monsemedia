@@ -783,11 +783,11 @@
                 </h2>
 
                 <p class="muted">
-                    Review the status of your submitted
-                    booking requests.
+                    Review submitted booking requests or resume your saved form.
                 </p>
 
 
+                <div id="savedBookingDraft" class="panel" hidden><h3>Unfinished booking</h3><p id="savedBookingDraftDate" class="muted"></p><a href="booking.html" class="secondary">Continue saved booking ↗</a></div>
                 <p id="requestsEmpty"
                    class="dashboard-empty muted">
 
@@ -806,6 +806,7 @@
 
 
 
+            <section id="agreements" class="panel dashboard-section" aria-labelledby="agreementsHeading"><p class="eyebrow">YOUR DOCUMENTS</p><h2 id="agreementsHeading">AGREEMENTS.</h2><p class="muted">Review and sign approved contracts before paying your deposit. Keep a copy of every signed agreement here.</p><div id="clientAgreementList" class="dashboard-session-list"></div><p id="clientAgreementStatus" role="status" aria-live="polite"></p></section>
             <!-- ==================================
                  09 | COMPLETED PROJECTS
                  ================================== -->
@@ -1193,9 +1194,9 @@
          Keep these files in this order.
          ========================================== -->
 
-    <script src="supabase.js?v=20261216-2" defer></script>
+    <script src="supabase.js?v=20261228-drafts" defer></script>
 
-    <script src="dashboard.js?v=20261226-production-1" defer></script>
+    <script src="agreement-archive.js?v=1" defer></script><script src="dashboard.js?v=20261228-drafts" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
 <script src="project-production-core.js?v=20261227-qr-1" defer></script>
 <script src="project-production-ui.js?v=20261227-qr-1" defer></script>

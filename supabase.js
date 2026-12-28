@@ -90,7 +90,8 @@
    const p=await profile(s,u), rows=take(await s.from("projects").select("*,appointments(*)").eq("account_id",u.id).order("created_at",{ascending:false}));
    const upcoming=[],past=[],requests=[];
    for(const row of rows){const a=Array.isArray(row.appointments)?row.appointments[0]:row.appointments;const item={...row,appointment:a||null};if(a?.status==="confirmed"&&Date.parse(a.starts_at)>Date.now())upcoming.push(item);else if(a?.status==="completed"||row.status==="delivered"){if(row.published&&row.signed_at){const files=await galleryFiles(s,row.id);item.fileCount=files.length;item.coverUrl=files.find(f=>f.mime?.startsWith("image/")&&f.previewUrl)?.previewUrl||null;}past.push(item);}else requests.push(item);}
-   return {ok:true,authenticated:true,profile:p,upcoming,past,requests,email_preferences:await prefs(s,u),capabilities:{emailReminders:true,sessionDetails:true}};
+   const draft=await s.from("client_booking_drafts").select("updated_at").eq("account_id",u.id).maybeSingle();
+   return {ok:true,authenticated:true,profile:p,upcoming,past,requests,bookingDraft:draft.error?null:draft.data,email_preferences:await prefs(s,u),capabilities:{emailReminders:true,sessionDetails:true}};
   }
   if(method==="POST"&&path==="/inquiries"){
    if(data.booking_acknowledgment!==true)throw new ApiError("Please acknowledge this booking request.");

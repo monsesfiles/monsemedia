@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "Your project has been accepted! Please review and sign your personalized agreement.",
 
         signed:
-            "Your contract has been signed. Your project is moving forward.",
+            "Your agreement has been signed and saved. Payment and date confirmation are tracked separately.",
 
         declined:
             "Unfortunately, I am unable to accept this project at this time. Thank you for considering Monse Media.",
@@ -129,6 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "contractText",
             "signForm",
             "contractDownload",
+            "contractPdfDownload",
             "gallerySection"
 
         ]) {
@@ -619,11 +620,7 @@ document.addEventListener("DOMContentLoaded", () => {
            CONTRACT INFORMATION
            ========================================== */
 
-        const hasContract = Boolean(
-
-            project.contract_text
-
-        );
+        const hasContract = Boolean(project.contract_text || project.signature_contract_text);
 
         const signed = Boolean(
 
@@ -641,9 +638,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 : signed
 
-                ? "Your agreement has been signed. Download a copy below."
+                ? "Your signed agreement is saved to your Client Space. Download a copy below. Deposit and booking status are separate."
 
-                : "Please review your agreement carefully before signing."
+                : "Please review your approved agreement. You can sign before paying your deposit."
 
         );
 
@@ -651,13 +648,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             "contractText",
 
-            project.contract_text || ""
+            (signed ? project.signature_contract_text || project.contract_text : project.contract_text) || ""
 
         );
 
         show("contractText", hasContract);
 
         show("contractDownload", hasContract);
+        show("contractPdfDownload", hasContract && signed);
 
         show(
 
@@ -927,6 +925,7 @@ document.addEventListener("DOMContentLoaded", () => {
         view.focus();
     }
 
+    $("contractPdfDownload")?.addEventListener("click",()=>{if(!leaving&&project?.signed_at){try{window.MonseAgreement.download(project);}catch(e){feedback("signStatus",e.message,true);}}});
     $("contractDownload")?.addEventListener("click", () => {
         if (!leaving && project?.contract_text) saveAgreement(project);
     });

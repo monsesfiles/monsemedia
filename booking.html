@@ -193,7 +193,7 @@
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
 <script src="site-language.js?v=20261223-1" defer></script>
-</head>
+<style>.booking-draft-image{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #45383d}.booking-draft-image span{overflow-wrap:anywhere;min-width:0}.booking-draft-image button{flex:0 0 auto}.booking-page #bookingDraftBar button{margin:0;min-height:40px;white-space:normal}</style></head>
 
 
 <body class="booking-page noir-page noir-connected">
@@ -223,7 +223,7 @@
       <section class="panel booking-form-panel">
         <h2>REQUEST A SESSION.</h2>
         <p class="muted">Tell me what you have in mind. Required fields are marked with an asterisk.</p>
-        <form id="booking-form" method="post">
+        <div id="bookingDraftBar" class="booking-reference-box" aria-label="Saved booking draft"><p id="bookingDraftStatus" class="muted small" role="status" aria-live="polite">Checking saved progress…</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="secondary" id="bookingSaveDraft" disabled>Save draft</button><button type="button" class="secondary" id="bookingSaveExit" disabled>Save &amp; return to dashboard</button><button type="button" class="secondary" id="bookingDiscardDraft" disabled>Discard draft</button></div></div><form id="booking-form" method="post">
           <fieldset id="bookingFields" disabled>
             <section class="booking-form-section">
               <label for="booking-service">SERVICE *</label><select id="booking-service" name="service" required><option value="" disabled selected>Select a service</option><option value="photography">Photography</option><option value="videography">Videography</option><option value="graphic-design">Graphic design</option><option value="web-design">Web design</option><option value="other">Other</option></select>
@@ -247,7 +247,7 @@
                 <label for="bookingReferences">INSPIRATION PHOTOS / SCREENSHOTS (OPTIONAL)</label>
                 <p class="muted small">Upload up to 10 images (10 MB each). PNG, JPEG, WebP, HEIC and HEIF are supported. Only you and Monse Media can access your references.</p>
                 <input type="file" id="bookingReferences" name="reference_files" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
-                <p class="muted small" id="bookingReferenceSummary" role="status">No images selected.</p>
+                <p class="muted small" id="bookingReferenceSummary" role="status">No images selected.</p><div id="bookingSavedReferences" style="display:grid;gap:8px"></div>
               </div>
             </section>
             <div class="client-divider"></div>
@@ -329,7 +329,7 @@
   </div>
 </main>
 <footer class="booking-logo-footer"><a href="index.html" aria-label="Monse Media home"><img src="images/monse-logo.jpg.gif" alt="Monse Media logo" loading="lazy"></a></footer>
-<script src="supabase.js?v=20261218-availability" defer></script><script src="auth.js" defer></script><script src="booking.js?v=20261218-availability" defer></script><script src="studio-availability.js?v=20261218-1" defer></script>
+<script src="supabase.js?v=20261228-drafts" defer></script><script src="booking-draft.js?v=1" defer></script><script src="auth.js?v=20261228-drafts" defer></script><script src="booking.js?v=20261228-drafts" defer></script><script src="studio-availability.js?v=20261228-drafts" defer></script>
 </body></html>
 
 

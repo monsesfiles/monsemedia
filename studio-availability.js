@@ -52,8 +52,8 @@
       zone=$("booking-timezone"),notice=$("bookingTimeStatus"),clear=$("bookingClearTime");
     if(!grid||!date||!time||!zone)return;
     let generation=0,previousDate="",previousZone="";
-    const render=async()=>{
-      const version=++generation,day=date.value,tz=zone.value||CENTRAL,prior=day===previousDate&&tz===previousZone?time.value:"";
+    const render=async(restoreTime)=>{
+      const version=++generation,day=date.value,tz=zone.value||CENTRAL,prior=typeof restoreTime==="string"?restoreTime:day===previousDate&&tz===previousZone?time.value:"";
       date.min=parts(Date.now(),tz).date;
       if(day!==previousDate||tz!==previousZone){time.value="";previousDate=day;previousZone=tz;}
       grid.replaceChildren();clear.disabled=true;
@@ -89,7 +89,7 @@
             if(selected===value){time.value=value;button.setAttribute("aria-pressed","true");}
             button.addEventListener("click",()=>{
               if(version!==generation)return;
-              time.value=value;
+              time.value=value;time.dispatchEvent(new Event("input",{bubbles:true}));
               grid.querySelectorAll("[aria-pressed]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
               notice.textContent="Preferred time: "+labelTime(value)+". Your request still needs studio approval.";
               clear.disabled=false;
@@ -109,8 +109,9 @@
       }
     };
     for(const el of [date,zone])el.addEventListener("change",render);
+    document.addEventListener("monse:restore-booking-draft",e=>void render(e.detail?.time||""));
     clear.addEventListener("click",()=>{
-      time.value="";clear.disabled=true;
+      time.value="";clear.disabled=true;time.dispatchEvent(new Event("input",{bubbles:true}));
       grid.querySelectorAll("[aria-pressed]").forEach(el=>el.setAttribute("aria-pressed","false"));
       notice.textContent="No preferred time selected. Monse Media will coordinate with you.";
     });
@@ -274,7 +275,7 @@
   document.addEventListener("DOMContentLoaded",()=>{
     setupBooking();setupAdmin();
     const refs=$("bookingReferences"),summary=$("bookingReferenceSummary");
-    if(refs&&summary){
+    if(refs&&summary&&!$("bookingDraftBar")){
       const update=()=>{const n=refs.files.length;summary.textContent=n? n+" image"+(n===1?"":"s")+" selected: "+Array.from(refs.files).map(f=>f.name).join(", "):"No images selected.";};
       refs.addEventListener("change",update);
       $("booking-form").addEventListener("reset",()=>queueMicrotask(update));

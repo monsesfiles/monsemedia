@@ -865,11 +865,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             /* SAVE AUTHENTICATED BOOKING TO PRIVATE DATABASE */
 
+            if(window.MonseBookingDraft) inquiry.reference_files=await window.MonseBookingDraft.beforeSubmit(inquiry);
             const result =
                 await sendToDatabase(inquiry);
 
             if (leaving) return;
-
+            await window.MonseBookingDraft?.finishSubmit();
+            if (leaving) return;
             form.reset();
 
 
@@ -1045,6 +1047,7 @@ document.addEventListener("DOMContentLoaded", () => {
             /* RESTORE SUBMIT BUTTON */
 
             sending = false;
+            if(accountBooking)window.MonseBookingDraft?.resumeAfterError();
 
             if (button) {
 
