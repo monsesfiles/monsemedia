@@ -21,6 +21,7 @@
   ];
   function parse(text){
     const raw=clean(text), q=plain(raw).replace(/[.!?]+$/,'').trim();
+    if(window.MonseAceAutopilot?.matches(raw))return {kind:'autopilot',text:raw};
     if(/^(remember|save (?:a |this )?memory|recuerda|recuerdame|guarda (?:una |esta )?memoria)\b/.test(q)){
       const note=raw.replace(/^(?:remember(?: that)?|save (?:a |this )?memory|recuerda(?: que)?|recuérdame(?: que)?|guarda (?:una |esta )?memoria)\s*[:,-]?\s*/i,'').trim();
       return {kind:'remember',note};
@@ -66,8 +67,9 @@
   async function answer(text){
     const cmd=parse(text);if(!cmd)throw Error('Unknown private command.');
     const {s,id}=await owner();
+    if(cmd.kind==='autopilot')return window.MonseAceAutopilot.answer(s,cmd.text);
     if(cmd.kind==='nav')return {text:'Of course, ma’am. Open '+cmd.label+' using the link below.',actions:[{label:'Open '+cmd.label,href:cmd.href}],speak:true};
-    if(cmd.kind==='help')return {text:'Try: Open finances · Open archived galleries · Find gallery [session name] · What needs my attention today? · Daily debrief · Remember that [note] · Show my memories. These commands work without cloud AI.'};
+    if(cmd.kind==='help')return {text:'Try: Open finances · Open archived galleries · Find gallery [session name] · What needs my attention today? · Daily debrief · Prepare my next shoot · Prepare me for tomorrow’s photoshoot · Plan my next 7 days · Remember that [note] · Show my memories. These commands work without cloud AI.'};
     if(cmd.kind==='priorities'){
       const {rows,missing}=priority();
       return {text:(rows.length?rows.map((r,i)=>(i+1)+'. '+r.label).join('\n'):'No urgent items in the loaded records.')+(missing.length?'\nNot confirmed: '+missing.join(', ')+'.':'')+'\nCounts may overlap.',actions:rows.map(r=>({label:r.label,href:r.href}))};
@@ -115,3 +117,4 @@
     setInterval(()=>{if(!document.hidden)refresh();},15000);refresh();
   }
 })();
+
