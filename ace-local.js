@@ -14,7 +14,7 @@
   function message(){
     const reset=resetAt();if(!reset)return '';
     const time=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(reset));
-    return 'ACE’s free AI allowance has been used up. It resets at '+time+'. Local studio commands and compatible device voice remain available.';
+    return 'ACE’s Cloudflare free AI allowance has been used up. It resets at '+time+'. Local commands, compatible device voice, and configured Groq text chat remain available.';
   }
   function sync(){
     clearTimeout(timer);const reset=resetAt();
@@ -176,4 +176,5 @@
   window.MonseAceLocal={matches:text=>!!command(text)||!!intents(plain(text))||!!chat(plain(text)),answer};
   sync();
 })();
+
 

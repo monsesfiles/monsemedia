@@ -11,7 +11,7 @@
     result=$('aceResult'),summary=$('aceSummary'),link=$('aceReviewLink'),setup=$('aceSetup'),
     mode=$('aceMode'),modeNote=$('aceModeNote'),conversation=$('aceConversation'),editOptions=$('aceEditOptions');
   const photoInput=$('acePhotos'),previews=$('acePhotoPreviews'),photoStatus=$('acePhotoStatus'),tone=$('aceTone'),clearPhotos=$('aceClearPhotos'),newChat=$('aceNewChat');
-  let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,busy=false,checking=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
+  let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,cloudReady=false,groqReady=false,historyProvider=null,busy=false,checking=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
   const asking=()=>mode.value!=='edit';
   const drafting=()=>mode.value==='draft';
   function inform(message,error=false){status.textContent=message;status.dataset.error=String(error);}
@@ -20,11 +20,26 @@
   }
   function localFinance(){return asking()&&!drafting()&&!!window.MonseFinanceLocal?.matches(prompt.value);}
   const quota=()=>window.MonseAceQuota?.resetAt()||0;
+  const textProvider=()=>groqReady&&!photos.length?'groq':'cloudflare';
+  const cloudQuotaBlocks=()=>!!quota()&&(!asking()||textProvider()==='cloudflare');
+  const chatAvailable=()=>photos.length?cloudReady:chatReady;
+  function providerNote(){
+    if(!asking()){
+      modeNote.textContent='Website previews use Cloudflare AI. Nothing is published until you approve a GitHub review.';
+      return;
+    }
+    const provider=textProvider()==='groq'?'Groq text AI':'Cloudflare AI';
+    modeNote.textContent=(drafting()?'Drafts are for review and copying only. ':'Local Studio commands do not use AI. ')+
+      provider+' handles this cloud request. '+(photos.length?'Attachments go only to Cloudflare. ':'')+
+      (groqReady?'Switching providers starts a fresh conversation context. ':'')+
+      'Do not share credentials or sensitive client details.';
+  }
   function localCommand(){return asking()&&!drafting()&&!!window.MonseAceLocal?.matches(prompt.value);}
   function buttons(){
     const local=localFinance()||localCommand();
-    generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(!!quota()||(asking()?!chatReady:!ready||!selected().length)));
-    generate.textContent=local?'Run locally':quota()?'Cloud AI paused':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
+    generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudQuotaBlocks()||(asking()?!chatAvailable():!ready||!selected().length)));
+    generate.textContent=local?'Run locally':cloudQuotaBlocks()?'Cloudflare paused':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
+    providerNote();
     review.disabled=busy||!proposal;
     mode.disabled=busy;
     tone.disabled=busy;photoInput.disabled=busy||processing||photos.length>=3;clearPhotos.disabled=busy;newChat.disabled=busy||processing;
@@ -75,7 +90,7 @@
     if(run!==photoGeneration)return;processing=false;renderPhotos();clearProposal();photoInfo(errors.join(' ')||'Photos ready to send.',!!errors.length);
   });
   clearPhotos.addEventListener('click',()=>{resetPhotos();clearProposal();});
-  newChat.addEventListener('click',()=>{history=[];conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();inform('New conversation.');prompt.focus();});
+  newChat.addEventListener('click',()=>{history=[];historyProvider=null;conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();inform('New conversation.');prompt.focus();});
   async function copyReply(text,button){
     try{await navigator.clipboard.writeText(text);button.textContent='Copied!';}
     catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(button.previousElementSibling);selection.removeAllRanges();selection.addRange(range);button.textContent='Text selected — copy it';}
@@ -136,7 +151,7 @@
   }
   function setBusy(value){busy=value;prompt.disabled=value;fileArea.querySelectorAll('input').forEach(i=>i.disabled=value);buttons();}
   function clearSession(){
-    epoch++;busy=false;checking=false;ready=false;chatReady=false;manualFiles=false;available=[];history=[];prompt.value='';fileArea.replaceChildren();conversation.replaceChildren();mode.value='ask';resetPhotos();syncMode();
+    epoch++;busy=false;checking=false;ready=false;chatReady=false;cloudReady=false;groqReady=false;historyProvider=null;manualFiles=false;available=[];history=[];prompt.value='';fileArea.replaceChildren();conversation.replaceChildren();mode.value='ask';resetPhotos();syncMode();
     dialog.dispatchEvent(new Event('ace:signout'));if(dialog.open)dialog.close();
   }
   async function open(voiceSettings=false){
@@ -145,25 +160,26 @@
     if(voiceSettings){$('aceVoiceSettings').open=true;$('aceVoiceSelect').focus();}
     if(busy||checking)return;
     const run=++epoch;
-    checking=true;ready=false;chatReady=false;setup.hidden=true;buttons();
+    checking=true;ready=false;chatReady=false;cloudReady=false;groqReady=false;setup.hidden=true;buttons();
     inform('Checking cloud connection. Local studio commands and voice settings are available now.');
     try{
       const data=await api({action:'status'});
       if(run!==epoch||workspace.hidden)return;
-      available=data.files||[];renderFiles();chatReady=!!data.configured?.ai;ready=chatReady&&!!data.configured?.github;
-      if(ready)inform(quota()?'Local mode. Voice settings and studio commands are available.':'Cloud AI configured. Local studio commands also available.');
-      else {inform('Setup required: '+[!data.configured?.ai?'Cloudflare AI':null,!data.configured?.github?'GitHub repository credential':null].filter(Boolean).join(' and ')+'.'+(chatReady?' Chat and response writing require available cloud allowance.':''),true);setup.hidden=false;}
+      available=data.files||[];cloudReady=!!(data.configured?.cloudflare??data.configured?.ai);groqReady=!!data.configured?.groq;chatReady=cloudReady||groqReady;ready=cloudReady&&!!data.configured?.github;renderFiles();
+      if(groqReady)inform('Groq text AI is configured. '+(cloudReady?(quota()?'Cloudflare allowance paused; Groq text and local commands remain available.':'Photos, website previews and natural voice use Cloudflare.'):'Photos, previews and natural cloud voice require the Cloudflare AI binding.'));
+      else if(ready)inform(quota()?'Local mode. Voice settings and studio commands are available.':'Cloudflare AI configured. Local studio commands also available.');
+      else {inform('Setup required: '+[!cloudReady?'Cloudflare AI or Groq text':null,!data.configured?.github?'GitHub repository credential':null].filter(Boolean).join(' and ')+'.'+(chatReady?' Chat and response writing require available cloud allowance.':''),true);setup.hidden=false;}
     }catch(error){if(run===epoch){inform(error.message,true);setup.hidden=false;}}
     finally{if(run===epoch){checking=false;buttons();}}
   }
   launch.addEventListener('click',()=>open());
   $('aceBriefingVoiceSettings')?.addEventListener('click',()=>open(true));
   document.addEventListener('ace:quota-change',()=>{
-    if(!quota()&&/free AI allowance has been used up|Cloud AI is paused until/i.test(status.textContent))inform('The quota reset time has passed. You can retry cloud AI.');
+    if(!quota()&&/free AI allowance has been used up|Cloud AI is paused until|Cloudflare allowance paused/i.test(status.textContent))inform('The Cloudflare quota reset time has passed. You can retry its AI features.');
     buttons();
   });
   $('aceClose').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{epoch++;busy=false;checking=false;prompt.disabled=false;history=[];conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();});
+  dialog.addEventListener('close',()=>{epoch++;busy=false;checking=false;prompt.disabled=false;history=[];historyProvider=null;conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();});
   mode.addEventListener('change',()=>{syncMode();suggest();prompt.focus();});
   prompt.addEventListener('input',()=>{clearProposal();suggest();buttons();});
   $('aceAutoFiles').addEventListener('click',()=>{manualFiles=false;clearProposal();suggest();});
@@ -189,20 +205,24 @@
       renderTurn('assistant',answer+(images.length?'\nAttached photos were not processed locally.':''));
       prompt.value='';resetPhotos();inform('Local command complete · no cloud AI request.');voiceReply(answer,true);buttons();return;
     }
-    if(quota()){inform(window.MonseAceQuota.message(),true);buttons();return;}
+    if(cloudQuotaBlocks()){inform(window.MonseAceQuota.message()+(groqReady&&photos.length?' Remove attachments to use Groq text.':''),true);buttons();return;}
     clearProposal();setBusy(true);const run=epoch;
     inform(isChat?'ACE is thinking…':'Reviewing the selected files and preparing a proposed edit…');
     try{
       if(isChat){
         // Conversation is kept in memory during this studio session only.
+        const provider=textProvider();
+        const switched=Boolean(historyProvider&&historyProvider!==provider);
+        if(switched)history=[]; // Never forward the previous provider's context.
         const messages=[...history.slice(-6),{role:'user',content:question}];
-        const data=await api({action:'ask',messages,intent:isDraft?'draft':'chat',tone:tone.value,images});
+        const data=await api({action:'ask',provider,messages,intent:isDraft?'draft':'chat',tone:tone.value,images});
         if(run!==epoch||workspace.hidden)return;
+        if(provider==='groq'&&data.provider!==provider)throw new Error('Groq provider was not confirmed. Refresh ACE and try again.');
         if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('ACE returned an empty answer. Please try again.');
         const answer=data.answer.trim();
-        renderTurn('user',question,[isDraft?tone.options[tone.selectedIndex].text:'',images.length?images.length+' reference photo'+(images.length===1?'':'s'):''].filter(Boolean).join(' · '));renderTurn('assistant',answer);
-        history=[...messages,{role:'assistant',content:answer}].slice(-6);
-        prompt.value='';inform(isDraft?'Draft ready. Copy it or ask ACE to revise it.':'Ready for your next message.');voiceReply(answer);return;
+        renderTurn('user',question,[isDraft?tone.options[tone.selectedIndex].text:'',images.length?images.length+' reference photo'+(images.length===1?'':'s'):''].filter(Boolean).join(' · '));renderTurn('assistant',answer,provider==='groq'?'Groq text AI':'Cloudflare AI');
+        historyProvider=provider;history=[...messages,{role:'assistant',content:answer}].slice(-6);
+        prompt.value='';inform((switched?'Started fresh context after changing AI provider. ':'')+(isDraft?'Draft ready. Copy it or ask ACE to revise it.':'Ready for your next message.'));voiceReply(answer);return;
       }
       const data=await api({action:'plan',prompt:question,paths:selected(),images});
       if(run!==epoch||workspace.hidden)return;
@@ -236,5 +256,6 @@
   new MutationObserver(()=>{if(workspace.hidden)clearSession();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   syncMode();buttons();
 })();
+
 
 
