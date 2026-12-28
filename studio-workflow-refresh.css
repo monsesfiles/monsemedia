@@ -1,0 +1,20 @@
+/* Monse Media | Studio workflow panels (inside the owner Studio only). Styling only. */
+body.studio-system.studio-command #workspace .workflow-panel{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:30px 0 12px;color:#f1ebe2}
+body.studio-system.studio-command #workspace .workflow-panel h2{font:400 clamp(26px,3vw,38px)/1.15 Georgia,serif;letter-spacing:-.02em;color:#f1ebe2}
+body.studio-system.studio-command #workspace .workflow-panel h3{font:400 21px/1.25 Georgia,serif;color:#f1ebe2}
+body.studio-system.studio-command #workspace .workflow-muted{color:#a39a8f;opacity:1}
+body.studio-system.studio-command #workspace .workflow-panel label{color:#a39a8f;letter-spacing:.04em}
+body.studio-system.studio-command #workspace .workflow-panel :is(input:not([type=checkbox]),textarea,select){background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.4);border-radius:0;padding:10px 2px;color:#f1ebe2}
+body.studio-system.studio-command #workspace .workflow-panel input[type=checkbox]{accent-color:#cdb893}
+body.studio-system.studio-command #workspace .workflow-options{border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:14px 0}
+body.studio-system.studio-command #workspace .workflow-button{border-radius:0;min-height:44px;border:1px solid rgba(205,184,147,.4);letter-spacing:.04em;color:#f1ebe2}
+body.studio-system.studio-command #workspace .workflow-button:hover:not(:disabled){background:transparent;border-color:#cdb893;color:#cdb893}
+body.studio-system.studio-command #workspace .workflow-button.workflow-primary{background:#cdb893;border-color:#cdb893;color:#0b0a0a}
+body.studio-system.studio-command #workspace .workflow-button.workflow-primary:hover:not(:disabled){background:#e3d2b0;border-color:#e3d2b0;color:#0b0a0a}
+body.studio-system.studio-command #workspace .workflow-record{border-block-end:1px solid rgba(205,184,147,.18)}
+body.studio-system.studio-command #workspace .workflow-metrics{gap:0 32px}
+body.studio-system.studio-command #workspace .workflow-metrics>div{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:16px 0}
+body.studio-system.studio-command #workspace .workflow-metrics strong{font:400 clamp(24px,2.8vw,36px)/1.15 Georgia,serif;letter-spacing:-.02em}
+body.studio-system.studio-command #workspace .workflow-metrics small{color:#cdb893;opacity:1;letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+body.studio-system.studio-command #workspace .workflow-panel details{border-top-color:rgba(205,184,147,.22)}
+body.studio-system.studio-command #workspace .workflow-panel summary{color:#cdb893;letter-spacing:.04em}

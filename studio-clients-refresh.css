@@ -1,0 +1,38 @@
+/* Monse Media | Client Management page. Styling only.
+   Obsidian, ivory and champagne in place of the red-and-gray look. No markup, scripts,
+   data, authentication or behaviour is changed. Loaded by an @import at the top of studio-clients.css. */
+html:root{--bg:#0a0a0b;--panel:transparent;--border:rgba(205,184,147,.22);--text:#f1ebe2;--muted:#a39a8f;--red:#cdb893;--green:#cdb893}
+html body{background:#0a0a0b;color:#f1ebe2;font-family:Poppins,system-ui,-apple-system,sans-serif}
+html body .sc-header{border-bottom:1px solid rgba(205,184,147,.22);padding-bottom:22px}
+html body :is(.sc-brand span,.sc-eyebrow){color:#cdb893}
+html body .sc-eyebrow{letter-spacing:.24em;font-size:11px;font-weight:500}
+html body .sc-title h1{font:400 clamp(32px,4.4vw,58px)/1.08 Georgia,"Times New Roman",serif;letter-spacing:-.03em;margin:8px 0 16px}
+html body :is(h1,h2){font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.02em}
+html body h2{font-size:clamp(26px,2.6vw,34px)}
+html body h3{font:400 22px/1.25 Georgia,serif;letter-spacing:-.01em}
+html body .sc-layout{gap:56px}
+html body .sc-panel{background:transparent;border:0;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:28px 0 12px}
+html body label{color:#a39a8f;letter-spacing:.04em}
+html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.4);border-radius:0;padding:10px 2px;color:#f1ebe2}
+html body :is(input,textarea,select):focus{border-bottom-color:#cdb893;outline:0}
+html body :is(button,a):focus-visible,html body :is(input,textarea,select):focus-visible{outline:2px solid #cdb893;outline-offset:3px}
+html body :is(input[type=checkbox],input[type=radio]){accent-color:#cdb893}
+html body :is(.sc-primary,.sc-secondary){min-height:44px;border-radius:0;letter-spacing:.05em;font-family:inherit;font-weight:500;box-shadow:none}
+html body .sc-primary{background:#cdb893;border-color:#cdb893;color:#0b0a0a}
+html body .sc-primary:hover:not(:disabled){background:#e3d2b0;border-color:#e3d2b0}
+html body .sc-secondary{background:transparent;border:1px solid rgba(205,184,147,.35);color:#f1ebe2}
+html body .sc-secondary:hover:not(:disabled){border-color:#cdb893;color:#cdb893}
+html body .sc-row{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.18);border-radius:0;padding:16px 0;transition:padding-left .2s ease,background .2s ease}
+html body .sc-row:is(:hover,[aria-pressed=true],[aria-selected=true],[aria-current=true],.active,.selected){background:rgba(205,184,147,.07);padding-left:10px}
+html body .sc-row strong{font:400 19px/1.3 Georgia,serif}
+html body .sc-metrics{gap:0 32px}
+html body .sc-metrics div{background:transparent;border-top:1px solid rgba(205,184,147,.22);border-radius:0;padding:16px 0}
+html body .sc-metrics small{color:#cdb893;letter-spacing:.16em;text-transform:uppercase;font-size:11px}
+html body .sc-metrics strong{font:400 clamp(26px,3vw,38px)/1.15 Georgia,serif;letter-spacing:-.02em;margin-top:8px}
+html body .sc-status-error{color:#e0a898}
+html body .sc-payment-row{border-bottom-color:rgba(205,184,147,.18)}
+@media(max-width:700px){
+  html body .sc-layout{gap:28px}
+  html body .sc-metrics strong{font-size:clamp(22px,7vw,30px)}
+}
+@media(prefers-reduced-motion:reduce){html body .sc-row{transition:none}}
