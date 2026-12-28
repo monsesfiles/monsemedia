@@ -149,3 +149,20 @@
 #aceDialog .ace-protocol-links{margin-top:10px}
 #aceDialog .ace-protocol-links .ace-link{font-size:11px;min-height:44px}
 #aceDialog .ace-protocols summary:focus-visible,#aceDialog .ace-protocol-buttons button:focus-visible,#aceDialog .ace-protocol-links a:focus-visible{outline:2px solid #ffbccb;outline-offset:3px}
+
+/* Ash: familiar messaging layout; keep Studio-only tools and existing IDs. */
+.admin-page #aceDialog { width: min(640px, 96vw); }
+#aceDialog .ace-header { position: sticky; top: 0; z-index: 3; padding: 12px 16px; }
+#aceDialog .ace-title { letter-spacing: 0; font-size: 24px; }
+#aceDialog .ace-content { padding: 12px 16px; gap: 9px; }
+#aceDialog .ace-status { padding: 7px 10px; font-size: 11px; }
+#aceDialog .ace-conversation { max-height: min(45dvh, 390px); min-height: 68px; margin-bottom: 6px; padding: 8px; background: #151016; border-radius: 12px; }
+#aceDialog .ace-conversation:empty { display: grid; }
+#aceDialog .ace-conversation:empty::after { content: "Message Ash to get started."; align-self: center; justify-self: center; color: #c6afb7; font-size: 12px; }
+#aceDialog .ace-turn { max-width: 86%; border-radius: 16px; }
+#aceDialog .ace-turn-user { border-bottom-right-radius: 4px; background: #6e2940; }
+#aceDialog .ace-turn-assistant { border-bottom-left-radius: 4px; background: #29212a; }
+#aceDialog .ash-studio-composer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: end; position: sticky; bottom: 0; z-index: 2; background: #110d10; padding: 7px 0; }
+#aceDialog .ash-studio-composer .ace-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#aceDialog .ash-studio-composer textarea { min-height: 44px; height: 48px; max-height: 120px; font-size: 16px; border-radius: 19px; padding: 10px 12px; }
+#aceDialog .ash-studio-composer button { min-height: 42px; border-radius: 999px; }

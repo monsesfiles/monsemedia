@@ -1,0 +1,10 @@
+/* Existing public Ash artwork, framed around the face of the first sprite. */
+.ash-avatar {
+  display: inline-block; flex: 0 0 auto; width: var(--ash-avatar-size, 34px);
+  height: var(--ash-avatar-size, 34px); border-radius: 50%;
+  background: #29252e url("images/ash-about-walk.webp") no-repeat 5.75% 24% / 3142.86% 261.9%;
+  box-shadow: inset 0 0 0 1px #f3e4dd22; vertical-align: middle;
+}
+#aceLaunch .ash-avatar { --ash-avatar-size: 26px; }
+#aceDialog .ash-title-row { display: flex; align-items: center; gap: 10px; }
+#aceDialog .ash-title-row .ash-avatar { --ash-avatar-size: 39px; }

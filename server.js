@@ -301,14 +301,13 @@ const publicFiles = new Set([
     /* WEBSITE STYLESHEETS */
 
     "style.css",
+    "ash-avatar.css",
+    "ash-client.css",
     "about.css",
     "portfolio.css",
-    "services.css",
     "contact.css",
     "client.css",
-    "portal.css",
     "admin.css",
-    "archive.css",
     "dashboard.css",
     "client-gallery.css",
     "booking.css",
@@ -317,12 +316,10 @@ const publicFiles = new Set([
     /* BROWSER JAVASCRIPT */
 
     "client.js",
+    "ash-client.js",
+    "ash-device-voice.js",
     "admin.js",
     "booking.js",
-    "site-shell.js",
-    "homepage.js",
-    "about.js",
-    "portfolio.js",
     "dashboard.js",
     "client-gallery.js",
     "client-settings.js",

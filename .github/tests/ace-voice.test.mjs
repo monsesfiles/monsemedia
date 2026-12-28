@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const localScript=await readFile(new URL('../../ace-local.js',import.meta.url),'utf8');
+const sharedVoice=await readFile(new URL('../../ash-device-voice.js',import.meta.url),'utf8');
 const script=await readFile(new URL('../../ace-voice.js',import.meta.url),'utf8');
 class Element {
  constructor(){this.handlers={};this.dataset={};this.attrs={};this.children=[];this.disabled=false;this.value='';this.checked=false;this.open=true;this.hidden=false;this.submits=0;}
@@ -17,7 +18,7 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability','aceGroqVoice','aceVoiceRefresh'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
  const store=stored||new Map(natural?[['monse-ace-groq-voice-consent-v1','on']]:legacy?[['monse-ace-natural-voice-v1','on'],['monse-ace-natural-voice-reset-v1','9999999999999']]:[]);const spoken=[],audio=[],requests=[],sources=[],contexts=[];let plays=0;
- const voices=deviceVoices||[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
+ const voices=deviceVoices||[{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
  let current;let cancelled=0;
  class Recognition{constructor(){current=this;}start(){this.started=true;}stop(){this.onend?.();}abort(){this.aborted=true;this.onend?.();}}
  class Utterance{constructor(text){this.text=text;}}
@@ -29,13 +30,14 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  const timers=new Map();let timerSeq=0;
  const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(){},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:cloudErrorStatus,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/wav'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(localScript,context);
+ vm.runInNewContext(sharedVoice,context);
  vm.runInNewContext(script,context);
  el.aceDialog.dispatchEvent({type:'ace:speech-config',detail:{enabled:serverEnabled}});
  return {el,store,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
 }
-test('preview prefers a recognised feminine British device voice',()=>{
+test('preview prefers a recognised British male device voice',()=>{
  const f=fixture();f.el.aceVoiceTest.dispatchEvent({type:'click'});
- assert.equal(f.spoken.length,1);assert.equal(f.spoken[0].lang,'en-GB');assert.equal(f.spoken[0].voice.name,'Serena');
+ assert.equal(f.spoken.length,1);assert.equal(f.spoken[0].lang,'en-GB');assert.equal(f.spoken[0].voice.name,'Daniel');
 });
 test('microphone sends final transcript, speaks reply, and stops on logout',()=>{
  const f=fixture();f.el.aceMic.dispatchEvent({type:'click'});assert.equal(f.current().started,true);
@@ -57,20 +59,20 @@ test('stops microphone without sending partial text when the dialog closes',()=>
 test('private spoken briefing works while ACE chat is closed and stops on demand',()=>{
  const f=fixture();f.el.aceDialog.open=false;const states=[];
  f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon, ma’am. You have two new inquiries.',report:s=>states.push(s)}});
- assert.equal(f.spoken.length,1);assert.equal(f.spoken[0].voice.name,'Serena');assert.match(f.spoken[0].text,/Good afternoon/);
+ assert.equal(f.spoken.length,1);assert.equal(f.spoken[0].voice.name,'Daniel');assert.match(f.spoken[0].text,/Good afternoon/);
  f.spoken[0].onstart();assert.deepEqual(states,['playing']);
  f.document.dispatchEvent({type:'ace:briefing-stop'});assert.deepEqual(states,['playing','stopped']);assert.equal(f.cancelled(),1);
  f.el.workspace.hidden=true;f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Private information',report:s=>states.push(s)}});assert.equal(f.spoken.length,1);
 });
 
-test('never substitutes a male or unknown British voice automatically',()=>{
- const f=fixture({deviceVoices:[{name:'Daniel',lang:'en-GB',voiceURI:'daniel'}]});
+test('never substitutes a female or unknown British voice automatically',()=>{
+ const f=fixture({deviceVoices:[{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true}]});
  f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken.length,0);
- assert.match(f.el.aceVoiceAvailability.textContent,/No recognised feminine/);
+ assert.match(f.el.aceVoiceAvailability.textContent,/No recognised British male/);
 });
-test('prefers enhanced feminine voice above compact feminine voice',()=>{
- const f=fixture({deviceVoices:[{name:'Serena',lang:'en-GB',voiceURI:'serena'},{name:'Kate (Enhanced)',lang:'en-GB',voiceURI:'kate'}]});
- f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken[0].voice.name,'Kate (Enhanced)');
+test('prefers enhanced male voice above compact male voice',()=>{
+ const f=fixture({deviceVoices:[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Oliver (Enhanced)',lang:'en-GB',voiceURI:'oliver',localService:true}]});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken[0].voice.name,'Oliver (Enhanced)');
  assert.equal(f.spoken[0].pitch,1);
 });
 test('opt-in natural speech requests audio and replays cached audio without a second request',async()=>{
@@ -79,13 +81,13 @@ test('opt-in natural speech requests audio and replays cached audio without a se
  assert.equal(f.requests.length,1);assert.equal(f.requests[0].body.action,'speak_groq');assert.equal(f.requests[0].body.consent,true);assert.equal(f.requests[0].body.voice,'hannah');assert.equal(f.spoken.length,0);assert.equal(f.audio.length,1);
  f.audio[0].onended();f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,10));assert.equal(f.requests.length,1);
 });
-test('natural speech failure uses only recognised feminine device voice',async()=>{
+test('natural speech failure uses only recognised British male device voice',async()=>{
  const f=fixture({natural:true,cloud:true,cloudFailure:true});f.el.aceVoiceTest.dispatchEvent({type:'click'});
- await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Serena');
+ await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Daniel');
 });
 
-test('briefing distinguishes a provider failure from a missing binding without using a male fallback',async()=>{
- const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_provider_unavailable',deviceVoices:[{name:'Daniel',lang:'en-GB',voiceURI:'daniel'}]});
+test('briefing distinguishes a provider failure from a missing binding without using a female fallback',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_provider_unavailable',deviceVoices:[{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true}]});
  f.el.aceDialog.open=false;const states=[];
  f.document.dispatchEvent({type:'ace:briefing-read',detail:{text:'Good afternoon, ma’am.',report:(state,reason)=>states.push({state,reason})}});
  await new Promise(r=>setTimeout(r,20));
@@ -129,12 +131,12 @@ test('stalled audio request resolves to retryable message and aborts once',async
 test('voice model usage limits fall back locally without globally disabling Groq',async()=>{
  const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_rate_limit'});
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
- assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Serena');assert.match(f.el.aceVoiceStatus.textContent,/reached a limit/);
+ assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Daniel');assert.match(f.el.aceVoiceStatus.textContent,/reached a limit/);
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));assert.equal(f.requests.length,2);
 });
 test('old natural voice consent and Cloudflare reset do not enable Groq speech',()=>{
  const f=fixture({legacy:true,cloud:true});assert.equal(f.el.aceNaturalVoice.checked,false);
- f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.requests.length,0);assert.equal(f.spoken[0].voice.name,'Serena');assert.equal(f.store.has('monse-ace-natural-voice-reset-v1'),false);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.requests.length,0);assert.equal(f.spoken[0].voice.name,'Daniel');assert.equal(f.store.has('monse-ace-natural-voice-reset-v1'),false);
 });
 test('Groq female voice selector is explicit and resets cached speech when changed',async()=>{
  const f=fixture({natural:true,cloud:true});f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
@@ -144,7 +146,7 @@ test('Groq female voice selector is explicit and resets cached speech when chang
 test('long spoken replies use device voice and are never sent to Groq speech',()=>{
  const f=fixture({natural:true,cloud:true});f.el.aceSpeakReplies.checked=true;
  const text='Long response. '.repeat(50).trim();f.el.aceDialog.dispatchEvent({type:'ace:reply',detail:{text,local:false}});
- assert.equal(f.requests.length,0);assert.equal(f.spoken[0].text,text);assert.equal(f.spoken[0].voice.name,'Serena');
+ assert.equal(f.requests.length,0);assert.equal(f.spoken[0].text,text);assert.equal(f.spoken[0].voice.name,'Daniel');
 });
 test('local studio replies and their replays never request natural cloud audio',()=>{
  const f=fixture({natural:true,cloud:true});
@@ -163,21 +165,21 @@ test('no network-backed device voice is selected for private local speech',()=>{
 test('rejected Groq speech disables only speech, synchronizes both toggles, and persists until explicit opt-in',async()=>{
  const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_model_access'});
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
- assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Serena');
+ assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Daniel');
  assert.equal(f.el.aceNaturalVoice.checked,false);assert.equal(f.el.aceBriefingNatural.checked,false);
  assert.equal(f.el.aceGroqVoice.disabled,true);assert.equal(f.store.get('monse-ace-groq-voice-consent-v1'),'off');
  assert.match(f.el.aceVoiceAvailability.textContent,/Text and photo AI are unaffected/);
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,10));assert.equal(f.requests.length,1);
  const reloaded=fixture({cloud:true,stored:f.store,cloudErrorCode:'voice_model_access'});
  assert.equal(reloaded.el.aceNaturalVoice.checked,false);assert.match(reloaded.el.aceVoiceAvailability.textContent,/switched off/);
- reloaded.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(reloaded.requests.length,0);assert.equal(reloaded.spoken[0].voice.name,'Serena');
+ reloaded.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(reloaded.requests.length,0);assert.equal(reloaded.spoken[0].voice.name,'Daniel');
  reloaded.el.aceNaturalVoice.checked=true;reloaded.el.aceNaturalVoice.dispatchEvent({type:'change',target:reloaded.el.aceNaturalVoice});
  assert.equal(reloaded.el.aceBriefingNatural.checked,true);
  reloaded.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
  assert.equal(reloaded.requests.length,1);assert.equal(reloaded.el.aceNaturalVoice.checked,false);
 });
-test('rejected voice with no installed British voice explains both Mac and iPhone setup; no male fallback',async()=>{
- const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_model_rejected',deviceVoices:[{name:'Daniel',lang:'en-GB',localService:true}]});
+test('rejected voice with no installed British male voice explains both Mac and iPhone setup; no female fallback',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_model_rejected',deviceVoices:[{name:'Serena',lang:'en-GB',localService:true}]});
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
  assert.equal(f.spoken.length,0);assert.equal(f.el.aceNaturalVoice.checked,false);
  assert.match(f.el.aceVoiceAvailability.textContent,/On Mac:/);assert.match(f.el.aceVoiceAvailability.textContent,/On iPhone:/);
@@ -194,7 +196,7 @@ test('paused server speech ignores prior opt-in, disables both controls, and pre
  const f=fixture({natural:true,cloud:true,serverEnabled:false});
  assert.equal(f.el.aceNaturalVoice.disabled,true);assert.equal(f.el.aceBriefingNatural.disabled,true);
  assert.equal(f.el.aceNaturalVoice.checked,false);assert.match(f.el.aceVoiceAvailability.textContent,/speech is paused/);
- f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.requests.length,0);assert.equal(f.spoken[0].voice.name,'Serena');
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.requests.length,0);assert.equal(f.spoken[0].voice.name,'Daniel');
  f.el.aceVoiceRefresh.dispatchEvent({type:'click'});assert.match(f.el.aceVoiceStatus.textContent,/refreshed/);
  f.el.aceDialog.dispatchEvent({type:'ace:speech-config',detail:{enabled:true}});
  assert.equal(f.el.aceNaturalVoice.checked,false);
@@ -202,6 +204,6 @@ test('paused server speech ignores prior opt-in, disables both controls, and pre
 test('unknown HTTP 422 voice response turns off cloud speech and uses device voice',async()=>{
  const f=fixture({natural:true,cloud:true,cloudErrorCode:'future_unknown_code',cloudErrorStatus:422});
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
- assert.equal(f.el.aceNaturalVoice.checked,false);assert.equal(f.spoken[0].voice.name,'Serena');
+ assert.equal(f.el.aceNaturalVoice.checked,false);assert.equal(f.spoken[0].voice.name,'Daniel');
  assert.doesNotMatch(f.el.aceVoiceStatus.textContent,/endpoint returned an error/);
 });

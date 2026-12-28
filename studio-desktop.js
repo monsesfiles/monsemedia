@@ -1,10 +1,10 @@
-/* Private Monse OS overview. Existing editor, planner, ACE and audio stay authoritative. */
+/* Private Monse OS overview. Existing editor, planner, Ash and audio stay authoritative. */
 (() => {
  'use strict';
  const $=id=>document.getElementById(id),w=$('workspace'),grid=$('studioDesktop'),core=window.MonseDesktopCore;
  if(!w||!grid||!core)return;
  const widgets=new Map([...grid.querySelectorAll(':scope > [data-desktop-widget]')].map(n=>[n.dataset.desktopWidget,n]));
- const names={folders:'Folders',ace:'ACE briefing',ash:'Ash portrait',calendar:'Calendar',tasks:'Priorities',music:'Soundtrack',vision:'Vision board',inquiries:'Studio inbox',upcoming:'Upcoming sessions',projects:'Active projects',galleries:'Delivered galleries',weather:'Weather'};
+ const names={folders:'Folders',ace:'Ash briefing',ash:'Ash portrait',calendar:'Calendar',tasks:'Priorities',music:'Soundtrack',vision:'Vision board',inquiries:'Studio inbox',upcoming:'Upcoming sessions',projects:'Active projects',galleries:'Delivered galleries',weather:'Weather'};
  const key='monse-os-desktop-v1';
  let prefs=core.normalize(null),editing=false,dragged=null,epoch=0,portraitURL=null,walkURL=null,ownerClient=null,ownerId=null;
  try{prefs=core.normalize(JSON.parse(localStorage.getItem(key)||'null'));}catch{}
@@ -69,7 +69,7 @@
   if(!goals.children.length)goals.append(E('p','Save a goal in Personal Operations to see it here.'));taskStatus();
  }
  window.addEventListener('monse-owner-workspace-change',taskRender);const statusObserver=new MutationObserver(taskStatus);statusObserver.observe($('ownerPlanStatus'),{childList:true,subtree:true,characterData:true});statusObserver.observe($('ownerPlanSave'),{attributes:true,attributeFilter:['disabled']});$('desktopSaveTasks').addEventListener('click',()=>$('ownerPlanSave').click());
- // Reuse existing authorized audio and play/pause state, including ACE volume ducking.
+ // Reuse existing authorized audio and play/pause state, including Ash volume ducking.
  function music(){const playing=$('adminMusicToggle').getAttribute('aria-pressed')==='true';$('desktopPlay').setAttribute('aria-pressed',String(playing));$('desktopPlay').setAttribute('aria-label',playing?'Pause admin soundtrack':'Play admin soundtrack');$('desktopPlay').textContent=playing?'Ⅱ':'▶';$('desktopMusicStatus').textContent=$('adminMusicStatus').textContent;$('desktopVolume').value=$('adminMusicVolume').value;widgets.get('music').dataset.playing=String(playing);}
  $('desktopPlay').addEventListener('click',()=>{if(window.MonseAdminSound?.togglePlayback)window.MonseAdminSound.togglePlayback();else $('adminMusicToggle').click();});$('desktopVolume').addEventListener('input',()=>{$('adminMusicVolume').value=$('desktopVolume').value;$('adminMusicVolume').dispatchEvent(new Event('input',{bubbles:true}));});$('adminMusicVolume').addEventListener('input',music);const musicObserver=new MutationObserver(music);musicObserver.observe($('adminMusicToggle'),{attributes:true,attributeFilter:['aria-pressed','aria-label']});musicObserver.observe($('adminMusicStatus'),{childList:true,subtree:true,characterData:true});music();
  // Both portraits and generated walk cycles are retrieved only for the verified owner.

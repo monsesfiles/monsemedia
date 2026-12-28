@@ -1,0 +1,184 @@
+/* Client help is local: no account reads, API calls, storage, or write actions. */
+(() => {
+  'use strict';
+  const data = {
+    en: {
+      open:'Open Ash, Client Space guide', sub:'CLIENT SPACE GUIDE', close:'Close Ash', intro:'Hi, I’m Ash. I can help you find your booking, payments, photos, or the right way to reach Monsé.',
+      placeholder:'Ask about your project…', send:'Ask', voice:'Read aloud', stop:'Stop audio', privacy:'Questions stay here unless you choose to send one to Monsé.', forward:'Send this question to Monsé', handoff:'You can review and send this question on the contact page.',
+      missing:'No on-device British male voice is available. You can keep chatting in text.', failure:'Audio couldn’t play. Try tapping Read aloud again.', spanish:'The British English voice is available in English. This answer is shown in Spanish.',
+      fallback:'I can help with booking, payments, galleries, photo edits, or delivery. For something specific to your project, contact Monsé.',
+      booking:['My booking','Open your sessions to see the date and time. To ask for a change, use the options on your booking if shown, or contact Monsé. A request isn’t a confirmed change.','View booking'],
+      payment:['My payment','Open Projects & payments to see what is due and the payment options provided for your project. Ash can’t take or confirm a payment.','View projects & payments'],
+      photos:['My photos','Open a released gallery to browse your photos. Use the favorite or download controls where available. If a gallery hasn’t been released, check project progress or contact Monsé.','View galleries'],
+      edit:['Request an edit','In Client Space, open Photo edits or select the specific image in your gallery if the option appears. Describe what you’d like changed before submitting.','View photo edits'],
+      contact:['Contact Monsé','For a personal answer, use the contact page to reach Monsé. Don’t share passwords or payment details in chat.','Open contact page'],
+      delivery:['Delivery','For photo projects, standard delivery is a downloadable Client Space gallery in the agreed timeframe. Check your project for the delivery terms that apply to you.','View galleries']
+    },
+    es: {
+      open:'Abrir Ash, guía del portal', sub:'GUÍA DEL PORTAL', close:'Cerrar Ash', intro:'Hola, soy Ash. Puedo ayudarte a encontrar tu reserva, pagos y fotos, o a contactar a Monsé.',
+      placeholder:'Pregunta sobre tu proyecto…', send:'Preguntar', voice:'Leer en voz alta', stop:'Detener audio', privacy:'Tus preguntas se quedan aquí a menos que decidas enviarlas a Monsé.', forward:'Enviar esta pregunta a Monsé', handoff:'Puedes revisar y enviar esta pregunta en la página de contacto.',
+      missing:'No hay una voz británica masculina instalada. Puedes seguir usando el chat por escrito.', failure:'No se pudo reproducir el audio. Vuelve a tocar Leer en voz alta.', spanish:'La voz británica está disponible en inglés. Esta respuesta aparece en español.',
+      fallback:'Puedo ayudarte con reservas, pagos, galerías, retoques y entregas. Para algo específico de tu proyecto, contacta a Monsé.',
+      booking:['Mi reserva','Abre tus sesiones para ver la fecha y hora. Para solicitar un cambio, usa las opciones de tu reserva si aparecen o contacta a Monsé. La solicitud no confirma el cambio.','Ver mi reserva'],
+      payment:['Mi pago','En Proyectos y pagos puedes ver el saldo y las opciones de pago de tu proyecto. Ash no cobra ni confirma pagos.','Ver proyectos y pagos'],
+      photos:['Mis fotos','Abre una galería que ya te hayan entregado. Usa las opciones de favoritos y descargas cuando estén disponibles. Si todavía no aparece, revisa tu proyecto o contacta a Monsé.','Ver galerías'],
+      edit:['Pedir un retoque','Abre Retoques en el portal o selecciona la foto si la galería ofrece esa opción. Describe el cambio que quieres antes de enviar la solicitud.','Ver retoques'],
+      contact:['Contactar a Monsé','Usa la página de contacto para hablar con Monsé. No compartas contraseñas ni datos de pago en el chat.','Abrir contacto'],
+      delivery:['Entrega','La entrega estándar de fotos es una galería descargable en el portal dentro del plazo acordado. Consulta tu proyecto para ver los términos de tu entrega.','Ver galerías']
+    }
+  };
+  const workspace = document.getElementById('dashboardWorkspace') || document.getElementById('dashboard');
+  if (!workspace || typeof window.HTMLDialogElement?.prototype.showModal !== 'function') return;
+  const dashboard = workspace.id === 'dashboardWorkspace';
+  const routes = {
+    booking: dashboard ? '#upcoming' : '#booking-heading',
+    payment: dashboard ? '#productionClient' : 'dashboard.html#productionClient',
+    photos: dashboard ? '#deliveredGalleries' : '#gallerySection',
+    edit: dashboard ? '#clientEditRequests' : 'dashboard.html#clientEditRequests',
+    contact: 'contact.html#contact',
+    delivery: dashboard ? '#deliveredGalleries' : '#gallerySection'
+  };
+  const known = ['booking','payment','photos','edit','contact','delivery'];
+  const patterns = [
+    ['edit',/\b(?:edit|editing|retouch|revision|retouching|retoques?|editar|edicion|retocar)\b/],
+    ['payment',/\b(?:pay|payments?|due|deposit|balance|invoice|pagar|pago|pagos|deposito|saldo|factura)\b/],
+    ['booking',/\b(?:booking|bookings|appointment|session|reschedule|cancel|date|reservas?|cita|sesion|reprogramar|cancelar|fecha)\b/],
+    ['delivery',/\b(?:delivery|delivered|turnaround|ready|entrega|listas?|plazo|entregan)\b/],
+    ['photos',/\b(?:gallery|galleries|photos?|pictures?|download|favorites?|galerias?|fotos?|descargar|descargas?|favorit[oa]s?)\b/],
+    ['contact',/\b(?:contact|monse|email|message|contactar|contacto|correo|mensaje)\b/]
+  ];
+  const classify = value => {
+    const q = value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if (/\b(?:refund|reembolso|overcharg(?:e|ed)|charged twice|cobro doble|password|contrasena|dispute|disputa|exception|excepcion)\b/.test(q)) return '';
+    return patterns.find(([, re]) => re.test(q))?.[0] || '';
+  };
+  const host = document.createElement('div');
+  host.dataset.clientAsh = '';
+  host.hidden = true;
+  // No user or project content is interpolated into this fixed template.
+  host.innerHTML = `<button type="button" class="client-ash-launch" aria-haspopup="dialog" aria-controls="clientAshDialog"><span class="ash-avatar" aria-hidden="true"></span><span>Ash</span></button>
+    <dialog id="clientAshDialog" aria-labelledby="clientAshTitle" data-no-translate>
+      <header class="ash-client-head"><span class="ash-avatar" aria-hidden="true"></span><div><h2 id="clientAshTitle">Ash</h2><p data-sub></p></div><button type="button" class="ash-client-close">×</button></header>
+      <div class="ash-client-content"><div class="ash-client-log" role="log" aria-live="polite"></div><a class="ash-client-link" hidden></a><a class="ash-client-link" data-forward href="contact.html#contact" hidden></a><div class="ash-client-actions"></div>
+      <form><input type="text" maxlength="180" autocomplete="off"><button type="submit"></button></form>
+      <div class="ash-client-foot"><button type="button" data-speak></button><button type="button" data-stop hidden></button><span data-voice-status role="status"></span><p data-privacy></p></div></div>
+    </dialog>`;
+  document.body.append(host);
+  const $ = selector => host.querySelector(selector);
+  const dock = dashboard ? workspace.querySelector('.noir-sidebar') : null;
+  if (dock && typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      const height = Math.ceil(dock.getBoundingClientRect().height);
+      if (height > 0) host.style.setProperty('--ash-client-dock', height+'px');
+    }).observe(dock);
+  }
+  const launch = $('.client-ash-launch'), close = $('.ash-client-close'), dialog = $('dialog'), form = $('form'), input = $('input');
+  const log = $('.ash-client-log'), link = $('.ash-client-link'), forward = $('[data-forward]'), options = $('.ash-client-actions');
+  const speaking = $('[data-speak]'), stop = $('[data-stop]'), message = $('[data-voice-status]');
+  let current = 'intro', utterance = null, latest = '', unresolved = '';
+  const lang = () => /^es\b/i.test(document.documentElement.lang) ? 'es' : 'en';
+  const strings = () => data[lang()];
+  const buttons = known.filter(key => key !== 'delivery').map(key => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.ashTopic = key;
+    button.addEventListener('click', () => show(key, strings()[key][0]));
+    options.append(button);
+    return button;
+  });
+  function silence() {
+    if (utterance) {
+      utterance = null;
+      window.speechSynthesis?.cancel();
+    }
+    stop.hidden = true;
+  }
+  function bubble(text, role) {
+    const el = document.createElement('p');
+    el.className = 'ash-client-copy ash-client-'+role;
+    el.textContent = text;
+    log.append(el);
+    while (log.children.length > 21) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function show(key, question = '', reset = true) {
+    silence();
+    message.textContent = '';
+    current = key;
+    const t = strings();
+    const detail = t[key];
+    latest = Array.isArray(detail) ? detail[1] : detail || t.fallback;
+    unresolved = known.includes(key) && question === t[key][0] ? '' : question;
+    forward.hidden = !unresolved;
+    if (reset && !question) log.replaceChildren();
+    if (question) bubble(question, 'user');
+    bubble(latest, 'assistant');
+    const route = key && routes[key];
+    // Never send a guest or invite token in a query, route, or speech request.
+    const target = route?.startsWith('#') ? document.getElementById(route.slice(1)) : null;
+    const href = target?.closest('[hidden]') ? (dashboard ? '#dashboardOverview' : 'dashboard.html') : route;
+    link.hidden = !href;
+    if (href) {
+      link.setAttribute('href',href);
+      link.textContent = detail[2];
+    } else link.removeAttribute('href');
+  }
+  function labels() {
+    const t = strings();
+    launch.setAttribute('aria-label',t.open);
+    close.setAttribute('aria-label',t.close);
+    $('[data-sub]').textContent = t.sub;
+    $('[data-privacy]').textContent = t.privacy;
+    input.placeholder = t.placeholder;
+    input.setAttribute('aria-label',t.placeholder);
+    form.querySelector('button').textContent = t.send;
+    speaking.textContent = t.voice;
+    stop.textContent = t.stop;
+    forward.textContent = t.forward;
+    for (const button of buttons) button.textContent = t[button.dataset.ashTopic][0];
+    show('intro');
+  }
+  function sync() {
+    host.hidden = workspace.hidden || workspace.classList.contains('hidden');
+    if (host.hidden) {
+      if (dialog.open) dialog.close();
+      input.value = '';
+      show('intro');
+    }
+  }
+  launch.addEventListener('click', () => { if (!host.hidden && !dialog.open) dialog.showModal(); });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { silence(); if (!host.hidden) launch.focus(); });
+  link.addEventListener('click', () => dialog.close());
+  forward.addEventListener('click', event => {
+    if (!unresolved || host.hidden) { event.preventDefault(); return; }
+    try { sessionStorage.setItem('monse-ash-contact-draft', unresolved); } catch {}
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!input.value.trim() || host.hidden) return;
+    const question = input.value.trim().slice(0,180);
+    const topic = classify(question);
+    show(topic || 'fallback', question);
+    if (!topic) message.textContent = strings().handoff;
+    input.value = '';
+  });
+  speaking.addEventListener('click', () => {
+    silence();
+    if (lang() === 'es') { message.textContent = strings().spanish; return; }
+    const synth = window.speechSynthesis;
+    const voice = window.MonseAshVoice?.list(synth)[0];
+    if (!voice || typeof window.SpeechSynthesisUtterance !== 'function') { message.textContent = strings().missing; return; }
+    const line = new SpeechSynthesisUtterance(latest);
+    line.lang = 'en-GB'; line.voice = voice; line.rate = .93;
+    line.onend = () => { if (utterance === line) { utterance = null; stop.hidden = true; } };
+    line.onerror = () => { if (utterance === line) { utterance = null; stop.hidden = true; message.textContent = strings().failure; } };
+    try { utterance = line; stop.hidden = false; message.textContent = ''; synth.speak(line); }
+    catch { silence(); message.textContent = strings().failure; }
+  });
+  stop.addEventListener('click',silence);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) silence(); });
+  window.addEventListener('monse-language-change',labels);
+  new MutationObserver(sync).observe(workspace,{attributes:true,attributeFilter:['hidden','class']});
+  labels(); sync();
+})();

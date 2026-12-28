@@ -1,4 +1,4 @@
-/* Monse Media — ACE studio assistant, loaded only on the admin page. */
+/* Monse Media — Ash studio assistant, loaded only on the admin page. */
 (() => {
   'use strict';
   const workspace=document.getElementById('workspace');
@@ -33,7 +33,7 @@
   function buttons(){
     const local=localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
-    generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
+    generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to Ash':'Generate preview';
     review.disabled=busy||!proposal;
     if(testGroqButton)testGroqButton.disabled=busy||checking||!diagnosticsReady;
     if(testVisionButton)testVisionButton.disabled=busy||checking||!diagnosticsReady;
@@ -93,7 +93,7 @@
   }
   function renderTurn(role,message,meta='',actions=[]){
     const turn=document.createElement('div'),name=document.createElement('strong'),copy=document.createElement('p');
-    turn.className='ace-turn ace-turn-'+role;name.textContent=role==='user'?'You':'ACE';copy.textContent=message;
+    turn.className='ace-turn ace-turn-'+role;name.textContent=role==='user'?'You':'Ash';copy.textContent=message;
     turn.append(name,copy);
     if(meta){const info=document.createElement('span');info.className='ace-turn-meta';info.textContent=meta;turn.append(info);}
     if(role==='assistant'){const button=document.createElement('button');button.className='ace-secondary ace-copy';button.type='button';button.textContent='Copy response';button.addEventListener('click',()=>copyReply(message,button));turn.append(button);}
@@ -104,10 +104,10 @@
   }
   function syncMode(){
     const chat=asking(),draft=drafting();conversation.hidden=!chat;editOptions.hidden=chat;$('aceChatTools').hidden=!chat;$('aceToneWrap').hidden=!draft;
-    $('acePromptLabel').textContent=draft?'What should ACE write?':chat?'What is on your mind?':'What would you like to change?';
-    prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell ACE what you want to say…':chat?'Ask ACE a question…':'Describe the change or attach a design reference…';
-    generate.textContent=draft?'Write response':chat?'Send to ACE':'Generate preview';
-    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask ACE questions, draft replies or run private local protocols. Text, photos and website previews use Groq only. Switch to Edit website to create a reviewable proposal.':'ACE prepares a preview for your approval. Nothing is published automatically.';
+    $('acePromptLabel').textContent=draft?'What should Ash write?':chat?'What is on your mind?':'What would you like to change?';
+    prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell Ash what you want to say…':chat?'Ask Ash a question…':'Describe the change or attach a design reference…';
+    generate.textContent=draft?'Write response':chat?'Send to Ash':'Generate preview';
+    modeNote.textContent=draft?'Ash drafts a reply for you to review and copy. He never sends it to anyone.':chat?'Ask Ash questions, draft replies or run private local protocols. Text, photos and website previews use Groq only. Switch to Edit website to create a reviewable proposal.':'Ash prepares a preview for your approval. Nothing is published automatically.';
     clearProposal();buttons();
   }
   async function api(body){
@@ -116,9 +116,9 @@
     if(error||!data?.session?.access_token)throw new Error('Please sign in to your studio again.');
     const response=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify(body)});
     let payload;
-    try{payload=await response.json();}catch{throw new Error('ACE’s server connection is not active yet. Check the Pages Functions deployment.');}
+    try{payload=await response.json();}catch{throw new Error('Ash’s server connection is not active yet. Check the Pages Functions deployment.');}
     if(!response.ok){
-      const message=payload.error||'ACE could not complete this request.';
+      const message=payload.error||'Ash could not complete this request.';
       const error=new Error(message);error.groqIssue=payload.groqIssue;throw error;
     }
     return payload;
@@ -165,7 +165,7 @@
       available=data.files||[];renderFiles();diagnosticsReady=data.apiVersion==='groq-only-v3'&&data.primaryProvider==='groq';
       dialog.dispatchEvent(new CustomEvent('ace:speech-config',{detail:{enabled:diagnosticsReady&&data.speechEnabled===true}}));
       groqReady=diagnosticsReady&&!!data.configured?.groq;chatReady=groqReady;ready=chatReady&&!!data.configured?.github;
-      if(!diagnosticsReady)providerInfo('ACE backend update pending · deploy the latest main commit','warning');
+      if(!diagnosticsReady)providerInfo('Ash backend update pending · deploy the latest main commit','warning');
       else if(groqReady)providerInfo('Groq key configured · select Test Groq to verify');
       else providerInfo(issueLabels.missing_secret,'warning');
       if(chatReady)inform('Groq is configured for chat, photos and website previews. Local commands and device voice remain available.');
@@ -240,23 +240,23 @@
     }
     if(cloudBlocked()){inform('Groq is not available for this request. Check the connection; local protocols still work.',true);buttons();return;}
     clearProposal();setBusy(true);const run=epoch;
-    inform(isChat?'ACE is thinking…':'Reviewing the selected files and preparing a proposed edit…');
+    inform(isChat?'Ash is thinking…':'Reviewing the selected files and preparing a proposed edit…');
     try{
       if(isChat){
         // Conversation is kept in memory during this studio session only.
         const messages=[...history.slice(-6),{role:'user',content:question}];
         const data=await api({action:'ask',messages,intent:isDraft?'draft':'chat',tone:tone.value,images});
         if(run!==epoch||workspace.hidden)return;
-        if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('ACE returned an empty answer. Please try again.');
+        if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('Ash returned an empty answer. Please try again.');
         const answer=data.answer.trim();
         renderTurn('user',question,[isDraft?tone.options[tone.selectedIndex].text:'',images.length?images.length+' reference photo'+(images.length===1?'':'s'):''].filter(Boolean).join(' · '));showProvider(data,images.length>0);renderTurn('assistant',answer,data.provider==='groq'?'Groq':'');
         history=[...messages,{role:'assistant',content:answer}].slice(-6);
-        prompt.value='';inform(isDraft?'Draft ready. Copy it or ask ACE to revise it.':'Ready for your next message.');voiceReply(answer);return;
+        prompt.value='';inform(isDraft?'Draft ready. Copy it or ask Ash to revise it.':'Ready for your next message.');voiceReply(answer);return;
       }
       const data=await api({action:'plan',prompt:question,paths:selected(),images});
       if(run!==epoch||workspace.hidden)return;
       showProvider(data,images.length>0);
-      if(!data.proposal){const message=data.summary||'ACE needs more information.';inform(message,true);voiceReply(message);return;}
+      if(!data.proposal){const message=data.summary||'Ash needs more information.';inform(message,true);voiceReply(message);return;}
       proposal=data.proposal;signature=data.signature;summary.textContent=proposal.summary;
       for(const edit of proposal.edits){
         const section=document.createElement('section'),heading=document.createElement('h4'),before=document.createElement('pre'),after=document.createElement('pre');

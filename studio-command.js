@@ -1,4 +1,4 @@
-/* Monse Media command center. The core reflects existing ACE controls;
+/* Monse Media command center. The core reflects existing Ash controls;
    it makes no additional AI calls and never stores studio information. */
 (() => {
   'use strict';
@@ -11,7 +11,7 @@
   function sync(){
     const briefing=audio?.textContent||'';
     const mode=workspace.hidden?'standby':mic?.getAttribute('aria-pressed')==='true'?'listening':
-      /ACE is speaking/i.test(briefing)?'speaking':stop&&!stop.disabled?'voice':
+      /Ash is speaking/i.test(briefing)?'speaking':stop&&!stop.disabled?'voice':
       busy||/Preparing|Downloading/i.test(briefing)?'processing':'standby';
     panel.dataset.aceState=mode;
     if(state){const label={standby:'Standby',listening:'Listening',speaking:'Speaking',voice:'Voice active',processing:'Processing'}[mode];if(state.textContent!==label)state.textContent=label;}
