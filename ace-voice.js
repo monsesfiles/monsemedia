@@ -7,12 +7,12 @@
     test=$('aceVoiceTest'),replay=$('aceReplay'),stop=$('aceStopSpeech'),availability=$('aceVoiceAvailability'),
     status=$('aceVoiceStatus'),prompt=$('acePrompt'),form=$('aceForm'),send=$('aceGenerate');
   if(!mic||!micLabel||!toggle||!voiceSelect||!test||!replay||!stop||!availability||!status||!prompt||!form||!send)return;
-  const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability'),groqVoice=$('aceGroqVoice');
+  const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability'),groqVoice=$('aceGroqVoice'),voiceLabel=$('aceDeviceVoiceLabel'),voiceSettings=$('aceVoiceSettings');
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
   const supportCloud=!!(natural||briefNatural)&&typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
-  let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
+  let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null,deviceStartTimer=0;
   const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1',voiceRejectionPref='monse-ace-groq-voice-rejected-v1';
   const rejectionMessages={voice_model_access:'Groq did not grant access to its speech model.',voice_model_rejected:'Groq rejected its speech model or request.',voice_paid_required:'Groq speech requires paid access.'};
   const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a male English (UK) voice, such as enhanced Daniel or Oliver if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
@@ -34,16 +34,21 @@
   dialog.addEventListener('ace:speech-config',e=>{const enabled=e.detail?.enabled===true;if(!enabled){if(cloudOp)cancelSpeech();clearCache();set(naturalPref,'off');}cloudEnabled=enabled;syncNatural();});
   $('aceVoiceRefresh')?.addEventListener('click',()=>{loadVoices();inform(voices.length?'Device voices refreshed. Select a voice and tap Hear Ash’s voice.':'No compatible device voice found. '+deviceHelp,!voices.length);});
   groqVoice?.addEventListener('change',()=>{if(Object.hasOwn(groqVoices,groqVoice.value)){set(groqVoicePref,groqVoice.value);cancelSpeech();clearCache();syncNatural();}});
+  function showDeviceSelector(available){
+    // Avoid a dead-looking dropdown when the OS has no selectable voice.
+    voiceSelect.hidden=!available;voiceSelect.disabled=!available;
+    if(voiceLabel)voiceLabel.hidden=!available;
+  }
   function loadVoices(){
-    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));voiceSelect.disabled=true;test.disabled=false;toggle.disabled=!supportCloud;return;}
-    // Never auto-select a male or unknown voice. Safari may list no UK feminine voices until installed.
-    voices=globalThis.MonseAshVoice?.list(synth)||[];
+    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));showDeviceSelector(false);test.disabled=false;toggle.disabled=!supportCloud;return;}
+    // Never automatically select a female, unknown or network-backed voice.
+    try{voices=globalThis.MonseAshVoice?.list(synth)||[];}catch{voices=[];}
     const wanted=get(pref)||selected;selected=voices.some(v=>voiceId(v)===wanted)?wanted:'';
     voiceSelect.replaceChildren();const automatic=document.createElement('option');automatic.value='';automatic.textContent='Automatic British male voice';voiceSelect.append(automatic);
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
-    voiceSelect.value=selected;voiceSelect.disabled=!voices.length;
+    voiceSelect.value=selected;showDeviceSelector(voices.length>0);
     const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. Ash will never use an unverified voice fallback.':'No recognised British male voice is installed. '+deviceHelp;
-    voiceAvailability(rejectionNote()+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':'British device voice selected. No cloud AI usage. ')+note);
+    voiceAvailability(rejectionNote()+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':(voices.length?'British device voice selected. No cloud AI usage. ':'Device speech needs setup. No cloud AI usage. '))+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
   function unlockAudio(){
@@ -65,6 +70,7 @@
     replay.disabled=!supportAny||!reply;stop.disabled=!supportAny||!speaking;
   }
   function cancelSpeech(){
+    clearTimeout(deviceStartTimer);deviceStartTimer=0;
     if(speaking||cloudOp){speaking=null;const report=briefingState;briefingState=null;cancelCloud();try{synth?.cancel();}catch{}report?.('stopped');}
     updateControls();
   }
@@ -74,7 +80,7 @@
     if(abort){recognition=null;try{current.abort();}catch{}updateControls();}
     else {try{current.stop();}catch{recognition=null;updateControls();}}
   }
-  function speakDevice(text,briefing=null,cloudError=''){
+  function speakDevice(text,briefing=null,cloudError='',manual=false){
     if(!supportSpeak){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No British male device voice is available. '+deviceHelp,true);return false;}
     loadVoices();
     const voice=voices.find(v=>voiceId(v)===selected)||voices[0];
@@ -84,10 +90,27 @@
     // Let the chosen voice retain its natural timbre. Calm pacing without a synthetic pitch shift.
     utterance.rate=.91;utterance.pitch=1;utterance.volume=1;
     speaking=utterance;briefingState=briefing;updateControls();
-    utterance.onstart=()=>{if(speaking===utterance)briefing?.('playing');};
-    utterance.onend=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();briefing?.('complete');}};
-    utterance.onerror=()=>{if(speaking===utterance){speaking=null;briefingState=null;updateControls();if(briefing)briefing('blocked');else inform('Voice playback was interrupted. Tap Replay reply or Hear Ash’s voice to try again.',true);}};
-    try{synth.speak(utterance);return true;}catch{speaking=null;briefingState=null;updateControls();briefing?.('blocked');return false;}
+    const failed=(message)=>{
+      if(speaking!==utterance)return;
+      clearTimeout(deviceStartTimer);deviceStartTimer=0;speaking=null;briefingState=null;updateControls();
+      briefing?.('blocked',message);inform(message,true);
+    };
+    utterance.onstart=()=>{if(speaking===utterance){clearTimeout(deviceStartTimer);deviceStartTimer=0;briefing?.('playing');inform('Ash is speaking with '+voice.name+' on this device.');}};
+    utterance.onend=()=>{if(speaking===utterance){clearTimeout(deviceStartTimer);deviceStartTimer=0;speaking=null;briefingState=null;updateControls();briefing?.('complete');inform('Device voice playback complete.');}};
+    utterance.onerror=event=>{const reason=event?.error;
+      failed(['voice-unavailable','language-unavailable','synthesis-unavailable'].includes(reason)?'The selected device voice could not play. Refresh device voices, then try again. '+deviceHelp:reason==='not-allowed'?'Your browser blocked spoken audio. Tap Hear Ash’s voice or Replay reply again.':'Voice playback was interrupted. Tap Replay reply or Hear Ash’s voice to try again.');
+    };
+    inform((cloudError?cloudError+' ':'')+'Preparing '+voice.name+'…');
+    deviceStartTimer=setTimeout(()=>{
+      if(speaking!==utterance)return;
+      failed('Device voice did not start. Refresh device voices, then tap Hear Ash’s voice again. If needed, try Safari.');
+      try{synth.cancel();}catch{}
+    },8000);
+    try{
+      // A deliberate preview/replay can wake a suspended browser speech engine.
+      if(manual&&synth.paused)synth.resume?.();
+      synth.speak(utterance);return true;
+    }catch{failed('The browser could not start this device voice. Refresh device voices or try Safari.');return false;}
   }
   function finishCloud(op,state,reason=''){
     if(cloudOp!==op)return;
@@ -216,8 +239,8 @@
     stopListening(true);cancelSpeech();
     // Never spend more than four Groq speech requests for a reply. Local
     // protocols always stay on-device; a long reply is not silently truncated.
-    if(selectedCloud&&!cloud){const reason='This reply is longer than the Groq voice limit. Using your British device voice.';inform(reason);return speakDevice(line,briefing,reason);}
-    return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing);
+    if(selectedCloud&&!cloud){const reason='This reply is longer than the Groq voice limit. Using your British device voice.';inform(reason);return speakDevice(line,briefing,reason,manual);}
+    return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing,'',manual);
   }
   document.addEventListener('ace:briefing-read',event=>{
     if(typeof event.detail?.text!=='string'||typeof event.detail?.report!=='function')return;
@@ -236,6 +259,9 @@
       if(toggle.checked)speak(reply,null,false,replyLocal);
     });
   }
+  // Voice lists can populate after page load, or change while the owner installs a voice.
+  voiceSettings?.addEventListener('toggle',()=>{if(voiceSettings.open)loadVoices();});
+  window.addEventListener('focus',loadVoices);
   toggle.addEventListener('change',()=>{set(speakPref,toggle.checked?'on':'off');if(!toggle.checked)cancelSpeech();});
   test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ash, at your service. Your studio is ready. What shall we work on today?',null,true));
   replay.addEventListener('click',()=>speak(reply,null,true,replyLocal));stop.addEventListener('click',cancelSpeech);
@@ -282,7 +308,7 @@
   dialog.addEventListener('ace:busy',event=>{busy=event.detail?.busy===true;if(busy){stopListening(true);if(briefingState)cancelSpeech();}updateControls();});
   dialog.addEventListener('close',()=>{stopListening(true);cancelSpeech();});
   dialog.addEventListener('ace:signout',()=>{stopListening(true);cancelSpeech();clearCache();cloudEnabled=false;syncNatural();reply='';replyLocal=false;updateControls();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}else loadVoices();});
   updateControls();
 })();
 

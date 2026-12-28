@@ -163,7 +163,7 @@
   async function open(voiceSettings=false){
     if(workspace.hidden)return;
     if(!dialog.open)dialog.showModal();
-    if(voiceSettings){$('aceVoiceSettings').open=true;$('aceVoiceSelect').focus();}
+    if(voiceSettings){$('aceVoiceSettings').open=true;const select=$('aceVoiceSelect');(select.hidden||select.disabled?$('aceVoiceRefresh')||$('aceVoiceTest'):select)?.focus();}
     if(busy||checking)return;
     const run=++epoch;
     checking=true;ready=false;chatReady=false;groqReady=false;diagnosticsReady=false;setup.hidden=true;providerInfo('Checking AI configuration…');buttons();

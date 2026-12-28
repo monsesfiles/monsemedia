@@ -41,7 +41,7 @@ class Element {
  requestSubmit(){return this.dispatchEvent({type:'submit',preventDefault(){}});}
 }
 function chatFixture({groq=true,protocols=false,legacyBackend=false,rateLimit=false}={}){
- const ids=['workspace','aceLaunch','aceDialog','acePrompt','aceStatus','aceFiles','aceForm','aceGenerate','aceReview','aceProposal','aceDiff','aceResult','aceSummary','aceReviewLink','aceSetup','aceMode','aceModeNote','aceConversation','aceEditOptions','acePhotos','acePhotoPreviews','acePhotoStatus','aceTone','aceClearPhotos','aceNewChat','acePhotoCount','aceChatTools','aceToneWrap','acePromptLabel','aceClose','aceAutoFiles','aceVoiceSettings','aceVoiceSelect','aceBriefingVoiceSettings','aceProviderStatus','aceTestGroq','aceTestVision'];
+ const ids=['workspace','aceLaunch','aceDialog','acePrompt','aceStatus','aceFiles','aceForm','aceGenerate','aceReview','aceProposal','aceDiff','aceResult','aceSummary','aceReviewLink','aceSetup','aceMode','aceModeNote','aceConversation','aceEditOptions','acePhotos','acePhotoPreviews','acePhotoStatus','aceTone','aceClearPhotos','aceNewChat','acePhotoCount','aceChatTools','aceToneWrap','acePromptLabel','aceClose','aceAutoFiles','aceVoiceSettings','aceVoiceSelect','aceVoiceRefresh','aceBriefingVoiceSettings','aceProviderStatus','aceTestGroq','aceTestVision'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));el.aceMode.value='ask';
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();const command=new Element();command.dataset.aceLocal='Reminders';const protocol=new Element();protocol.dataset.aceProtocol='Morning protocol';doc.querySelectorAll=sel=>sel==='[data-ace-local]'?[command]:sel==='[data-ace-protocol]'?[protocol]:[];
  const calls=[],replies=[];el.aceDialog.addEventListener('ace:reply',e=>replies.push(e.detail));
@@ -100,4 +100,11 @@ test('protocol button fails closed if its local module did not load',async()=>{
  await f.protocol.dispatchEvent({type:'click'});
  assert.equal(f.calls.length,1);
  assert.match(f.el.aceStatus.textContent,/Local protocols are not loaded/);
+});
+
+test('briefing voice settings focus the usable refresh action if no device voice can be selected',async()=>{
+ const f=chatFixture();f.el.aceVoiceSelect.hidden=true;f.el.aceVoiceSelect.disabled=true;
+ await f.el.aceBriefingVoiceSettings.dispatchEvent({type:'click'});
+ assert.equal(f.el.aceVoiceSettings.open,true);assert.equal(f.el.aceVoiceRefresh.focused,true);
+ assert.equal(f.el.aceVoiceSelect.focused,undefined);
 });

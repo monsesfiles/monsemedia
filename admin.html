@@ -1672,9 +1672,9 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to Ash.</p>
       <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · British male voice</summary>
         <p class="ace-note">Ash speaks with an installed British male voice. If none is available, you can keep chatting in text.</p>
-        <label for="aceVoiceSelect" class="ace-label">British device voice</label>
+        <label id="aceDeviceVoiceLabel" for="aceVoiceSelect" class="ace-label">British device voice</label>
         <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic male British English</option></select>
-        <p id="aceVoiceAvailability" class="ace-note">Looking for a male British English voice on this device…</p>
+        <p id="aceVoiceAvailability" class="ace-note" role="status" aria-live="polite">Looking for a male British English voice on this device…</p>
         <button id="aceVoiceRefresh" type="button" class="ace-secondary">Refresh device voices</button>
         <button id="aceVoiceTest" type="button" class="ace-secondary">Hear Ash's voice</button>
       </details>
@@ -1702,10 +1702,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="ash-studio-music.js?v=1" defer></script>
 <script src="ash-studio-inquiry.js?v=1" defer></script>
 <script src="studio-ash-finder.js?v=1" defer></script>
-<script src="ace.js?v=20261228-finder-1" defer></script>
+<script src="ace.js?v=20261228-ash-voice-2" defer></script>
 <script src="studio-gmail.js?v=2" defer></script>
 <script src="ash-device-voice.js?v=1" defer></script>
-<script src="ace-voice.js?v=20261228-ash-1" defer></script>
+<script src="ace-voice.js?v=20261228-ash-voice-2" defer></script>
 <script src="ace-briefing.js?v=20261228-ash-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>

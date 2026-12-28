@@ -14,26 +14,26 @@ class Element {
  append(el){this.children.push(el);}
  requestSubmit(){this.submits++;}
 }
-function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,legacy=false,requestDelay=0,blockFirstPlay=false,webAudio=false,stored=null,serverEnabled=cloud,cloudErrorStatus=503}={}){
- const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability','aceGroqVoice','aceVoiceRefresh'];
- const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
+function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,legacy=false,requestDelay=0,blockFirstPlay=false,webAudio=false,stored=null,serverEnabled=cloud,cloudErrorStatus=503,paused=false,studioOnly=false}={}){
+ const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability','aceGroqVoice','aceVoiceRefresh','aceDeviceVoiceLabel','aceVoiceSettings'];
+ const el=Object.fromEntries(ids.filter(id=>!studioOnly||!['aceNaturalVoice','aceBriefingNatural','aceGroqVoice'].includes(id)).map(id=>[id,new Element()]));
  const store=stored||new Map(natural?[['monse-ace-groq-voice-consent-v1','on']]:legacy?[['monse-ace-natural-voice-v1','on'],['monse-ace-natural-voice-reset-v1','9999999999999']]:[]);const spoken=[],audio=[],requests=[],sources=[],contexts=[];let plays=0;
  const voices=deviceVoices||[{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
  let current;let cancelled=0;
  class Recognition{constructor(){current=this;}start(){this.started=true;}stop(){this.onend?.();}abort(){this.aborted=true;this.onend?.();}}
  class Utterance{constructor(text){this.text=text;}}
- const synth={getVoices:()=>voices,speak:u=>spoken.push(u),cancel:()=>cancelled++,addEventListener(){}};
+ const voiceEvents={}; const synth={paused,resume(){this.paused=false;},getVoices:()=>voices,speak:u=>spoken.push(u),cancel:()=>cancelled++,addEventListener(type,fn){voiceEvents[type]=fn;}};
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();
  class Audio {constructor(){audio.push(this);}async play(){if(blockFirstPlay&&++plays===1)throw Error('NotAllowedError');this.onplaying?.();}pause(){this.paused=true;}}
  class AudioContext {constructor(){contexts.push(this);this.state='suspended';this.destination={};}resume(){this.state='running';this.resumed=true;return Promise.resolve();}async decodeAudioData(){return {duration:1};}createBufferSource(){const node={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};sources.push(node);return node;}}
  const cloudAPI=cloud?{Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
  const timers=new Map();let timerSeq=0;
- const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(){},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:cloudErrorStatus,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/wav'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},Event:class Event{constructor(type){this.type=type;}}};
+ const windowEvents={}; const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(type,fn){windowEvents[type]=fn;},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:cloudErrorStatus,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/wav'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(localScript,context);
  vm.runInNewContext(sharedVoice,context);
  vm.runInNewContext(script,context);
  el.aceDialog.dispatchEvent({type:'ace:speech-config',detail:{enabled:serverEnabled}});
- return {el,store,document:doc,spoken,audio,requests,sources,contexts,timers,current:()=>current,cancelled:()=>cancelled};
+ return {el,store,document:doc,spoken,audio,requests,sources,contexts,timers,voices,synth,voiceEvents,windowEvents,current:()=>current,cancelled:()=>cancelled};
 }
 test('preview prefers a recognised British male device voice',()=>{
  const f=fixture();f.el.aceVoiceTest.dispatchEvent({type:'click'});
@@ -206,4 +206,31 @@ test('unknown HTTP 422 voice response turns off cloud speech and uses device voi
  f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
  assert.equal(f.el.aceNaturalVoice.checked,false);assert.equal(f.spoken[0].voice.name,'Daniel');
  assert.doesNotMatch(f.el.aceVoiceStatus.textContent,/endpoint returned an error/);
+});
+
+test('current Studio does not expose a disabled empty selector, and leaves preview and refresh usable',()=>{
+ const f=fixture({studioOnly:true,deviceVoices:[]});
+ assert.equal(f.el.aceVoiceSelect.hidden,true);assert.equal(f.el.aceDeviceVoiceLabel.hidden,true);
+ assert.equal(f.el.aceVoiceTest.disabled,false);assert.equal(f.el.aceVoiceRefresh.disabled,false);
+ assert.match(f.el.aceVoiceAvailability.textContent,/Device speech needs setup/);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.match(f.el.aceVoiceStatus.textContent,/No British male voice/);
+ assert.equal(f.requests.length,0);
+ f.voices.push({name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true});
+ f.windowEvents.focus();assert.equal(f.el.aceVoiceSelect.hidden,false);assert.equal(f.el.aceVoiceSelect.disabled,false);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken.length,1);assert.equal(f.requests.length,0);
+ f.spoken[0].onstart();assert.match(f.el.aceVoiceStatus.textContent,/Ash is speaking with Daniel/);
+});
+test('manual preview resumes a paused device engine and a silent failure recovers without cloud',()=>{
+ const f=fixture({studioOnly:true,paused:true});f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ assert.equal(f.synth.paused,false);assert.equal(f.el.aceStopSpeech.disabled,false);
+ const t=[...f.timers.values()].find(t=>t.ms===8000);assert.ok(t);t.fn();
+ assert.equal(f.el.aceStopSpeech.disabled,true);assert.match(f.el.aceVoiceStatus.textContent,/did not start/);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.spoken.length,2);assert.equal(f.requests.length,0);
+ f.spoken[1].onerror({error:'voice-unavailable'});assert.match(f.el.aceVoiceStatus.textContent,/Refresh device voices/);
+});
+test('voice settings opening and voiceschanged detect newly installed UK male speech',()=>{
+ const f=fixture({studioOnly:true,deviceVoices:[]});assert.equal(f.el.aceVoiceSelect.hidden,true);
+ f.voices.push({name:'Oliver (Enhanced)',lang:'en-GB',voiceURI:'oliver',localService:true});
+ f.voiceEvents.voiceschanged();assert.equal(f.el.aceVoiceSelect.hidden,false);
+ f.voices.length=0;f.el.aceVoiceSettings.dispatchEvent({type:'toggle'});assert.equal(f.el.aceVoiceSelect.hidden,true);
 });
