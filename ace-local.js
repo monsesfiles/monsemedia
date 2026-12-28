@@ -45,6 +45,87 @@
     if(/^(?:help|local commands|what can you do(?: locally)?)$/.test(q))return 'help';
     return '';
   }
+
+  /* Flexible, rules-based matching (English and Spanish). No AI and no network.
+     It only reads numbers and states the studio already shows, never names or task text.
+     Anything it does not recognise still goes to ACE exactly as before. */
+  const plain=text=>String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().replace(/^(?:hey |oye |hola )?ace /,'').replace(/^(?:please |por favor )/,'');
+  const NEEDS_AI=/\b(draft|write|rewrite|reply|respond|email|message|edit|change|update|create|website|photo|picture|image|explain|why|should|redacta|escribe|escribir|responde|correo|mensaje|cambia|crea|foto|imagen|explica|por que|deberia)\b/;
+  const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:zone});
+  const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+  const monthEnd=iso=>{const d=new Date(iso+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+1,0);return d.toISOString().slice(0,10);};
+  const CATEGORIES=[['Business',/\b(business|negocio|trabajo)\b/],['School',/\b(school|academics?|class|classes|homework|assignments?|escuela|tarea|tareas|clase|clases)\b/],['Finances',/\b(finances?|money|finanzas|dinero)\b/],['Ash',/\b(ash)\b/],['Personal',/\b(personal|goals?|metas?)\b/]];
+  const intents=q=>{
+    const words=q.split(' ').length;
+    if(!q||words>14||NEEDS_AI.test(q))return '';
+    if(/\b(attention|urgent|priority|priorities|important|need to know|focus on|what should i (?:do|focus)|atencion|urgente|prioridad|prioridades)\b/.test(q))return 'attention';
+    if(/\b(overdue|past due|behind|late tasks?|atrasad[oa]s?|vencid[oa]s?|retrasad[oa]s?)\b/.test(q))return 'overdue';
+    if(/\b(booking changes?|change requests?|unpaid deadlines?|deadlines? due|cambios de reserva)\b/.test(q))return 'workflow';
+    if(/\b(notifications?|alerts?|notificaciones|alertas)\b/.test(q))return 'notifications';
+    if(/\b(goals?|metas?|objetivos?)\b/.test(q)&&!/\btasks?\b/.test(q))return 'goals';
+    if(/\b(payments?|bills?|debt|ledger|pagos?|deuda|facturas)\b/.test(q)||/\bfinances?\b/.test(q)&&!/\btasks?\b/.test(q))return 'finance';
+    if(/\b(due|deadline|deadlines|this week|this month|today|todays|hoy|esta semana|este mes|vence|vencen|pendientes?)\b/.test(q)&&/\b(tasks?|things|what|anything|tareas?|que|algo|pendientes?)\b/.test(q))return 'due';
+    if(/\b(tasks?|todo|tareas?)\b/.test(q)&&CATEGORIES.some(([,re])=>re.test(q)))return 'due';
+    if(/\b(how many|any|cuantos?|cuantas?|hay)\b/.test(q)&&/\b(inquir|consult|pregunt|solicitud)/.test(q))return 'inquiries';
+    if(/\b(how many|any|cuantos?|cuantas?|hay)\b/.test(q)&&/\b(projects?|proyectos?)\b/.test(q))return 'projects';
+    if(/\b(next|upcoming|proxima|proximo|siguiente)\b/.test(q)&&/\b(session|sessions|shoot|booking|sesion|sesiones|reserva)\b/.test(q))return 'sessions';
+    return '';
+  };
+  const workspace=()=>window.MonseDesktopWorkspace?.snapshot?.()||null;
+  const openTasks=()=>(workspace()?.tasks||[]).filter(t=>!t.done);
+  const unavailable='That information is not loaded yet. Open the studio overview and try again.';
+  const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+  function smart(kind,q){
+    const t=today();
+    switch(kind){
+      case 'overdue':{
+        if(!workspace())return unavailable;
+        const late=openTasks().filter(x=>x.due&&x.due<t);
+        const f=window.MonseFinanceLocal?.briefing?.(t,t);
+        return (late.length?'You have '+plural(late.length,'overdue task')+'.':'You have no overdue tasks.')+(f&&f.overdue?' '+plural(f.overdue,'planned payment')+' overdue.':'');
+      }
+      case 'due':{
+        if(!workspace())return unavailable;
+        const end=/\bmonth|mes\b/.test(q)?monthEnd(t):/\bweek|semana\b/.test(q)?addDays(t,6):t;
+        const when=end===t?'today':end===addDays(t,6)?'in the next seven days':'by the end of the month';
+        const cat=CATEGORIES.find(([,re])=>re.test(q))?.[0];
+        const list=openTasks().filter(x=>x.due&&x.due>=t&&x.due<=end&&(!cat||x.category===cat));
+        return (list.length?'You have '+plural(list.length,(cat?cat+' ':'')+'task')+' due '+when+'.':'Nothing'+(cat?' in '+cat:'')+' is due '+when+'.');
+      }
+      case 'finance':{
+        const f=window.MonseFinanceLocal?.briefing?.(t,monthEnd(t));
+        if(!f)return 'No current-month ledger is available yet. Open Finances to check it.';
+        return f.completed+' of '+f.total+' planned payments are marked complete this month. '+plural(f.due,'unpaid payment')+' due in this period and '+f.overdue+' overdue.';
+      }
+      case 'goals':{
+        const s=workspace();if(!s)return unavailable;
+        const open=(s.goals||[]).filter(g=>Number(g.progress)<100);
+        const soon=open.filter(g=>g.due&&g.due>=t&&g.due<=addDays(t,30)).length;
+        return open.length?'You have '+plural(open.length,'goal')+' in progress; '+soon+' with a target date in the next 30 days.':'No goals are in progress.';
+      }
+      case 'notifications':{
+        const n=window.MonseNotifications?.unread?.();
+        return Number.isInteger(n)?(n===0?'You have no unread studio notifications.':'You have '+plural(n,'unread studio notification')+'.'):'Notifications are not loaded yet.';
+      }
+      case 'workflow':{
+        const b=window.MonseWorkflow?.briefing?.();
+        return b?b.pending+' booking change request(s) awaiting review and '+b.due+' unpaid deadline(s) due or overdue.':'Booking workflow information is not loaded yet.';
+      }
+      case 'attention':{
+        const items=[],s=workspace();
+        const inq=Number(textOf('studioInquiryCount'));if(Number.isInteger(inq)&&inq>0)items.push(plural(inq,'pending inquiry','pending inquiries'));
+        if(s){const late=openTasks().filter(x=>x.due&&x.due<t).length,dueToday=openTasks().filter(x=>x.due===t).length;if(late)items.push(plural(late,'overdue task'));if(dueToday)items.push(plural(dueToday,'task')+' due today');}
+        const f=window.MonseFinanceLocal?.briefing?.(t,t);if(f&&f.overdue)items.push(plural(f.overdue,'overdue payment'));
+        const b=window.MonseWorkflow?.briefing?.();if(b){if(b.pending)items.push(plural(b.pending,'booking change request')+' to review');if(b.due)items.push(plural(b.due,'unpaid deadline')+' due or overdue');}
+        const n=window.MonseNotifications?.unread?.();if(Number.isInteger(n)&&n>0)items.push(plural(n,'unread notification'));
+        return items.length?'Needs your attention: '+items.join('; ')+'.':'Nothing urgent right now. No overdue items, pending inquiries or unread notifications.';
+      }
+      case 'inquiries':return count('studioInquiryCount','pending inquiry','pending inquiries');
+      case 'projects':return count('studioActiveCount','active project');
+      case 'sessions':return [count('studioUpcomingCount','upcoming confirmed session'),$('plannerNextSession')?.querySelector('small')?.textContent?.trim()||''].filter(Boolean).join(' ');
+      default:return '';
+    }
+  }
   const textOf=id=>$(id)?.textContent?.trim()||'';
   const count=(id,label,plural=label+'s')=>{const raw=textOf(id);return /^\d+$/.test(raw)?Number(raw)+' '+(Number(raw)===1?label:plural)+'.':'The '+label+' count is not confirmed yet. Check the dashboard.';};
   function answer(text){
@@ -60,10 +141,11 @@
       case 'inquiries':return count('studioInquiryCount','pending inquiry','pending inquiries');
       case 'sessions':return [count('studioUpcomingCount','upcoming confirmed session'),$('plannerNextSession')?.querySelector('small')?.textContent?.trim()||''].filter(Boolean).join(' ');
       case 'projects':return count('studioActiveCount','active project');
-      case 'help':return 'I can read your studio briefing, reminders, inquiries, upcoming sessions and active projects without cloud AI. Open the planner to add or update tasks. For financial reviews, use your private finance tools. Advanced chat, photo analysis, drafts and website edits need cloud AI.';
-      default:return '';
+      case 'help':return 'I can read your studio briefing, reminders, inquiries, upcoming sessions and active projects without cloud AI. I can also tell you what is overdue or due today, this week or this month (by Business, School, Finances, Ash or Personal), this month\u2019s payments, goals, unread notifications, booking changes, and what needs your attention. Open the planner to add or update tasks. Advanced chat, photo analysis, drafts and website edits need cloud AI.';
+      default:{const kind=intents(plain(text));return kind?smart(kind,plain(text)):'';}
     }
   }
-  window.MonseAceLocal={matches:text=>!!command(text),answer};
+  window.MonseAceLocal={matches:text=>!!command(text)||!!intents(plain(text)),answer};
   sync();
 })();
+
