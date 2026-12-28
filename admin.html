@@ -1672,7 +1672,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to Ash.</p>
       <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · British male voice</summary>
         <p class="ace-note">Ash speaks with an installed British male voice. If none is available, you can keep chatting in text.</p>
-        <label id="aceDeviceVoiceLabel" for="aceVoiceSelect" class="ace-label">British device voice</label>
+        <label><input type="checkbox" id="aceNaturalVoice"> Use Nathaniel (ElevenLabs) for short cloud replies</label><p class="ace-note">Opt in to send reply text to ElevenLabs for speech. Private local replies and long replies use your device voice. Usage may count toward your ElevenLabs allowance.</p><label id="aceDeviceVoiceLabel" for="aceVoiceSelect" class="ace-label">British device voice</label>
         <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic male British English</option></select>
         <p id="aceVoiceAvailability" class="ace-note" role="status" aria-live="polite">Looking for a male British English voice on this device…</p>
         <button id="aceVoiceRefresh" type="button" class="ace-secondary">Refresh device voices</button>
@@ -1705,7 +1705,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="ace.js?v=20261228-ash-voice-2" defer></script>
 <script src="studio-gmail.js?v=2" defer></script>
 <script src="ash-device-voice.js?v=1" defer></script>
-<script src="ace-voice.js?v=20261228-ash-voice-2" defer></script>
+<script src="ace-voice.js?v=20261228-elevenlabs-3" defer></script>
 <script src="ace-briefing.js?v=20261228-ash-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
