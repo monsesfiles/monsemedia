@@ -13,10 +13,10 @@ class Element {
  append(el){this.children.push(el);}
  requestSubmit(){this.submits++;}
 }
-function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,legacy=false,requestDelay=0,blockFirstPlay=false,webAudio=false}={}){
+function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false,cloudErrorCode=null,legacy=false,requestDelay=0,blockFirstPlay=false,webAudio=false,stored=null}={}){
  const ids=['aceDialog','workspace','aceMic','aceMicLabel','aceSpeakReplies','aceVoiceSelect','aceVoiceTest','aceReplay','aceStopSpeech','aceVoiceAvailability','aceVoiceStatus','acePrompt','aceForm','aceGenerate','aceNaturalVoice','aceBriefingNatural','aceBriefingVoiceAvailability','aceGroqVoice'];
  const el=Object.fromEntries(ids.map(id=>[id,new Element()]));
- const store=new Map(natural?[['monse-ace-groq-voice-consent-v1','on']]:legacy?[['monse-ace-natural-voice-v1','on'],['monse-ace-natural-voice-reset-v1','9999999999999']]:[]);const spoken=[],audio=[],requests=[],sources=[],contexts=[];let plays=0;
+ const store=stored||new Map(natural?[['monse-ace-groq-voice-consent-v1','on']]:legacy?[['monse-ace-natural-voice-v1','on'],['monse-ace-natural-voice-reset-v1','9999999999999']]:[]);const spoken=[],audio=[],requests=[],sources=[],contexts=[];let plays=0;
  const voices=deviceVoices||[{name:'Daniel',lang:'en-GB',voiceURI:'daniel',localService:true},{name:'Serena',lang:'en-GB',voiceURI:'serena',localService:true},{name:'Samantha',lang:'en-US',voiceURI:'sam'}];
  let current;let cancelled=0;
  class Recognition{constructor(){current=this;}start(){this.started=true;}stop(){this.onend?.();}abort(){this.aborted=true;this.onend?.();}}
@@ -156,4 +156,35 @@ test('no network-backed device voice is selected for private local speech',()=>{
  const f=fixture({deviceVoices:[{name:'Serena',lang:'en-GB',localService:false}]});
  f.el.aceVoiceTest.dispatchEvent({type:'click'});
  assert.equal(f.spoken.length,0);
+});
+
+
+test('rejected Groq speech disables only speech, synchronizes both toggles, and persists until explicit opt-in',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_model_access'});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.requests.length,1);assert.equal(f.spoken[0].voice.name,'Serena');
+ assert.equal(f.el.aceNaturalVoice.checked,false);assert.equal(f.el.aceBriefingNatural.checked,false);
+ assert.equal(f.el.aceGroqVoice.disabled,true);assert.equal(f.store.get('monse-ace-groq-voice-consent-v1'),'off');
+ assert.match(f.el.aceVoiceAvailability.textContent,/Text and photo AI are unaffected/);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,10));assert.equal(f.requests.length,1);
+ const reloaded=fixture({cloud:true,stored:f.store,cloudErrorCode:'voice_model_access'});
+ assert.equal(reloaded.el.aceNaturalVoice.checked,false);assert.match(reloaded.el.aceVoiceAvailability.textContent,/switched off/);
+ reloaded.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(reloaded.requests.length,0);assert.equal(reloaded.spoken[0].voice.name,'Serena');
+ reloaded.el.aceNaturalVoice.checked=true;reloaded.el.aceNaturalVoice.dispatchEvent({type:'change',target:reloaded.el.aceNaturalVoice});
+ assert.equal(reloaded.el.aceBriefingNatural.checked,true);
+ reloaded.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
+ assert.equal(reloaded.requests.length,1);assert.equal(reloaded.el.aceNaturalVoice.checked,false);
+});
+test('rejected voice with no installed British voice explains both Mac and iPhone setup; no male fallback',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_model_rejected',deviceVoices:[{name:'Daniel',lang:'en-GB',localService:true}]});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.spoken.length,0);assert.equal(f.el.aceNaturalVoice.checked,false);
+ assert.match(f.el.aceVoiceAvailability.textContent,/On Mac:/);assert.match(f.el.aceVoiceAvailability.textContent,/On iPhone:/);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});assert.equal(f.requests.length,1);
+});
+test('a temporary rate limit leaves the optional speech consent enabled',async()=>{
+ const f=fixture({natural:true,cloud:true,cloudErrorCode:'voice_rate_limit'});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.el.aceNaturalVoice.checked,true);assert.equal(f.el.aceBriefingNatural.checked,true);
+ assert.equal(f.store.has('monse-ace-groq-voice-rejected-v1'),false);
 });

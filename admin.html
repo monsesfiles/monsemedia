@@ -252,7 +252,7 @@
     <div class="ace-briefing-footer"><label>Greeting preference <select id="aceGreetingName"><option value="ma’am">Ma’am</option><option value="Menace">Menace</option><option value="Monse">Monse</option><option value="Mindy">Mindy</option><option value="love">Love</option><option value="rotate">Rotate names</option></select></label><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label></div>
     <div class="ace-briefing-voice"><p class="ace-briefing-voice-label">ACE's voice</p>
       <label><input type="checkbox" id="aceBriefingNatural"> Groq speech (optional female English voice)</label>
-      <p class="ace-voice-help">Groq speech sends short spoken text to Groq when enabled. Accent varies. Longer replies and private local protocols use the installed British device voice. Choose the voice in ACE settings.</p>
+      <p class="ace-voice-help">Installed British device speech is free of cloud AI usage. Optional Groq speech sends short spoken text to Groq, requires speech-model access and does not guarantee a British accent. If rejected, ACE switches Groq speech off. Longer replies and private local protocols use the device voice.</p>
       <p id="aceBriefingVoiceAvailability" class="ace-voice-help" role="status"></p>
     </div>
     <p id="financeBriefingSummary"></p><p id="planningBriefingSummary">Private task status will appear after sign-in.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">All dated tasks →</a><a href="#studioProjects">Review inquiries →</a><a href="admin.html?section=business#studioNotificationInbox">Notifications →</a><a href="#studioPlanner">Open planner →</a></div>
@@ -1283,7 +1283,7 @@
       <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to ACE.</p>
       <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · British device or Groq speech</summary>
         <label class="ace-voice-toggle"><input id="aceNaturalVoice" type="checkbox"> Groq speech (optional female English voice)</label>
-        <p class="ace-note">Off: use an installed feminine British device voice at no cloud AI cost. On: short English replies are sent to Groq for speech when available. Groq does not guarantee a British accent. Long replies (over 600 characters) and private local protocols stay on-device.</p>
+        <p class="ace-note">Off (recommended): use an installed feminine British device voice without a cloud AI charge. On: short English replies are sent to Groq for speech when your account has access. Groq does not guarantee a British accent. If Groq rejects speech, ACE switches it off automatically. Long replies and private local protocols stay on-device.</p>
         <label for="aceGroqVoice" class="ace-label">Groq female voice</label><select id="aceGroqVoice" class="ace-mode" disabled><option value="hannah">Hannah</option><option value="diana">Diana</option><option value="autumn">Autumn</option></select>
         <label for="aceVoiceSelect" class="ace-label">British device voice</label>
         <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic feminine British English</option></select>
@@ -1308,7 +1308,7 @@
 <script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
 <script src="ace-local.js?v=20261228-groq-only-1" defer></script>
 <script src="ace.js?v=20261228-groq-only-1" defer></script>
-<script src="ace-voice.js?v=20261228-groq-only-1" defer></script>
+<script src="ace-voice.js?v=20261228-device-fallback-2" defer></script>
 <script src="ace-briefing.js?v=20261228-groq-only-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>

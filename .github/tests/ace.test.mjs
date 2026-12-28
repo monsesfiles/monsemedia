@@ -130,7 +130,7 @@ test('longer speech splits at safe boundaries into bounded requests and combines
 test('voice service errors do not fall back to Cloudflare or trigger text pause',async()=>{
  const body={action:'speak_groq',text:'Good morning.',voice:'autumn',consent:true};
  assert.equal((await (await call(body,{env:{AI:env.AI}})).json()).code,'voice_binding_missing');
- for(const [status,code] of [[429,'voice_rate_limit'],[403,'voice_model_access'],[503,'voice_provider_unavailable']]){groqStatus=status;try{assert.equal((await (await call(body)).json()).code,code);}finally{groqStatus=200;}}
+ for(const [status,code] of [[429,'voice_rate_limit'],[403,'voice_model_access'],[400,'voice_model_rejected'],[404,'voice_model_rejected'],[503,'voice_provider_unavailable']]){groqStatus=status;try{assert.equal((await (await call(body)).json()).code,code);}finally{groqStatus=200;}}
  audioMode='invalid';try{assert.equal((await (await call(body)).json()).code,'voice_invalid_response');}finally{audioMode='valid';}
  assert.equal(cloudCalls,0);
 });

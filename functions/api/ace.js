@@ -332,7 +332,7 @@ async function speak(env,body){
       if(!result.ok){
         if(result.status===429)fail(429,'Groq voice has reached a usage limit. Use device voice or retry later.','voice_rate_limit');
         if([401,403].includes(result.status))fail(503,'Groq denied access to its voice model. Use the device voice.','voice_model_access');
-        if([400,404,422].includes(result.status))fail(422,'Groq rejected this voice model or request. Use the device voice.','voice_model_access');
+        if([400,404,422].includes(result.status))fail(422,'Groq rejected this voice model or request. Use the device voice.','voice_model_rejected');
         fail(503,'Groq voice could not respond. Use the device voice.','voice_provider_unavailable');
       }
       if(!/^audio\/(?:wav|wave|x-wav)|^application\/octet-stream/i.test(result.headers.get('Content-Type')||''))fail(502,'Groq voice did not return WAV audio.','voice_invalid_response');

@@ -13,7 +13,9 @@
   const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
   let voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
-  const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1';
+  const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1',voiceRejectionPref='monse-ace-groq-voice-rejected-v1';
+  const rejectionMessages={voice_model_access:'Groq did not grant access to its speech model.',voice_model_rejected:'Groq rejected its speech model or request.',voice_paid_required:'Groq speech requires paid access.'};
+  const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a feminine English (UK) voice, such as enhanced Serena or Kate if offered, then reopen Studio.';
   const groqVoices={hannah:'Hannah',diana:'Diana',autumn:'Autumn'};
   const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'hannah';
   const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
@@ -25,22 +27,23 @@
   const isKnownFeminine=v=>/female|sonia|libby|serena|kate|martha|hazel|susan|fiona|sarah|sophie|mia|maisie|lucy|emily|abigail|poppy|lily|samantha|stephanie/i.test(v?.name||'');
   const voiceId=v=>v.voiceURI||v.name;
   const score=v=>(/premium|enhanced|neural|natural/i.test(v.name||'')?100:0)+(v.localService?2:0);
-  function useNatural(){return supportCloud&&get(naturalPref)==='on';}
+  function useNatural(){return supportCloud&&get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));}
+  function rejectionNote(){const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Groq speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
   function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
-  function changeNatural(e){set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
+  function changeNatural(e){if(e.target.checked)set(voiceRejectionPref,'');set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
   for(const input of [natural,briefNatural])input?.addEventListener('change',changeNatural);
   groqVoice?.addEventListener('change',()=>{if(Object.hasOwn(groqVoices,groqVoice.value)){set(groqVoicePref,groqVoice.value);cancelSpeech();clearCache();syncNatural();}});
   function loadVoices(){
-    if(!supportSpeak){voiceAvailability('No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Enable Groq voice to hear short English replies.'));voiceSelect.disabled=true;test.disabled=!useNatural();toggle.disabled=!supportCloud;return;}
+    if(!supportSpeak){voiceAvailability(rejectionNote()+'No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Try a browser with installed device speech support. '+deviceHelp));voiceSelect.disabled=true;test.disabled=!useNatural();toggle.disabled=!supportCloud;return;}
     // Never auto-select a male or unknown voice. Safari may list no UK feminine voices until installed.
     voices=synth.getVoices().filter(v=>isBritish(v)&&isKnownFeminine(v)&&v.localService!==false).sort((a,b)=>score(b)-score(a));
     const wanted=get(pref)||selected;selected=voices.some(v=>voiceId(v)===wanted)?wanted:'';
     voiceSelect.replaceChildren();const automatic=document.createElement('option');automatic.value='';automatic.textContent='Automatic feminine British voice';voiceSelect.append(automatic);
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
     voiceSelect.value=selected;
-    const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. ACE will never use an unrecognised male fallback.':'No recognised feminine British voice is installed. On iPhone, open Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English (UK), download an enhanced Serena or Kate voice if available, then reopen the studio.';
-    voiceAvailability((useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':'British device voice selected. No cloud AI usage. ')+note);
+    const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. ACE will never use an unrecognised male fallback.':'No recognised feminine British voice is installed. '+deviceHelp;
+    voiceAvailability(rejectionNote()+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':'British device voice selected. No cloud AI usage. ')+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
   function unlockAudio(){
@@ -72,10 +75,10 @@
     else {try{current.stop();}catch{recognition=null;updateControls();}}
   }
   function speakDevice(text,briefing=null,cloudError=''){
-    if(!supportSpeak){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British device voice is available.',true);return false;}
+    if(!supportSpeak){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British device voice is available. '+deviceHelp,true);return false;}
     loadVoices();
     const voice=voices.find(v=>voiceId(v)===selected)||voices[0];
-    if(!voice){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British voice is installed. Open Voice settings for help.',true);return false;}
+    if(!voice){briefing?.(cloudError?'cloud_unavailable':'voice_missing',cloudError);inform(cloudError||'No feminine British voice is installed. '+deviceHelp,true);return false;}
     const utterance=new Utterance(text);
     utterance.lang='en-GB';utterance.voice=voice;
     // Let the chosen voice retain its natural timbre. Calm pacing without a synthetic pitch shift.
@@ -156,7 +159,8 @@
           const messages={
             voice_binding_missing:'Groq voice is not configured in this deployment.',
             voice_provider_unavailable:'Groq voice could not complete the request.',
-            voice_model_access:'Groq denied access to the selected voice model.',
+            voice_model_access:'Groq did not grant access to its speech model.',
+            voice_model_rejected:'Groq rejected its speech model or request.',
             voice_text_too_long:'This reply is too long for Groq voice.',
             voice_refresh_required:'Refresh ACE to use Groq voice.',
             voice_rate_limit:'The voice service has reached a limit. Please try again later.',
@@ -164,7 +168,12 @@
             auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
             ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
           };
-          if(data?.code==='voice_paid_required')throw Error('The selected natural voice requires a paid plan. ACE will not upgrade your account.');
+          if(Object.hasOwn(rejectionMessages,data?.code)){
+            // This model cannot be used with the current account/request. Stop sending
+            // speech until an explicit new opt-in; chat and image settings are independent.
+            set(voiceRejectionPref,data.code);set(naturalPref,'off');clearCache();syncNatural();
+            throw Error(rejectionMessages[data.code]+' Switched to device voice.');
+          }
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
           throw Error(messages[data?.code]||'ACE’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
@@ -182,7 +191,7 @@
         const reason=error instanceof Error&&error.name!=='TypeError'?error.message:'Unable to reach ACE’s voice service. Check your connection and try again.';
         inform(reason+' Trying a feminine British device voice.',true);
         speakDevice(text,briefing,reason);
-        voiceAvailability(reason+' '+(voices.length?'Using '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+' instead.':'No compatible device voice is available.'));
+        voiceAvailability((rejectionNote()||reason+' ')+(voices.length?'Using '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+' instead.':'No compatible device voice is available. '+deviceHelp));
       }
     })();
     return true;
