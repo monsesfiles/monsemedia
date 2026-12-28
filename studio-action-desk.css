@@ -1,0 +1,21 @@
+/* The Desk: owner-only action queue and calendar work indicators. */
+body.studio-system.studio-command #workspace .needs-today-widget{min-width:0}
+body.studio-system.studio-command #workspace .needs-today-status{font-size:.78rem;line-height:1.45;color:var(--os-muted,#a39a8f);margin:6px 0 14px}
+body.studio-system.studio-command #workspace .needs-today-group{border-top:1px solid var(--os-line,rgba(205,184,147,.2));padding:14px 0 4px}
+body.studio-system.studio-command #workspace .needs-today-group h3{font:500 12px/1.4 Poppins,sans-serif;letter-spacing:.07em;color:var(--os-muted,#a39a8f);margin:0 0 4px}
+body.studio-system.studio-command #workspace .needs-today-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--os-line,rgba(205,184,147,.2));padding:10px 0;min-width:0}
+body.studio-system.studio-command #workspace .needs-today-row>div{min-width:0;flex:1 1 120px;overflow-wrap:anywhere}
+body.studio-system.studio-command #workspace .needs-today-row strong{display:block;color:var(--os-ink,#f1ebe2);font:400 17px/1.25 Georgia,serif}
+body.studio-system.studio-command #workspace .needs-today-row small{display:block;color:var(--os-muted,#a39a8f);font-size:12px;line-height:1.5;margin-top:3px}
+body.studio-system.studio-command #workspace .needs-today-action{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--os-accent,#cdb893);color:var(--os-ink,#f1ebe2);background:transparent;text-decoration:none;font:500 11px/1.3 Poppins,sans-serif;white-space:normal}
+body.studio-system.studio-command #workspace .needs-today-action:hover{background:var(--os-ink,#f1ebe2);color:var(--os-paper,#0a0a0b);border-color:var(--os-ink,#f1ebe2)}
+body.studio-system.studio-command #workspace .needs-today-action:focus-visible{outline:2px solid var(--os-accent,#cdb893);outline-offset:3px}
+body.studio-system.studio-command #workspace :is(.desktop-calendar-days button,.studio-planner-day,.noir-week-day)[data-work="true"]{position:relative;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+body.studio-system.studio-command #workspace .studio-calendar-work{border-left:2px solid #cdb893;padding-left:8px;font-weight:600}
+body.studio-system.studio-command #workspace .studio-work-shifts{border-top:1px solid rgba(205,184,147,.22);padding-top:24px;margin-top:24px;min-width:0}
+body.studio-system.studio-command #workspace .studio-work-shifts h3{font:400 24px/1.2 Georgia,serif;color:#f1ebe2}
+body.studio-system.studio-command #workspace .studio-work-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+body.studio-system.studio-command #workspace .studio-work-actions button,body.studio-system.studio-command #workspace #workShiftList button{min-height:44px}
+body.studio-system.studio-command #workspace #workShiftList p{border-bottom:1px solid rgba(205,184,147,.18);padding:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+body.studio-system.studio-command #workspace .studio-work-shifts [hidden]{display:none!important}
+@media(max-width:650px){body.studio-system.studio-command #workspace .needs-today-row{gap:6px}body.studio-system.studio-command #workspace .needs-today-row>div{flex-basis:100%}}
