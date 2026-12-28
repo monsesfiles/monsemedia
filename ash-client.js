@@ -4,7 +4,7 @@
   const data = {
     en: {
       open:'Open Ash, Client Space guide', sub:'CLIENT SPACE GUIDE', close:'Close Ash', intro:'Hi, I’m Ash. I can help you find your booking, payments, photos, or the right way to reach Monsé.',
-      placeholder:'Ask about your project…', send:'Ask', voice:'Read aloud', stop:'Stop audio', privacy:'Questions stay here unless you choose to send one to Monsé.', forward:'Send this question to Monsé', handoff:'You can review and send this question on the contact page.', clientSpace:'Open Client Space',
+      placeholder:'Ask about your project…', send:'Ask', voice:'Read aloud', stop:'Stop audio', privacy:'Questions stay here unless you choose to send one to Monsé.', forward:'Send this question to Monsé', handoff:'You can review and send this question on the contact page.', clientSpace:'Open Client Space', topics:'Browse 100 answers', topicPlaceholder:'Choose a topic',
       missing:'No on-device British male voice is available. You can keep chatting in text.', failure:'Audio couldn’t play. Try tapping Read aloud again.', spanish:'The British English voice is available in English. This answer is shown in Spanish.',
       fallback:'I can help with booking, payments, galleries, photo edits, or delivery. For something specific to your project, contact Monsé.',
       booking:['My booking','Open your sessions to see the date and time. To ask for a change, use the options on your booking if shown, or contact Monsé. A request isn’t a confirmed change.','View booking'],
@@ -16,7 +16,7 @@
     },
     es: {
       open:'Abrir Ash, guía del portal', sub:'GUÍA DEL PORTAL', close:'Cerrar Ash', intro:'Hola, soy Ash. Puedo ayudarte a encontrar tu reserva, pagos y fotos, o a contactar a Monsé.',
-      placeholder:'Pregunta sobre tu proyecto…', send:'Preguntar', voice:'Leer en voz alta', stop:'Detener audio', privacy:'Tus preguntas se quedan aquí a menos que decidas enviarlas a Monsé.', forward:'Enviar esta pregunta a Monsé', handoff:'Puedes revisar y enviar esta pregunta en la página de contacto.', clientSpace:'Abrir el portal de clientes',
+      placeholder:'Pregunta sobre tu proyecto…', send:'Preguntar', voice:'Leer en voz alta', stop:'Detener audio', privacy:'Tus preguntas se quedan aquí a menos que decidas enviarlas a Monsé.', forward:'Enviar esta pregunta a Monsé', handoff:'Puedes revisar y enviar esta pregunta en la página de contacto.', clientSpace:'Abrir el portal de clientes', topics:'Ver 100 respuestas', topicPlaceholder:'Elige un tema',
       missing:'No hay una voz británica masculina instalada. Puedes seguir usando el chat por escrito.', failure:'No se pudo reproducir el audio. Vuelve a tocar Leer en voz alta.', spanish:'La voz británica está disponible en inglés. Esta respuesta aparece en español.',
       fallback:'Puedo ayudarte con reservas, pagos, galerías, retoques y entregas. Para algo específico de tu proyecto, contacta a Monsé.',
       booking:['Mi reserva','Abre tus sesiones para ver la fecha y hora. Para solicitar un cambio, usa las opciones de tu reserva si aparecen o contacta a Monsé. La solicitud no confirma el cambio.','Ver mi reserva'],
@@ -59,7 +59,7 @@
   host.innerHTML = `<button type="button" class="client-ash-launch" aria-haspopup="dialog" aria-controls="clientAshDialog"><span class="ash-avatar" aria-hidden="true"></span><span>Ash</span></button>
     <dialog id="clientAshDialog" aria-labelledby="clientAshTitle" data-no-translate>
       <header class="ash-client-head"><span class="ash-avatar" aria-hidden="true"></span><div><h2 id="clientAshTitle">Ash</h2><p data-sub></p></div><button type="button" class="ash-client-close">×</button></header>
-      <div class="ash-client-content"><div class="ash-client-log" role="log" aria-live="polite"></div><a class="ash-client-link" hidden></a><a class="ash-client-link" data-forward href="contact.html#contact" hidden></a><div class="ash-client-actions"></div>
+      <div class="ash-client-content"><div class="ash-client-log" role="log" aria-live="polite"></div><a class="ash-client-link" hidden></a><a class="ash-client-link" data-forward href="contact.html#contact" hidden></a><div class="ash-client-actions"></div><div data-ash-tools></div><details class="ash-client-topics" data-ash-topics hidden><summary></summary><select></select></details>
       <form><input type="text" maxlength="180" autocomplete="off"><button type="submit"></button></form>
       <div class="ash-client-foot"><button type="button" data-speak></button><button type="button" data-stop hidden></button><span data-voice-status role="status"></span><p data-privacy></p></div></div>
     </dialog>`;
@@ -75,7 +75,7 @@
   const launch = $('.client-ash-launch'), close = $('.ash-client-close'), dialog = $('dialog'), form = $('form'), input = $('input');
   const log = $('.ash-client-log'), link = $('.ash-client-link'), forward = $('[data-forward]'), options = $('.ash-client-actions');
   const speaking = $('[data-speak]'), stop = $('[data-stop]'), message = $('[data-voice-status]');
-  let current = 'intro', utterance = null, latest = '', unresolved = '', destination = null;
+  let utterance = null, latest = '', unresolved = '', destination = null;
   const lang = () => /^es\b/i.test(document.documentElement.lang) ? 'es' : 'en';
   const strings = () => data[lang()];
   const buttons = known.filter(key => key !== 'delivery').map(key => {
@@ -104,7 +104,6 @@
   function show(key, question = '', reset = true) {
     silence();
     message.textContent = '';
-    current = key;
     const t = strings();
     const detail = t[key];
     latest = Array.isArray(detail) ? detail[1] : detail || t.fallback;
@@ -123,6 +122,51 @@
       link.textContent = !dashboard && href.startsWith('dashboard.html') ? t.clientSpace : detail[2];
     } else link.removeAttribute('href');
   }
+  function resetTools() {
+    const tools = $('[data-ash-tools]');
+    tools.replaceChildren();
+    window.MonseAshClientTools?.mount(tools, lang());
+  }
+  function showGuidance(topic, question) {
+    silence();
+    latest = topic.answer[lang()];
+    unresolved = question || '';
+    link.hidden = true;
+    link.removeAttribute('href');
+    forward.hidden = !unresolved;
+    message.textContent = '';
+    bubble(question || topic.title[lang()], 'user');
+    bubble(latest, 'assistant');
+  }
+  const topicPanel = $('[data-ash-topics]'), topicSelect = topicPanel.querySelector('select');
+  topicSelect.addEventListener('change', () => {
+    const topic = window.MonseAshTopics?.topics.find(item => item.id === topicSelect.value);
+    if (topic) { showGuidance(topic); topicPanel.open = false; }
+    topicSelect.selectedIndex = 0;
+  });
+  const localeGroups = {
+    en:['Choosing a service','Shoot prep','Location','Weddings & events','Video & social','Design & web','Pricing & privacy','Prints & extras','Account & device','Other tools'],
+    es:['Elegir un servicio','Preparación','Ubicación','Bodas y eventos','Video y redes','Diseño y web','Precios y privacidad','Impresiones y extras','Cuenta y dispositivos','Otras herramientas']
+  };
+  function addOptions() {
+    const topics = window.MonseAshTopics?.topics || [];
+    topicPanel.hidden = !topics.length;
+    topicPanel.querySelector('summary').textContent = strings().topics;
+    topicSelect.setAttribute('aria-label', strings().topicPlaceholder);
+    const placeholder = new Option(strings().topicPlaceholder,'');
+    placeholder.disabled = true;
+    topicSelect.replaceChildren(placeholder);
+    const groups = new Map();
+    for (const topic of topics) {
+      if (!groups.has(topic.category)) {
+        const group = document.createElement('optgroup');
+        group.label = localeGroups[lang()][groups.size] || topic.category;
+        topicSelect.append(group);
+        groups.set(topic.category,group);
+      }
+      groups.get(topic.category).append(new Option(topic.title[lang()],topic.id));
+    }
+  }
   function labels() {
     const t = strings();
     launch.setAttribute('aria-label',t.open);
@@ -136,6 +180,8 @@
     stop.textContent = t.stop;
     forward.textContent = t.forward;
     for (const button of buttons) button.textContent = t[button.dataset.ashTopic][0];
+    resetTools();
+    addOptions();
     show('intro');
   }
   function sync() {
@@ -143,6 +189,8 @@
     if (host.hidden) {
       if (dialog.open) dialog.close();
       input.value = '';
+      topicPanel.open = false;
+      resetTools();
       show('intro');
     }
   }
@@ -177,9 +225,13 @@
     event.preventDefault();
     if (!input.value.trim() || host.hidden) return;
     const question = input.value.trim().slice(0,180);
-    const topic = classify(question);
-    show(topic || 'fallback', question);
-    if (!topic) message.textContent = strings().handoff;
+    const guidance = window.MonseAshTopics?.match(question,lang());
+    if (guidance) showGuidance(guidance, question);
+    else {
+      const topic = classify(question);
+      show(topic || 'fallback', question);
+      if (!topic) message.textContent = strings().handoff;
+    }
     input.value = '';
   });
   speaking.addEventListener('click', () => {

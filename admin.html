@@ -88,6 +88,7 @@
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"><link rel="stylesheet" href="ash-avatar.css?v=1">
+<link rel="stylesheet" href="studio-creative.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -347,6 +348,26 @@
 <a href="#studioPortfolio"><strong>Portfolio tools</strong><small>Arrange and select your published work</small></a>
 <a id="studioPalette" href="palettes.html"><strong>Color palette studio ↗</strong><small>Open the dedicated palette generator</small></a>
 </div></section>
+<details class="ops-website-links creative-prep" id="studioCreativePlanner"><summary>Creative prep · Shot list &amp; call sheet</summary>
+<p class="admin-muted">Build a private, editable shoot plan. This draft stays in this tab until you download it. It does not confirm a booking or notify anyone. Only enter details you are authorized to use.</p>
+<form>
+<div class="creative-prep-grid">
+<label>Project title<input name="title" maxlength="100"></label>
+<label>Service<select name="type"><option value="portrait">Portrait</option><option value="wedding">Wedding</option><option value="graduation">Graduation</option><option value="event">Event</option><option value="product">Product / branding</option><option value="video">Video / film</option></select></label>
+<label>Confirmed date<input type="date" name="date"></label>
+<label>Confirmed local start<input type="time" name="start"></label>
+<label>Duration (minutes)<input type="number" name="duration" min="15" max="720" step="1"></label>
+<label>Time zone<input name="zone" maxlength="80" placeholder="e.g. America/Chicago"></label>
+<label class="creative-prep-wide">Location / meeting point<input name="location" maxlength="180"></label>
+<label>Crew and roles (one per line)<textarea name="crew" rows="3" maxlength="1500" placeholder="Enter confirmed crew or solo coverage"></textarea></label>
+<label>Concept / intent<textarea name="concept" rows="3" maxlength="500"></textarea></label>
+<label class="creative-prep-wide">Editable shot list (one per line)<textarea name="shots" rows="5" maxlength="6000"></textarea></label>
+<label class="creative-prep-wide">Notes to verify (access, permissions, parking)<textarea name="notes" rows="3" maxlength="2500"></textarea></label>
+</div>
+<div class="owner-private-actions"><button type="button" data-creative-template class="admin-button-outline">Load service template</button><button type="submit" class="admin-button">Generate draft</button><button type="button" data-creative-download class="admin-button-outline" disabled>Download draft</button></div>
+</form><p data-creative-status class="admin-muted" role="status"></p>
+<div class="creative-prep-checks" data-creative-checks aria-label="Shot checklist"></div><pre class="creative-prep-preview" data-creative-preview aria-label="Draft call sheet"></pre>
+</details>
 <details class="ops-website-links"><summary>Private production &amp; payment planning</summary><p class="admin-muted">Manual records only. Confirm receipts separately. Consent is recorded here, but this planning section does not authorize gallery access, payment collection, or publication.</p><div class="owner-private-actions"><button type="button" data-owner-add="projects" class="admin-button-outline">+ Add project record</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerProjectPlans" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></details><details class="ops-website-links"><summary>Public website links</summary><nav class="ops-links" aria-label="Public website">
 <a href="index.html">Home</a><a href="about.html">About</a><a href="portfolio.html">Public portfolio</a><a href="contact.html">Contact &amp; booking</a><a href="client.html">Client portal</a>
 </nav></details></div></section>
@@ -390,9 +411,28 @@
       </div>
       <details class="finance-block" open><summary>Monthly expenses &amp; paycheck split</summary><p class="admin-muted">Choose first, second or split equally for each expense.</p><div id="financeBills" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="bills">+ Add expense</button></details>
       <details class="finance-block"><summary>Savings, car &amp; move-out goals</summary><p class="admin-muted">Unknown amounts stay blank. Monthly contributions are allocated to the second paycheck; no money is moved automatically.</p><div id="financeGoals" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="goals">+ Add goal</button></details>
+      <details class="finance-block"><summary>Savings outlook &amp; net worth</summary>
+        <section class="finance-ledger" aria-labelledby="financeOutlookHeading">
+          <h3 id="financeOutlookHeading">Savings outlook</h3>
+          <p class="admin-muted">Uses your reported savings and assumes the next contribution is next month. Estimates exclude interest, fees, and withdrawals.</p>
+          <div id="financeOutlookGoals"></div>
+          <h3>Monthly net-worth snapshots</h3>
+          <p class="admin-muted">Enter totals from your records. Assets minus liabilities is your recorded net worth. This is not a linked bank balance. Do not include account numbers or credentials.</p>
+          <div class="finance-ledger-fields">
+            <label>Snapshot month <input type="month" id="financeOutlookMonth" form="financeOutlookDraft" min="2000-01" max="9999-12"></label>
+            <label>Total assets ($) <input type="number" id="financeOutlookAssets" form="financeOutlookDraft" min="0" max="9999999" step=".01"></label>
+            <label>Total liabilities ($) <input type="number" id="financeOutlookLiabilities" form="financeOutlookDraft" min="0" max="9999999" step=".01"></label>
+            <button type="button" class="finance-action" id="financeOutlookAdd">Add / update snapshot</button>
+          </div>
+          <p id="financeOutlookNotice" role="status" aria-live="polite"></p>
+          <div id="financeOutlookHistory"></div>
+          <button type="submit" class="finance-action finance-primary">Save private plan</button>
+        </section>
+      </details>
       <details class="finance-block"><summary>Planning notes</summary><label>Private notes<textarea id="financeNotes" rows="5" maxlength="4000"></textarea></label></details>
       <div class="finance-save"><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
     </form>
+    <form id="financeOutlookDraft" hidden></form>
     <dialog class="finance-payment-dialog" id="financePaymentDialog"><form id="financePaymentForm"><header><h3>Log a payment</h3><button type="button" class="finance-action" id="financePaymentCancel" aria-label="Cancel payment">Close</button></header><p id="financePaymentAccount"></p><label>Actual amount paid ($)<input id="financePaymentAmount" type="number" min=".01" max="9999999" step=".01" required></label><label>Confirmed remaining balance ($)<input id="financePaymentBalance" type="number" min="0" max="9999999" step=".01" required placeholder="Check your account statement"></label><p>Enter the new balance shown by your lender after the payment. It may differ because of interest or fees.</p><label>Payment date<input id="financePaymentDate" type="date" required></label><label>Optional note<input id="financePaymentNote" maxlength="120"></label><p id="financePaymentError" role="alert"></p><button type="submit" class="finance-action finance-primary">Record payment</button></form></dialog>
   </div>
 </section>
@@ -1303,7 +1343,8 @@
 <script src="studio-statement-import.js?v=20261227-1" defer></script>
 <script src="studio-finance-ledger-ui.js?v=20261228-ash-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
-<script src="studio-finance-ui.js?v=20261228-ash-1" defer></script>
+<script src="studio-finance-outlook.js?v=1" defer></script>
+<script src="studio-finance-ui.js?v=20261228-outlook-1" defer></script>
 <script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
 <script src="ace-local.js?v=20261228-ash-1" defer></script>
 <script src="ace.js?v=20261228-ash-1" defer></script>
@@ -1325,6 +1366,8 @@
 <script src="project-production-core.js?v=20261227-payments-2" defer></script>
 <script src="project-production-ui.js?v=20261227-payments-2" defer></script>
 
+<script src="studio-creative-core.js?v=1" defer></script>
+<script src="studio-creative-ui.js?v=1" defer></script>
 </body>
 </html>
 

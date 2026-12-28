@@ -1,0 +1,21 @@
+# Monse Media: Ash and Studio release tracker
+
+This tracks the client assistant's 100 proposed topics and the [Studio master checklist](STUDIO-REMAINING.md). General answers, interactive tools, production data access, and live verification are different milestones.
+
+## Client Ash
+
+- The five main shortcuts guide the client to their existing booking, payment, gallery, photo-edit and contact screens. They never move a booking, pay, or unlock files.
+- All 100 topics have browseable English and Spanish guidance and a local phrase matcher. These answers do not invent or read project-specific records.
+- Interactive in this batch: check off and download a shoot-prep list, download a calendar file from manually entered confirmed Central Time session details, and choose device-specific ZIP help. The calendar file doesn't confirm or change a booking.
+- An unanswered question is offered to the client for review and sending through the existing contact form. Ash does not send the question automatically.
+- Legacy invited clients keep their original access link during in-page navigation.
+- Still distinct work: automatically fill verified appointment and authorized project fields, improve download diagnostics, and build the remaining interactive helpers (shareable notes, countdown, private creative draft, feedback and new inquiry). Read current authorized records only when the user asks, and never copy private project data into public links.
+- Live checks still needed with owner-controlled test accounts: signed-in dashboard, invited guest, actual delivery and contact inbox. Never send real payments or inquiries as part of a smoke test.
+
+## Studio
+
+- In this batch: savings timelines and 3/6/12-month scenarios, private net-worth history, local questions about those figures, and Creative Prep for editable shot lists, a tentative timeline, a check-off list, video notes and a draft call-sheet download.
+- The finance additions use the existing private plan save. Creative Prep is local and temporary; private board attachments, persistent approval-ready project drafts, and live calendar/weather linkage remain independent.
+- Next owner work: academic grades/deadlines; Studio action desk and capacity planning; stronger imports/credit tracking; guarded intake-to-booking conversion; and separately verified client lifecycle and creative delivery work. Existing draft PR chains are not completed features.
+- Keep contracts and the cinematic homepage intro paused. Preserve current signing and gallery behavior.
+- Apple Music and personal/school Gmail are owner-only integrations. No credentials are stored in site source. Each requires its own provider setup, owner consent and live verification; neither should ever be enabled in Client Space.

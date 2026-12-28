@@ -302,6 +302,7 @@ const publicFiles = new Set([
 
     "style.css",
     "ash-avatar.css",
+    "studio-creative.css",
     "ash-client.css",
     "about.css",
     "portfolio.css",
@@ -317,7 +318,11 @@ const publicFiles = new Set([
 
     "client.js",
     "ash-client.js",
+    "ash-client-tools.js",
+    "ash-client-topics.js",
     "ash-device-voice.js",
+    "studio-creative-core.js",
+    "studio-creative-ui.js",
     "admin.js",
     "booking.js",
     "dashboard.js",
