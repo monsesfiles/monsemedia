@@ -1,4 +1,4 @@
-/* Client Ash tools: local-only inputs, no account lookups or network calls. */
+/* Client Ace tools: local-only inputs, no account lookups or network calls. */
 (function (root) {
   'use strict';
   const prep = {
@@ -175,7 +175,7 @@
     if(!Number.isFinite(start) || !Number.isInteger(duration) || duration<1 || duration>1440 || !Number.isFinite(now)) return null;
     const end=start+duration*60000, lang=locale==='es'?'es':'en';
     const token=typeof uid==='string'&&/^[A-Za-z0-9-]+$/.test(uid)?uid:start+'-'+now;
-    return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Monse Media//Ash Calendar//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+token+'@monsemedia.pages.dev','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),'SUMMARY:'+L[lang].summary,'END:VEVENT','END:VCALENDAR',''].join('\r\n');
+    return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Monse Media//Ace Calendar//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+token+'@monsemedia.pages.dev','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),'SUMMARY:'+L[lang].summary,'END:VEVENT','END:VCALENDAR',''].join('\r\n');
   }
   function checklist(category,checked=[],locale='en') {
     const lang=locale==='es'?'es':'en', rows=prep[category];
