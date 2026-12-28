@@ -22,3 +22,12 @@
 - Live signed-out booking and invalid invitation reviewed; signed-out technical error replaced with a sign-in prompt.
 - Rolled-back synthetic database tests passed: draft ownership isolation, inquiry and quote notices, cross-account denial, verified deposit gate, payment, date changes, cancellations and consent recheck. No real client records changed.
 - New reminders run through the existing scheduled worker, with opt-in and paid-deadline suppression. Delivery can be unconfirmed after an ambiguous SMTP failure and is not automatically retried. No direct test email sent.
+
+## Booking and payment regression verification — December 27, 2026 (CST)
+- Confirmed the latest booking, deposit and notification migrations are applied to the live Supabase project.
+- Tested actual RLS/RPC behavior using synthetic accounts and fixtures in rolled-back database subtransactions: customer and studio inquiry origins, tentative date requests, duplicate request protection, unpaid-deposit rejection, blocked manual booked-stage bypass, refunds reducing deposit credit, successful verified-deposit confirmation, owner-only payment recording, client-scoped ledger access, cross-account read/write rejection, and separate session/inquiry cancellation.
+- Verified guest invitation read/write with valid token, invalid-token denial, expired-token denial, and default client notice email opt-out.
+- Verified payment-gated gallery release at full verified payment, refund re-locking, voided refund exclusion, wrong-client project rejection, preservation of ungated galleries, and denial of direct client access to the privileged release check.
+- Exercised 14 frontend payment-core assertions for exact cents, refunds/voids, remaining balance, paid/cancelled payment actions, validated official payment links and duplicate methods. No actual payment, email or client record was created or changed; all test fixtures were rolled back.
+- Still pending: authenticated mobile/desktop browser walkthrough, real email delivery, configured recipient/QR verification without transferring money, and live gallery download/asset delivery. Database security advisor reports leaked-password protection disabled; review account configuration separately. Existing restricted contact-receipt table has RLS enabled without client policies (informational).
+- No contract or styling changes made during this verification.
