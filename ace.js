@@ -18,11 +18,12 @@
   function voiceReply(message,local=false){
     if(dialog.open&&!workspace.hidden)dialog.dispatchEvent(new CustomEvent('ace:reply',{detail:{text:String(message),local}}));
   }
+  function localExecutive(){return asking()&&!drafting()&&!!window.MonseAceExecutive?.matches(prompt.value);}
   function localFinance(){return asking()&&!drafting()&&!!window.MonseFinanceLocal?.matches(prompt.value);}
   const quota=()=>window.MonseAceQuota?.resetAt()||0;
   function localCommand(){return asking()&&!drafting()&&!!window.MonseAceLocal?.matches(prompt.value);}
   function buttons(){
-    const local=localFinance()||localCommand();
+    const local=localExecutive()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(!!quota()||(asking()?!chatReady:!ready||!selected().length)));
     generate.textContent=local?'Run locally':quota()?'Cloud AI paused':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
     review.disabled=busy||!proposal;
@@ -88,6 +89,28 @@
     if(role==='assistant'){const button=document.createElement('button');button.className='ace-secondary ace-copy';button.type='button';button.textContent='Copy response';button.addEventListener('click',()=>copyReply(message,button));turn.append(button);}
     conversation.append(turn);
     while(conversation.children.length>14)conversation.firstElementChild.remove();
+    conversation.scrollTop=conversation.scrollHeight;return turn;
+  }
+  function executiveActions(turn,actions=[]){
+    for(const action of actions){
+      if(action.href){
+        const url=new URL(action.href,location.href);
+        if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))continue;
+        const a=document.createElement('a');a.className='ace-link';a.textContent=action.label;a.href=url.href;
+        if(action.newTab){a.target='_blank';a.rel='noopener noreferrer';}
+        const line=document.createElement('p');line.append(a);turn.append(line);
+      }else if(action.run){
+        const btn=document.createElement('button'),message=document.createElement('p');
+        btn.type='button';btn.className='ace-secondary';btn.textContent=action.label;message.setAttribute('role','status');
+        btn.addEventListener('click',async()=>{
+          if(workspace.hidden||!dialog.open||!turn.isConnected||btn.disabled)return;
+          btn.disabled=true;const run=epoch;
+          try{const text=await action.run();if(run===epoch&&!workspace.hidden&&turn.isConnected)message.textContent=text;}
+          catch{if(run===epoch&&!workspace.hidden&&turn.isConnected){message.textContent='Could not complete this private action. Check your Studio connection and try again.';btn.disabled=false;}}
+        });
+        turn.append(btn,message);
+      }
+    }
     conversation.scrollTop=conversation.scrollHeight;
   }
   function syncMode(){
@@ -175,6 +198,20 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(generate.disabled||workspace.hidden)return;
     const question=prompt.value.trim(),isChat=asking(),isDraft=drafting(),images=photos.map(p=>p.url);
+    if(localExecutive()){
+      clearProposal();setBusy(true);const run=epoch;
+      renderTurn('user',question,'Private Studio command');
+      try{
+        const answer=await window.MonseAceExecutive.answer(question);
+        if(run!==epoch||workspace.hidden)return;
+        const turn=renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Private · no cloud AI');
+        executiveActions(turn,answer.actions);
+        if(answer.speak===true)voiceReply(answer.text,true);
+        prompt.value='';resetPhotos();inform('Private Studio command complete · no cloud AI request.');
+      }catch{if(run===epoch&&!workspace.hidden){renderTurn('assistant','Could not complete this private command. Check your Studio connection.');inform('Private command unavailable.',true);}}
+      finally{if(run===epoch)setBusy(false);}
+      return;
+    }
     if(localFinance()){
       // Keep both the question and answer out of the cloud history and voice API.
       const answer=window.MonseFinanceLocal.answer(question);
@@ -236,5 +273,6 @@
   new MutationObserver(()=>{if(workspace.hidden)clearSession();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   syncMode();buttons();
 })();
+
 
 
