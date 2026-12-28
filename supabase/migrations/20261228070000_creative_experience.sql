@@ -27,12 +27,12 @@ language sql stable security definer set search_path = '' as $$
   left join public.projects p on p.id=s.project_id
   left join public.delivery_galleries g on g.id=s.gallery_id
   where s.comparison_id=p_id and (
-   (p.published and p.signed_at is not null and p.portfolio_permission='approved'
+   (p.published and p.signed_at is not null and p.portfolio_permission='approved' and p.status not in ('cancelled','declined')
     and exists(select 1 from public.files f where f.id=s.file_id and f.project_id=p.id and f.kind='gallery'))
    or (g.published and g.portfolio_permission='approved'
     and exists(select 1 from public.delivery_files f where f.id=s.file_id and f.gallery_id=g.id)
     and (g.payment_project_id is null or exists(select 1 from public.projects q
-      where q.id=g.payment_project_id and q.portfolio_permission='approved')))
+      where q.id=g.payment_project_id and q.portfolio_permission='approved' and q.status not in ('cancelled','declined'))))
   )
  );
 $$;
