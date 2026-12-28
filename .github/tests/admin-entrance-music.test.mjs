@@ -11,7 +11,7 @@ class E {
   pause(){this.pauseCalls++;this.paused=true;this.emit('pause');}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(webAudio=false,audioSession=false,userAgent=''){
+function fixture(webAudio=false,audioSession=false,userAgent='',pauseStore=new Map()){
   const ids=['workspace','adminEntranceAudio','adminMusicToggle','adminMusicStatus','adminMusicVolume','aceStopSpeech','aceStopBriefing','aceMic','aceBriefingAudio','loginForm'];
   const e=Object.fromEntries(ids.map(id=>[id,new E()]));e.workspace.hidden=true;
   const observers=[],store=new Map(),sources=[],gains=[],contexts=[];
@@ -21,17 +21,19 @@ function fixture(webAudio=false,audioSession=false,userAgent=''){
     addEventListener(k,fn){this.events[k]=fn;}
     changeState(state){this.state=state;this.events.statechange?.();}
     resume(){this.state='running';return Promise.resolve();}
-    createGain(){const g={gain:{value:0,cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}},connect(){}};gains.push(g);return g;}
+    createGain(){const g={gain:{value:0,cancelScheduledValues(){},setTargetAtTime(v){this.value=v;},setValueAtTime(v){this.value=v;}},connect(){}};gains.push(g);return g;}
     decodeAudioData(){return Promise.resolve({duration:45});}
-    createBufferSource(){const s={connect(){},disconnect(){},start(_,offset){this.started=true;this.offset=offset;},stop(){this.stopped=true;}};sources.push(s);return s;}
+    createBufferSource(){const s={connect(){},disconnect(){this.disconnected=true;},start(_,offset){this.started=true;this.offset=offset;},stop(){this.stopped=true;}};sources.push(s);return s;}
   }
+  const window={addEventListener(){},navigator:{audioSession:session,userAgent},...(webAudio?{AudioContext:AC}:{})};
   vm.runInNewContext(script,{
-    document:{getElementById:id=>e[id]},window:{addEventListener(){},navigator:{audioSession:session,userAgent},...(webAudio?{AudioContext:AC}:{})},
+    document:{getElementById:id=>e[id]},window,
+    sessionStorage:{getItem:k=>pauseStore.get(k)??null,setItem:(k,v)=>pauseStore.set(k,v)},
     localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
     MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this);}observe(){}},
     fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(10)}),setTimeout
   });
-  return {e,sources,gains,contexts,session,sync:()=>observers.forEach(o=>o.fn())};
+  return {e,sources,gains,contexts,session,control:window.MonseAdminSound,sync:()=>observers.forEach(o=>o.fn())};
 }
 test('starts only after sign-in, ducks without pausing during briefing, restores volume, resets on logout',async()=>{
   const f=fixture(),e=f.e,a=e.adminEntranceAudio;assert.equal(a.playCalls,0);
@@ -81,4 +83,61 @@ test('native soundtrack automatically resumes when the browser unexpectedly paus
 test('older iOS without playback session uses native audio rather than ambient Web Audio',async()=>{
   const f=fixture(true,false,'iPhone'),e=f.e;e.loginForm.emit('submit');await flush();e.workspace.hidden=false;f.sync();await flush();
   assert.equal(f.contexts.length,0);assert.equal(e.adminEntranceAudio.paused,false);
+});
+
+test('dashboard pause stops and disconnects Web Audio and stays paused through ACE speaking',async()=>{
+  const f=fixture(true),e=f.e;e.loginForm.emit('submit');await flush();
+  e.workspace.hidden=false;f.sync();await flush();
+  f.contexts[0].currentTime=8;
+  f.control.togglePlayback();
+  assert.equal(f.sources[0].stopped,true);assert.equal(f.sources[0].disconnected,true);
+  assert.equal(f.gains[0].gain.value,0);assert.equal(e.adminEntranceAudio.muted,true);
+  assert.equal(e.adminMusicToggle.getAttribute('aria-pressed'),'false');
+  e.aceStopSpeech.disabled=false;f.sync();e.aceStopSpeech.disabled=true;f.sync();
+  e.workspace.emit('click',{target:e.workspace});await flush();
+  assert.equal(f.sources.length,1);assert.equal(f.gains[0].gain.value,0);
+  assert.equal(e.adminMusicStatus.textContent,'Soundtrack paused');
+  f.control.togglePlayback();await flush();
+  assert.equal(f.sources.length,2);assert.equal(f.sources[1].offset,8);assert.equal(f.gains[0].gain.value,.55);
+  assert.equal(e.adminEntranceAudio.muted,false);
+});
+test('pause wins over an unresolved native play promise',async()=>{
+  const f=fixture(),e=f.e,a=e.adminEntranceAudio;let complete;
+  a.play=()=>{a.playCalls++;return new Promise(resolve=>{complete=()=>{a.paused=false;a.emit('play');a.emit('playing');resolve();};});};
+  e.workspace.hidden=false;f.sync();await flush();assert.equal(a.playCalls,1);
+  assert.equal(e.adminMusicToggle.getAttribute('aria-pressed'),'true');
+  f.control.togglePlayback();assert.equal(a.muted,true);assert.equal(a.volume,0);
+  complete();await flush();assert.equal(a.paused,true);assert.equal(a.playCalls,1);
+  assert.equal(e.adminMusicStatus.textContent,'Soundtrack paused');
+  a.play=E.prototype.play;f.control.togglePlayback();await flush();
+  assert.equal(a.paused,false);assert.equal(a.muted,false);assert.equal(a.volume,.55);
+});
+test('pause cancels pending Web Audio interruption recovery',async()=>{
+  const f=fixture(true),e=f.e;e.loginForm.emit('submit');await flush();
+  e.workspace.hidden=false;f.sync();await flush();
+  const context=f.contexts[0];let complete;
+  context.resume=()=>new Promise(resolve=>{complete=()=>{context.changeState('running');resolve();};});
+  context.changeState('interrupted');
+  assert.equal(e.adminMusicToggle.getAttribute('aria-pressed'),'true');
+  f.control.togglePlayback();assert.equal(f.sources[0].stopped,true);
+  assert.equal(f.gains[0].gain.value,0);
+  complete();await flush();
+  assert.equal(f.sources.length,1);assert.equal(e.adminEntranceAudio.paused,true);
+  assert.equal(e.adminMusicStatus.textContent,'Soundtrack paused');
+  f.control.togglePlayback();await flush();assert.equal(f.sources.length,2);
+});
+test('manual pause survives reload in the same tab but resets at sign-out',async()=>{
+  const stored=new Map(),first=fixture(false,false,'',stored);
+  first.e.workspace.hidden=false;first.sync();await flush();
+  first.control.togglePlayback();assert.equal(stored.get('monse-admin-music-paused'),'1');
+  const second=fixture(false,false,'',stored);
+  second.e.workspace.hidden=false;second.sync();await flush();
+  assert.equal(second.e.adminEntranceAudio.playCalls,0);
+  assert.equal(second.e.adminMusicStatus.textContent,'Soundtrack paused');
+  assert.equal(second.e.adminEntranceAudio.muted,true);
+  second.control.togglePlayback();await flush();assert.equal(second.e.adminEntranceAudio.paused,false);
+  second.control.togglePlayback();second.e.workspace.hidden=true;second.sync();
+  assert.equal(stored.get('monse-admin-music-paused'),'0');
+  second.e.workspace.hidden=false;second.sync();await flush();
+  assert.equal(second.e.adminEntranceAudio.paused,false);
 });

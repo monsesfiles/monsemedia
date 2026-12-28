@@ -14,7 +14,11 @@
   // On older iOS versions without the playback-session API, native media is
   // more dependable than an ambient Web Audio context when the device is muted.
   const nativePreferred=!session&&(/iPhone|iPad|iPod/i.test(device?.userAgent||'')||(/Macintosh/i.test(device?.userAgent||'')&&(device?.maxTouchPoints||0)>1));
-  let configuredSession=false,priorSession='auto',recovering=false,wasDucking=false,forceNative=false;
+  let configuredSession=false,priorSession='auto',recovering=false,recoveryId=0,wasDucking=false,forceNative=false;
+  const pauseKey='monse-admin-music-paused';
+  try{userPaused=sessionStorage.getItem(pauseKey)==='1';}catch{}
+  function rememberPause(){try{sessionStorage.setItem(pauseKey,userPaused?'1':'0');}catch{}}
+  function cancelRecovery(){recoveryId++;recovering=false;}
   function playbackSession(){
     if(!session||(!active&&workspace.hidden))return;
     try{
@@ -34,7 +38,7 @@
     return (!!voiceStop&&!voiceStop.disabled)||(!!briefingStop&&!briefingStop.disabled)
       ||mic?.getAttribute('aria-pressed')==='true'||/ACE is speaking|Preparing ACE|Downloading ACE/i.test(briefingAudio?.textContent||'');
   }
-  function targetVolume(){return volume*(ducking()?0.18:1);}
+  function targetVolume(){return !active||userPaused?0:volume*(ducking()?0.18:1);}
   function isPlaying(){return (!!source&&context?.state==='running')||!audio.paused;}
   function hasSource(){return !!source;}
   function mix(){
@@ -42,15 +46,19 @@
     const level=targetVolume();
     if(gain&&context){
       gain.gain.cancelScheduledValues(context.currentTime);
-      gain.gain.setTargetAtTime(level,context.currentTime,.12);
+      if(!active||userPaused){
+        if(typeof gain.gain.setValueAtTime==='function')gain.gain.setValueAtTime(0,context.currentTime);
+        else gain.gain.value=0;
+      }else gain.gain.setTargetAtTime(level,context.currentTime,.12);
     }
-    audio.volume=level;refresh();
+    audio.volume=level;audio.muted=!active||userPaused;refresh();
   }
   function refresh(){
-    const playing=active&&isPlaying();
-    toggle.setAttribute('aria-pressed',String(playing));
-    toggle.setAttribute('aria-label',playing?'Pause admin soundtrack':'Play admin soundtrack');
-    const label=playing?(ducking()?'Soundtrack · under ACE':'Soundtrack playing'):pending?'Starting soundtrack…':blocked||hasSource()?'Tap to resume soundtrack':userPaused?'Soundtrack paused':'Admin soundtrack';
+    const playing=active&&!userPaused&&isPlaying();
+    const requested=active&&!userPaused&&(playing||pending||recovering);
+    toggle.setAttribute('aria-pressed',String(requested));
+    toggle.setAttribute('aria-label',requested?'Pause admin soundtrack':'Play admin soundtrack');
+    const label=userPaused&&active?'Soundtrack paused':playing?(ducking()?'Soundtrack · under ACE':'Soundtrack playing'):pending||recovering?'Starting soundtrack…':blocked||hasSource()?'Tap to resume soundtrack':'Admin soundtrack';
     if(status.textContent!==label)status.textContent=label;
   }
   function unlock(){
@@ -95,6 +103,8 @@
           if(!live())return;
           if(context.state!=='running')throw Error('Audio context suspended');
           const node=context.createBufferSource();node.buffer=decoded;node.loop=true;node.connect(gain);
+          // A previous native play promise may resolve after cancellation. Never leave two players running.
+          audio.pause();
           offset=offset%decoded.duration;node.start(0,offset);source=node;startedAt=context.currentTime;
           node.onended=()=>{if(source!==node)return;source=null;void recover();};
           pending=false;blocked=false;mix();return;
@@ -114,56 +124,66 @@
     attempt++;pending=false;blocked=false;
     if(source){
       if(!reset&&buffer)offset=(offset+Math.max(0,context.currentTime-startedAt))%buffer.duration;
-      try{source.onended=null;source.stop();source.disconnect();}catch{}
-      source=null;
+      const node=source;source=null;
+      node.onended=null;
+      try{node.stop();}catch{}
+      try{node.disconnect();}catch{}
     }else if(!reset&&!audio.paused)offset=audio.currentTime;
     audio.pause();
     if(reset){offset=0;try{audio.currentTime=0;}catch{}}
-    refresh();
+    mix();
   }
   // Recover an interrupted context without starting a second copy of the song.
   // A failed automatic attempt leaves a clear manual-resume control.
   async function recover(gesture=false){
     if(!active||workspace.hidden||userPaused||document.hidden||session?.state==='interrupted'||recovering)return;
-    playbackSession();recovering=true;
+    playbackSession();recovering=true;const recovery=++recoveryId;
+    const live=()=>recovery===recoveryId&&active&&!workspace.hidden&&!userPaused;
+    refresh();
     try{
       if(gesture)unlock();
       if(source){
         if(context.state!=='running'){
           try{await Promise.race([Promise.resolve(context.resume()).catch(()=>{}),new Promise(r=>setTimeout(r,450))]);}catch{}
         }
-        if(!active||workspace.hidden||userPaused)return;
+        if(!live())return;
         if(context.state==='running'){blocked=false;mix();return;}
         if(session?.state==='interrupted')return;
         // If the music context cannot be resumed, continue from the same
         // position via the native media player instead of remaining silent.
         forceNative=true;pause();blocked=false;
       }
-      if(!isPlaying()&&!pending)await start();
-    }finally{recovering=false;refresh();}
+      if(live()&&!isPlaying()&&!pending)await start();
+    }finally{if(recovery===recoveryId){recovering=false;refresh();}}
   }
   function syncWorkspace(){
-    if(workspace.hidden){active=false;userPaused=false;pause(true);restoreSession();forceNative=false;return;}
-    if(!active){active=true;userPaused=false;playbackSession();void start();}
+    if(workspace.hidden){const wasActive=active;active=false;cancelRecovery();if(wasActive){userPaused=false;rememberPause();}pause(true);restoreSession();forceNative=false;return;}
+    if(!active){active=true;playbackSession();mix();if(!userPaused)void start();}
   }
   // ACE uses this same context for its cloud voice where available. Voice
   // playback connects directly to the destination; music has its own gain.
+  function togglePlayback(){
+    if(!active||workspace.hidden)return;
+    if(!userPaused&&(isPlaying()||pending||recovering)){
+      userPaused=true;rememberPause();cancelRecovery();
+      // Mute synchronously before stopping either playback path. ACE voice uses a separate direct output.
+      mix();pause();return;
+    }
+    userPaused=false;rememberPause();mix();void recover(true);
+  }
   window.MonseAdminSound={
     getContext:()=>context,
-    unlockContext:()=>{unlock();return context;}
+    unlockContext:()=>{unlock();return context;},
+    togglePlayback
   };
   // Unlock the context in the original login gesture, but don't actually
   // start music unless the existing authenticated workspace becomes visible.
   $('loginForm')?.addEventListener('submit',unlock,true);
-  toggle.addEventListener('click',()=>{
-    if(!active||workspace.hidden)return;
-    if(isPlaying()||pending){userPaused=true;pause();return;}
-    userPaused=false;void recover(true);
-  });
+  toggle.addEventListener('click',togglePlayback);
   // Cached sessions may not have a fresh activation. Retry on a real click
   // only when blocked; deliberate pauses remain respected.
   workspace.addEventListener('click',event=>{
-    if(!active||userPaused||toggle.contains(event.target))return;
+    if(!active||userPaused||toggle.contains(event.target)||$('desktopPlay')?.contains(event.target))return;
     if(blocked||(hasSource()&&context?.state!=='running'))void recover(true);
   });
   slider.addEventListener('input',()=>{
@@ -171,10 +191,18 @@
     try{localStorage.setItem('monse-admin-music-volume',String(volume));}catch{}
     mix();
   });
-  audio.addEventListener('playing',refresh);
+  function guardNativePlayback(){
+    if(!active||workspace.hidden||userPaused||hasSource()){
+      if(!active||userPaused){audio.muted=true;audio.volume=0;}
+      audio.pause();
+    }
+    refresh();
+  }
+  audio.addEventListener('play',guardNativePlayback);
+  audio.addEventListener('playing',guardNativePlayback);
   audio.addEventListener('pause',()=>{refresh();if(active&&!workspace.hidden&&!userPaused&&!hasSource()&&!pending){offset=audio.currentTime;void recover();}});
   audio.addEventListener('ended',()=>{if(active&&!userPaused&&!hasSource())void recover();});
-  audio.addEventListener('error',()=>{if(!source){pending=false;blocked=true;refresh();}});
+  audio.addEventListener('error',()=>{if(!source&&!userPaused&&active){pending=false;blocked=true;refresh();}});
   new MutationObserver(syncWorkspace).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   const observer=new MutationObserver(()=>{
     const duck=ducking();mix();
@@ -187,8 +215,8 @@
   if(briefingAudio)observer.observe(briefingAudio,{childList:true,characterData:true,subtree:true});
   session?.addEventListener?.('statechange',()=>{if(session.state!=='interrupted')void recover();else refresh();});
   document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&!userPaused)void recover();});
-  window.addEventListener('pageshow',()=>{if(!document.hidden)void recover();});
-  window.addEventListener('pagehide',()=>{active=false;pause(true);restoreSession();});
+  window.addEventListener('pageshow',()=>{if(!document.hidden){if(!active)syncWorkspace();else void recover();}});
+  window.addEventListener('pagehide',()=>{active=false;cancelRecovery();pause(true);restoreSession();});
   mix();syncWorkspace();
 })();
 
