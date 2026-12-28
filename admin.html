@@ -251,8 +251,8 @@
     <p id="aceBriefingText" role="status" aria-live="polite">Checking your studio activity…</p>
     <div class="ace-briefing-footer"><label>Greeting preference <select id="aceGreetingName"><option value="ma’am">Ma’am</option><option value="Menace">Menace</option><option value="Monse">Monse</option><option value="Mindy">Mindy</option><option value="love">Love</option><option value="rotate">Rotate names</option></select></label><label><input type="checkbox" id="aceAutoBriefing" checked> Speak when I open the studio</label></div>
     <div class="ace-briefing-voice"><p class="ace-briefing-voice-label">ACE's voice</p>
-      <label><input type="checkbox" id="aceBriefingNatural"> Natural cloud voice (female British)</label>
-      <p class="ace-voice-help">Optional cloud voice uses the shared AI allowance. Device voice, studio counts and reminders do not use Cloudflare AI.</p>
+      <label><input type="checkbox" id="aceBriefingNatural"> Groq speech (optional female English voice)</label>
+      <p class="ace-voice-help">Groq speech sends short spoken text to Groq when enabled. Accent varies. Longer replies and private local protocols use the installed British device voice. Choose the voice in ACE settings.</p>
       <p id="aceBriefingVoiceAvailability" class="ace-voice-help" role="status"></p>
     </div>
     <p id="financeBriefingSummary"></p><p id="planningBriefingSummary">Private task status will appear after sign-in.</p><div class="ace-briefing-links"><a href="#studioPlanningTools">All dated tasks →</a><a href="#studioProjects">Review inquiries →</a><a href="admin.html?section=business#studioNotificationInbox">Notifications →</a><a href="#studioPlanner">Open planner →</a></div>
@@ -1253,9 +1253,9 @@
   <header class="ace-header"><div><h2 class="ace-title" id="aceTitle">ACE</h2><p class="ace-subtitle">Monse Media · Private studio assistant</p></div><button id="aceClose" class="ace-close" type="button" aria-label="Close ACE">×</button></header>
   <div class="ace-content">
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
-    <div class="ace-provider-row"><p id="aceProviderStatus" class="ace-note" role="status" aria-live="polite">Checking AI configuration…</p><button type="button" id="aceTestGroq" class="ace-secondary" disabled>Test Groq</button></div>
+    <div class="ace-provider-row"><p id="aceProviderStatus" class="ace-note" role="status" aria-live="polite">Checking AI configuration…</p><button type="button" id="aceTestGroq" class="ace-secondary" disabled>Test Groq</button><button type="button" id="aceTestVision" class="ace-secondary" disabled>Test photo AI</button></div>
     <p id="aceCloudStatus" class="ace-local-status" role="status" hidden></p>
-    <div id="aceSetup" hidden><p class="ace-note">ACE needs a configured AI provider for conversations and a GitHub credential for website edit previews. Local studio commands and device voice settings remain available. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
+    <div id="aceSetup" hidden><p class="ace-note">ACE needs an encrypted Groq API key for conversations and a GitHub credential for website edit previews. Local studio commands and device voice settings remain available. No API credentials are entered here.</p><a class="ace-link" href="https://github.com/monsesfiles/monsemedia/blob/main/ACE-SETUP.md" target="_blank" rel="noopener noreferrer">Setup guide ↗</a></div>
     <form id="aceForm">
       <div class="ace-mode-row">
         <label for="aceMode" class="ace-label">Conversation mode</label>
@@ -1271,7 +1271,7 @@
       <div class="ace-attachment-area">
         <div class="ace-attachment-toolbar"><label class="ace-attachment-button" for="acePhotos"><span aria-hidden="true">＋</span> Attach photos or screenshots</label><input id="acePhotos" type="file" accept="image/*" multiple aria-describedby="acePhotoHelp"><button type="button" class="ace-secondary" id="aceClearPhotos" hidden>Remove all</button><span id="acePhotoCount" class="ace-photo-count">0 / 3</span></div>
         <div id="acePhotoPreviews" class="ace-photo-previews" aria-label="Attached reference photos"></div>
-        <p class="ace-note" id="acePhotoHelp">Up to 3 photos per request. Photos are resized, sent to Cloudflare AI when you send, and stay attached for follow-up requests until removed. They are not saved to your galleries. Avoid sharing sensitive client details without permission.</p>
+        <p class="ace-note" id="acePhotoHelp">Up to 3 photos per request. Photos are resized, sent to Groq for analysis when you send, and stay attached for follow-up requests until removed. They are not saved to your galleries. Avoid sharing sensitive client details without permission.</p>
         <p id="acePhotoStatus" class="ace-note" role="status" aria-live="polite"></p>
       </div>
       <div class="ace-voice-controls" aria-label="ACE voice">
@@ -1281,10 +1281,11 @@
         <button id="aceStopSpeech" type="button" class="ace-secondary" disabled>Stop audio</button>
       </div>
       <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to ACE.</p>
-      <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · Female British English</summary>
-        <label class="ace-voice-toggle"><input id="aceNaturalVoice" type="checkbox"> Natural cloud voice (female British)</label>
-        <p class="ace-note">Off: use a compatible device voice without Cloudflare AI. On: use the natural cloud voice when allowance is available; device voice is the fallback.</p>
-        <label for="aceVoiceSelect" class="ace-label">Voice</label>
+      <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · British device or Groq speech</summary>
+        <label class="ace-voice-toggle"><input id="aceNaturalVoice" type="checkbox"> Groq speech (optional female English voice)</label>
+        <p class="ace-note">Off: use an installed feminine British device voice at no cloud AI cost. On: short English replies are sent to Groq for speech when available. Groq does not guarantee a British accent. Long replies (over 600 characters) and private local protocols stay on-device.</p>
+        <label for="aceGroqVoice" class="ace-label">Groq female voice</label><select id="aceGroqVoice" class="ace-mode" disabled><option value="hannah">Hannah</option><option value="diana">Diana</option><option value="autumn">Autumn</option></select>
+        <label for="aceVoiceSelect" class="ace-label">British device voice</label>
         <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic feminine British English</option></select>
         <p id="aceVoiceAvailability" class="ace-note">Looking for a feminine British English voice on this device…</p>
         <button id="aceVoiceTest" type="button" class="ace-secondary">Hear ACE's voice</button>
@@ -1304,11 +1305,11 @@
 <script src="studio-finance-ledger-ui.js?v=20261227-workflow" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
-<script src="ace-protocols.js?v=20261228-1" defer></script>
-<script src="ace-local.js?v=20261228-protocols-1" defer></script>
-<script src="ace.js?v=20261228-protocols-1" defer></script>
-<script src="ace-voice.js?v=20261227-local-1" defer></script>
-<script src="ace-briefing.js?v=20261227-notifications" defer></script>
+<script src="ace-protocols.js?v=20261228-groq-only-1" defer></script>
+<script src="ace-local.js?v=20261228-groq-only-1" defer></script>
+<script src="ace.js?v=20261228-groq-only-1" defer></script>
+<script src="ace-voice.js?v=20261228-groq-only-1" defer></script>
+<script src="ace-briefing.js?v=20261228-groq-only-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
 <script src="studio-weather.js?v=20261226-planning-1" defer></script>

@@ -127,7 +127,7 @@
     if(workspace.hidden||!active||!settingsAvailable)return;
     report('pending');
     // Some mobile browsers block unprompted audio. The button invokes speech directly in a user gesture.
-    if(!$('aceBriefingNatural')?.checked||window.MonseAceQuota?.resetAt())voiceTimeout=setTimeout(()=>{document.dispatchEvent(new Event('ace:briefing-stop'));report('blocked');},6000);
+    if(!$('aceBriefingNatural')?.checked||(greeting+' Here is your '+scope+' studio briefing. '+body).length>600)voiceTimeout=setTimeout(()=>{document.dispatchEvent(new Event('ace:briefing-stop'));report('blocked');},6000);
     document.dispatchEvent(new CustomEvent('ace:briefing-read',{detail:{text:greeting+' Here is your '+scope+' studio briefing. '+body,report,automatic}}));
   }
   function schedule(){clearTimeout(timer);timer=setTimeout(refresh,60);}

@@ -7,13 +7,15 @@
     test=$('aceVoiceTest'),replay=$('aceReplay'),stop=$('aceStopSpeech'),availability=$('aceVoiceAvailability'),
     status=$('aceVoiceStatus'),prompt=$('acePrompt'),form=$('aceForm'),send=$('aceGenerate');
   if(!mic||!micLabel||!toggle||!voiceSelect||!test||!replay||!stop||!availability||!status||!prompt||!form||!send)return;
-  const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability');
+  const natural=$('aceNaturalVoice'),briefNatural=$('aceBriefingNatural'),briefAvailability=$('aceBriefingVoiceAvailability'),groqVoice=$('aceGroqVoice');
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance,supportSpeak=!!synth&&typeof Utterance==='function';
   const supportCloud=typeof window.Audio==='function'&&typeof window.AbortController==='function';
   const supportAny=supportSpeak||supportCloud;
   let voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null;
-  const naturalPref='monse-ace-natural-voice-v1';
+  const naturalPref='monse-ace-groq-voice-consent-v1',groqVoicePref='monse-ace-groq-female-voice-v1';
+  const groqVoices={hannah:'Hannah',diana:'Diana',autumn:'Autumn'};
+  const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'hannah';
   const pref='monse-ace-feminine-british-voice-v2',speakPref='monse-ace-speak-replies-v1';
   function get(key){try{return localStorage.getItem(key)||'';}catch{return '';}}
   function set(key,val){try{localStorage.setItem(key,val);}catch{}}
@@ -24,15 +26,13 @@
   const voiceId=v=>v.voiceURI||v.name;
   const score=v=>(/premium|enhanced|neural|natural/i.test(v.name||'')?100:0)+(v.localService?2:0);
   function useNatural(){return supportCloud&&get(naturalPref)==='on';}
-  function quotaMessage(){return window.MonseAceQuota?.message()||'';}
-  function rememberQuota(resetAt){return window.MonseAceQuota?.remember(resetAt)||'ACE’s free AI allowance has been used up.';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
-  function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!supportCloud;}if(supportSpeak)loadVoices();}
+  function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
   function changeNatural(e){set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
   for(const input of [natural,briefNatural])input?.addEventListener('change',changeNatural);
-  document.addEventListener('ace:quota-change',loadVoices);
+  groqVoice?.addEventListener('change',()=>{if(Object.hasOwn(groqVoices,groqVoice.value)){set(groqVoicePref,groqVoice.value);cancelSpeech();clearCache();syncNatural();}});
   function loadVoices(){
-    if(!supportSpeak){voiceAvailability('No browser device voice is available. '+(quotaMessage()||'Enable natural voice to use Cloudflare AI.'));voiceSelect.disabled=true;test.disabled=!supportCloud||!!quotaMessage();toggle.disabled=!supportCloud;return;}
+    if(!supportSpeak){voiceAvailability('No browser device voice is available. '+(useNatural()?'Groq '+groqVoices[getGroqVoice()]+' is selected for short English speech; accent is not guaranteed.':'Enable Groq voice to hear short English replies.'));voiceSelect.disabled=true;test.disabled=!useNatural();toggle.disabled=!supportCloud;return;}
     // Never auto-select a male or unknown voice. Safari may list no UK feminine voices until installed.
     voices=synth.getVoices().filter(v=>isBritish(v)&&isKnownFeminine(v)&&v.localService!==false).sort((a,b)=>score(b)-score(a));
     const wanted=get(pref)||selected;selected=voices.some(v=>voiceId(v)===wanted)?wanted:'';
@@ -40,7 +40,7 @@
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
     voiceSelect.value=selected;
     const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. ACE will never use an unrecognised male fallback.':'No recognised feminine British voice is installed. On iPhone, open Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English (UK), download an enhanced Serena or Kate voice if available, then reopen the studio.';
-    voiceAvailability((useNatural()?(quotaMessage()||'Natural cloud voice selected. Device voice is the fallback.')+' ':'Device voice selected. No Cloudflare AI allowance used. ')+note);
+    voiceAvailability((useNatural()?'Groq '+groqVoices[getGroqVoice()]+' selected for short English speech (accent not guaranteed). Long and private local replies use device voice. ':'British device voice selected. No cloud AI usage. ')+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
   function unlockAudio(){
@@ -99,7 +99,7 @@
   function playing(op){
     if(cloudOp!==op)return;
     clearTimeout(op.timer);op.phase='playing';
-    voiceAvailability('Natural female British voice is connected.');op.report?.('playing');
+    voiceAvailability('Groq '+groqVoices[getGroqVoice()]+' voice is connected. British accent is not guaranteed.');op.report?.('playing');
   }
   function playNative(op){
     if(cloudOp!==op||workspace.hidden)return;
@@ -150,18 +150,20 @@
         const client=await window.MonseAPI.deliveryClient();const {data,error}=await client.auth.getSession();
         if(error||!data?.session?.access_token)throw Error('Sign in to the studio again to restore ACE’s voice.');
         if(cloudOp!==op||workspace.hidden)return;
-        const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak',text,consent:true}),signal:op.controller.signal});
+        const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak_groq',text,voice:getGroqVoice(),consent:true}),signal:op.controller.signal});
         if(!result.ok){
           let data=null;try{data=await result.json();}catch{}
           const messages={
-            voice_binding_missing:'Cloudflare AI is not available in this deployment.',
-            voice_provider_unavailable:'Cloudflare AI is connected, but its voice service could not complete the request.',
+            voice_binding_missing:'Groq voice is not configured in this deployment.',
+            voice_provider_unavailable:'Groq voice could not complete the request.',
+            voice_model_access:'Groq denied access to the selected voice model.',
+            voice_text_too_long:'This reply is too long for Groq voice.',
+            voice_refresh_required:'Refresh ACE to use Groq voice.',
             voice_rate_limit:'The voice service has reached a limit. Please try again later.',
             voice_invalid_response:'The voice service sent audio in an unsupported format.',
             auth_service_unavailable:'ACE could not reach the studio authentication service. Please retry in a moment.',
             ace_internal_error:'ACE encountered an internal server error. The administrator can check the server log.'
           };
-          if(window.MonseAceQuota?.isDailyLimit(data))throw Error(rememberQuota(data.resetAt));
           if(data?.code==='voice_paid_required')throw Error('The selected natural voice requires a paid plan. ACE will not upgrade your account.');
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('ACE could not verify your administrator session. Sign in again.');
@@ -189,7 +191,7 @@
     if(!supportAny||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
     if(briefing&&dialog.open){briefing('blocked');return false;}
     const line=String(text).trim().slice(0,2400);
-    const cloud=useNatural()&&!local;
+    const selectedCloud=useNatural()&&!local,cloud=selectedCloud&&line.length<=600;
     if(cloud&&manual)unlockAudio();
     if(cloud&&cloudOp&&['fetching','downloading','starting','native-starting'].includes(cloudOp.phase)&&(cloudOp.text===line||(briefing&&cloudOp.report))){
       // A second tap while the same briefing loads unlocks playback but does
@@ -202,9 +204,9 @@
       return true;
     }
     stopListening(true);cancelSpeech();
-    // Replays of already-downloaded audio remain free even after the quota.
-    const quota=cloud&&cached?.text!==line?quotaMessage():'';
-    if(quota){inform(quota,true);const ok=speakDevice(line,briefing,quota);voiceAvailability(quota+(voices.length?' Using your feminine British device voice.':' No compatible device voice is installed.'));return ok;}
+    // Never spend more than four Groq speech requests for a reply. Local
+    // protocols always stay on-device; a long reply is not silently truncated.
+    if(selectedCloud&&!cloud){const reason='This reply is longer than the Groq voice limit. Using your British device voice.';inform(reason);return speakDevice(line,briefing,reason);}
     return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing);
   }
   document.addEventListener('ace:briefing-read',event=>{
@@ -262,7 +264,7 @@
       }
       prompt.value=text;prompt.dispatchEvent(new Event('input',{bubbles:true}));
       if(!send.disabled){inform('Speech recognised. Sending your request…');form.requestSubmit();}
-      else{inform('Speech recognised. Cloud AI may be paused; try a local studio command or keep your transcript for later.',true);}
+      else{inform('Speech recognised. Groq may be unavailable; try a local studio command or keep your transcript for later.',true);}
     };
     try{instance.start();}catch{recognition=null;updateControls();inform('Could not start the microphone. Try again or use keyboard dictation.',true);}
   });

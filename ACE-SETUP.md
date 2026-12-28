@@ -1,138 +1,31 @@
-# Monse Media ACE — free-tier deployment
+# Monse Media ACE — Groq-only deployment
 
-ACE is a private, authenticated website-editing workspace. The admin page already
-uses Supabase. The Pages Function checks the verified Supabase user and the
-existing studio_admins membership on **every** request. The AI sees only selected
-public presentation source files, never client records, credentials or database
-data.
+ACE runs in the private, authenticated Monse Media Studio. Cloudflare Pages still hosts the site and its server function; **Workers AI is no longer an ACE provider**. All cloud inference requests in that function go only to Groq. Local protocols and compatible installed device voices do not call a cloud AI provider.
 
 ## Cloudflare Pages (production)
-1. In **Workers & Pages → monsemedia → Settings**, confirm the Workers **Free**
-   plan and its usage limits. Do not enable a paid plan or paid AI credits.
-2. Under Production **Bindings → Add → Workers AI**, name the binding **AI**.
-3. Under Production **Variables and Secrets → Add**, create an encrypted secret
-   named **ACE_GITHUB_TOKEN**. Never put its value in a source file, a public
-   environment variable, the admin chat, or a message.
-4. In GitHub, create a fine-grained personal access token, restricted to
-   **monsesfiles/monsemedia**, with an expiration and only repository
-   **Contents: Read and write**, **Pull requests: Read and write** (plus the
-   automatically granted Metadata read permission). No account-wide, admin,
-   Actions, secrets, organization, or other access is needed. This credential
-   lets ACE create review branches and pull requests; the backend never writes
-   directly to main. Paste it only into the Cloudflare encrypted secret field.
-5. Add a separate encrypted Production secret named **GROQ_API_KEY** with your Groq API key. Never expose it in browser code. Groq text uses `openai/gpt-oss-120b` by default; Cloudflare handles photos and natural voice and is the text fallback. Redeploy after saving the bindings and secrets. The Pages build must include
-   the repository-root functions/ directory and serve static site files from
-   the existing output directory. Retain the current build settings.
-6. Sign in to the studio at /admin, open ACE, select **Test Groq** and confirm the live test passes. A configured key is not proof of a working connection. Then make a small test proposal
-   (e.g. change homepage mobile type size). Inspect the exact edits, then use
-   **Create review branch**. Open GitHub's pull request and review the diff and
-   Cloudflare preview if configured before merging. Merging main triggers the
-   usual Pages deployment. Do not merge a test PR if you do not want the change.
 
-## Limits and rollback
-- Groq and Cloudflare have separate limits. Cloudflare daily limits do not block Groq text. A failed Groq request may fall back to Cloudflare; the display reports the provider that answered. Use the device voice or local commands when Cloudflare is exhausted. No plan upgrade is required or performed. Check your Groq plan and limits in its console.
-- ACE handles small changes to the presented public HTML/CSS and selected visual
-  JavaScript. It does not modify authentication, server logic, Supabase schema,
-  admin HTML/JS, or client data. Larger or multi-page edits should be split up.
-- Proposals expire after 20 minutes and require an exact, unique source match.
-  If main changed, regenerate a proposal. The exact changes are shown before
-  a branch is created. AI-generated changes may still be incorrect; review them.
-- No production deployment is triggered by ACE itself. Close an unwanted PR;
-  if a merged PR needs undoing, revert it in GitHub and deploy the revert.
-- To disable ACE edits, remove/revoke ACE_GITHUB_TOKEN. Remove the AI binding and revoke/remove the Groq secret
-  to disable external AI requests.
-- Keep the token scoped to this repository only and rotate it on expiration.
+1. Retain the existing Pages project, build settings, domain, Supabase auth and the encrypted **GROQ_API_KEY** secret. Never put an API key in the browser, a public variable, GitHub source or ACE chat. Rotate a key if it has been shared in a chat or other public location, then update only the Cloudflare encrypted secret and redeploy.
+2. The text model defaults to `openai/gpt-oss-120b` (an optional existing `GROQ_MODEL` override is supported); photos use the documented Groq vision model `qwen/qwen3.8-27b`. Verify model access on the actual Groq account before depending on it. Missing secret, unavailable model, authorization errors and rate limits fail clearly. No hidden provider substitution, no Workers AI calls, no automatic paid-plan upgrade.
+3. The old **AI** Workers AI binding may remain configured for unrelated site uses; ACE never invokes it. Do not remove hosting, Pages Functions, Supabase or other bindings. No billing or account plan changes are included in this release.
+4. Optional website editing needs the existing encrypted **ACE_GITHUB_TOKEN**, a fine-grained token restricted to `monsesfiles/monsemedia` with Contents and Pull requests read/write and metadata read permission. ACE generates precise, signed previews only for allowlisted public presentation files, creates review branches and never writes directly to main. Inspect the actual diff and preview before approving a merge. The token is never sent to the model or exposed to the browser.
+5. Sign in to /admin, open ACE and use **Test Groq** and **Test photo AI**. They send a short non-client text prompt and a fixed synthetic red square respectively; a configured key alone is not live verification. Compose ordinary questions or choose Write a response / Edit website. Local routines work even if Groq is unavailable.
 
-## Voice conversation
-- **Talk to ACE** asks text questions using Groq with Cloudflare as fallback; it cannot inspect
-  private data or change files. **Edit website** creates a preview and still
-  requires a separate GitHub review. Talk mode only needs a configured AI provider; editing
-  additionally needs the repository credential.
-- The microphone button uses the browser's Web Speech recognition where supported
-  (some browsers process audio using their own speech servers). Only recognised
-  text is submitted to ACE. If in-page recognition is unavailable, use the device
-  keyboard dictation microphone and send the message manually.
-- Speech synthesis selects only a recognisable feminine British English voice
-  (prefer enhanced, premium or natural device variants). Voice settings allow previewing and choosing any
-  available en-GB voice. The browser does not expose gender information, so ACE will not use an
-  unknown or male fallback. Exact voice depends on the installed voices. Use Replay reply if automatic audio
-  playback is restricted; speech stops when ACE is closed or the user signs out.
-- No additional speech API key or subscription is used. This does not grant new
-  AI allowance; Cloudflare's existing free-tier limitations still apply.
+## Speech and privacy
 
-## Photo chat, writing and audible briefing
-- Open ACE and choose **Chat with ACE**, **Write a response**, or **Edit website**.
-  In writing mode choose a tone (professional, kind, friendly, firm, casual or
-  concise), describe your situation, and copy the reply. ACE never sends the
-  drafted message. English and Spanish are supported by request.
-- Attach up to three photos or screenshots in any mode. Photos are decoded and
-  resized to JPEG on the device (maximum 1,800 pixels on the longest side;
-  unsupported image formats may need converting). They remain attached for
-  follow-up turns until removed. Closing ACE/new chat clears local attachments
-  and conversation memory. Images are sent to Cloudflare Workers AI when a request
-  is submitted, not saved in a gallery or committed to GitHub. Avoid sharing
-  confidential client information without permission. Models can misread images
-  and drafts require owner review.
-- Requests with photographs select the vision-capable Gemma 4 model using the
-  same Cloudflare binding and allowance; text-only requests use Groq when its
-  secret is configured. GitHub credentials remain required
-  only for website editing.
-- After login, the ACE studio briefing uses the existing authorized dashboard
-  counts and planner data. It reports pending inquiries, upcoming sessions,
-  active projects, delivered galleries and unfinished tasks. Numeric counts
-  (not names, photo data, or task text) are saved locally to compare changes
-  with the previous briefing on that browser. Missing records are identified as
-  unconfirmed; the briefing is not an email inbox or a deployment audit log.
-- Automatic audible briefings are enabled by default and use the same chosen
-  British English device voice. Disable automatic playback at any time. Some
-  browsers require a user tap: use **Hear briefing** in that case. The briefing
-  runs locally without the Cloudflare AI binding and does not send dashboard
-  records to the AI model.
+- **British device voice (default):** ACE prefers a recognised feminine en-GB voice with localService available (e.g. enhanced Serena or Kate). No network-backed synthesis or automatic male/unknown fallback. Exact availability depends on device. On Mac, check System Settings → Accessibility → Spoken Content / Read & Speak; on iPhone use Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English (UK) and download an enhanced feminine voice if available. Reopen the Studio after installing.
+- **Optional Groq voice:** Open Voice settings, explicitly enable Groq speech, choose Hannah, Diana or Autumn, and press Hear ACE's voice. English Orpheus (`canopylabs/orpheus-v1-english`) provides female voice personas; the docs do not promise a British accent. The previous Cloudflare/Athena consent does not transfer to Groq. When enabled, short spoken chat replies or explicitly enabled short briefing text are sent to Groq for synthesis; sensitive data should remain on-device. The provider has a 200-character limit per request. ACE caps a line at 600 characters for cloud speech, splits it at text boundaries into up to four WAV requests and validates/combines the audio. Longer replies use the installed British voice in full (no hidden text truncation beyond the existing reply size limit). Local protocol replies, local commands and private financial reviews never use Groq TTS. Replay uses in-memory cached audio; sign-out/voice selection change clears it. No persistent audio files.
+- If Groq denies a voice model, hits rate limits or returns invalid audio, ACE explains the failure and uses the compatible installed British voice when available. If none is installed, the text remains available. Groq's speech and photo/text models have their own limits; the retired Cloudflare daily reset no longer controls ACE.
+- The existing microphone uses the browser/device's Web Speech recognition when supported. The browser may process recognition using its own speech service; only recognised text is submitted to ACE. This is separate from the application's Groq-only AI routing. Device keyboard dictation remains the fallback. A future optional Groq transcription path requires separate recording consent and testing.
+- The audible briefing retains its existing collapse, period, auto-read and greeting preferences. The studio soundtrack's pause and ducking are unchanged.
 
+## Images and local commands
 
-## Natural ACE voice and collapsible briefing
-- The studio hero retains “Welcome back, Monsé.” The briefing is collapsed
-  initially, remembers its open/closed preference on this device, and can
-  speak even while collapsed. The time-sensitive salutation remains in the
-  briefing only.
-- A calm, original feminine British voice is available through the existing
-  Cloudflare Workers AI binding using the Athena speaker of Deepgram Aura 2.
-  Enable **Natural female British voice** in the expanded briefing or ACE's
-  Voice settings. Enabling is an explicit preference: spoken text is sent
-  to Cloudflare for speech synthesis. The API requires verified admin access,
-  uses a fixed speaker, caps each text request and returns uncached MP3 audio;
-  replaying the last identical line uses the in-memory recording. Nothing is
-  saved to the repository or gallery. No additional API key or paid plan is
-  configured; voice generation consumes the existing daily AI free allowance.
-- Without the AI binding, the device voice remains the fallback. ACE prefers
-  enhanced/premium feminine en-GB voices and never automatically substitutes
-  a male or unknown voice. On iPhone, Settings → Accessibility → Read & Speak
-  (or Spoken Content) → Voices → English (UK), download an enhanced feminine
-  voice such as Serena or Kate if available; then reload the studio. Actual
-  voice availability depends on the device's browser. If playback is blocked,
-  tap Hear briefing again to play the prepared audio.
-- Unless you explicitly enable natural speech, the briefing remains local
-  and does not send its text to Cloudflare's speech model.
+- Attach up to three user-provided photos/screenshots. ACE resizes JPEGs on-device and sends only when the user submits to Groq (never Workers AI). Avoid sharing confidential client photos without permission. Vision output may be mistaken. Attachments are not stored in galleries or repository.
+- The browser keeps chat context only during the current ACE conversation. Local commands/protocols are excluded from cloud history and cloud voice. The local routines read already-loaded owner-authorized Studio data, distinguishing unknown records from zero. They do not change records or send messages.
+- Website previews expire after 20 minutes, require exact unique source matches and must be reviewed. Closing an unwanted PR or reverting a merged one is the safe rollback. Provider access and billing limits are account-specific. Check the Groq console; no plan upgrade is required or performed by ACE.
 
+## References
 
-### Local studio mode and daily allowance
-
-ACE's briefing, read-only studio commands (briefing, reminders, pending inquiries,
-next session and active projects), and compatible on-device feminine British
-speech do not use Workers AI. Local command text and replies are not added to
-cloud conversation history or sent to the natural speech endpoint. The existing
-private finance review remains separate and does not send financial answers to
-the cloud voice service.
-
-Natural cloud voice, image analysis and text fallback use the Workers AI allowance.
-When Cloudflare explicitly reports daily depletion, the browser records only the reset timestamp (not
-private content), pauses Cloudflare-only requests until midnight UTC while
-allowing Groq text requests, and shows the reset in Amarillo time (6 PM CST / 7 PM CDT). Transient rate limits do
-not trigger that daily pause. Existing cached audio can be replayed; otherwise
-natural voice falls back to a compatible installed device voice. If no such
-voice is installed, the written briefing and local commands still work.
-Voice settings can be opened directly from the collapsed briefing.
-This is a browser-side convenience guard, not a replacement for Cloudflare's
-server-side quota enforcement. No paid service is enabled. Tasks and reminders
-shown locally come from the signed-in dashboard; these commands do not create
-tasks or schedule background notifications.
+- Groq vision: https://console.groq.com/docs/vision
+- Groq speech: https://console.groq.com/docs/text-to-speech/orpheus
+- Groq limits: https://console.groq.com/docs/rate-limits

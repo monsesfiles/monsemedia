@@ -1,39 +1,10 @@
-/* Shared, browser-local ACE allowance state and read-only studio commands. */
+/* Browser-local read-only studio commands. */
 (() => {
   'use strict';
   const $=id=>document.getElementById(id),zone='America/Chicago';
-  // Reuse the original voice quota key so existing devices retain a known reset.
-  const key='monse-ace-natural-voice-reset-v1';
-  const nextReset=(now=new Date())=>Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1);
-  let memory=0,timer=0;
-  function resetAt(){
-    let saved=0;try{saved=Number(localStorage.getItem(key));}catch{}
-    const value=Math.max(memory,Number.isFinite(saved)?saved:0);
-    return value>Date.now()&&value<=nextReset()?value:0;
-  }
-  function message(){
-    const reset=resetAt();if(!reset)return '';
-    const time=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(reset));
-    return 'Cloudflare’s free AI allowance has been used up. It resets at '+time+'. Groq text chat (when connected), local commands and compatible device voice remain available.';
-  }
-  function sync(){
-    clearTimeout(timer);const reset=resetAt();
-    for(const id of ['aceCloudStatus','aceBriefingCloudStatus']){
-      const el=$(id);if(el){el.textContent=message();el.hidden=!reset;}
-    }
-    document.dispatchEvent(new Event('ace:quota-change'));
-    if(reset)timer=setTimeout(sync,Math.max(1,reset-Date.now()+50));
-  }
-  function remember(serverReset){
-    const candidate=Number(serverReset),reset=nextReset();
-    memory=Number.isFinite(candidate)&&candidate>Date.now()&&candidate<=reset?candidate:reset;
-    try{localStorage.setItem(key,String(memory));}catch{}
-    sync();return message();
-  }
-  const isDailyLimit=data=>['ai_daily_limit','voice_daily_limit'].includes(data?.code);
-  window.MonseAceQuota={resetAt,message,remember,isDailyLimit};
-  window.addEventListener('storage',event=>{if(event.key===key||event.key===null)sync();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+  // A retired Cloudflare quota must not block Groq or on-device commands.
+  try{localStorage.removeItem('monse-ace-natural-voice-reset-v1');}catch{}
+  for(const id of ['aceCloudStatus','aceBriefingCloudStatus']){const el=$(id);if(el){el.textContent='';el.hidden=true;}}
   const normalized=text=>String(text||'').toLowerCase().replace(/[’']/g,'').replace(/[.!?]+$/,'').trim().replace(/^(?:hey )?ace[, ]+|^please /,'');
   function command(text){
     const q=normalized(text);
@@ -174,6 +145,5 @@
     }
   }
   window.MonseAceLocal={matches:text=>!!command(text)||!!intents(plain(text))||!!chat(plain(text)),answer};
-  sync();
 })();
 

@@ -103,9 +103,8 @@
     if(kind==='diagnostics'){
       const provider=typeof diagnostics.provider==='string'?diagnostics.provider.slice(0,300):'AI connection has not been checked in this dialog.';
       const music=textOf('adminMusicStatus')||'Soundtrack state unavailable.';
-      const quota=safe(()=>window.MonseAceQuota?.message?.());
       const s=snapshot(t);
-      return result(['SYSTEM DIAGNOSTICS · current browser session',provider,quota||'No locally recorded Cloudflare daily pause (this is not a live quota check).','Music: '+music,
+      return result(['SYSTEM DIAGNOSTICS · current browser session',provider,'Groq is the only configured cloud AI route. Model usage limits are checked by Groq when a request is made.','Music: '+music,
         'Data: '+(s.tasks===null?'private task workspace not loaded':'private task workspace loaded')+'; '+(s.inquiries===null?'inquiry count not confirmed':'inquiry count loaded')+'; '+(s.workflow.changes===null?'booking workflow not confirmed':'booking workflow loaded')+'.',
         'Use the existing Test Groq button for a fresh provider check. This diagnostic does not scan links, run deployments, or inspect server logs.'],['overview']);
     }

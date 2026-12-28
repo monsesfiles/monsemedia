@@ -11,8 +11,8 @@
     result=$('aceResult'),summary=$('aceSummary'),link=$('aceReviewLink'),setup=$('aceSetup'),
     mode=$('aceMode'),modeNote=$('aceModeNote'),conversation=$('aceConversation'),editOptions=$('aceEditOptions');
   const photoInput=$('acePhotos'),previews=$('acePhotoPreviews'),photoStatus=$('acePhotoStatus'),tone=$('aceTone'),clearPhotos=$('aceClearPhotos'),newChat=$('aceNewChat');
-  const providerStatus=$('aceProviderStatus'),testGroqButton=$('aceTestGroq');
-  let groqReady=false,cloudflareReady=true,diagnosticsReady=false,lastProviderCheck='AI connection has not been checked.';
+  const providerStatus=$('aceProviderStatus'),testGroqButton=$('aceTestGroq'),testVisionButton=$('aceTestVision');
+  let groqReady=false,diagnosticsReady=false,lastProviderCheck='AI connection has not been checked.';
   let proposal=null, signature=null, available=[],manualFiles=false,ready=false,chatReady=false,busy=false,checking=false,epoch=0,history=[],photos=[],processing=false,photoGeneration=0;
   const asking=()=>mode.value!=='edit';
   const drafting=()=>mode.value==='draft';
@@ -21,14 +21,11 @@
     if(dialog.open&&!workspace.hidden)dialog.dispatchEvent(new CustomEvent('ace:reply',{detail:{text:String(message),local}}));
   }
   function localFinance(){return asking()&&!drafting()&&!!window.MonseFinanceLocal?.matches(prompt.value);}
-  const quota=()=>window.MonseAceQuota?.resetAt()||0;
-  const textGroq=()=>groqReady&&!photos.length;
-  const cloudBlocked=()=>!textGroq()&&(!!quota()||!cloudflareReady);
+  const cloudBlocked=()=>!groqReady;
   const issueLabels={missing_secret:'GROQ_API_KEY is missing in this deployment.',authorization:'Groq rejected the API key or model access.',rate_limit:'Groq is temporarily rate limited.',model_or_request:'Groq rejected the model or request.',unavailable:'Groq could not be reached.',invalid_response:'Groq returned an unusable response.'};
   function providerInfo(message,state='pending'){if(!message.startsWith('Local mode'))lastProviderCheck=message;if(providerStatus){providerStatus.textContent=message;providerStatus.dataset.state=state;}}
   function showProvider(data,hasPhotos=false){
-    if(data.provider==='groq')providerInfo('Groq active · confirmed response','online');
-    else if(data.provider==='cloudflare')providerInfo(hasPhotos?'Cloudflare · photo analysis':data.groqIssue?'Cloudflare fallback · '+(issueLabels[data.groqIssue]||'Groq unavailable.'):'Cloudflare · confirmed response',data.groqIssue?'warning':'alternate');
+    if(data.provider==='groq')providerInfo('Groq active · '+(hasPhotos?'photo analysis':'confirmed response')+(data.model?' · '+data.model:''),'online');
     else providerInfo('Provider not reported · deployment may be outdated','warning');
   }
   function localProtocol(){return asking()&&!drafting()&&!!window.MonseAceProtocols?.matches(prompt.value);}
@@ -36,9 +33,10 @@
   function buttons(){
     const local=localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
-    generate.textContent=local?'Run locally':cloudBlocked()?'Cloudflare paused':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
+    generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to ACE':'Generate preview';
     review.disabled=busy||!proposal;
     if(testGroqButton)testGroqButton.disabled=busy||checking||!diagnosticsReady;
+    if(testVisionButton)testVisionButton.disabled=busy||checking||!diagnosticsReady;
     mode.disabled=busy;
     tone.disabled=busy;photoInput.disabled=busy||processing||photos.length>=3;clearPhotos.disabled=busy;newChat.disabled=busy||processing;
     previews.querySelectorAll('button').forEach(b=>b.disabled=busy||processing);
@@ -109,7 +107,7 @@
     $('acePromptLabel').textContent=draft?'What should ACE write?':chat?'What is on your mind?':'What would you like to change?';
     prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell ACE what you want to say…':chat?'Ask ACE a question…':'Describe the change or attach a design reference…';
     generate.textContent=draft?'Write response':chat?'Send to ACE':'Generate preview';
-    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask ACE questions, draft replies or run private local protocols. Text uses Groq when configured; photos use Cloudflare. Switch to Edit website to create a reviewable proposal.':'ACE prepares a preview for your approval. Nothing is published automatically.';
+    modeNote.textContent=draft?'ACE drafts a reply for you to review and copy. She never sends it to anyone.':chat?'Ask ACE questions, draft replies or run private local protocols. Text, photos and website previews use Groq only. Switch to Edit website to create a reviewable proposal.':'ACE prepares a preview for your approval. Nothing is published automatically.';
     clearProposal();buttons();
   }
   async function api(body){
@@ -120,7 +118,7 @@
     let payload;
     try{payload=await response.json();}catch{throw new Error('ACE’s server connection is not active yet. Check the Pages Functions deployment.');}
     if(!response.ok){
-      const message=window.MonseAceQuota?.isDailyLimit(payload)?window.MonseAceQuota.remember(payload.resetAt):payload.error||'ACE could not complete this request.';
+      const message=payload.error||'ACE could not complete this request.';
       const error=new Error(message);error.groqIssue=payload.groqIssue;throw error;
     }
     return payload;
@@ -150,7 +148,7 @@
   }
   function setBusy(value){busy=value;prompt.disabled=value;fileArea.querySelectorAll('input').forEach(i=>i.disabled=value);buttons();}
   function clearSession(){
-    epoch++;busy=false;checking=false;ready=false;chatReady=false;groqReady=false;cloudflareReady=true;diagnosticsReady=false;providerInfo('Not checked');manualFiles=false;available=[];history=[];prompt.value='';fileArea.replaceChildren();conversation.replaceChildren();mode.value='ask';resetPhotos();syncMode();
+    epoch++;busy=false;checking=false;ready=false;chatReady=false;groqReady=false;diagnosticsReady=false;providerInfo('Not checked');manualFiles=false;available=[];history=[];prompt.value='';fileArea.replaceChildren();conversation.replaceChildren();mode.value='ask';resetPhotos();syncMode();
     dialog.dispatchEvent(new Event('ace:signout'));if(dialog.open)dialog.close();
   }
   async function open(voiceSettings=false){
@@ -159,18 +157,18 @@
     if(voiceSettings){$('aceVoiceSettings').open=true;$('aceVoiceSelect').focus();}
     if(busy||checking)return;
     const run=++epoch;
-    checking=true;ready=false;chatReady=false;groqReady=false;cloudflareReady=true;diagnosticsReady=false;setup.hidden=true;providerInfo('Checking AI configuration…');buttons();
+    checking=true;ready=false;chatReady=false;groqReady=false;diagnosticsReady=false;setup.hidden=true;providerInfo('Checking AI configuration…');buttons();
     inform('Checking cloud connection. Local studio commands and voice settings are available now.');
     try{
       const data=await api({action:'status'});
       if(run!==epoch||workspace.hidden)return;
-      available=data.files||[];renderFiles();chatReady=!!data.configured?.ai;ready=chatReady&&!!data.configured?.github;
-      groqReady=!!data.configured?.groq;cloudflareReady=data.configured?.cloudflare??!!data.configured?.ai;diagnosticsReady=data.apiVersion==='groq-diagnostics-v2';
+      available=data.files||[];renderFiles();diagnosticsReady=data.apiVersion==='groq-only-v3'&&data.primaryProvider==='groq';
+      groqReady=diagnosticsReady&&!!data.configured?.groq;chatReady=groqReady;ready=chatReady&&!!data.configured?.github;
       if(!diagnosticsReady)providerInfo('ACE backend update pending · deploy the latest main commit','warning');
       else if(groqReady)providerInfo('Groq key configured · select Test Groq to verify');
       else providerInfo(issueLabels.missing_secret,'warning');
-      if(chatReady)inform(groqReady?'Text chat available. Cloudflare limits apply to photos and natural voice.':quota()?'Cloudflare paused. Local commands and device voice remain available.':'Cloudflare configured. Local studio commands also available.');
-      else {inform('Setup required: add the Groq secret or Cloudflare AI binding.',true);setup.hidden=false;}
+      if(chatReady)inform('Groq is configured for chat, photos and website previews. Local commands and device voice remain available.');
+      else {inform(diagnosticsReady?'Setup required: add the encrypted Groq secret.':'Refresh after the Groq-only backend is deployed. Private local commands remain available.',true);setup.hidden=false;}
       if(!data.configured?.github)setup.hidden=false;
     }catch(error){if(run===epoch){inform(error.message,true);setup.hidden=false;}}
     finally{if(run===epoch){checking=false;buttons();}}
@@ -186,12 +184,19 @@
     }catch(error){if(run===epoch)providerInfo('Groq test failed · '+error.message,'warning');}
     finally{if(run===epoch)setBusy(false);}
   });
+  testVisionButton?.addEventListener('click',async()=>{
+    if(busy||checking||!diagnosticsReady||workspace.hidden)return;
+    const run=epoch;setBusy(true);providerInfo('Testing Groq photo analysis with a synthetic image…');
+    try{
+      const data=await api({action:'test_groq_vision'});
+      if(run!==epoch||workspace.hidden)return;
+      if(data.connected===true&&data.provider==='groq')providerInfo('Groq photo analysis · '+data.model+' · live test passed','online');
+      else providerInfo('Groq photo test failed · '+(issueLabels[data.issue]||'Unknown provider error.'),'warning');
+    }catch(error){if(run===epoch)providerInfo('Groq photo test failed · '+error.message,'warning');}
+    finally{if(run===epoch)setBusy(false);}
+  });
   launch.addEventListener('click',()=>open());
   $('aceBriefingVoiceSettings')?.addEventListener('click',()=>open(true));
-  document.addEventListener('ace:quota-change',()=>{
-    if(!quota()&&/free AI allowance has been used up|Cloud AI is paused until/i.test(status.textContent))inform('The quota reset time has passed. You can retry cloud AI.');
-    buttons();
-  });
   $('aceClose').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>{epoch++;busy=false;checking=false;prompt.disabled=false;history=[];conversation.replaceChildren();prompt.value='';resetPhotos();clearProposal();});
   mode.addEventListener('change',()=>{syncMode();suggest();prompt.focus();});
@@ -232,7 +237,7 @@
       renderTurn('assistant',answer+(images.length?'\nAttached photos were not processed locally.':''));
       prompt.value='';resetPhotos();providerInfo('Local mode · studio command','alternate');inform('Local command complete · no cloud AI request.');voiceReply(answer,true);buttons();return;
     }
-    if(cloudBlocked()){inform(quota()?window.MonseAceQuota.message():'Cloudflare AI is not configured for this request.',true);buttons();return;}
+    if(cloudBlocked()){inform('Groq is not available for this request. Check the connection; local protocols still work.',true);buttons();return;}
     clearProposal();setBusy(true);const run=epoch;
     inform(isChat?'ACE is thinking…':'Reviewing the selected files and preparing a proposed edit…');
     try{
@@ -243,7 +248,7 @@
         if(run!==epoch||workspace.hidden)return;
         if(typeof data.answer!=='string'||!data.answer.trim())throw new Error('ACE returned an empty answer. Please try again.');
         const answer=data.answer.trim();
-        renderTurn('user',question,[isDraft?tone.options[tone.selectedIndex].text:'',images.length?images.length+' reference photo'+(images.length===1?'':'s'):''].filter(Boolean).join(' · '));showProvider(data,images.length>0);renderTurn('assistant',answer,data.provider==='groq'?'Groq':data.provider==='cloudflare'?'Cloudflare':'');
+        renderTurn('user',question,[isDraft?tone.options[tone.selectedIndex].text:'',images.length?images.length+' reference photo'+(images.length===1?'':'s'):''].filter(Boolean).join(' · '));showProvider(data,images.length>0);renderTurn('assistant',answer,data.provider==='groq'?'Groq':'');
         history=[...messages,{role:'assistant',content:answer}].slice(-6);
         prompt.value='';inform(isDraft?'Draft ready. Copy it or ask ACE to revise it.':'Ready for your next message.');voiceReply(answer);return;
       }
