@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
 <link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
-<link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"></head>
+<link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=20261228-action-1"></head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
     
@@ -212,16 +212,10 @@
   <div id="desktopSettings" hidden><div class="desktop-settings-head"><p>Show or hide widgets. Drag their handles, or use the move and size controls.</p><button type="button" id="desktopReset">Reset layout</button></div><div id="desktopWidgetPicker" class="desktop-picker"></div><p id="desktopSaveStatus" role="status" aria-live="polite"></p></div>
 </section>
 <div class="command-grid studio-desktop" id="studioDesktop" aria-label="Monse OS desktop widgets">
-<section class="desktop-widget desktop-folder-widget" data-desktop-widget="folders" data-desktop-cols="4" aria-labelledby="desktopFoldersHeading">
-  <div class="desktop-widget-heading"><h2 id="desktopFoldersHeading">Folders</h2><span>MONSE OS</span></div>
-  <div class="desktop-folder-grid">
-    <button type="button" data-desktop-folder="business"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Monse Media</strong></button>
-    <button type="button" data-desktop-folder="school"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Academics</strong></button>
-    <button type="button" data-desktop-folder="finances"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Finances</strong></button>
-    <button type="button" data-desktop-folder="ash"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Operation: Ash</strong></button>
-    <button type="button" data-desktop-folder="personal"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Personal</strong></button>
-    <button type="button" data-desktop-folder="calendar"><span class="desktop-folder-icon" aria-hidden="true"></span><strong>Calendar</strong></button>
-  </div>
+<section class="desktop-widget needs-today-widget" data-desktop-widget="folders" data-desktop-cols="4" aria-labelledby="desktopFoldersHeading">
+  <div class="desktop-widget-heading"><h2 id="desktopFoldersHeading">Needs you today</h2></div>
+  <p id="studioNeedsStatus" class="needs-today-status" role="status" aria-live="polite">Checking Studio records…</p>
+  <div id="studioNeedsToday" aria-label="Items requiring attention"></div>
 </section>
 <section id="aceBriefing" data-desktop-widget="ace" data-desktop-cols="5" class="admin-panel ace-briefing" aria-labelledby="aceBriefingTitle">
   <div class="command-intelligence">
@@ -266,6 +260,7 @@
   <div class="desktop-widget-heading"><h2 id="desktopCalendarHeading">Calendar</h2><a href="#studioPlanner">Planner ↗</a></div>
   <div class="desktop-calendar-toolbar"><button type="button" id="desktopCalendarPrev" aria-label="Previous month">‹</button><strong id="desktopCalendarMonth">—</strong><button type="button" id="desktopCalendarNext" aria-label="Next month">›</button></div>
   <div class="desktop-calendar-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div id="desktopCalendarDays" class="desktop-calendar-days" aria-label="Studio calendar"></div>
+  <p class="desktop-detail">Underline: work shift · Dot: confirmed session</p>
   <p id="desktopCalendarSelected" class="desktop-detail" role="status">Loading calendar…</p><div id="desktopCalendarAppointments" class="desktop-appointments"></div>
 </section>
 <section class="desktop-widget desktop-task-widget" data-desktop-widget="tasks" data-desktop-cols="5" aria-labelledby="desktopTasksHeading">
@@ -480,6 +475,23 @@
                 </fieldset>
               </form>
               <div id="studioOverrides" class="studio-hours-help"></div>
+              <section class="studio-work-shifts" aria-labelledby="workShiftHeading">
+                <h3 id="workShiftHeading">Private work shifts</h3>
+                <p class="studio-hours-help">Add recurring workdays or a specific-date shift. These appear on your full-month Studio calendar in Central Time. Clients never see the work label or reason. Work shifts do not change client booking hours; use the availability controls above to block those times.</p>
+                <form id="studioWorkShiftForm">
+                  <div class="studio-override-fields">
+                    <label>Schedule type<select id="workShiftMode"><option value="weekly">Recurring weekday</option><option value="date">Specific date</option></select></label>
+                    <label id="workShiftWeeklyWrap">Weekday<select id="workShiftWeekday"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>
+                    <label id="workShiftDateWrap" hidden>Date<input id="workShiftDate" type="date"></label>
+                    <label id="workShiftOffWrap" hidden><input id="workShiftOff" type="checkbox"> Day off (override recurring shift)</label>
+                    <label>Work starts<input id="workShiftStart" type="time" value="12:00" required></label>
+                    <label>Work ends<input id="workShiftEnd" type="time" value="22:00" required></label>
+                  </div>
+                  <div class="studio-work-actions"><button type="submit" id="workShiftSave" class="admin-button" disabled>Save work shift</button><button type="button" id="workShiftRemove" class="admin-button-outline" disabled>Remove selected rule</button></div>
+                </form>
+                <p id="workShiftStatus" class="studio-hours-help" role="status" aria-live="polite"></p>
+                <div id="workShiftList" aria-label="Saved work schedule"></div>
+              </section>
             </details>
             <div class="admin-layout" id="studioFiles">
 
@@ -1229,8 +1241,10 @@
 
     <script src="supabase.js?v=20261227-workflow" defer></script>
     <script src="studio-workflow.js?v=1" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=1" defer></script><script src="admin.js?v=20261227-workflow" defer></script>
-    <script src="studio-planner.js?v=20261219-1" defer></script>
-    <script src="studio-availability.js?v=20261219-noir" defer></script>
+    <script src="studio-action-core.js?v=20261228-1" defer></script>
+<script src="studio-work-schedule.js?v=20261228-1" defer></script>
+<script src="studio-planner.js?v=20261228-work-1" defer></script>
+    <script src="studio-availability.js?v=20261228-work-1" defer></script>
 
 <script>
 (() => {
@@ -1303,7 +1317,7 @@
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-ui.js?v=20261227-tax-1" defer></script>
 <script src="ace-local.js?v=20261227-local-1" defer></script>
-<script src="ace-autopilot.js?v=20261228-1" defer></script>
+<script src="ace-autopilot.js?v=20261228-work-2" defer></script>
 <script src="ace-executive.js?v=20261228-2" defer></script>
 <script src="ace.js?v=20261228-executive-1" defer></script>
 <script src="ace-voice.js?v=20261227-local-1" defer></script>
@@ -1318,9 +1332,10 @@
 <script src="studio-owner-workspace.js?v=20261227-workflow" defer></script>
 <script src="studio-operations.js?v=3" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
-<script src="studio-desktop.js?v=20261227-ash-screen-1" defer></script>
+<script src="studio-desktop.js?v=20261228-action-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
 <script src="project-production-core.js?v=20261227-payments-2" defer></script>
+<script src="studio-needs-today.js?v=20261228-1" defer></script>
 <script src="project-production-ui.js?v=20261227-payments-2" defer></script>
 
 </body>
