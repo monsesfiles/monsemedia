@@ -27,6 +27,6 @@ function comparison(before,after,title){
  const range=input('range');range.min='0';range.max='100';range.value='50';range.setAttribute('aria-label',tr('Before and after reveal percentage','Porcentaje de comparación'));range.oninput=()=>media.style.setProperty('--split',range.value+'%');
  f.append(media,tags,range,e('figcaption',title||tr('Drag to compare the original and finished edit.','Desliza para comparar la edición.')));return f;
 }
-async function adminDb(){const s=await window.MonseAPI.deliveryClient(),u=take(await s.auth.getUser()).user;if(!u?.email_confirmed_at)throw Error('Sign in to your verified studio account.');const row=take(await s.from('studio_admins').select('user_id').eq('user_id',u.id).maybeSingle());if(!row)throw Error('Studio access required.');return s;}
+async function adminDb(){const s=await window.MonseAPI.deliveryClient(),session=await s.auth.getUser(),u=session.data?.user;if(session.error||!u?.email_confirmed_at)throw Error(tr('Please sign in to your verified Studio account.','Inicia sesión en tu cuenta de Studio verificada.'));const row=take(await s.from('studio_admins').select('user_id').eq('user_id',u.id).maybeSingle());if(!row)throw Error(tr('This page is available only to the Studio owner.','Esta página es solo para la propietaria del Studio.'));return s;}
 window.MonseCreative=Object.freeze({e,tr,take,field,button,input,select,status,imageCopy,comparison,adminDb});
 })();
