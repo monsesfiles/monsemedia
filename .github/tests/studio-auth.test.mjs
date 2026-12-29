@@ -51,3 +51,10 @@ test('Ash status accepts the independent cookie without any Supabase fetch; old 
  assert.equal((await onRequest({request:req({Cookie:cookie}),env:f.env})).status,200);
  assert.equal((await onRequest({request:req({Authorization:'Bearer not-a-real-session'}),env:f.env})).status,401);
 });
+
+test('read-only setup probe safely distinguishes missing binding, invalid secret and unavailable database',async()=>{
+ const {request,env}=fixture();
+ for(const [cfg,expected] of [[{STUDIO_AUTH_REQUIRED:'true'},'credential_missing'],[{...env,STUDIO_OWNER_CREDENTIAL:'broken-json'},'credential_format'],[{...env,STUDIO_OWNER_CREDENTIAL:'null'},'credential_format'],[{...env,STUDIO_OWNER_CREDENTIAL:JSON.stringify({email:'a@example.test',password:'short'})},'credential_format'],[{...env,STUDIO_AUTH_DB:undefined},'database_binding_missing'],[{...env,STUDIO_AUTH_DB:{prepare(){throw Error('private upstream detail')}}},'database_unavailable']]){
+   const response=await studioAuth({request:request(null),env:cfg});assert.equal(response.status,503);const result=await response.json();assert.equal(result.code,expected);assert.ok(!JSON.stringify(result).includes('private upstream detail'));assert.ok(!JSON.stringify(result).includes('broken-json'));
+ }
+});

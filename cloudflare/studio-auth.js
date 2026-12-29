@@ -5,11 +5,12 @@ const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async v=>hex(await crypto.subtle.digest('SHA-256',enc.encode(v)));
 const safeEq=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
-const err=(status,message)=>Object.assign(new Error(message),{status});
+const err=(status,message,code)=>Object.assign(new Error(message),{status,code});
 const creds=e=>{
-  if(!e.STUDIO_OWNER_CREDENTIAL){if(e.STUDIO_AUTH_REQUIRED==='true')throw err(503,'Studio sign-in needs configuration.');return null;}
-  let c;try{c=JSON.parse(e.STUDIO_OWNER_CREDENTIAL);}catch{throw err(503,'Studio sign-in needs configuration.');}
-  if(!e.STUDIO_AUTH_DB||typeof c.email!=='string'||!/^\S+@\S+\.\S+$/.test(c.email)||c.email.length>254||typeof c.password!=='string'||c.password.length<20||c.password.length>256)throw err(503,'Studio sign-in needs configuration.');
+  if(!e.STUDIO_OWNER_CREDENTIAL){if(e.STUDIO_AUTH_REQUIRED==='true')throw err(503,'Studio sign-in needs configuration.','credential_missing');return null;}
+  let c;try{c=JSON.parse(e.STUDIO_OWNER_CREDENTIAL);}catch{throw err(503,'Studio sign-in needs configuration.','credential_format');}
+  if(!c||typeof c.email!=='string'||!/^\S+@\S+\.\S+$/.test(c.email.trim())||c.email.length>254||typeof c.password!=='string'||c.password.length<20||c.password.length>256)throw err(503,'Studio sign-in needs configuration.','credential_format');
+  if(!e.STUDIO_AUTH_DB?.prepare)throw err(503,'Studio sign-in needs configuration.','database_binding_missing');
   return{email:c.email.trim().toLowerCase(),password:c.password};
 };
 const query=(e,sql,...args)=>e.STUDIO_AUTH_DB.prepare(sql).bind(...args);
@@ -79,6 +80,6 @@ export async function studioAuth({request:r,env:e}){
     const token=hex(crypto.getRandomValues(new Uint8Array(32))),expiresAt=now+TTL;
     await query(e,'INSERT INTO studio_auth_sessions(token_hash,credential_tag,expires_at) VALUES(?,?,?)',await hash(token),await tag(c,token),expiresAt).run();
     return reply({ok:true,mode:'independent',authenticated:true,expiresAt},200,{'Set-Cookie':sessionCookie(token,TTL/1000)});
-  }catch(error){const status=Number.isInteger(error.status)?error.status:503;return reply({error:status===503?'Studio sign-in service is unavailable or not configured.':error.message},status,status===429?{'Retry-After':'600'}:{});}
+  }catch(error){const status=Number.isInteger(error.status)?error.status:503;return reply({error:status===503?'Studio sign-in service is unavailable or not configured.':error.message,...(status===503&&r.method==='GET'?{code:['credential_missing','credential_format','database_binding_missing'].includes(error.code)?error.code:'database_unavailable'}:{})},status,status===429?{'Retry-After':'600'}:{});}
 }
 
