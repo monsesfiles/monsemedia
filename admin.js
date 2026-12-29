@@ -38,6 +38,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let signedIn = false;
     let nativeMode = false;
+    let passkeyAvailable = false;
+    let passkeyBusy = false;
+    let revokeKey = null;
     let sessionTimer;
     let loginGeneration = 0;
     let busy = false;
@@ -247,6 +250,9 @@ document.addEventListener("DOMContentLoaded", () => {
         show("loginView", !active);
 
         show("workspace", active);
+        show("studioPasskeyManage",active&&passkeyAvailable);
+        show("studioPasskeyLogin",!active&&passkeyAvailable&&!!window.MonsePasskeys?.supported());
+        if(!active&&$("studioPasskeyDialog")?.open)$("studioPasskeyDialog").close();
         show("studioPublicTitle", !active);
         show("studioWelcome", active);
 
@@ -2913,6 +2919,69 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
+
+    /* Optional platform passkeys; password sign-in remains independent. */
+    $("studioPasskeyLogin")?.addEventListener("click",()=>{
+        if(!nativeMode||signedIn||busy||leaving||!passkeyAvailable)return;
+        void run("studioPasskeyLogin","VERIFYING DEVICE…",async()=>{
+            const r=await window.MonsePasskeys.login();
+            if(r.authenticated!==true)throw Error("Passkey sign-in could not be confirmed.");
+            fill("adminPassword");setSignedIn(true);message("loginStatus");void refreshStudioRecords();
+        },"loginStatus");
+    });
+    const passkeyDialog=$("studioPasskeyDialog");
+    function keyMessage(value,error=false){
+        const el=$("studioPasskeyStatus");if(el){el.textContent=value;el.classList.toggle("passkey-error",error);}
+    }
+    function clearKeyPassword(){fill("studioPasskeyPassword");fill("studioPasskeyRevokePassword");}
+    function cancelRemove(){revokeKey=null;show("studioPasskeyRevoke",false);show("studioPasskeyEnroll",!!window.MonsePasskeys?.supported());fill("studioPasskeyRevokePassword");}
+    function renderKeys(keys){
+        const root=$("studioPasskeyList");if(!root)return;
+        root.replaceChildren();
+        if(!keys.length){const p=document.createElement("p");p.textContent="No passkeys registered yet.";root.append(p);}
+        for(const k of keys){
+            const row=document.createElement("div");row.className="passkey-row";
+            const info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");
+            name.textContent=k.label;meta.textContent="Added "+new Date(k.created_at).toLocaleDateString()+(k.last_used_at?" · Last used "+new Date(k.last_used_at).toLocaleDateString():"");
+            info.append(name,meta);const b=document.createElement("button");b.type="button";b.className="admin-button-outline";b.textContent="Remove";
+            b.addEventListener("click",()=>{if(passkeyBusy)return;revokeKey=k.id;show("studioPasskeyEnroll",false);show("studioPasskeyRevoke",true);$("studioPasskeyRevokePrompt").textContent="Remove "+k.label+"? All Studio sessions will end. You can sign back in with your password.";fill("studioPasskeyPassword");$("studioPasskeyRevokePassword")?.focus();});
+            row.append(info,b);root.append(row);
+        }
+    }
+    async function keyTask(button,work){
+        if(!signedIn||!nativeMode||passkeyBusy||leaving)return;
+        passkeyBusy=true;button&&(button.disabled=true);keyMessage("");
+        try{await work();}catch(e){keyMessage(e.message,true);}
+        finally{passkeyBusy=false;button&&(button.disabled=false);clearKeyPassword();}
+    }
+    $("studioPasskeyManage")?.addEventListener("click",()=>{
+        if(!nativeMode||!signedIn||!passkeyAvailable||!passkeyDialog||passkeyDialog.open)return;
+        cancelRemove();clearKeyPassword();$("studioPasskeyList")?.replaceChildren();keyMessage("Loading passkeys…");
+        passkeyDialog.showModal();
+        void keyTask(null,async()=>{const v=await window.MonsePasskeys.list();renderKeys(v.keys);keyMessage(window.MonsePasskeys.supported()?"":"This browser can manage saved passkeys but cannot create a new one. Open Studio directly in Safari or Chrome.");});
+    });
+    $("studioPasskeyClose")?.addEventListener("click",()=>{if(!passkeyBusy)passkeyDialog?.close();});
+    passkeyDialog?.addEventListener("cancel",e=>{if(passkeyBusy)e.preventDefault();});
+    passkeyDialog?.addEventListener("close",()=>{clearKeyPassword();cancelRemove();});
+    $("studioPasskeyCancelRemove")?.addEventListener("click",()=>{if(!passkeyBusy)cancelRemove();});
+    $("studioPasskeyEnroll")?.addEventListener("submit",e=>{
+        e.preventDefault();if(passkeyBusy)return;
+        const password=$("studioPasskeyPassword").value,name=$("studioPasskeyLabel").value;
+        fill("studioPasskeyPassword");
+        void keyTask($("studioPasskeyAdd"),async()=>{
+            const v=await window.MonsePasskeys.register(password,name);renderKeys(v.keys);fill("studioPasskeyLabel");keyMessage("Passkey added. You can use it the next time you sign in.");
+        });
+    });
+    $("studioPasskeyRevoke")?.addEventListener("submit",e=>{
+        e.preventDefault();if(!revokeKey||passkeyBusy)return;
+        const id=revokeKey,password=$("studioPasskeyRevokePassword").value;fill("studioPasskeyRevokePassword");
+        void keyTask($("studioPasskeyRemove"),async()=>{
+            const v=await window.MonsePasskeys.revoke(id,password);
+            if(!v.signInAgain)throw Error("Removal could not be confirmed.");
+            passkeyDialog.close();setSignedIn(false);message("loginStatus","Passkey removed. Sign in again with your password.");
+        });
+    });
+
     /* ==========================================
        19 | ADMINISTRATOR LOGOUT
        ========================================== */
@@ -3061,6 +3130,12 @@ document.addEventListener("DOMContentLoaded", () => {
             nativeMode=auth.mode==="independent";
             text("studioLoginMode",nativeMode?"Private Studio sign-in · independent of existing records":"Legacy owner sign-in · independent access is not configured yet");
             if(nativeMode){
+                // Passkeys are optional; a failure here must not block password sign-in.
+                void window.MonsePasskeys?.status().then(v=>{
+                    passkeyAvailable=v.available===true;
+                    show("studioPasskeyLogin",!signedIn&&passkeyAvailable&&window.MonsePasskeys.supported());
+                    show("studioPasskeyManage",signedIn&&passkeyAvailable);
+                }).catch(()=>{});
                 if(auth.authenticated){setSignedIn(true);void refreshStudioRecords();}
                 return;
             }

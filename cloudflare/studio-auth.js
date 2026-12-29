@@ -44,20 +44,56 @@ export async function ownerSession(e,r){
 }
 const originOK=r=>r.headers.get('Origin')===new URL(r.url).origin&&r.headers.get('Sec-Fetch-Site')!=='cross-site';
 const reply=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff',...headers}});
-async function rate(e,r,now){
+async function rate(e,r,now,namespace=""){
   const bucket=Math.floor(now/WINDOW),ip=r.headers.get('CF-Connecting-IP')||'unknown';
   // One global budget and one per-network budget, atomically incremented.
-  for(const [scope,limit] of [['ip:'+await hash(ip),8],['all',60]]){
+  for(const [scope,limit] of [[namespace+'ip:'+await hash(ip),8],[namespace+'all',60]]){
     const row=await query(e,'INSERT INTO studio_auth_attempts(scope,bucket,attempts) VALUES(?,?,1) ON CONFLICT(scope,bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts',scope,bucket,limit).first();
     if(!row)throw err(429,'Too many sign-in attempts. Wait ten minutes and try again.');
   }
 }
-async function body(r){
+async function body(r,limit=4096){
   const reader=r.body?.getReader();if(!reader)throw err(400,'Expected sign-in details.');
   const parts=[];let size=0;
-  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();throw err(413,'Request too large.');}parts.push(value);}}finally{reader.releaseLock();}
+  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw err(413,'Request too large.');}parts.push(value);}}finally{reader.releaseLock();}
   const b=new Uint8Array(size);let offset=0;for(const part of parts){b.set(part,offset);offset+=part.length;}
   try{return JSON.parse(new TextDecoder().decode(b));}catch{throw err(400,'Invalid request.');}
+}
+
+/* Shared server-only owner helpers. The passkey route never receives a
+   password from storage and cannot issue a session without a verified key. */
+export async function passkeyOwner(e,r){
+  const c=creds(e);
+  if(!c)throw err(503,'Independent Studio sign-in is not configured.');
+  const session=await ownerSession(e,r);
+  return {email:c.email,sessionHash:session?await hash(cookieToken(r)):null};
+}
+export async function passkeyPassword(e,r,password){
+  const c=creds(e);
+  if(!c||!await ownerSession(e,r))throw err(401,'Sign in with your Studio password first.');
+  await rate(e,r,Date.now());
+  const supplied=typeof password==='string'&&password.length<=256?password:'';
+  if(!safeEq(await hash(supplied),await hash(c.password)))throw err(401,'Incorrect Studio password.');
+}
+export const passkeyRate=(e,r,action)=>rate(e,r,Date.now(),'passkey:'+action+':');
+export const passkeyBody=r=>body(r,32768);
+export async function passkeyVerifiedSession(e,r,id,scope){
+  const c=creds(e);if(!c)throw err(503,'Independent Studio sign-in is not configured.');
+  return issueSession(e,r,c,Date.now(),{id,scope});
+}
+async function issueSession(e,r,c,now,passkey=null){
+  const previous=cookieToken(r);
+  if(previous)await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash=?',await hash(previous)).run();
+  await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash IN (SELECT token_hash FROM studio_auth_sessions WHERE expires_at<=? LIMIT 200)',now).run();
+  await query(e,'DELETE FROM studio_auth_attempts WHERE (scope,bucket) IN (SELECT scope,bucket FROM studio_auth_attempts WHERE bucket<? LIMIT 200)',Math.floor(now/WINDOW)-1).run();
+  const token=hex(crypto.getRandomValues(new Uint8Array(32))),expiresAt=now+TTL;
+  const args=[await hash(token),await tag(c,token),expiresAt];
+  if(passkey){
+    // This conditional insert closes the race with passkey revocation.
+    const result=await query(e,'INSERT INTO studio_auth_sessions(token_hash,credential_tag,expires_at) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM studio_passkeys WHERE id=? AND scope=?)',...args,passkey.id,passkey.scope).run();
+    if(result.meta?.changes!==1)throw err(401,'Passkey is no longer active.');
+  }else await query(e,'INSERT INTO studio_auth_sessions(token_hash,credential_tag,expires_at) VALUES(?,?,?)',...args).run();
+  return reply({ok:true,mode:'independent',authenticated:true,expiresAt},200,{'Set-Cookie':sessionCookie(token,TTL/1000)});
 }
 export async function studioAuth({request:r,env:e}){
   try{
@@ -83,13 +119,7 @@ export async function studioAuth({request:r,env:e}){
     const email=typeof data.email==='string'&&data.email.length<=254?data.email.trim().toLowerCase():'',password=typeof data.password==='string'&&data.password.length<=256?data.password:'';
     const [a,b,d,f]=await Promise.all([hash(email),hash(c.email),hash(password),hash(c.password)]);
     if(!(safeEq(a,b)&safeEq(d,f)))return reply({error:'Incorrect Studio email or password.'},401);
-    const previous=cookieToken(r);
-    if(previous)await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash=?',await hash(previous)).run();
-    await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash IN (SELECT token_hash FROM studio_auth_sessions WHERE expires_at<=? LIMIT 200)',now).run();
-    await query(e,'DELETE FROM studio_auth_attempts WHERE (scope,bucket) IN (SELECT scope,bucket FROM studio_auth_attempts WHERE bucket<? LIMIT 200)',Math.floor(now/WINDOW)-1).run();
-    const token=hex(crypto.getRandomValues(new Uint8Array(32))),expiresAt=now+TTL;
-    await query(e,'INSERT INTO studio_auth_sessions(token_hash,credential_tag,expires_at) VALUES(?,?,?)',await hash(token),await tag(c,token),expiresAt).run();
-    return reply({ok:true,mode:'independent',authenticated:true,expiresAt},200,{'Set-Cookie':sessionCookie(token,TTL/1000)});
+    return await issueSession(e,r,c,now);
   }catch(error){const status=Number.isInteger(error.status)?error.status:503;return reply({error:status===503?'Studio sign-in service is unavailable or not configured.':error.message,...(status===503&&r.method==='GET'?{code:['credential_missing','credential_format','database_binding_missing'].includes(error.code)?error.code:'database_unavailable',...(['email_invalid','password_invalid'].includes(error.setup)?{setup:error.setup}:{})}:{})},status,status===429?{'Retry-After':'600'}:{});}
 }
 
