@@ -1,0 +1,171 @@
+/* Client authentication and recovered private records on Cloudflare D1.
+   No browser-supplied role, email match, legacy token or identifier grants access. */
+import {ownerSession} from './studio-auth.js';
+const COOKIE='__Host-monse_client', TTL=8*3600000, WINDOW=10*60000;
+const enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
+const sha=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
+const eq=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
+const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
+const db=(e,sql,...args)=>e.CLIENT_RECORDS_DB.prepare(sql).bind(...args);
+const one=(e,sql,...args)=>db(e,sql,...args).first();
+const all=async(e,sql,...args)=>(await db(e,sql,...args).all()).results;
+const run=(e,sql,...args)=>db(e,sql,...args).run();
+const reply=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff',...headers}});
+const cookie=(t='',age=0)=>COOKIE+'='+t+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
+const token=r=>{const v=(r.headers.get('Cookie')||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith(COOKIE+'='));return v.length===1&&/^[a-f0-9]{64}$/.test(v[0].slice(COOKIE.length+1))?v[0].slice(COOKIE.length+1):null;};
+const normEmail=v=>typeof v==='string'&&v.length<=254?v.trim().toLowerCase():'';
+const emailOK=v=>/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(v);
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+const nowISO=()=>new Date().toISOString();
+const parse=x=>x?JSON.parse(x.record_json):null;
+const profile=a=>({id:a.id,account_id:a.id,email:a.email,first_name:a.first_name,last_name:a.last_name,preferred_language:a.preferred_language,emailVerified:!!a.verified_at,emailChangePending:false});
+// Credentials are generated 256-bit random access keys, never human-chosen passwords.
+// A keyed/salted slow password KDF is intentionally not used for uniformly random keys.
+const accessKeyOK=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const accessKeyHash=(key,salt)=>sha('monse-client-access-v1:'+salt+':'+key);
+async function rate(e,r,action,email=''){
+ const bucket=Math.floor(Date.now()/WINDOW),ip=r.headers.get('CF-Connecting-IP')||'unknown';
+ for(const [scope,limit] of [[action+':ip:'+await sha(ip),8],[action+':email:'+await sha(email),8],[action+':global',50]]){
+  const a=await one(e,'INSERT INTO mm_client_attempts(scope,bucket,attempts) VALUES(?,?,1) ON CONFLICT(scope,bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts',scope,bucket,limit);
+  if(!a)fail(429,'Too many attempts. Please try again in ten minutes.');
+ }
+ await run(e,'DELETE FROM mm_client_attempts WHERE (scope,bucket) IN (SELECT scope,bucket FROM mm_client_attempts WHERE bucket<? LIMIT 80)',bucket-2);
+}
+async function body(r){
+ if(!r.headers.get('Content-Type')?.startsWith('application/json'))fail(415,'Expected JSON.');
+ const reader=r.body?.getReader();if(!reader)fail(400,'Expected details.');
+ let parts=[],length=0;try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>65536){await reader.cancel();fail(413,'Request too large.');}parts.push(value);}}finally{reader.releaseLock();}
+ const b=new Uint8Array(length);let n=0;for(const p of parts){b.set(p,n);n+=p.length;}try{return JSON.parse(new TextDecoder().decode(b));}catch{fail(400,'Invalid request.');}
+}
+async function session(e,r){
+ const t=token(r);if(!t)return null;
+ return one(e,'SELECT a.* FROM mm_client_sessions s JOIN mm_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>? AND a.auth_version=s.auth_version AND a.disabled=0 AND a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL',await sha(t),Date.now());
+}
+async function issue(e,r,a){
+ const t=random(),prev=token(r);
+ if(prev)await run(e,'DELETE FROM mm_client_sessions WHERE token_hash=?',await sha(prev));
+ await run(e,'DELETE FROM mm_client_sessions WHERE token_hash IN(SELECT token_hash FROM mm_client_sessions WHERE expires_at<=? LIMIT 100)',Date.now());
+ const saved=await run(e,'INSERT INTO mm_client_sessions(token_hash,account_id,auth_version,expires_at) SELECT ?,id,auth_version,? FROM mm_accounts WHERE id=? AND auth_version=? AND disabled=0',await sha(t),Date.now()+TTL,a.id,a.auth_version);
+ if(saved.meta.changes!==1)fail(401,'Sign in again.');
+ return reply({ok:true},200,{'Set-Cookie':cookie(t,TTL/1000)});
+}
+async function rec(e,kind,id){return parse(await one(e,'SELECT record_json FROM mm_records WHERE kind=? AND id=?',kind,id));}
+async function related(e,kind,key,id){return (await all(e,'SELECT record_json FROM mm_records WHERE kind=? AND json_extract(record_json,?)=?',kind,'$.'+key,id)).map(parse);}
+async function owned(e,id,a){if(!uuid(id))fail(404,'Project unavailable.');const p=parse(await one(e,"SELECT record_json FROM mm_records WHERE kind='projects' AND id=? AND owner_id=?",id,a.id));if(!p)fail(404,'Project unavailable.');return p;}
+async function prefs(e,a){return await rec(e,'email_preferences',a.id)||{week_before:false,day_before:false,morning_of:false};}
+async function put(e,kind,id,owner,x){return run(e,'INSERT INTO mm_records(kind,id,owner_id,record_json) VALUES(?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET record_json=excluded.record_json WHERE mm_records.owner_id=excluded.owner_id',kind,id,owner,JSON.stringify(x));}
+async function clientRequest(e,r,a,d){
+ const path=d.path, method=d.method, data=d.data||{};
+ if(path==='/session'&&method==='GET')return {ok:true,authenticated:true,profile:profile(a)};
+ if(path==='/dashboard'&&method==='GET'){
+  const rows=(await all(e,"SELECT record_json FROM mm_records WHERE kind='projects' AND owner_id=? ORDER BY json_extract(record_json,'$.created_at') DESC",a.id)).map(parse);
+  const upcoming=[],past=[],requests=[];
+  for(const p of rows){const appointment=(await related(e,'appointments','project_id',p.id))[0]||null;const item={...p,published:false,appointment,fileCount:0,coverUrl:null};if(appointment?.status==='confirmed'&&Date.parse(appointment.starts_at)>Date.now())upcoming.push(item);else if(appointment?.status==='completed'||p.status==='delivered')past.push(item);else requests.push(item);}
+  return {ok:true,authenticated:true,profile:profile(a),upcoming,past,requests,bookingDraft:await rec(e,'client_booking_drafts',a.id),email_preferences:await prefs(e,a),capabilities:{emailReminders:false,sessionDetails:true},storageRecovery:true};
+ }
+ if(path==='/settings'&&method==='GET')return {authenticated:true,profile:profile(a),email_preferences:await prefs(e,a),deletionPending:!!await rec(e,'account_deletion_requests',a.id),capabilities:{profile:true,email:false,password:false,notifications:false,deletion:true,emailReminders:false}};
+ if(path==='/profile'&&method==='POST'){
+  const first=clean(data.first_name,80),last=clean(data.last_name,80);if(!first||!last||!['en','es'].includes(data.preferred_language))fail(400,'Check your profile details.');
+  await run(e,'UPDATE mm_accounts SET first_name=?,last_name=?,preferred_language=? WHERE id=?',first,last,data.preferred_language,a.id);return {ok:true};
+ }
+ if(path==='/deletion-request'&&method==='POST'){
+  await rate(e,r,'password',a.email);
+  if(data.acknowledge!==true||!accessKeyOK(data.current_password)||!eq(await accessKeyHash(data.current_password,a.password_salt),a.password_hash))fail(400,'Confirm the request and current access key.');
+  await put(e,'account_deletion_requests',a.id,a.id,{account_id:a.id,requested_at:nowISO()});return {ok:true};
+ }
+ if(path==='/tracking'&&method==='GET'){
+  const projects=await all(e,"SELECT id FROM mm_records WHERE kind='projects' AND owner_id=?",a.id),tracking=[];
+  for(const p of projects){const plan=await rec(e,'project_production',p.id);if(plan?.client_visible===true)tracking.push({id:p.id,plan,records:await related(e,'project_payment_records','project_id',p.id)});}return {ok:true,tracking};
+ }
+ if(path==='/galleries'&&method==='GET')return {authenticated:true,profile:profile(a),collections:[],storageRecovery:true};
+ if(path==='/project'&&method==='GET'){
+  const p=await owned(e,d.project,a);
+  return {project:{...p,published:false},files:[],storageRecovery:true};
+ }
+ if(path==='/sign'&&method==='POST'){
+  const p=await owned(e,d.project,a),name=clean(data.signedName,120);
+  if(p.status!=='approved'||p.signed_at||data.agree!==true||name.length<3||typeof p.contract_text!=='string'||!p.contract_text||p.contract_text!==data.contractText)fail(409,'The contract is not ready or has changed. Reload the project.');
+  const next={...p,signed_name:name,signed_at:nowISO(),signature_contract_text:p.contract_text,status:'signed'};
+  const result=await run(e,"UPDATE mm_records SET record_json=? WHERE kind='projects' AND id=? AND owner_id=? AND json_extract(record_json,'$.signed_at') IS NULL AND json_extract(record_json,'$.status')='approved' AND json_extract(record_json,'$.contract_text')=?",JSON.stringify(next),p.id,a.id,p.contract_text);
+  if(result.meta.changes!==1)fail(409,'The contract changed. Reload the project.');return {ok:true};
+ }
+ if(path==='/inquiries'&&method==='POST'){
+  if(data.booking_acknowledgment!==true)fail(400,'Please acknowledge the request.');
+  if(data.reference_files?.length)fail(503,'Private inspiration uploads are still being restored. Submit the text request or contact Monse to share images.');
+  if(data.pinterest){let u;try{u=new URL(data.pinterest);}catch{fail(400,'Invalid Pinterest link.');}if(u.protocol!=='https:'||u.username||u.password||data.pinterest.length>2048||!['pin.it','pinterest.com','pinterest.co.uk'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))fail(400,'Invalid Pinterest link.');}
+  const service=clean(data.service,80),message=clean(data.message,5000);if(!service||!message)fail(400,'Complete the service and message.');
+  const date=v=>{if(!v)return null;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))fail(400,'Check your requested date.');return v;};
+  const p={id:crypto.randomUUID(),account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,message,event_type:clean(data.event_type,100)||'Custom project',event_date:date(data.event_date),event_date_end:date(data.event_date_end),event_time:clean(data.event_time,20)||null,timezone:clean(data.timezone,100)||'America/Chicago',event_location:clean(data.event_location,200)||null,event_address:clean(data.event_address,300)||null,pinterest:clean(data.pinterest,2048)||null,status:'pending',published:false,inquiry_origin:'client',created_at:nowISO()};
+  await put(e,'projects',p.id,a.id,p);return {ok:true,id:p.id,emailPreferencesSaved:false,referenceUploads:{uploaded:0,failed:0}};
+ }
+ fail(501,'This feature is still being restored. Please contact Monse.');
+}
+async function ownerRequest(e,r,d){
+ if(!await ownerSession(e,r))fail(401,'Sign in to your Studio first.');
+ if(d.action==='owner-list'){
+  const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
+  const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row)}));
+  for(const p of projects){p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);}
+  const galleries=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_galleries'")).map(parse);
+  const deliveryClients=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_clients'")).map(parse);
+  const counts=await all(e,'SELECT kind,count(*) AS total FROM mm_records GROUP BY kind');
+  return {ok:true,accounts,projects,galleries,deliveryClients,counts};
+ }
+ if(d.action==='owner-add'){
+  const email=normEmail(d.email),first=clean(d.first_name,80),last=clean(d.last_name,80);if(!emailOK(email)||!first||!last)fail(400,'Enter the verified client’s email and name.');
+  await run(e,'INSERT INTO mm_accounts(id,email,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',crypto.randomUUID(),email,first,last);
+  return {ok:true};
+ }
+ if(d.action==='owner-invite'){
+  const a=await one(e,'SELECT id,disabled FROM mm_accounts WHERE id=?',d.id);if(!a||a.disabled)fail(404,'Account unavailable.');
+  const raw=random(),now=Date.now();
+  await run(e,'INSERT INTO mm_client_invites(token_hash,account_id,expires_at,issued_at) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,issued_at=excluded.issued_at',await sha(raw),a.id,now+86400000,now);
+  return {ok:true,code:raw,expiresAt:now+86400000};
+ }
+ if(d.action==='owner-link'){
+  // A studio owner must explicitly verify a match; no implicit association by e-mail.
+  if(d.confirm!==true||!uuid(d.project)||!uuid(d.id))fail(400,'Confirm the verified client and project.');
+  const a=await one(e,'SELECT id FROM mm_accounts WHERE id=? AND disabled=0',d.id);if(!a)fail(404,'Account unavailable.');
+  const p=await rec(e,'projects',d.project);if(!p)fail(404,'Project unavailable.');
+  const result=await run(e,"UPDATE mm_records SET owner_id=?,record_json=json_set(record_json,'$.account_id',?) WHERE kind='projects' AND id=? AND owner_id IS NULL",a.id,a.id,d.project);
+  if(result.meta.changes!==1)fail(409,'Project is already linked.');return {ok:true};
+ }
+ fail(404,'Unknown Studio action.');
+}
+export async function clientRecords({request:r,env:e}){
+ try{
+  if(new URL(r.url).origin!=='https://monsemedia.pages.dev')return reply({error:'Client accounts are available at the production site only.'},403);
+  if(!e.CLIENT_RECORDS_DB?.prepare)return reply({mode:'legacy',ready:false},503);
+  const migrated=await one(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");
+  if(!migrated)return reply({mode:'cloudflare',ready:false,error:'Client records are being verified.'},503);
+  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false});
+  if(r.method!=='POST')return reply({error:'Method not allowed.'},405);
+  if(r.headers.get('Origin')!==new URL(r.url).origin||r.headers.get('Sec-Fetch-Site')==='cross-site')fail(403,'Invalid request origin.');
+  const d=await body(r);if(!d||typeof d!=='object')fail(400,'Invalid request.');
+  if(typeof d.action==='string'&&d.action.startsWith('owner-'))return reply(await ownerRequest(e,r,d));
+  if(d.action==='activate'){
+   const email=normEmail(d.email);await rate(e,r,'activate',email);
+   if(!emailOK(email)||typeof d.code!=='string'||!/^[a-f0-9]{64}$/.test(d.code))fail(400,'Check your email and invitation code.');
+   const h=await sha(d.code),a=await one(e,'SELECT a.id FROM mm_client_invites i JOIN mm_accounts a ON a.id=i.account_id WHERE i.token_hash=? AND i.expires_at>? AND a.email=? AND a.disabled=0',h,Date.now(),email);
+   if(!a)fail(400,'Invalid or expired invitation.');
+   const accessKey=random(),salt=random(),hash=await accessKeyHash(accessKey,salt);
+   const res=await e.CLIENT_RECORDS_DB.batch([db(e,'UPDATE mm_accounts SET password_salt=?,password_hash=?,verified_at=COALESCE(verified_at,?),auth_version=auth_version+1 WHERE id=? AND disabled=0 AND EXISTS(SELECT 1 FROM mm_client_invites WHERE token_hash=? AND account_id=? AND expires_at>?)',salt,hash,nowISO(),a.id,h,a.id,Date.now()),db(e,'DELETE FROM mm_client_invites WHERE token_hash=? AND account_id=?',h,a.id)]);
+   if(res[0].meta.changes!==1)fail(400,'Invalid or expired invitation.');
+   return reply({ok:true,accessKey},200,{'Set-Cookie':cookie()});
+  }
+  if(d.action!=='account')fail(404,'Unknown request.');
+  if(d.path==='/login'&&d.method==='POST'){
+   const email=normEmail(d.data?.email),p=d.data?.password;await rate(e,r,'login',email);
+   const a=emailOK(email)?await one(e,'SELECT * FROM mm_accounts WHERE email=? AND disabled=0',email):null;
+   const candidate=await accessKeyHash(accessKeyOK(p)?p:'',a?.password_salt||'0'.repeat(64));
+   if(!accessKeyOK(p)||!a?.password_hash||!a.verified_at||!eq(candidate,a.password_hash))fail(401,'Incorrect email or access key. Contact Monse for a new activation code if needed.');
+   return issue(e,r,a);
+  }
+  if(d.path==='/logout'&&d.method==='POST'){const t=token(r);if(t)await run(e,'DELETE FROM mm_client_sessions WHERE token_hash=?',await sha(t));return reply({ok:true},200,{'Set-Cookie':cookie()});}
+  const a=await session(e,r);if(!a)fail(401,'Please sign in to your verified client account.');
+  return reply(await clientRequest(e,r,a,d));
+ }catch(err){return reply({error:err.status?err.message:'Client account services are temporarily unavailable.'},err.status||503,err.status===429?{'Retry-After':'600'}:{});}
+}

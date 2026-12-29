@@ -395,7 +395,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     ? "BACK TO SIGN IN"
 
-                    : "CREATE ACCOUNT";
+                    : API?.cloudflareClient ? "ACTIVATE ACCOUNT" : "CREATE ACCOUNT";
 
 
             /* UPDATE ACCOUNT HEADING */
@@ -420,7 +420,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     ? "Choose a password of at least 12 characters and verify your email before signing in."
 
-                    : "Sign in to view your sessions and private collections."
+                    : API?.cloudflareClient ? "Sign in with your email and secure access key. Request an activation code from Monse if you need a new key." : "Sign in to view your sessions and private collections."
             );
 
         }
@@ -432,6 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (busy || fields.disabled) return;
 
+            if(API?.cloudflareClient){location.assign("client-access.html");return;}
             setMode(!registering);
 
             message("accountStatus");
@@ -454,7 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!busy && ready) {
 
                     location.assign(
-                        "reset-password.html"
+                        API?.cloudflareClient ? "client-access.html" : "reset-password.html"
                     );
 
                 }

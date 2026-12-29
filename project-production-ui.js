@@ -339,15 +339,19 @@
     if(!$('productionClient'))return;resetClient();lastData=data;const token=clientEpoch;
     const list=$('productionClientList'),status=$('productionClientStatus');status.textContent='Loading project progress…';
     try{
-      const {s,user}=await getDb();if(user.id!==data.profile.id)throw Error('Account changed.');
+      const native=window.MonseAPI.cloudflareClient===true;
+      const legacy=native?null:await getDb();if(legacy&&legacy.user.id!==data.profile.id)throw Error('Account changed.');
+      const recovered=native?await window.MonseAPI.account('/tracking'):null;
+      const byId=new Map((recovered?.tracking||[]).map(item=>[item.id,item]));
+      const s=legacy?.s;
       const projects=[...data.upcoming,...data.requests,...data.past];
       const unique=new Map(projects.map(p=>[p.id,p]));
       const cards=[],tracking=[];
       for(const [id,p] of unique){
-        const plan=take(await s.from('project_production').select('*').eq('project_id',id).eq('client_visible',true).maybeSingle());
+        const plan=native?byId.get(id)?.plan:take(await s.from('project_production').select('*').eq('project_id',id).eq('client_visible',true).maybeSingle());
         if(token!==clientEpoch)return;
         if(!plan)continue;
-        const records=await readPayments(s,id);if(token!==clientEpoch)return;
+        const records=native?(byId.get(id)?.records||[]):await readPayments(s,id);if(token!==clientEpoch)return;
         const state=C.paymentSchedule(plan,records,p,localDate());
         tracking.push({id:String(id),stage:plan.stage,total:plan.total_cents,paid:state.totals.paid,remaining:state.totals.remaining,depositStatus:state.depositStatus,kind:state.kind,amount:state.amount,deadline:state.deadline,booking:state.booking,paymentAvailable:state.action.available===true});
         const card=E('article',null,'production-client-card');

@@ -26,6 +26,19 @@
   });
   return clientPromise;
  }
+ // Client-facing pages use the verified Cloudflare service, not Supabase.
+ const cloudflareClient=location.origin==="https://monsemedia.pages.dev"&&/^\/(client|dashboard|client-gallery|client-settings|booking|reset-password)(?:\.html)?\/?$/.test(location.pathname);
+ async function cfHealth(options={}){
+  const r=await fetch("/api/client-records",{credentials:"same-origin",cache:"no-store",signal:options.signal,redirect:"error"});
+  const x=await r.json().catch(()=>null);
+  if(!r.ok||x?.mode!=="cloudflare"||x.ready!==true)throw new ApiError(x?.error||"Client account services are temporarily unavailable.",r.status);
+  return x;
+ }
+ async function cfAccount(path,method="GET",data={},options={}){
+  if(path==="/register"||path.startsWith("/password/recovery/"))throw new ApiError("Request an activation code from Monse to set up or recover your account.",400);
+  const r=await fetch("/api/client-records",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json"},signal:options.signal,body:JSON.stringify({action:"account",path,method,data,project:options.project})});
+  const x=await r.json().catch(()=>null);if(!r.ok||!x)throw new ApiError(x?.error||"Client service unavailable.",r.status);return x;
+ }
  function take(result){if(result.error)throw new ApiError(result.error.message||"Request failed.",result.error.status||0);return result.data;}
  async function current(s){
   const result=await s.auth.getUser();
@@ -41,8 +54,9 @@
   return {...row,id:u.id,email:u.email,emailVerified:true,emailChangePending:!!u.new_email};
  }
  async function prefs(s,u){return take(await s.from("email_preferences").select("week_before,day_before,morning_of").eq("account_id",u.id).maybeSingle())||{week_before:false,day_before:false,morning_of:false};}
- async function checkHealth(){const s=await db();if(take(await s.rpc("studio_health"))!==true)throw new ApiError("Database unavailable.");return {connected:true,database:"postgresql",clientAccounts:true,emailConfigured:true};}
- async function account(path,method="GET",data={}){
+ async function checkHealth(options={}){if(cloudflareClient)return cfHealth(options);const s=await db();if(take(await s.rpc("studio_health"))!==true)throw new ApiError("Database unavailable.");return {connected:true,database:"postgresql",clientAccounts:true,emailConfigured:true};}
+ async function account(path,method="GET",data={},options={}){
+  if(cloudflareClient)return cfAccount(path,method,data,options);
   const s=await db();
   if(method==="POST"&&path==="/register"){take(await s.auth.signUp({email:data.email,password:data.password,options:{emailRedirectTo:new URL("client.html",location.href).href,data:{first_name:data.first_name||"",last_name:data.last_name||""}}}));return {ok:true};}
   if(method==="POST"&&path==="/login"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await current(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
@@ -133,6 +147,7 @@
  async function ownedProject(s,u,id){return take(await s.from("projects").select("*").eq("id",id).eq("account_id",u.id).single());}
  async function galleryDownload(s,project,fileId){if(!project.published||!project.signed_at)throw new ApiError("Gallery unavailable.",403);if(fileId==="all")throw new ApiError("Please download individual files; ZIP downloads are not yet migrated.",501);const file=take(await s.from("files").select("*").eq("project_id",project.id).eq("id",fileId).eq("kind","gallery").single());return {url:await signedFile(s,file,true)};}
  async function clientProject(path,method,data,options={}){
+ if(cloudflareClient)return cfAccount(path.slice("/api/client".length),method,data,options);
  const s=await db(),u=await current(s),p=await ownedProject(s,u,options.project);
  if(path==="/api/client/project"&&method==="GET")return {project:p,files:p.published&&p.signed_at?await galleryFiles(s,p.id):[]};
  if(path==="/api/client/sign"&&method==="POST"){take(await s.rpc("studio_sign_contract",{p_project:p.id,p_name:data.signedName,p_agree:data.agree,p_contract:data.contractText}));return {ok:true};}
@@ -218,6 +233,7 @@
   if(!r.ok){const e=await r.json().catch(()=>null);throw new ApiError(e?.message||"Request unavailable.",r.status);}
   return r.json();
  }
- window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,guestService,guestRequest,privateURL,ApiError,deliveryClient:db});
+ window.MonseAPI=Object.freeze({isConfigured,cloudflareClient,checkHealth,request,account,publicInquiry,guestService,guestRequest,privateURL,ApiError,deliveryClient:db});
 })();
+
 

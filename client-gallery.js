@@ -967,7 +967,7 @@ document.addEventListener("DOMContentLoaded", () => {
         active = true;
 
         renderCollections();
-
+        if(data.storageRecovery){const host=document.getElementById("galleryWorkspace");if(host&&!document.getElementById("galleryRecoveryNotice")){const notice=document.createElement("p");notice.id="galleryRecoveryNotice";notice.className="muted";notice.textContent="Private photo files are being restored. Existing gallery records are preserved; contact Monse for delivery access.";host.prepend(notice);}}
 
         show("galleryAccess", false);
 
