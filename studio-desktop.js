@@ -38,7 +38,7 @@
   business:{title:'Monse Media',links:[['Studio home','#studioBusiness'],['Projects & inquiries','#studioProjects'],['Gallery delivery','admin-deliveries.html'],['Client photo edits','admin-deliveries.html#studioEditRequests'],['Portfolio tools','#studioPortfolio'],['Estimates & agreements','#studioEstimates'],['Color palette studio','palettes.html']]},
   school:{title:'Academics',links:[['Courses & GPA','#studioSchool'],['Assignments & reminders','#studioPlanningTools']]},
   finances:{title:'Financial Intelligence',links:[['Budgets, debt & paycheck planning','#studioFinances']]},
-  ash:{title:'Operation: Ash',links:[['Care planner & Ash','#studioAsh']]},
+  ash:{title:'My Cat',links:[['Cat care planner','#studioAsh']]},
   personal:{title:'Personal Operations',links:[['Goals, vehicle & moving plans','#studioPersonal']]},
   calendar:{title:'Calendar',links:[['Studio planner','#studioPlanner'],['Availability','#studioAvailability'],['Dated tasks','#studioPlanningTools']]}
  };

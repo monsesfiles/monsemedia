@@ -186,3 +186,15 @@ test('recent tools still work for this tab when browser storage is full or block
  assert.equal(f.nav.toolAnswer('Retoma donde me quedé').actions[0].toolId,'grades');
  assert.equal(f.storage.size,0);
 });
+
+test('My Cat labels pet care, preserves existing route and leaves the Ash assistant intact',()=>{
+ assert.match(page,/id="studioAsh" data-ops-show="ash"><h2>My Cat<\/h2>/);
+ assert.match(page,/data-ops-tab="ash"[\s\S]{1,450}<span>My Cat<\/span>/);
+ assert.match(page,/id="aceTitle">Ash<\/h2>/);
+ assert.match(page,/<option value="Ash">My Cat<\/option>/);
+ assert.doesNotMatch(page,/Operation: Ash|<span>Ash care/);
+ const expected='admin.html?section=ash#studioAsh';
+ for(const q of ['Where is My Cat?','Where is Ash care?'])assert.equal(directory.toolAnswer(q).actions[0].href,expected);
+ assert.equal(directory.byId('ash-care').label,'My Cat');
+ assert.equal(directory.byId('ask').label,'Ask Ash');
+});

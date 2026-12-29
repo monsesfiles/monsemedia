@@ -203,8 +203,8 @@
       {id:'goals',label:'Personal goals',section:'personal',target:'studioPersonal',keywords:'life lifestyle goals'},
       {id:'moving',label:'Moving plan',section:'personal',target:'studioMoveScenario',keywords:'apartment rent moving estimate'},
       {id:'vehicle',label:'Vehicle plan',section:'personal',target:'studioVehicleScenario',keywords:'car maintenance replacement'},
-      {id:'ash-care',label:'Ash care & vet reminders',section:'ash',target:'studioAsh',keywords:'cat pet litter fountain appointments'},
-      {id:'ash-monthly',label:'Ash monthly care checklist',section:'ash',target:'opsAshForm',keywords:'clean litter change water filter'}
+      {id:'ash-care',label:'My Cat',section:'ash',target:'studioAsh',keywords:'ash cat care vet reminders pet litter fountain appointments'},
+      {id:'ash-monthly',label:'My Cat care checklist',section:'ash',target:'opsAshForm',keywords:'ash monthly clean litter change water filter'}
     ]]
   ].map(([group,items])=>Object.freeze({group,items:Object.freeze(items.map(Object.freeze))}));
   const normalized=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -219,6 +219,7 @@
   const url=item=>item.external||('admin.html?section='+(item.section||'overview')+(item.finance?'&finance='+item.finance:'')+(item.target?'#'+item.target:''));
   // Match how the owner describes a task, then route exclusively through the existing tool directory.
   const aliases=[
+    ['ash-care',/\b(?:my cat|cat care|ash care|cuidados de mi gato)\b/],
     ['grades',/\b(?:what grade(?:s)? (?:do|would|will) i need|grade recovery|grade calculator|target grade|raise my grade|que (?:nota|calificacion) necesito|calculadora de (?:notas|calificaciones))\b/],
     ['galleries',/\b(?:send|deliver|upload|share|find|manage)\s+(?:(?:my|the|a|an|client|private|photo)\s+)*(?:gallery|galleries)\b|\b(?:enviar|envio|entregar|entrego|subir|subo|compartir|comparto|buscar|busco)\s+(?:(?:mi|la|una)\s+)?galerias?\b/],
     ['workflow',/\b(?:check|track|see|look up|find)\s+(?:(?:a|the|my|client|remaining|unpaid)\s+)*(?:balance|payment|deposit)s?\b|\b(?:unpaid balance|payment history|client balance|saldo del cliente|ver (?:el )?saldo|revisar (?:el )?pago)\b/],

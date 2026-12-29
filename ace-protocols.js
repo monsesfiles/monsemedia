@@ -12,7 +12,7 @@
     school:['Academics','admin.html?section=school#studioSchool'],
     finances:['Finances','admin.html?section=finances#studioFinances'],
     personal:['Personal goals','admin.html?section=personal#studioPersonal'],
-    ash:['Operation: Ash','admin.html?section=ash#studioAsh'],
+    ash:['My Cat','admin.html?section=ash#studioAsh'],
     portfolio:['Portfolio tools','admin.html?section=business#studioPortfolio'],
     galleries:['Client galleries','admin-deliveries.html']
   });
