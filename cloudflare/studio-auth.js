@@ -6,9 +6,17 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).joi
 const hash=async v=>hex(await crypto.subtle.digest('SHA-256',enc.encode(v)));
 const safeEq=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 const err=(status,message,code)=>Object.assign(new Error(message),{status,code});
+const hasSplitCredential=e=>e.STUDIO_OWNER_EMAIL!==undefined||e.STUDIO_OWNER_PASSWORD!==undefined;
 const creds=e=>{
-  if(!e.STUDIO_OWNER_CREDENTIAL){if(e.STUDIO_AUTH_REQUIRED==='true')throw err(503,'Studio sign-in needs configuration.','credential_missing');return null;}
-  let c;try{c=JSON.parse(e.STUDIO_OWNER_CREDENTIAL);}catch{throw err(503,'Studio sign-in needs configuration.','credential_format');}
+  let c;
+  if(hasSplitCredential(e)){
+    // An incomplete split configuration must never silently fall back to older credentials.
+    if(!e.STUDIO_OWNER_EMAIL||!e.STUDIO_OWNER_PASSWORD)throw err(503,'Studio sign-in needs configuration.','credential_missing');
+    c={email:e.STUDIO_OWNER_EMAIL,password:e.STUDIO_OWNER_PASSWORD};
+  }else{
+    if(!e.STUDIO_OWNER_CREDENTIAL){if(e.STUDIO_AUTH_REQUIRED==='true')throw err(503,'Studio sign-in needs configuration.','credential_missing');return null;}
+    try{c=JSON.parse(e.STUDIO_OWNER_CREDENTIAL);}catch{throw err(503,'Studio sign-in needs configuration.','credential_format');}
+  }
   if(!c||typeof c.email!=='string'||!/^\S+@\S+\.\S+$/.test(c.email.trim())||c.email.length>254||typeof c.password!=='string'||c.password.length<20||c.password.length>256)throw err(503,'Studio sign-in needs configuration.','credential_format');
   if(!e.STUDIO_AUTH_DB?.prepare)throw err(503,'Studio sign-in needs configuration.','database_binding_missing');
   return{email:c.email.trim().toLowerCase(),password:c.password};
@@ -24,7 +32,7 @@ function cookieToken(r){
   const v=matches[0].slice(COOKIE.length+1);return /^[a-f0-9]{64}$/.test(v)?v:null;
 }
 function sessionCookie(token='',age=0){return COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;}
-export function independentConfigured(e){return Boolean(e.STUDIO_OWNER_CREDENTIAL||e.STUDIO_AUTH_REQUIRED==='true');}
+export function independentConfigured(e){return hasSplitCredential(e)||Boolean(e.STUDIO_OWNER_CREDENTIAL||e.STUDIO_AUTH_REQUIRED==='true');}
 export async function ownerSession(e,r){
   const c=creds(e);if(!c)return null;
   const token=cookieToken(r);if(!token)return null;

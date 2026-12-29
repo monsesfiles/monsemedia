@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 const code=fs.readFileSync(new URL('../../cloudflare/studio-auth.js',import.meta.url),'utf8');
-const {studioAuth,ownerSession}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const {studioAuth,ownerSession,independentConfigured}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const origin='https://monsemedia.pages.dev',email='owner@example.test',password='synthetic-unique-password-for-tests';
 function fixture(){
  const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(new URL('../../cloudflare/d1/003-studio-auth.sql',import.meta.url),'utf8'));
@@ -56,5 +56,29 @@ test('read-only setup probe safely distinguishes missing binding, invalid secret
  const {request,env}=fixture();
  for(const [cfg,expected] of [[{STUDIO_AUTH_REQUIRED:'true'},'credential_missing'],[{...env,STUDIO_OWNER_CREDENTIAL:'broken-json'},'credential_format'],[{...env,STUDIO_OWNER_CREDENTIAL:'null'},'credential_format'],[{...env,STUDIO_OWNER_CREDENTIAL:JSON.stringify({email:'a@example.test',password:'short'})},'credential_format'],[{...env,STUDIO_AUTH_DB:undefined},'database_binding_missing'],[{...env,STUDIO_AUTH_DB:{prepare(){throw Error('private upstream detail')}}},'database_unavailable']]){
    const response=await studioAuth({request:request(null),env:cfg});assert.equal(response.status,503);const result=await response.json();assert.equal(result.code,expected);assert.ok(!JSON.stringify(result).includes('private upstream detail'));assert.ok(!JSON.stringify(result).includes('broken-json'));
+ }
+});
+
+
+test('separate email and password take precedence over malformed JSON and permit literal punctuation',async()=>{
+ const f=fixture();
+ const rawPassword=String.raw`synthetic "quoted" \ unique password`;
+ Object.assign(f.env,{STUDIO_OWNER_CREDENTIAL:'malformed',STUDIO_OWNER_EMAIL:' OWNER@example.test ',STUDIO_OWNER_PASSWORD:rawPassword});
+ const status=await f.run(null);assert.equal(status.status,200);assert.equal((await status.json()).mode,'independent');
+ const rejected=await f.run({action:'login',email,password});assert.equal(rejected.status,401);
+ const ok=await f.run({action:'login',email,password:rawPassword});assert.equal(ok.status,200);
+ const cookie=ok.headers.get('Set-Cookie').split(';')[0];assert.ok(await ownerSession(f.env,f.request(null,cookie)));
+ assert(!JSON.stringify(f.db.prepare('SELECT * FROM studio_auth_sessions').get()).includes(rawPassword));
+ f.env.STUDIO_OWNER_PASSWORD+='!';assert.equal(await ownerSession(f.env,f.request(null,cookie)),null);
+});
+
+test('partial, empty or invalid separate credentials never fall back or reveal configured values',async()=>{
+ for(const vars of [{STUDIO_OWNER_EMAIL:email},{STUDIO_OWNER_PASSWORD:password},{STUDIO_OWNER_EMAIL:email,STUDIO_OWNER_PASSWORD:''},{STUDIO_OWNER_EMAIL:email,STUDIO_OWNER_PASSWORD:'too-short'},{STUDIO_OWNER_EMAIL:'not-an-email',STUDIO_OWNER_PASSWORD:password}]){
+  const f=fixture();Object.assign(f.env,vars);assert.equal(independentConfigured(f.env),true);
+  const r=await f.run({action:'login',email,password});assert.equal(r.status,503);
+  const body=await r.text();assert(!body.includes(email)&&!body.includes(password));
+  const status=await f.run(null);assert.equal(status.status,503);
+  const statusBody=await status.text();assert.match(statusBody,/credential_(format|missing)/);assert(!statusBody.includes(email)&&!statusBody.includes(password));
+  assert.equal(f.db.prepare('SELECT count(*) AS n FROM studio_auth_sessions').get().n,0);
  }
 });
