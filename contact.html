@@ -217,6 +217,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 @media(prefers-reduced-motion:reduce){body.contact-page .contact-story-track{transition:none}}
 </style>
 <script src="gallery-print-request.js?v=1" defer></script>
+    <link rel="stylesheet" href="contact-guided.css?v=20261229-1">
 </head>
 
 
@@ -279,6 +280,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                     from you. Tell me about your vision and
                     let's bring your ideas to life.
                 </p>
+                <a class="mq-hero-link" href="#contact" data-no-translate data-mq-en="START YOUR QUOTE" data-mq-es="INICIA TU COTIZACIÓN">START YOUR QUOTE</a>
 
             </div>
 
@@ -303,10 +305,10 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 
             <div class="contact-form-column">
 
-                <h2>SEND A MESSAGE.</h2>
+                <h2 data-no-translate data-mq-en="START YOUR PROJECT." data-mq-es="COMIENZA TU PROYECTO.">START YOUR PROJECT.</h2>
 
                 <p class="contact-subheading">
-                    TELL ME ABOUT YOUR PROJECT
+                    <span data-no-translate data-mq-en="TELL ME ABOUT YOUR PROJECT" data-mq-es="CUÉNTAME SOBRE TU PROYECTO">TELL ME ABOUT YOUR PROJECT</span>
                 </p>
 
 
@@ -332,24 +334,18 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         <button type="button" id="mq-quote-tab" aria-pressed="true" data-mq-en="BUILD A QUOTE" data-mq-es="COTIZAR PROYECTO">BUILD A QUOTE</button>
                         <button type="button" id="mq-message-tab" aria-pressed="false" data-mq-en="SEND A MESSAGE" data-mq-es="ENVIAR MENSAJE">SEND A MESSAGE</button>
                     </div>
-                    <div class="mq-steps" id="mq-steps" hidden data-no-translate>
-                        <span id="mq-step-one" aria-current="step"><b>1</b><span data-mq-en="Your project" data-mq-es="Tu proyecto">Your project</span></span>
-                        <i aria-hidden="true"></i>
-                        <span id="mq-step-two"><b>2</b><span data-mq-en="Your details" data-mq-es="Tus datos">Your details</span></span>
+                    <div class="mq-steps" id="mq-steps" hidden data-no-translate role="group" aria-label="Quote progress">
+                        <span id="mq-step-one" aria-current="step"><b>1</b><span data-mq-en="Service" data-mq-es="Servicio">Service</span></span>
+                        <span id="mq-step-two"><b>2</b><span data-mq-en="Customize" data-mq-es="Personalizar">Customize</span></span>
+                        <span id="mq-step-three"><b>3</b><span data-mq-en="Session" data-mq-es="Sesión">Session</span></span>
+                        <span id="mq-step-four"><b>4</b><span data-mq-en="Review" data-mq-es="Revisar">Review</span></span>
+                    </div>
+                    <div id="mq-stage-heading" hidden data-no-translate tabindex="-1">
+                        <h3 id="mq-stage-title"></h3>
+                        <p id="mq-stage-description"></p>
                     </div>
                     <input type="hidden" id="mq-message-payload" name="message" disabled>
 
-                    <div class="contact-identity-fields">
-                        <div class="contact-field">
-                            <label for="contact-name">YOUR NAME *</label>
-                            <input type="text" id="contact-name" name="name" placeholder="Your full name" maxlength="120" autocomplete="name" required>
-                        </div>
-                        <div class="contact-field">
-                            <label for="contact-email">YOUR EMAIL *</label>
-                            <input type="email" id="contact-email" name="email" placeholder="Your email address" maxlength="254" autocomplete="email" required>
-                        </div>
-                    </div>
-                    
                     <fieldset class="contact-service-fieldset">
                         <legend>PROJECT TYPE *</legend>
                         <div class="contact-service-grid">
@@ -377,10 +373,11 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                     </fieldset>
                     
                     <div class="mq-project" id="mq-project" hidden data-no-translate>
-                        <div class="mq-field">
+                        <div class="mq-field" id="mq-category-field">
                             <label for="mq-category" data-mq-en="WHAT KIND OF PROJECT?" data-mq-es="¿QUÉ TIPO DE PROYECTO?">WHAT KIND OF PROJECT?</label>
                             <select id="mq-category" name="event_type" disabled></select>
                         </div>
+                        <div class="mq-customize" id="mq-customize">
                         <div class="mq-two mq-hourly" id="mq-hourly">
                             <div class="mq-field">
                                 <label for="mq-hours" data-mq-en="COVERAGE DURATION" data-mq-es="DURACIÓN DE COBERTURA">COVERAGE DURATION</label>
@@ -493,12 +490,25 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                             <p class="mq-details-note" data-mq-en="This amount is included in your starting estimate. Storage needs are confirmed before booking." data-mq-es="Este importe se incluye en tu precio inicial estimado. La capacidad necesaria se confirma antes de reservar.">This amount is included in your starting estimate. Storage needs are confirmed before booking.</p>
                         </section>
                         </div>
+                        </div>
                     </div>
                     <div class="mq-details" id="mq-details" hidden data-no-translate>
+                        <div class="mq-field">
+                            <label for="mq-date-mode" data-mq-en="WHEN ARE YOU PLANNING YOUR PROJECT?" data-mq-es="¿CUÁNDO PLANEAS TU PROYECTO?">WHEN ARE YOU PLANNING YOUR PROJECT?</label>
+                            <select id="mq-date-mode" disabled>
+                                <option value="exact" data-mq-en="I have a date in mind" data-mq-es="Tengo una fecha en mente">I have a date in mind</option>
+                                <option value="month" data-mq-en="I know the approximate month" data-mq-es="Sé el mes aproximado">I know the approximate month</option>
+                                <option value="flexible" selected data-mq-en="I’m flexible / not sure yet" data-mq-es="Tengo flexibilidad / aún no lo sé">I’m flexible / not sure yet</option>
+                            </select>
+                        </div>
                         <div class="mq-two">
-                            <div class="mq-field">
+                            <div class="mq-field" id="mq-date-field" hidden>
                                 <label for="mq-date" data-mq-en="PREFERRED DATE (OPTIONAL)" data-mq-es="FECHA PREFERIDA (OPCIONAL)">PREFERRED DATE (OPTIONAL)</label>
                                 <input type="date" id="mq-date" name="event_date" disabled>
+                            </div>
+                            <div class="mq-field" id="mq-month-field" hidden>
+                                <label for="mq-month" data-mq-en="PREFERRED MONTH" data-mq-es="MES PREFERIDO">PREFERRED MONTH</label>
+                                <input type="month" id="mq-month" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" maxlength="7" disabled>
                             </div>
                             <div class="mq-field">
                                 <label for="mq-time" data-mq-en="PREFERRED TIME (OPTIONAL)" data-mq-es="HORA PREFERIDA (OPCIONAL)">PREFERRED TIME (OPTIONAL)</label>
@@ -521,6 +531,21 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         </div>
                     </div>
 
+                    <section id="mq-review" class="mq-review" hidden data-no-translate aria-label="Quote details">
+                        <dl id="mq-review-lines"></dl>
+                        <p class="mq-details-note" data-mq-en="No payment is due now. Monsé will review your request and confirm availability and final pricing." data-mq-es="No se requiere pago ahora. Monsé revisará tu solicitud y confirmará la disponibilidad y el precio final.">No payment is due now. Monsé will review your request and confirm availability and final pricing.</p>
+                    </section>
+                    <div class="contact-identity-fields">
+                        <div class="contact-field">
+                            <label for="contact-name">YOUR NAME *</label>
+                            <input type="text" id="contact-name" name="name" placeholder="Your full name" maxlength="120" autocomplete="name" required>
+                        </div>
+                        <div class="contact-field">
+                            <label for="contact-email">YOUR EMAIL *</label>
+                            <input type="email" id="contact-email" name="email" placeholder="Your email address" maxlength="254" autocomplete="email" required>
+                        </div>
+                    </div>
+                    
                     <!-- PROJECT MESSAGE -->
                     <div class="mq-message" id="mq-message">
 
@@ -546,11 +571,12 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         <span class="mq-dock-label"><span data-mq-en="ESTIMATED TOTAL" data-mq-es="TOTAL ESTIMADO">ESTIMATED TOTAL</span><small data-mq-en="View breakdown" data-mq-es="Ver desglose">View breakdown</small></span>
                         <strong id="mq-dock-value">$100+</strong>
                     </button>
-                    <button type="button" class="contact-submit mq-next" id="mq-next" hidden data-no-translate data-mq-en="CONTINUE TO YOUR DETAILS →" data-mq-es="CONTINUAR A TUS DATOS →">CONTINUE TO YOUR DETAILS →</button>
+
 
                     <!-- SEND MESSAGE BUTTON -->
                     <div class="mq-actions" id="mq-actions">
                         <button class="mq-back" type="button" id="mq-back" hidden data-no-translate data-mq-en="← Back" data-mq-es="← Atrás">← Back</button>
+                        <button type="button" class="contact-submit mq-next" id="mq-next" hidden data-no-translate>CONTINUE</button>
 
                     <button
                         type="submit"
@@ -1257,6 +1283,8 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         const otherExtras = inquiry.extras.filter(extra => !priced[extra]);
         lines.push("Other add-ons (individually quoted): " + (otherExtras.join(", ") || "None selected"));
         if (inquiry.date) lines.push("Preferred date: " + inquiry.date);
+        else if (inquiry.preferredMonth) lines.push("Preferred month: " + inquiry.preferredMonth + " (approximate; date to be confirmed)");
+        else if (inquiry.dateMode === "flexible") lines.push("Date preference: Flexible / not yet decided");
         if (inquiry.time) lines.push("Preferred time: " + inquiry.time + " (Amarillo, Central Time)");
         if (inquiry.location) lines.push("Preferred location: " + inquiry.location);
         if (inquiry.inspiration) lines.push("Inspiration link: " + inquiry.inspiration);
@@ -1517,6 +1545,19 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 element.placeholder = tr(element.dataset.mqPlaceholderEn, element.dataset.mqPlaceholderEs);
             });
             id("mq-tabs").setAttribute("aria-label", tr("Inquiry type","Tipo de consulta"));
+            id("mq-steps").setAttribute("aria-label", tr("Quote progress","Progreso de cotización"));
+            id("mq-review").setAttribute("aria-label", tr("Quote details","Detalles de cotización"));
+            const headings = [
+                ["What are we creating?", "¿Qué vamos a crear?", "Choose a service and project type.", "Elige un servicio y tipo de proyecto."],
+                ["Make it yours.", "Hazlo tuyo.", "Choose coverage and only the extras you need.", "Elige la cobertura y solo los adicionales que necesites."],
+                ["Let’s plan the details.", "Planeemos los detalles.", "Share your preferred timing, location and inspiration.", "Comparte tus preferencias de fecha, lugar e inspiración."],
+                ["Review your request.", "Revisa tu solicitud.", "Check your selections and tell me how to reach you.", "Revisa tus selecciones y dime cómo contactarte."]
+            ];
+            const heading = headings[stage - 1];
+            id("mq-stage-title").textContent = tr(heading[0],heading[1]);
+            id("mq-stage-description").textContent = tr(heading[2],heading[3]);
+            const nextLabels = [["CONTINUE TO CUSTOMIZE","CONTINUAR A PERSONALIZAR"],["CONTINUE TO SESSION","CONTINUAR A SESIÓN"],["REVIEW MY REQUEST","REVISAR MI SOLICITUD"]];
+            if (stage < 4) id("mq-next").textContent = pair(nextLabels[stage-1]);
             messageLabel.textContent = mode === "quote" ? tr("YOUR VISION (OPTIONAL)","TU VISIÓN (OPCIONAL)") : tr("YOUR MESSAGE *","TU MENSAJE *");
             textarea.placeholder = tr("Tell me about your vision, timeline, and what you're looking to create.",
                 "Cuéntame sobre tu visión, tus fechas y lo que deseas crear.");
@@ -1645,7 +1686,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             const formRect = form.getBoundingClientRect();
             const compactRect = compact.getBoundingClientRect();
             const keyboardVisible = window.innerHeight - viewportHeight > 120;
-            const show = mode === "quote" && stage === 1 && window.matchMedia("(max-width:760px)").matches
+            const show = mode === "quote" && stage < 4 && window.matchMedia("(max-width:760px)").matches
                 && !keyboardVisible && formRect.top < viewportHeight - 90 && formRect.bottom > 110
                 && compactRect.top > viewportHeight - 85;
             dock.hidden = !show;
@@ -1738,25 +1779,79 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-summary-hours").textContent = duration + tr(duration === 1 ? " hour" : " hours",duration === 1 ? " hora" : " horas");
             const count = chosenExtras().length+(id("mq-private-project").checked?1:0);
             id("mq-summary-addons").textContent = count ? count + tr(" selected"," seleccionados") : tr("None selected","Ninguno");
+            if (stage === 4) renderReview();
+        }
+        function datePreference() {
+            const dateMode = id("mq-date-mode").value;
+            return {
+                dateMode,
+                date: dateMode === "exact" ? id("mq-date").value : "",
+                preferredMonth: dateMode === "month" ? id("mq-month").value : ""
+            };
+        }
+        function syncDateFields() {
+            const quote = mode === "quote";
+            const { dateMode } = datePreference();
+            id("mq-date-field").hidden = dateMode !== "exact";
+            id("mq-month-field").hidden = dateMode !== "month";
+            id("mq-date").disabled = !quote || dateMode !== "exact";
+            id("mq-month").disabled = !quote || dateMode !== "month";
+            id("mq-month").required = quote && dateMode === "month";
+        }
+        function renderReview() {
+            const {date, preferredMonth} = datePreference();
+            const item = serviceCatalog[service()];
+            const chosen = chosenExtras().map(name => pair(item.extras.find(extra => extra[0] === name) || [name,name]));
+            if (id("mq-private-project").checked) chosen.push(tr("Private project","Proyecto privado"));
+            const rows = [
+                [tr("Service","Servicio"), id("mq-summary-service").textContent],
+                [tr("Project","Proyecto"), id("mq-summary-category").textContent]
+            ];
+            if (item.hourly) rows.push([tr("Coverage / people","Cobertura / personas"), id("mq-summary-hours").textContent + " · " + people.selectedOptions[0].textContent]);
+            rows.push([tr("Add-ons","Adicionales"), chosen.join(", ") || tr("None","Ninguno")]);
+            for (const key of ["locations","delivery","second","prints","usb"]) {
+                const row = id("mq-summary-" + key);
+                if (!row.hidden) rows.push([row.querySelector("span").textContent, row.querySelector("strong").textContent]);
+            }
+            rows.push([tr("Preferred timing","Fecha preferida"), date || (preferredMonth ? preferredMonth + tr(" (approximate)"," (aproximado)") : tr("To be confirmed","Por confirmar"))]);
+            if (id("mq-time").value) rows.push([tr("Time","Hora"), id("mq-time").selectedOptions[0].textContent]);
+            if (id("mq-location").value.trim()) rows.push([tr("Location","Lugar"), id("mq-location").value.trim()]);
+            if (id("mq-pinterest").value.trim()) rows.push([tr("Inspiration","Inspiración"), id("mq-pinterest").value.trim()]);
+            id("mq-review-lines").replaceChildren(...rows.map(([label,value]) => {
+                const line = document.createElement("div"), term = document.createElement("dt"), detail = document.createElement("dd");
+                term.textContent = label;
+                detail.textContent = value;
+                line.append(term,detail);
+                return line;
+            }));
         }
         function sync() {
             const quote = mode === "quote";
             if (quote && !service()) radios[0].checked = true;
             if (quote) populate();
-            const project = quote && stage === 1;
-            const information = quote && stage === 2;
+            const serviceStep = quote && stage === 1;
+            const customize = quote && stage === 2;
+            const session = quote && stage === 3;
+            const review = quote && stage === 4;
+            form.dataset.quoteStage = quote ? String(stage) : "message";
             id("mq-quote-tab").setAttribute("aria-pressed", String(quote));
             id("mq-message-tab").setAttribute("aria-pressed", String(!quote));
             id("mq-steps").hidden = !quote;
-            id("mq-step-one").toggleAttribute("aria-current", project);
-            id("mq-step-two").toggleAttribute("aria-current", information);
-            if (project) id("mq-step-one").setAttribute("aria-current","step");
-            if (information) id("mq-step-two").setAttribute("aria-current","step");
-            identity.hidden = project;
-            identity.querySelectorAll("input").forEach(input => input.disabled = project);
-            serviceFields.hidden = information;
-            id("mq-project").hidden = !project;
-            id("mq-details").hidden = !information;
+            id("mq-stage-heading").hidden = !quote;
+            ["one","two","three","four"].forEach((name,index) => {
+                const step = id("mq-step-" + name);
+                step.removeAttribute("aria-current");
+                if (index + 1 === stage) step.setAttribute("aria-current","step");
+                step.dataset.complete = String(index + 1 < stage);
+            });
+            identity.hidden = quote && !review;
+            identity.querySelectorAll("input").forEach(input => input.disabled = identity.hidden);
+            serviceFields.hidden = quote && !serviceStep;
+            id("mq-project").hidden = !serviceStep && !customize;
+            id("mq-category-field").hidden = !serviceStep;
+            id("mq-customize").hidden = !customize;
+            id("mq-details").hidden = !session;
+            id("mq-review").hidden = !review;
             id("mq-hourly").hidden = !serviceCatalog[service()]?.hourly;
             category.disabled = !quote;
             hours.disabled = !quote || !serviceCatalog[service()]?.hourly;
@@ -1764,28 +1859,39 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             extras.querySelectorAll("input").forEach(input => input.disabled = !quote);
             id("mq-private-project").disabled = !quote;
             details.querySelectorAll("input,select").forEach(input => input.disabled = !quote);
-            id("mq-message").hidden = project;
-            textarea.disabled = project;
+            syncDateFields();
+            id("mq-message").hidden = quote && !review;
+            textarea.disabled = quote && !review;
             textarea.required = !quote;
             textarea.maxLength = quote ? 3000 : 5000;
             textarea.name = quote ? "quote_vision" : "message";
             payload.disabled = !quote;
             if (!quote) payload.value = "";
             subject.value = quote ? "New Monse Media Quote Request" : normalSubject;
-            id("mq-next").hidden = !project;
-            id("mq-actions").hidden = project;
-            id("mq-back").hidden = !information;
+            id("mq-next").hidden = !quote || review;
+            id("mq-back").hidden = !quote || serviceStep;
+            submit.hidden = quote && !review;
             id("mq-estimate").hidden = !quote;
             id("mq-compact").hidden = !quote;
             localize();
             updateEstimate();
         }
-        function goToDetails() {
-            if (submit.disabled || !serviceCatalog[service()]) return;
-            if (!validatePrintRows()) return;
-            stage = 2;
+        function focusStage() {
+            id("mq-stage-heading").focus({preventScroll:true});
+            id("mq-steps").scrollIntoView({block:"start",behavior:"auto"});
+        }
+        function nextStage() {
+            if (submit.disabled || !serviceCatalog[service()] || stage >= 4) return;
+            if (stage === 2 && !validatePrintRows()) return;
+            if (stage === 3) {
+                for (const field of details.querySelectorAll("input,select")) {
+                    if (field.disabled) continue;
+                    if (!field.reportValidity()) return;
+                }
+            }
+            stage++;
             sync();
-            id("contact-name").focus();
+            focusStage();
         }
         function setMode(next) {
             if (submit.disabled) return;
@@ -1795,12 +1901,14 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         }
         id("mq-quote-tab").addEventListener("click", () => setMode("quote"));
         id("mq-message-tab").addEventListener("click", () => setMode("message"));
-        id("mq-next").addEventListener("click", goToDetails);
+        id("mq-next").addEventListener("click", nextStage);
+        id("mq-date-mode").addEventListener("change", syncDateFields);
         id("mq-back").addEventListener("click", () => {
             if (submit.disabled) return;
-            stage = 1;
+            if (stage <= 1) return;
+            stage--;
             sync();
-            radios.find(input => input.checked)?.focus();
+            focusStage();
         });
         radios.forEach(input => input.addEventListener("change", () => {
             if (mode === "quote") sync();
@@ -1815,19 +1923,19 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         printList.addEventListener("change", updateEstimate);
 
         form.addEventListener("keydown", event => {
-            if (mode === "quote" && stage === 1 && event.key === "Enter" && event.target.matches("input[type=number]")) {
+            if (mode === "quote" && stage < 4 && event.key === "Enter" && event.target.matches("input:not([type=radio]):not([type=checkbox])")) {
                 event.preventDefault();
-                goToDetails();
+                nextStage();
             }
         });
 
         // Capture before booking.js collects FormData; never send a second request.
         form.addEventListener("submit", event => {
             if (mode !== "quote") return;
-            if (stage === 1) {
+            if (stage < 4) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                goToDetails();
+                nextStage();
                 return;
             }
             payload.value = quoteText({
@@ -1842,7 +1950,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 second: selectedSecond(),
                 prints: selectedPrintQuantities(),
                 privateProject:id("mq-private-project").checked,
-                date: id("mq-date").value,
+                ...datePreference(),
                 time: id("mq-time").value,
                 location: id("mq-location").value.trim(),
                 inspiration: id("mq-pinterest").value.trim(),

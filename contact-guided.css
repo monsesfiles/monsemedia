@@ -1,0 +1,52 @@
+/* Guided contact experience: four short stages, original palette and calculator. */
+body.contact-page .contact-form [hidden] { display:none!important; }
+body.contact-page .contact-main { grid-template-columns:minmax(0,1.25fr) minmax(0,0.85fr);gap:clamp(30px,5vw,76px); }
+body.contact-page .contact-form { gap:20px; }
+.contact-page .mq-tabs { border:1px solid #71333e; border-radius:9px; padding:4px;gap:4px;background:#10090b; }
+.contact-page .mq-tabs button { border:0;border-radius:6px;letter-spacing:.06em; }
+.contact-page .mq-tabs button[aria-pressed=true] { background:#441b22;color:#fff;box-shadow:inset 0 0 0 1px #a85963; }
+.contact-page .mq-steps { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:6px;scroll-margin-top:110px; }
+.contact-page .mq-steps>span { display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:6px 0 10px; border-bottom:2px solid #55323a;text-align:center; }
+.contact-page .mq-steps>span>span { white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.3;justify-content:center; }
+.contact-page .mq-steps>[aria-current=step] { border-color:#ff7775; }
+.contact-page .mq-steps>[data-complete=true] { border-color:#ad646c;color:#e6c6cb; }
+.contact-page .mq-steps>[data-complete=true] b { border-color:#ad646c;color:#f6dce0; }
+.contact-page #mq-stage-heading { display:grid;gap:6px;outline:none; }
+.contact-page #mq-stage-heading h3 { margin:0;font:500 clamp(22px,2.5vw,32px)/1.2 Raleway,Arial,sans-serif;letter-spacing:-.035em;color:#fff; }
+.contact-page #mq-stage-description { margin:0;color:#d6b7bd;font:400 13px/1.6 Raleway,Arial,sans-serif; }
+.contact-page .mq-customize { display:grid;gap:18px;min-width:0; }
+.contact-page .mq-review { border:1px solid #71333e;border-radius:10px;padding:16px;background:#150b0f;display:grid;gap:15px;min-width:0; }
+.contact-page .mq-review dl { margin:0;display:grid;gap:10px; }
+.contact-page .mq-review dl>div { display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1fr);gap:12px;align-items:start; }
+.contact-page .mq-review dt,.contact-page .mq-review dd { margin:0;font:400 13px/1.5 Raleway,Arial,sans-serif;overflow-wrap:anywhere; }
+.contact-page .mq-review dt { color:#d6b7bd; }
+.contact-page .mq-review dd { color:#fff;font-weight:600;text-align:right; }
+.contact-page .mq-actions { display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px; }
+.contact-page .mq-actions .contact-submit { grid-column:2;margin:0;min-width:0; }
+.contact-page .mq-actions .mq-back[hidden]~.contact-submit { grid-column:1/-1; }
+.contact-page .mq-actions .mq-next:after { content:"→"; }
+.contact-page .mq-details input[type=month] { color-scheme:dark;min-width:0; }
+.contact-page .mq-compact:not([hidden]) { display:flex; }
+@media(min-width:761px) {
+  .contact-page .contact-info-column { min-width:0; }
+  .contact-page .mq-compact:not([hidden]) { display:flex; }
+  .contact-page .mq-compact .mq-priced-compact,.contact-page .mq-compact .mq-usb-compact { display:none; }
+}
+@media(max-width:760px) {
+ body.contact-page .contact-main { grid-template-columns:minmax(0,1fr);gap:36px; }
+ body.contact-page .contact-form { gap:17px; }
+ .contact-page .mq-actions .contact-submit { font-size:11px;letter-spacing:.07em;padding-left:12px; }
+ .contact-page .mq-steps { scroll-margin-top:85px; }
+ .contact-page .mq-steps>span>span { font-size:10px; }
+ .contact-page .mq-details input,.contact-page .mq-details select { scroll-margin-bottom:94px; }
+}
+@media(max-width:390px) {
+ .contact-page .mq-steps { gap:4px; }
+ .contact-page .mq-steps>span>span { font-size:10px; }
+ .contact-page .mq-actions .mq-back { padding-inline:10px; }
+ .contact-page .mq-review { padding:12px; }
+}
+.contact-page .mq-hero-link { display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:18px;padding:12px 22px;border:1px solid #ac5b65;border-radius:7px;background:#711017;color:#fff;text-decoration:none;font:600 11px/1.4 Raleway,Arial,sans-serif;letter-spacing:.13em; }
+.contact-page .mq-hero-link:hover { background:#8b1015;border-color:#ff7775; }
+.contact-page .mq-hero-link:focus-visible { outline:2px solid #ff7775;outline-offset:4px; }
+.contact-page #contact { scroll-margin-top:88px; }
