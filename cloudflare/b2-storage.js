@@ -12,14 +12,17 @@ function trusted(value){
  if(url.protocol!=='https:'||url.username||url.password||url.port||!url.hostname.endsWith('.backblazeb2.com'))fail(502,'Untrusted Backblaze endpoint.');
  return url;
 }
+const keyId=e=>e.B2_APPLICATION_KEY_ID||e.B2_KEY_ID;
+const credentialsConfigured=e=>Boolean(keyId(e)&&e.B2_APPLICATION_KEY&&e.B2_BUCKET_NAME);
 function configured(e){
- return Boolean(e.B2_APPLICATION_KEY_ID&&e.B2_APPLICATION_KEY&&e.B2_BUCKET_ID&&e.B2_BUCKET_NAME&&e.B2_QUOTA);
+ return Boolean(credentialsConfigured(e)&&e.B2_QUOTA?.prepare);
 }
 export const b2Configured=configured;
 function makeError(r){return Object.assign(new Error(r.status===429?'Backblaze request limit reached. Please try again later.':'Backblaze storage request failed.'),{status:r.status===429?429:502,upstreamStatus:r.status});}
 let cachedAuth;
-export function createB2(e,fetcher=fetch){
- if(!configured(e))fail(503,'Backblaze storage is not configured.');
+export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
+ if(!credentialsConfigured(e)||(!diagnostic&&!configured(e)))fail(503,'Backblaze storage is not configured.');
+ let bucketId=e.B2_BUCKET_ID;
  const q=e.B2_QUOTA;
  const first=(sql,...args)=>q.prepare(sql).bind(...args).first();
  const run=(sql,...args)=>q.prepare(sql).bind(...args).run();
@@ -27,15 +30,17 @@ export function createB2(e,fetcher=fetch){
  async function request(url,options={}){let r;try{r=await fetcher(url,{...options,redirect:'manual'});}catch{fail(502,'Backblaze could not be reached.');}if(r.status>=300&&r.status<400)fail(502,'Unexpected Backblaze redirect.');return r;}
  async function auth(){
   const now=Date.now();
-  if(fetcher===fetch&&cachedAuth?.id===e.B2_APPLICATION_KEY_ID&&cachedAuth?.key===e.B2_APPLICATION_KEY&&cachedAuth?.bucket===e.B2_BUCKET_ID&&cachedAuth.expires>now)return cachedAuth.data;
-  const r=await request('https://api.backblazeb2.com/b2api/v4/b2_authorize_account',{headers:{Authorization:'Basic '+btoa(e.B2_APPLICATION_KEY_ID+':'+e.B2_APPLICATION_KEY)}});
+  if(fetcher===fetch&&cachedAuth?.id===keyId(e)&&cachedAuth?.key===e.B2_APPLICATION_KEY&&cachedAuth?.bucket===e.B2_BUCKET_ID&&cachedAuth.name===e.B2_BUCKET_NAME&&cachedAuth.endpoint===e.B2_ENDPOINT&&cachedAuth.expires>now){bucketId=cachedAuth.data.bucketId;return cachedAuth.data;}
+  const r=await request('https://api.backblazeb2.com/b2api/v4/b2_authorize_account',{headers:{Authorization:'Basic '+btoa(keyId(e)+':'+e.B2_APPLICATION_KEY)}});
   if(!r.ok)throw makeError(r);
   const b=await r.json(),s=b.apiInfo?.storageApi,a=s?.allowed;
-  if(!s||!b.authorizationToken||!Array.isArray(a?.buckets)||a.buckets.length!==1||a.buckets[0].id!==e.B2_BUCKET_ID||a.buckets[0].name!==e.B2_BUCKET_NAME||a.namePrefix||!['listBuckets','listFiles','readFiles','writeFiles','deleteFiles'].every(c=>a.capabilities?.includes(c)))fail(503,'Use a standard key restricted to this one dedicated Backblaze bucket.');
+  if(!s||!b.authorizationToken||!Array.isArray(a?.buckets)||a.buckets.length!==1||!a.buckets[0].id||(e.B2_BUCKET_ID&&a.buckets[0].id!==e.B2_BUCKET_ID)||a.buckets[0].name!==e.B2_BUCKET_NAME||a.namePrefix||!['listBuckets','listFiles','readFiles','writeFiles','deleteFiles'].every(c=>a.capabilities?.includes(c)))fail(503,'Use a standard key restricted to this one dedicated Backblaze bucket.');
   // Never accept a master key or key-management capability.
   if(a.capabilities.some(c=>['writeKeys','deleteKeys','writeBuckets','deleteBuckets'].includes(c)))fail(503,'Backblaze key permissions are too broad.');
-  const data={token:b.authorizationToken,api:trusted(s.apiUrl).origin,download:trusted(s.downloadUrl).origin,accountId:b.accountId};
-  if(fetcher===fetch)cachedAuth={id:e.B2_APPLICATION_KEY_ID,key:e.B2_APPLICATION_KEY,bucket:e.B2_BUCKET_ID,expires:now+3600000,data};
+  bucketId=a.buckets[0].id;
+  if(e.B2_ENDPOINT){const endpoint=String(e.B2_ENDPOINT).trim();const expected=trusted(endpoint.includes('://')?endpoint:'https://'+endpoint);if(expected.origin!==trusted(s.s3ApiUrl).origin||expected.pathname!=='/'||expected.search||expected.hash)fail(503,'Configured S3 endpoint does not match the Backblaze account.');}
+  const data={token:b.authorizationToken,api:trusted(s.apiUrl).origin,download:trusted(s.downloadUrl).origin,accountId:b.accountId,bucketId};
+  if(fetcher===fetch)cachedAuth={id:keyId(e),key:e.B2_APPLICATION_KEY,bucket:e.B2_BUCKET_ID,name:e.B2_BUCKET_NAME,endpoint:e.B2_ENDPOINT,expires:now+3600000,data};
   return data;
  }
  async function api(name,body,retry=true){
@@ -44,23 +49,27 @@ export function createB2(e,fetcher=fetch){
   if(!r.ok)throw makeError(r);return r.json();
  }
  async function verifyBucket(){
-  const a=await auth(),data=await api('b2_list_buckets',{accountId:a.accountId,bucketId:e.B2_BUCKET_ID});
-  if(!Array.isArray(data.buckets)||data.buckets.length!==1||data.buckets[0].bucketId!==e.B2_BUCKET_ID||data.buckets[0].bucketName!==e.B2_BUCKET_NAME||data.buckets[0].bucketType!=='allPrivate')fail(503,'Backblaze requires a dedicated private bucket.');
+  const a=await auth(),data=await api('b2_list_buckets',{accountId:a.accountId,bucketId});
+  if(!Array.isArray(data.buckets)||data.buckets.length!==1||data.buckets[0].bucketId!==bucketId||data.buckets[0].bucketName!==e.B2_BUCKET_NAME||data.buckets[0].bucketType!=='allPrivate')fail(503,'Backblaze requires a dedicated private bucket.');
+  return data.buckets[0];
  }
  async function ensureScope(){
-  let row=await first('SELECT bucket_id,bucket_name,reserved_bytes FROM monse_b2_scope WHERE id=1');if(row){if(row.bucket_id!==e.B2_BUCKET_ID||row.bucket_name!==e.B2_BUCKET_NAME)fail(503,'Quota ledger is bound to another bucket.');return row;}
+  if(!q?.prepare)fail(503,'Bind the dedicated B2_QUOTA D1 database before uploading.');
+  if(!bucketId)await auth();
+  let row=await first('SELECT bucket_id,bucket_name,reserved_bytes FROM monse_b2_scope WHERE id=1');if(row){if(row.bucket_id!==bucketId||row.bucket_name!==e.B2_BUCKET_NAME)fail(503,'Quota ledger is bound to another bucket.');return row;}
   await verifyBucket();
-  const existing=await api('b2_list_file_versions',{bucketId:e.B2_BUCKET_ID,maxFileCount:1});
+  const existing=await api('b2_list_file_versions',{bucketId,maxFileCount:1});
   if(existing.files?.length||existing.nextFileName)fail(503,'The B2 pilot requires a new empty dedicated bucket. No existing files will be adopted.');
-  await run('INSERT OR IGNORE INTO monse_b2_scope(id,bucket_id,bucket_name,reserved_bytes) VALUES(1,?,?,0)',e.B2_BUCKET_ID,e.B2_BUCKET_NAME);
+  await run('INSERT OR IGNORE INTO monse_b2_scope(id,bucket_id,bucket_name,reserved_bytes) VALUES(1,?,?,0)',bucketId,e.B2_BUCKET_NAME);
   row=await first('SELECT bucket_id,bucket_name,reserved_bytes FROM monse_b2_scope WHERE id=1');
-  if(!row||row.bucket_id!==e.B2_BUCKET_ID||row.bucket_name!==e.B2_BUCKET_NAME)fail(503,'Backblaze quota setup failed.');return row;
+  if(!row||row.bucket_id!==bucketId||row.bucket_name!==e.B2_BUCKET_NAME)fail(503,'Backblaze quota setup failed.');return row;
  }
  async function versions(key){
   if(!safeKey(key))fail(400,'Invalid private object key.');
+  await auth();
   let startFileName=key,startFileId,rows=[];
   do{
-   const r=await api('b2_list_file_versions',{bucketId:e.B2_BUCKET_ID,prefix:key,startFileName,...(startFileId?{startFileId}:{}),maxFileCount:1000});
+   const r=await api('b2_list_file_versions',{bucketId,prefix:key,startFileName,...(startFileId?{startFileId}:{}),maxFileCount:1000});
    rows.push(...(r.files||[]).filter(x=>x.fileName===key));
    if(rows.length>1000)fail(409,'Too many object versions; manual review required.');
    startFileName=r.nextFileName;startFileId=r.nextFileId;
@@ -91,7 +100,7 @@ export function createB2(e,fetcher=fetch){
   }
   const old=await getRecord(key);if(old)return existing(old);
   // Request the upload endpoint BEFORE reserving. No file is uploaded by this call.
-  const u=await api('b2_get_upload_url',{bucketId:e.B2_BUCKET_ID});
+  const u=await api('b2_get_upload_url',{bucketId});
   if(!u.authorizationToken||!u.uploadUrl)fail(502,'Backblaze upload endpoint is unavailable.');
   const target=trusted(u.uploadUrl).href,stamp=new Date().toISOString();
   let reserved;
@@ -118,7 +127,8 @@ export function createB2(e,fetcher=fetch){
  }
  async function list({prefix,limit=1000,cursor}){
   if(!PREFIX.test(prefix)||cursor&&!cursor.startsWith(prefix))fail(400,'Invalid private listing prefix.');
-  const r=await api('b2_list_file_names',{bucketId:e.B2_BUCKET_ID,prefix,maxFileCount:Math.min(1000,limit),...(cursor?{startFileName:cursor}:{})});
+  await auth();
+  const r=await api('b2_list_file_names',{bucketId,prefix,maxFileCount:Math.min(1000,limit),...(cursor?{startFileName:cursor}:{})});
   return{objects:(r.files||[]).filter(f=>f.action==='upload'&&safeKey(f.fileName)&&f.fileName.startsWith(prefix)).map(f=>({key:f.fileName,size:f.contentLength})),truncated:Boolean(r.nextFileName),cursor:r.nextFileName||undefined};
  }
  async function remove(keys){
@@ -138,5 +148,36 @@ export function createB2(e,fetcher=fetch){
  async function budget(){
   const row=await ensureScope(),reserved=Number(row.reserved_bytes);return{used:reserved,limit:CAP,remaining:Math.max(0,CAP-reserved)};
  }
- return{put,get,list,delete:remove,budget};
+ return{put,get,list,delete:remove,budget,verifyBucket};
+}
+
+// An owner-triggered synthetic test; never touches customer objects or enables routing.
+export async function testB2Connection(e,fetcher=fetch){
+ const result={connected:false,privateBucket:false,encrypted:null,quotaReady:false,uploaded:false,downloaded:false,deleted:false,routing:e.DELIVERY_B2_ROUTING==='true',writesEnabled:e.DELIVERY_B2_WRITES==='true',galleryConfigured:Boolean(configured(e)&&e.SUPABASE_SERVICE_ROLE_KEY&&typeof e.DELIVERY_SIGNING_SECRET==='string'&&e.DELIVERY_SIGNING_SECRET.length>=32)};
+ if(!credentialsConfigured(e))return {...result,message:'Missing Backblaze key ID, application key or bucket name in production settings.'};
+ let store;
+ try{
+  store=createB2(e,fetcher,{diagnostic:true});const bucket=await store.verifyBucket();
+  result.connected=true;result.privateBucket=true;
+  result.encrypted=bucket.defaultServerSideEncryption?.mode?bucket.defaultServerSideEncryption.mode==='SSE-B2':null;
+ }catch(error){return {...result,message:error.upstreamStatus===401?'Backblaze rejected the key. Check the key ID and application key.':error.status===503?error.message:'Could not verify the private bucket. Check the key permissions, endpoint and Backblaze service.'};}
+ if(!e.B2_QUOTA?.prepare)return {...result,message:'Private bucket verified. Bind and initialize the dedicated B2_QUOTA D1 database to test uploads safely.'};
+ try{
+  const schema=await e.B2_QUOTA.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name IN ('monse_b2_reserve_guard','monse_b2_reserve','monse_b2_release','monse_b2_immutable_reservation')").all();
+  if(schema.results?.length!==4)return {...result,message:'Private bucket verified. The quota database is missing its four required safety triggers.'};
+  const budget=await store.budget();result.quotaReady=true;result.budget=budget;
+ }catch{return {...result,message:'Private bucket verified, but the quota ledger could not be initialized or matched. No test file was uploaded.'};}
+ const key=crypto.randomUUID()+'/b2-'+crypto.randomUUID(),payload=new TextEncoder().encode('Monse Media private storage connection test').buffer;
+ if(result.budget.remaining<payload.byteLength)return {...result,message:'Private bucket verified, but the 8 GB reservation budget is full. No test file was uploaded.'};
+ try{
+  await store.put(key,payload,{});result.uploaded=true;
+  const object=await store.get(key);
+  if(!object||object.size!==payload.byteLength)throw Error('Read mismatch');
+  const bytes=new Uint8Array(await new Response(object.body).arrayBuffer());
+  result.downloaded=bytes.length===payload.byteLength&&bytes.every((b,i)=>b===new Uint8Array(payload)[i]);
+ }catch{/* Report only verified operations; no upstream identifiers or credentials. */}
+ finally{
+  try{await store.delete([key]);result.deleted=true;result.budget=await store.budget();}catch{/* An ambiguous write remains reserved; never reclaim bytes by guessing. */}
+ }
+ return {...result,message:result.uploaded&&result.downloaded&&result.deleted?'Private Backblaze upload, byte-for-byte download and cleanup verified. Gallery routing flags are unchanged.':result.deleted?'Private bucket verified, but the upload or read test failed. No test object remains.':'Test incomplete; cleanup could not be confirmed. The reservation is retained for safety. Review the quota ledger before retrying.'};
 }

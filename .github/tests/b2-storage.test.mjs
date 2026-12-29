@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 const source=fs.readFileSync(new URL('../../cloudflare/b2-storage.js',import.meta.url),'utf8');
 const schema=fs.readFileSync(new URL('../../cloudflare/d1/002-b2-quota.sql',import.meta.url),'utf8');
-const {createB2,CAP}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {createB2,CAP,testB2Connection}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const g='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002',key=g+'/b2-'+id,buffer=new Uint8Array([1,2,3]).buffer;
 function fixture(){
  const db=new DatabaseSync(':memory:');db.exec(schema);
- const d1={prepare(sql){const stmt=db.prepare(sql);return{bind(...args){return{first:async()=>stmt.get(...args)||null,run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
+ const d1={prepare(sql){const stmt=db.prepare(sql);return{all:async()=>({results:stmt.all()}),bind(...args){return{first:async()=>stmt.get(...args)||null,run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
  const bucket='synthetic-private-bucket',bucketId='sample123',data={files:[],uploads:0,deleted:0,dropResponse:false,public:false,broad:false,injectVersion:false};
  const env={B2_APPLICATION_KEY_ID:'synthetic-id',B2_APPLICATION_KEY:'synthetic-key',B2_BUCKET_ID:bucketId,B2_BUCKET_NAME:bucket,B2_QUOTA:d1};
  const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
@@ -66,3 +66,9 @@ test('scope initialization refuses public bucket, broad master permissions and n
 test('concurrent same-key attempts never create a second billed upload',async()=>{
  const f=fixture();await f.store.budget();await Promise.allSettled([f.store.put(key,buffer,{}),f.store.put(key,buffer,{})]);assert.equal(f.data.uploads,1);assert.equal((await f.store.budget()).used,3);
 });
+
+test('dashboard key alias and implicit restricted bucket ID work',async()=>{const f=fixture();const env={...f.env,B2_KEY_ID:f.env.B2_APPLICATION_KEY_ID};delete env.B2_APPLICATION_KEY_ID;delete env.B2_BUCKET_ID;const store=createB2(env,f.fetcher);assert.equal((await store.budget()).used,0);await store.put(key,buffer,{});assert.equal((await store.get(key)).size,3);await store.delete([key]);assert.equal((await store.budget()).used,0);});
+
+test('owner diagnostic verifies a private bucket without quota and never uploads',async()=>{const f=fixture();const env={...f.env,B2_QUOTA:undefined};const r=await testB2Connection(env,f.fetcher);assert.equal(r.connected,true);assert.equal(r.quotaReady,false);assert.equal(f.data.uploads,0);});
+test('owner diagnostic roundtrip cleans up only its synthetic object and preserves flags',async()=>{const f=fixture();const r=await testB2Connection(f.env,f.fetcher);assert.equal(r.connected,true);assert.equal(r.quotaReady,true);assert.equal(r.uploaded,true);assert.equal(r.downloaded,true);assert.equal(r.deleted,true);assert.equal(r.budget.used,0);assert.equal(r.writesEnabled,false);assert.equal(f.data.files.length,0);});
+test('owner diagnostic fails closed without quota triggers',async()=>{const f=fixture();f.db.exec('DROP TRIGGER monse_b2_reserve_guard');const r=await testB2Connection(f.env,f.fetcher);assert.equal(r.quotaReady,false);assert.equal(f.data.uploads,0);});

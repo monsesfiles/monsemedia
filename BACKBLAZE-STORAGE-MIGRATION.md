@@ -17,14 +17,17 @@ Pages project production bindings and variables:
 | Name | Type |
 |---|---|
 | B2_QUOTA | D1 binding for the dedicated quota database |
-| B2_APPLICATION_KEY_ID | encrypted secret |
+| B2_APPLICATION_KEY_ID or B2_KEY_ID | encrypted secret (existing canonical value takes precedence) |
 | B2_APPLICATION_KEY | encrypted secret |
-| B2_BUCKET_ID | variable |
+| B2_BUCKET_ID | optional variable; if absent, resolved from the single restricted key's authorized bucket |
 | B2_BUCKET_NAME | variable |
+| B2_ENDPOINT | optional S3 endpoint; if supplied, validated against the Native API authorization response |
 | SUPABASE_SERVICE_ROLE_KEY | encrypted secret; existing project server-side key |
 | DELIVERY_SIGNING_SECRET | encrypted secret; independent strong random secret of at least 32 characters |
 | DELIVERY_B2_ROUTING | variable; initially false |
 | DELIVERY_B2_WRITES | variable; initially false |
+
+In Studio Settings → Backblaze storage → Test connection, an authenticated same-origin POST verifies the bucket settings. With a dedicated initialized quota database and all four safety triggers, it uploads a tiny synthetic file, downloads and checks exact bytes, and deletes its version with quota reconciliation. It never changes routing or production write flags, moves client media, or removes records. If the provider rejects `listBuckets`, verify that the restricted key has that capability; never switch to an account-wide master key.
 
 Never expose these secrets to the client. Redeploy after binding. The status endpoint /api/delivery-storage?status=1 returns readiness booleans only. With configuration absent or routing disabled, legacy Supabase delivery remains active. Test with routing true and writes false first; verify legacy gallery access, payment and guest authorization. Then enable writes only for a synthetic owner test draft. The owner must explicitly select the B2 option on a new empty direct gallery; this is not automatic migration.
 

@@ -474,8 +474,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
  <summary>System health &amp; backups <span data-health-summary class="admin-muted">Check storage &amp; service health</span></summary>
  <p class="admin-muted">Measured usage for connected databases and delivery storage. Warnings start at 70%, 85%, and 95%. Unverified services never show a false zero.</p>
  <ul data-health-rows aria-label="Storage capacity"></ul>
- <p data-health-status role="status" aria-live="polite"></p>
- <div class="health-links"><button type="button" class="admin-button-outline" data-health-refresh>Refresh health</button>
+ <p data-health-status role="status" aria-live="polite"></p><p data-b2-result role="status" aria-live="polite"></p>
+ <div class="health-links"><button type="button" class="admin-button-outline" data-health-refresh>Refresh health</button><button type="button" class="admin-button-outline" data-b2-test>Test Backblaze</button>
  <a class="admin-button-outline" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare usage &amp; exports</a>
  <a class="admin-button-outline" href="https://secure.backblaze.com/" target="_blank" rel="noopener noreferrer">Backblaze usage</a>
  <a class="admin-button-outline" href="https://github.com/monsesfiles/monsemedia/blob/main/RESILIENCE.md" target="_blank" rel="noopener noreferrer">Encrypted backup instructions</a></div>
@@ -1676,7 +1676,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261229-owner-split" defer></script>
-    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="studio-health.js?v=1" defer></script><script src="studio-passkeys.js?v=20261229-passkeys-2" defer></script><script src="admin.js?v=20261229-ux-audit" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="studio-health.js?v=2" defer></script><script src="studio-passkeys.js?v=20261229-passkeys-2" defer></script><script src="admin.js?v=20261229-ux-audit" defer></script>
     <script src="studio-planner.js?v=20261229-ux-audit" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1790,6 +1790,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <section class="studio-settings-row" aria-label="Existing records and connections">
     <div><h3>Existing records &amp; connections</h3><p>Owner sign-in and your older records are separate. Check what is available and where it is stored.</p></div>
     <a class="admin-button-outline" href="admin.html?section=overview#studioHealth">Check system health</a>
+  </section>
+  <section class="studio-settings-row" aria-label="Private gallery storage">
+    <div><h3>Backblaze storage</h3><p data-b2-result role="status" aria-live="polite">Run a private connection test. Existing galleries are unchanged.</p></div>
+    <button type="button" class="admin-button-outline" data-b2-test>Test connection</button>
   </section>
   <section class="studio-settings-row" aria-label="Desktop appearance">
     <div><h3>Appearance</h3><p>Choose which widgets to show, rearrange them or reset the layout.</p></div>

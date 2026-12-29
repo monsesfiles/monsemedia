@@ -4,8 +4,26 @@
  const summary=panel.querySelector('[data-health-summary]'),body=panel.querySelector('[data-health-rows]'),status=panel.querySelector('[data-health-status]'),refresh=panel.querySelector('[data-health-refresh]');
  const captions={healthy:'Healthy',warning:'70% warning',high:'85% high',critical:'95% critical',full:'Capacity reached',unknown:'Usage not reported',unavailable:'Unavailable','not-bound':'Not connected','not-initialized':'Not initialized'};
  const fmt=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':(n/1e6).toFixed(2)+' MB';
+ const testButtons=[...document.querySelectorAll('[data-b2-test]')],testResults=[...document.querySelectorAll('[data-b2-result]')];
+ let testBusy=false,testLast=0,testSession=0;
+ const testMessage=message=>testResults.forEach(el=>{el.textContent=message;});
+ async function testStorage(){
+  if(workspace.hidden||testBusy)return;
+  if(Date.now()-testLast<30000){testMessage('Please wait 30 seconds between connection tests.');return;}
+  testBusy=true;testLast=Date.now();const generation=testSession;testButtons.forEach(b=>b.disabled=true);testMessage('Checking private bucket and quota, then testing a tiny temporary file…');
+  try{
+   const headers=await window.MonseStudioAuth.headers();
+   const r=await fetch('/api/studio-health',{method:'POST',credentials:'same-origin',headers,cache:'no-store',redirect:'error'});
+   if(!r.ok)throw Error();const data=await r.json();
+   if(workspace.hidden||generation!==testSession)return;
+   testMessage(data.message+' | Gallery routing: '+(data.routing?'on':'off')+' · Gallery writes: '+(data.writesEnabled?'on':'off')+'.'+(!data.galleryConfigured?' Gallery backend setup is incomplete.':''));
+   if(!workspace.hidden)void load(true);
+  }catch{if(!workspace.hidden&&generation===testSession)testMessage('Connection test unavailable. Sign in again or check the deployed Pages functions.');}
+  finally{testBusy=false;testButtons.forEach(b=>b.disabled=false);}
+ }
+ testButtons.forEach(b=>b.addEventListener('click',testStorage));
  let gen=0,loaded=false,last=0,aborter;
- function clear(){gen++;aborter?.abort();loaded=false;last=0;body.replaceChildren();summary.textContent='Check storage & service health';status.textContent='';refresh.disabled=false;}
+ function clear(){gen++;testSession++;testMessage('Run a private connection test. Existing galleries are unchanged.');aborter?.abort();loaded=false;last=0;body.replaceChildren();summary.textContent='Check storage & service health';status.textContent='';refresh.disabled=false;}
  function row(item){
   const li=document.createElement('li'),name=document.createElement('strong'),state=document.createElement('span');
   name.textContent=item.label;state.textContent=captions[item.state]||'Unknown';state.dataset.healthState=item.state;
