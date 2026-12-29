@@ -82,3 +82,17 @@ test('partial, empty or invalid separate credentials never fall back or reveal c
   assert.equal(f.db.prepare('SELECT count(*) AS n FROM studio_auth_sessions').get().n,0);
  }
 });
+
+test('accepts an existing 15–19 character unique password, still rejects shorter passwords with safe diagnostics',async()=>{
+ const f=fixture();Object.assign(f.env,{STUDIO_OWNER_EMAIL:email,STUDIO_OWNER_PASSWORD:'Synthetic-15Pwd'});
+ assert.equal(f.env.STUDIO_OWNER_PASSWORD.length,15);
+ assert.equal((await f.run(null)).status,200);
+ assert.equal((await f.run({action:'login',email,password:f.env.STUDIO_OWNER_PASSWORD})).status,200);
+ f.env.STUDIO_OWNER_PASSWORD='Synthetic14Pwd';
+ const invalid=await f.run(null);assert.equal(invalid.status,503);
+ const body=await invalid.json();assert.equal(body.setup,'password_invalid');assert.ok(!JSON.stringify(body).includes(f.env.STUDIO_OWNER_PASSWORD));
+ f.env.STUDIO_OWNER_EMAIL='invalid-email';
+ const invalidEmail=await f.run(null);assert.equal(invalidEmail.status,503);
+ assert.equal((await invalidEmail.json()).setup,'email_invalid');
+ const post=await f.run({action:'login',email,password});assert.equal(post.status,503);assert.ok(!('setup' in await post.json()));
+});
