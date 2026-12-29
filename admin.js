@@ -251,7 +251,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         show("workspace", active);
         syncPasskeyEntry();
-        if(!active&&$("studioPasskeyDialog")?.open)$("studioPasskeyDialog").close();
+        if(!active){
+            if($("studioSettingsDialog")?.open)$("studioSettingsDialog").close();
+            if($("studioPasskeyDialog")?.open)$("studioPasskeyDialog").close();
+        }
         if(active&&nativeMode&&openSecurityWhenSignedIn){
             openSecurityWhenSignedIn=false;
             queueMicrotask(()=>{if(signedIn&&!leaving)openPasskeyDialog();});
@@ -2927,6 +2930,7 @@ document.addEventListener("DOMContentLoaded", () => {
        secondary availability request fails. The API still enforces all auth. */
     function syncPasskeyEntry(){
         const supported=!!window.MonsePasskeys?.supported();
+        show("studioSettingsOpen",signedIn);
         show("studioPasskeyEntry",signedIn&&nativeMode);
         show("studioPasskeyLoginOptions",!signedIn&&nativeMode);
         show("studioPasskeyLogin",!signedIn&&nativeMode&&supported);
@@ -2947,7 +2951,25 @@ document.addEventListener("DOMContentLoaded", () => {
             fill("adminPassword");setSignedIn(true);message("loginStatus");void refreshStudioRecords();
         },"loginStatus");
     });
+    const settingsDialog=$("studioSettingsDialog");
     const passkeyDialog=$("studioPasskeyDialog");
+    function openStudioSettings(){
+        if(!signedIn||leaving||!settingsDialog||settingsDialog.open||passkeyDialog?.open)return;
+        settingsDialog.showModal();
+    }
+    $("studioSettingsOpen")?.addEventListener("click",openStudioSettings);
+    $("studioSettingsClose")?.addEventListener("click",()=>settingsDialog?.close());
+    $("studioSettingsDesktop")?.addEventListener("click",e=>{
+        if(!signedIn||leaving){e.preventDefault();return;}
+        if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+        e.preventDefault();settingsDialog?.close();
+        if(location.hash!=="#desktopToolbar")location.hash="desktopToolbar";
+        else history.replaceState(null,"","?section=overview#desktopToolbar");
+        // Trigger the existing route handler even if the anchor was already selected.
+        window.dispatchEvent(new Event("hashchange"));
+        if($("desktopCustomize")?.getAttribute("aria-expanded")==="false")$("desktopCustomize").click();
+        $("desktopToolbar")?.scrollIntoView({block:"start",behavior:"instant"});
+    });
     function keyMessage(value,error=false){
         const el=$("studioPasskeyStatus");if(el){el.textContent=value;el.classList.toggle("passkey-error",error);}
     }
@@ -2973,7 +2995,8 @@ document.addEventListener("DOMContentLoaded", () => {
         finally{passkeyBusy=false;button&&(button.disabled=false);clearKeyPassword();}
     }
     function openPasskeyDialog(){
-        if(!nativeMode||!signedIn||!passkeyDialog||passkeyDialog.open)return;
+        if(!nativeMode||!signedIn||leaving||!passkeyDialog||passkeyDialog.open)return;
+        if(settingsDialog?.open)settingsDialog.close();
         cancelRemove();clearKeyPassword();$("studioPasskeyList")?.replaceChildren();
         passkeyDialog.showModal();
         if(!window.MonsePasskeys){keyMessage("Passkey controls did not load. Refresh Studio to try again.",true);return;}
