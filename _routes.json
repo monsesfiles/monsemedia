@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/ace","/api/weather","/api/studio-gmail","/api/delivery-storage"],"exclude":[]}
+{"version":1,"include":["/api/ace","/api/weather","/api/studio-gmail","/api/delivery-storage","/api/studio-auth"],"exclude":[]}

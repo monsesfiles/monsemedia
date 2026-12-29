@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../../functions/api/ace.js',import.meta.url),'utf8')).toString('base64'));
+const authModule='data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../../cloudflare/studio-auth.js',import.meta.url),'utf8')).toString('base64');
+const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from((await readFile(new URL('../../functions/api/ace.js',import.meta.url),'utf8')).replace('../../cloudflare/studio-auth.js',authModule)).toString('base64'));
 const user='12345678-1234-4567-89ab-123456789abc';
 const base='a'.repeat(40),tree='b'.repeat(40),commit='c'.repeat(40);
 const url='https://monsemedia.pages.dev/api/ace';
@@ -171,3 +172,4 @@ test('normalizes real Groq-style streaming WAV sentinel sizes and metadata into 
  }finally{audioMode='valid'}
  for(const mode of ['bad-stream','bad-chunk']){audioMode=mode;try{const result=await call(body);assert.equal(result.status,502);assert.equal((await result.json()).code,'voice_invalid_response');}finally{audioMode='valid'}}
 });
+

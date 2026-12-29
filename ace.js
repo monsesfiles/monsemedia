@@ -120,10 +120,8 @@
     clearProposal();buttons();
   }
   async function api(body){
-    const client=await window.MonseAPI.deliveryClient();
-    const {data,error}=await client.auth.getSession();
-    if(error||!data?.session?.access_token)throw new Error('Please sign in to your studio again.');
-    const response=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify(body)});
+    const auth=await window.MonseStudioAuth.headers();
+    const response=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)});
     let payload;
     try{payload=await response.json();}catch{throw new Error('Ash’s server connection is not active yet. Check the Pages Functions deployment.');}
     if(!response.ok){
@@ -313,5 +311,6 @@
   new MutationObserver(()=>{if(workspace.hidden)clearSession();}).observe(workspace,{attributes:true,attributeFilter:['hidden']});
   syncMode();buttons();
 })();
+
 
 

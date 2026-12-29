@@ -627,6 +627,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
          ========================================== -->
 
     <script src="supabase.js?v=20261218-availability" defer></script>
+    <script src="portfolio-static.js?v=1" defer></script>
     <script>
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -1543,6 +1544,18 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
         // Only explicitly published, metadata-stripped portfolio copies are visible here.
         // The static portfolio is rendered immediately and remains usable if the service is offline.
         async function loadStudioSelections() {
+            // A complete repository manifest takes precedence and needs no Supabase SDK.
+            try {
+                const response=await fetch("portfolio-manifest.json",{cache:"no-cache"});
+                if(response.ok&&window.MonseStaticPortfolio){
+                    const manifest=await response.json(),ready=window.MonseStaticPortfolio.build(manifest,collections,mainGallery,names);
+                    if(ready){
+                        for(const [category,slots] of Object.entries(ready))collections[category]=slots;
+                        if(!dialog.open)loadCategoryFromURL();else dialog.addEventListener("close",loadCategoryFromURL,{once:true});
+                        return;
+                    }
+                }
+            }catch(error){console.warn("Static portfolio snapshot unavailable.",error.message);}
             if (!window.MonseAPI?.deliveryClient) return;
             const s = await window.MonseAPI.deliveryClient();
             const capacity = await s.from("portfolio_category_slots").select("category,capacity");
@@ -1691,3 +1704,4 @@ const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.i
 </body>
 
 </html>
+

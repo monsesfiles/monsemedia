@@ -1,0 +1,83 @@
+/* Owner-only Studio identity, independent of Supabase. Credentials are
+   Cloudflare encrypted secrets; no password or plaintext session in D1. */
+const COOKIE='__Host-monse_studio',TTL=8*60*60*1000,WINDOW=10*60*1000;
+const enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+const hash=async v=>hex(await crypto.subtle.digest('SHA-256',enc.encode(v)));
+const safeEq=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
+const err=(status,message)=>Object.assign(new Error(message),{status});
+const creds=e=>{
+  if(!e.STUDIO_OWNER_CREDENTIAL){if(e.STUDIO_AUTH_REQUIRED==='true')throw err(503,'Studio sign-in needs configuration.');return null;}
+  let c;try{c=JSON.parse(e.STUDIO_OWNER_CREDENTIAL);}catch{throw err(503,'Studio sign-in needs configuration.');}
+  if(!e.STUDIO_AUTH_DB||typeof c.email!=='string'||!/^\S+@\S+\.\S+$/.test(c.email)||c.email.length>254||typeof c.password!=='string'||c.password.length<20||c.password.length>256)throw err(503,'Studio sign-in needs configuration.');
+  return{email:c.email.trim().toLowerCase(),password:c.password};
+};
+const query=(e,sql,...args)=>e.STUDIO_AUTH_DB.prepare(sql).bind(...args);
+async function tag(c,token){
+  const key=await crypto.subtle.importKey('raw',enc.encode(c.password),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return hex(await crypto.subtle.sign('HMAC',key,enc.encode(c.email+'\n'+token)));
+}
+function cookieToken(r){
+  const matches=(r.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'='));
+  if(matches.length!==1)return null;
+  const v=matches[0].slice(COOKIE.length+1);return /^[a-f0-9]{64}$/.test(v)?v:null;
+}
+function sessionCookie(token='',age=0){return COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;}
+export function independentConfigured(e){return Boolean(e.STUDIO_OWNER_CREDENTIAL||e.STUDIO_AUTH_REQUIRED==='true');}
+export async function ownerSession(e,r){
+  const c=creds(e);if(!c)return null;
+  const token=cookieToken(r);if(!token)return null;
+  const row=await query(e,'SELECT credential_tag,expires_at FROM studio_auth_sessions WHERE token_hash=?',await hash(token)).first();
+  if(!row||Number(row.expires_at)<=Date.now()||!safeEq(row.credential_tag,await tag(c,token)))return null;
+  return {id:'monse-studio-owner',expiresAt:Number(row.expires_at)};
+}
+const originOK=r=>r.headers.get('Origin')===new URL(r.url).origin&&r.headers.get('Sec-Fetch-Site')!=='cross-site';
+const reply=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff',...headers}});
+async function rate(e,r,now){
+  const bucket=Math.floor(now/WINDOW),ip=r.headers.get('CF-Connecting-IP')||'unknown';
+  // One global budget and one per-network budget, atomically incremented.
+  for(const [scope,limit] of [['ip:'+await hash(ip),8],['all',60]]){
+    const row=await query(e,'INSERT INTO studio_auth_attempts(scope,bucket,attempts) VALUES(?,?,1) ON CONFLICT(scope,bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts',scope,bucket,limit).first();
+    if(!row)throw err(429,'Too many sign-in attempts. Wait ten minutes and try again.');
+  }
+}
+async function body(r){
+  const reader=r.body?.getReader();if(!reader)throw err(400,'Expected sign-in details.');
+  const parts=[];let size=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();throw err(413,'Request too large.');}parts.push(value);}}finally{reader.releaseLock();}
+  const b=new Uint8Array(size);let offset=0;for(const part of parts){b.set(part,offset);offset+=part.length;}
+  try{return JSON.parse(new TextDecoder().decode(b));}catch{throw err(400,'Invalid request.');}
+}
+export async function studioAuth({request:r,env:e}){
+  try{
+    const c=creds(e);
+    if(r.method==='GET'){
+      if(!c)return reply({mode:'legacy',authenticated:false});
+      // A missing schema/binding is not a valid ready state.
+      await query(e,'SELECT COUNT(*) AS total FROM studio_auth_sessions WHERE expires_at>?',Date.now()).first();
+      const s=await ownerSession(e,r);return reply({mode:'independent',authenticated:!!s,expiresAt:s?.expiresAt||null});
+    }
+    if(r.method!=='POST')return reply({error:'Use GET or POST.'},405);
+    if(!originOK(r))return reply({error:'Invalid request origin.'},403);
+    if(!r.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Expected JSON.'},415);
+    if(!c)return reply({error:'Independent Studio sign-in has not been configured.'},503);
+    const data=await body(r);
+    if(data?.action==='logout'){
+      const token=cookieToken(r);if(token)await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash=?',await hash(token)).run();
+      return reply({ok:true},200,{'Set-Cookie':sessionCookie()});
+    }
+    if(data?.action!=='login')return reply({error:'Unknown action.'},400);
+    const now=Date.now();
+    await rate(e,r,now);
+    const email=typeof data.email==='string'&&data.email.length<=254?data.email.trim().toLowerCase():'',password=typeof data.password==='string'&&data.password.length<=256?data.password:'';
+    const [a,b,d,f]=await Promise.all([hash(email),hash(c.email),hash(password),hash(c.password)]);
+    if(!(safeEq(a,b)&safeEq(d,f)))return reply({error:'Incorrect Studio email or password.'},401);
+    const previous=cookieToken(r);
+    if(previous)await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash=?',await hash(previous)).run();
+    await query(e,'DELETE FROM studio_auth_sessions WHERE expires_at<=?',now).run();
+    await query(e,'DELETE FROM studio_auth_attempts WHERE bucket<?',Math.floor(now/WINDOW)-1).run();
+    const token=hex(crypto.getRandomValues(new Uint8Array(32))),expiresAt=now+TTL;
+    await query(e,'INSERT INTO studio_auth_sessions(token_hash,credential_tag,expires_at) VALUES(?,?,?)',await hash(token),await tag(c,token),expiresAt).run();
+    return reply({ok:true,mode:'independent',authenticated:true,expiresAt},200,{'Set-Cookie':sessionCookie(token,TTL/1000)});
+  }catch(error){const status=Number.isInteger(error.status)?error.status:503;return reply({error:status===503?'Studio sign-in service is unavailable or not configured.':error.message},status,status===429?{'Retry-After':'600'}:{});}
+}

@@ -26,7 +26,7 @@ function fixture({deviceVoices=null,natural=false,cloud=false,cloudFailure=false
  const doc=new Element();doc.getElementById=id=>el[id];doc.createElement=()=>new Element();
  class Audio {constructor(){audio.push(this);}async play(){if(blockFirstPlay&&++plays===1)throw Error('NotAllowedError');this.onplaying?.();}pause(){this.paused=true;}}
  class AudioContext {constructor(){contexts.push(this);this.state='suspended';this.destination={};}resume(){this.state='running';this.resumed=true;return Promise.resolve();}async decodeAudioData(){return {duration:1};}createBufferSource(){const node={connect(){},disconnect(){},start(){this.started=true;},stop(){this.stopped=true;}};sources.push(node);return node;}}
- const cloudAPI=cloud?{Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
+ const cloudAPI=cloud?{MonseStudioAuth:{headers:async()=>({Authorization:'Bearer mock-token'})},Audio,...(webAudio?{AudioContext}:{}),AbortController,URL:{createObjectURL:()=> 'blob:mock',revokeObjectURL(){}},MonseAPI:{deliveryClient:async()=>({auth:{getSession:async()=>({data:{session:{access_token:'test.session'}}})}})}}:{};
  const timers=new Map();let timerSeq=0;
  const windowEvents={}; const context={Date,Intl,setTimeout:(fn,ms)=>{timers.set(++timerSeq,{fn,ms});return timerSeq;},clearTimeout:id=>timers.delete(id),window:{addEventListener(type,fn){windowEvents[type]=fn;},SpeechRecognition:Recognition,speechSynthesis:synth,SpeechSynthesisUtterance:Utterance,...cloudAPI},fetch:async(url,opt)=>{requests.push({url,body:JSON.parse(opt.body),signal:opt.signal});if(requestDelay)await new Promise(r=>setTimeout(r,requestDelay));return cloudErrorCode?new Response(JSON.stringify({code:cloudErrorCode}),{status:cloudErrorStatus,headers:{'Content-Type':'application/json'}}):new Response(new Uint8Array([1,2,3]),{status:cloudFailure?503:200,headers:{'Content-Type':'audio/wav'}});},document:doc,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},Event:class Event{constructor(type){this.type=type;}}};
  vm.runInNewContext(localScript,context);
@@ -234,3 +234,4 @@ test('voice settings opening and voiceschanged detect newly installed UK male sp
  f.voiceEvents.voiceschanged();assert.equal(f.el.aceVoiceSelect.hidden,false);
  f.voices.length=0;f.el.aceVoiceSettings.dispatchEvent({type:'toggle'});assert.equal(f.el.aceVoiceSelect.hidden,true);
 });
+

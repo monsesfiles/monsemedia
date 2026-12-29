@@ -63,7 +63,8 @@ test('front-end wiring is Studio-only and MusicKit SDK loads only from Apple',()
 });
 
 test('MusicKit config is owner-only, opt-in, and not returned by routine Studio status',async()=>{
-  const source=fs.readFileSync(new URL('../../functions/api/ace.js',import.meta.url));
+  const authModule='data:text/javascript;base64,'+fs.readFileSync(new URL('../../cloudflare/studio-auth.js',import.meta.url)).toString('base64');
+  const source=Buffer.from(fs.readFileSync(new URL('../../functions/api/ace.js',import.meta.url),'utf8').replace('../../cloudflare/studio-auth.js',authModule));
   const {onRequest}=await import('data:text/javascript;base64,'+source.toString('base64'));
   const previousFetch=globalThis.fetch;
   let allowed=true;
@@ -94,3 +95,4 @@ test('MusicKit config is owner-only, opt-in, and not returned by routine Studio 
     assert.doesNotMatch(await nonOwner.text(),/test-payload/);
   }finally{globalThis.fetch=previousFetch;}
 });
+

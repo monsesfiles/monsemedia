@@ -1,3 +1,4 @@
+import {independentConfigured,ownerSession} from '../../cloudflare/studio-auth.js';
 // Monse Media ACE — Cloudflare Pages Function. Only authorized Studio clients can request the browser MusicKit developer JWT; signing keys and API secrets never leave the server.
 const REPO = 'monsesfiles/monsemedia';
 const BASE = 'main';
@@ -382,7 +383,12 @@ export async function onRequest(context) {
   if(!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Expected JSON.'},415);
   let stage='administrator verification';
   try{
-    const userId=await admin(request);
+    let userId;
+    if(independentConfigured(env)){
+      let session;try{session=await ownerSession(env,request);}catch{fail(503,'Independent Studio sign-in is unavailable.','auth_service_unavailable');}
+      if(!session)fail(401,'Sign in to your Studio again.');
+      userId=session.id;
+    }else userId=await admin(request);
     stage='request parsing';
     const raw=await readBody(request);
     let body;try{body=JSON.parse(raw);}catch{fail(400,'Invalid JSON.');}
@@ -408,5 +414,6 @@ export async function onRequest(context) {
     return reply({error:error instanceof HttpError?error.message:'ACE could not complete this request. No live changes were published.',...(error instanceof HttpError&&error.groqIssue?{groqIssue:error.groqIssue}:{}),...(error instanceof HttpError&&error.code?{code:error.code}:!(error instanceof HttpError)?{code:'ace_internal_error'}:{})},error instanceof HttpError?error.status:500);
   }
 }
+
 
 

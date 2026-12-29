@@ -13,7 +13,8 @@
    const script=document.createElement("script");
    script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js";
    script.onload=()=>{try{
-    const client=window.supabase.createClient(URL_BASE,PUBLIC_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true}});
+    const ownerPage=/^\/(admin(?:-clients|-deliveries)?|portfolio-admin|portfolio-editor|palettes)(?:\.html)?\/?$/.test(location.pathname);
+    const client=window.supabase.createClient(URL_BASE,PUBLIC_KEY,{auth:{flowType:"pkce",detectSessionInUrl:!ownerPage,...(ownerPage?{storageKey:"monse-studio-data-auth-v1"}:{})}});
     client.auth.onAuthStateChange((event,session)=>{
       if(event==="PASSWORD_RECOVERY") recoveryUserId=session?.user?.id||null;
       else if(event==="SIGNED_OUT" || (session?.user?.id && recoveryUserId && session.user.id!==recoveryUserId)) recoveryUserId=null;
@@ -219,3 +220,4 @@
  }
  window.MonseAPI=Object.freeze({isConfigured,checkHealth,request,account,publicInquiry,guestService,guestRequest,privateURL,ApiError,deliveryClient:db});
 })();
+

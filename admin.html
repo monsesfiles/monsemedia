@@ -226,6 +226,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 
             <p class="admin-muted">
                 Sign in to manage your Monse Media studio.
+                <span id="studioLoginMode" class="admin-muted" aria-live="polite"></span>
             </p>
 
             <form id="loginForm"
@@ -274,9 +275,26 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 
         <!-- 04 | PRIVATE WORKSPACE -->
 
-        <section id="workspace"
+        <div id="studioDataConnection" class="admin-panel" hidden role="region" aria-label="Existing records connection">
+    <h2>Existing records connection</h2>
+    <p id="studioDataStatus" role="status" aria-live="polite"></p>
+    <button id="studioDataRetry" type="button" class="admin-button">Retry records</button>
+    <details><summary>Connect existing records separately</summary>
+      <p class="admin-muted">Your Studio login works independently. Until records are migrated, connect your original owner account only when the existing service is available. This does not change your Studio password.</p>
+      <form id="studioDataLogin" autocomplete="off">
+        <label for="studioDataEmail">Existing owner email</label>
+        <input type="email" id="studioDataEmail" autocomplete="username" required>
+        <label for="studioDataPassword">Existing data password</label>
+        <input type="password" id="studioDataPassword" autocomplete="current-password" required>
+        <button type="submit" id="studioDataConnect" class="admin-button">Connect records</button>
+      </form>
+    </details>
+</div>
+
+<section id="workspace"
                  hidden
                  aria-labelledby="workspaceHeading">
+
 
 <aside class="noir-sidebar" aria-label="Studio navigation"><a href="#studioBusiness" class="noir-brand"><img src="images/monse-logo.jpg.gif" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><button class="noir-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" data-noir-collapse><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg></button><nav class="noir-sidebar-links" aria-label="Dashboard sections"><a href="admin.html?section=overview" data-ops-tab="overview" aria-current="page"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="admin.html?section=notifications" data-ops-tab="notifications"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span></a><a href="admin.html?section=business" data-ops-tab="business"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Monse Media</span></a><a href="palettes.html"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h1.2a1.5 1.5 0 0 0 1.1-2.5 1.5 1.5 0 0 1 1.1-2.5h2.1A3.5 3.5 0 0 0 21 12a9 9 0 0 0-9-9z"/><path d="M8 10h.01M12 7h.01m4 3h.01M8 15h.01"/></svg><span>Palettes</span></a><a href="admin.html?section=school" data-ops-tab="school"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z M5 9v7l7 4 7-4V9"/></svg><span>Academics</span></a><a href="admin.html?section=finances" data-ops-tab="finances"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M15 14h3"/></svg><span>Financial Intelligence</span></a><a href="admin.html?section=ash" data-ops-tab="ash"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11l-2-7 7 5h2l7-5-2 7v5a6 6 0 0 1-12 0z M9 14h.1 M15 14h.1"/></svg><span>Operation: Ash</span></a><a href="admin.html?section=personal" data-ops-tab="personal"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>Personal Operations</span></a><a href="admin.html?section=calendar" data-ops-tab="calendar"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg><span>Calendar</span></a></nav></aside><nav class="noir-sidebar-links ops-mobile-footer" aria-label="Studio shortcuts"><a href="#studioOverview" data-noir-hash aria-current="page"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="#studioProjects" data-noir-hash><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Projects</span></a><a href="admin-deliveries.html" ><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><span>Galleries</span></a><a href="#studioPortfolio" data-noir-hash><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>Portfolio</span></a><a href="#studioPlanner" data-noir-hash><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5"/></svg><span>Studio Planner</span></a><a href="#studioAvailability" data-noir-hash data-open-hours><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15h2 M14 15h2"/></svg><span>Availability</span></a></nav><div class="noir-topbar"><div><p class="noir-kicker"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 13v4"/></svg> Private studio</p><h2 id="workspaceHeading">Command center</h2></div><div class="noir-topbar-actions"><button type="button" id="aceLaunch" aria-haspopup="dialog"><span class="ash-avatar" aria-hidden="true"></span><span>Ask Ash</span></button><a class="admin-button-outline" href="admin-clients.html" data-studio-business-action>Clients</a><a class="admin-button noir-primary" href="admin-clients.html?new=1" data-studio-business-action>+ New service</a><button type="button" id="refreshProjects" class="admin-button-outline">Refresh ↻</button><button type="button" id="logoutButton" class="admin-button-outline"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H3v16h7 M14 7l5 5-5 5 M8 12h11"/></svg> Sign out</button><a class="admin-button noir-primary" href="admin-deliveries.html#newGallery" data-studio-business-action><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16 M4 12h16"/></svg> New gallery</a></div></div>
 <nav class="studio-page-jumps" id="studioSectionJumps" aria-label="On this page" hidden></nav>
@@ -1604,8 +1622,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 
     <!-- 11 | ADMIN JAVASCRIPT -->
 
-    <script src="supabase.js?v=20261227-workflow" defer></script>
-    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="admin.js?v=20261228-project-tools-1" defer></script>
+    <script src="supabase.js?v=20261229-owner-split" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="admin.js?v=20261229-independent-auth" defer></script>
     <script src="studio-planner.js?v=20261228-capacity-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
@@ -1711,10 +1729,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="ash-studio-music.js?v=1" defer></script>
 <script src="ash-studio-inquiry.js?v=1" defer></script>
 <script src="studio-ash-finder.js?v=1" defer></script>
-<script src="ace.js?v=20261228-ash-voice-2" defer></script>
+<script src="ace.js?v=20261229-studio-auth" defer></script>
 <script src="studio-gmail.js?v=2" defer></script>
 <script src="ash-device-voice.js?v=1" defer></script>
-<script src="ace-voice.js?v=20261228-elevenlabs-3" defer></script>
+<script src="ace-voice.js?v=20261229-studio-auth" defer></script>
 <script src="ace-briefing.js?v=20261228-ash-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>
@@ -1750,5 +1768,6 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-workspace-ux.js?v=1" defer></script>
 </body>
 </html>
+
 
 

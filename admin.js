@@ -37,6 +37,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let version = 0;
 
     let signedIn = false;
+    let nativeMode = false;
+    let sessionTimer;
+    let loginGeneration = 0;
     let busy = false;
     let leaving = false;
     let appointmentEnabled = false;
@@ -231,6 +234,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (active && leaving) return;
 
         signedIn = active;
+        if (!active) { clearInterval(sessionTimer); sessionTimer=undefined; loginGeneration++; show("studioDataConnection",false); }
+        else if (nativeMode && !sessionTimer) {
+            const generation=loginGeneration;
+            sessionTimer=setInterval(async()=>{
+                if(!signedIn||leaving||generation!==loginGeneration)return;
+                try {const state=await window.MonseStudioAuth.status();if(state.mode!=="independent"||!state.authenticated)throw Error("Studio session expired.");}
+                catch {if(generation===loginGeneration&&signedIn&&!leaving){setSignedIn(false);message("loginStatus","Studio session ended. Please sign in again.",true);}}
+            },60000);
+        }
 
         show("loginView", !active);
 
@@ -275,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
     async function api(path,method="GET",data) {
         if (!base || leaving || !path.startsWith("/api/admin/")) throw new Error("Admin access unavailable.");
         try { return await window.MonseAPI.request(path,method,data); }
-        catch(error){ if ([401,403].includes(error.status) && signedIn) setSignedIn(false); throw error; }
+        catch(error){ if ([401,403].includes(error.status) && signedIn && !nativeMode) setSignedIn(false); else if(nativeMode&&signedIn)show("studioDataConnection",true); throw error; }
     }
 
     const pathFor = (id, suffix = "") =>
@@ -2753,6 +2765,41 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
 
+    /* Independent owner identity never depends on project requests. Existing
+       Supabase data login remains a separate, optional migration bridge. */
+    async function refreshStudioRecords() {
+        const generation=loginGeneration;
+        try {
+            const rows=await getProjects();
+            if(!signedIn||leaving||generation!==loginGeneration)return;
+            await loadProjects(rows);
+            if(signedIn&&generation===loginGeneration){show("studioDataConnection",false);message("studioDataStatus","");}
+        } catch {
+            if(!signedIn||leaving||generation!==loginGeneration)return;
+            version++;selectedId=null;resetProject();closeArchiveDialog();list?.replaceChildren();
+            overviewRows=[];ashRecordIndex={};upcomingRequest++;
+            text("projectCount","RECORDS UNAVAILABLE");
+            for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])text(id,"—");
+            $("studioProjectOverview")?.replaceChildren();text("studioOverviewResult","Records unavailable");
+            for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Legacy records unavailable.");
+            show("listEmpty",false);show("studioDataConnection",true);
+            message("studioDataStatus","You are signed in to Studio. Existing records are not connected or the legacy storage service is unavailable.");
+            message("adminMessage","Existing records are unavailable; no data has been changed.",true);
+        }
+    }
+    $("studioDataLogin")?.addEventListener("submit",event=>{
+        event.preventDefault();if(!nativeMode||!signedIn||leaving||busy)return;
+        const email=$("studioDataEmail")?.value.trim(),password=$("studioDataPassword")?.value;
+        fill("studioDataPassword");if(!email||!password)return;
+        void run("studioDataConnect","CONNECTING...",async()=>{
+            const result=await window.MonseAPI.request("/api/admin/login","POST",{email,password});
+            if(!result?.ok)throw Error("Existing owner data connection could not be confirmed.");
+            // Reload owner modules so all existing records and rights are reverified.
+            location.reload();
+        },"studioDataStatus");
+    });
+    $("studioDataRetry")?.addEventListener("click",()=>{if(nativeMode&&signedIn&&!busy)void run("studioDataRetry","CHECKING...",refreshStudioRecords,"studioDataStatus");});
+
     /* ==========================================
        18 | ADMINISTRATOR LOGIN
        ========================================== */
@@ -2811,6 +2858,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 async () => {
 
                     fill("adminPassword");
+
+                    if(nativeMode){
+                        const result=await window.MonseStudioAuth.login(email,password);
+                        if(result.authenticated!==true)throw Error("Studio sign-in could not be confirmed.");
+                        setSignedIn(true);message("loginStatus");void refreshStudioRecords();return;
+                    }
 
                     const result = await api(
 
@@ -2881,6 +2934,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 async () => {
 
                     try {
+
+                        if(nativeMode){
+                            await window.MonseStudioAuth.logout();
+                            setSignedIn(false);login?.reset();
+                            message("loginStatus","You have signed out of Studio.");
+                            // Close the separate existing-data session if it is reachable.
+                            void window.MonseAPI.request("/api/admin/logout","POST",{}).catch(()=>{});
+                            return;
+                        }
 
                         const result = await api(
 
@@ -2994,7 +3056,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }
 
-            if (!window.MonseAPI?.isConfigured()) { throw new Error("Supabase connection unavailable."); }
+            if(!window.MonseStudioAuth) throw new Error("Studio sign-in service unavailable.");
+            const auth=await window.MonseStudioAuth.status();
+            nativeMode=auth.mode==="independent";
+            text("studioLoginMode",nativeMode?"Private Studio sign-in · independent of existing records":"Legacy owner sign-in · independent access is not configured yet");
+            if(nativeMode){
+                if(auth.authenticated){setSignedIn(true);void refreshStudioRecords();}
+                return;
+            }
+            if (!window.MonseAPI?.isConfigured()) { throw new Error("Existing account connection unavailable."); }
 
         } catch (error) {
 
@@ -3116,3 +3186,4 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ==========================================
    END OF MONSE MEDIA ADMIN.JS
    ========================================== */
+

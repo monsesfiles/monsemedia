@@ -194,3 +194,9 @@ Use the existing private owner workspace, financial ledger, academic and goals t
 ### Backblaze B2 replacement pilot — Dec 28
 - Replaced the disabled R2 pilot with an opt-in B2 bridge for new, empty direct galleries; existing Supabase paths remain unchanged. D1 durable reservations enforce an 8 GB dedicated-bucket upload budget, including previews and unresolved operations. Server-only credentials, signed authorization checks, and 72-hour new-gallery access retained. Routing/writes default off. See BACKBLAZE-STORAGE-MIGRATION.md.
 - Pending: create the dedicated private B2 bucket and restricted key, provision and bind a separate D1 quota database, verify real provider free-plan limits and synthetic deployed owner/guest/account upload/download/payment/expiry tests before activation. Automatic physical deletion remains disabled; verified backups and a retention-safe cleanup workflow are required. No service records or existing media are transferred or deleted.
+
+
+## Code-first transition — Dec 29, 2026
+- Owner wants features implemented primarily in repository code, minimizing external dependencies. See `CODE-FIRST-MIGRATION.md`.
+- Independent Studio login and Ash session authorization prepared; separate legacy record connection retained. Activation needs D1 binding, owner-chosen encrypted credential and live tests.
+- Recovered exact 24 public portfolio assignments (All 3/10/29/30; Photography 1–20) plus capacity and original-position overrides. The Supabase serving API is quota-restricted; actual image bytes not recovered. Owner has pictures and will supply them later. Inactive `portfolio-manifest.json` preserves the assignments. Static loader prepared; do not activate before verified copies and the code-first editor are ready. Original portfolio and existing records untouched.

@@ -173,10 +173,9 @@
     op.timer=setTimeout(()=>{if(cloudOp===op){op.controller.abort();finishCloud(op,'cloud_unavailable','Ash’s audio download timed out. Tap Hear briefing to try again.');}},24000);
     (async()=>{
       try{
-        const client=await window.MonseAPI.deliveryClient();const {data,error}=await client.auth.getSession();
-        if(error||!data?.session?.access_token)throw Error('Sign in to the studio again to restore Ash’s voice.');
+        const auth=await window.MonseStudioAuth.headers();
         if(cloudOp!==op||workspace.hidden)return;
-        const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({action:'speak_elevenlabs',text,voice:getGroqVoice(),consent:true}),signal:op.controller.signal});
+        const result=await fetch('/api/ace',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify({action:'speak_elevenlabs',text,voice:getGroqVoice(),consent:true}),signal:op.controller.signal});
         if(!result.ok){
           let data=null;try{data=await result.json();}catch{}
           const messages={
@@ -311,5 +310,6 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopListening(true);cancelSpeech();}else loadVoices();});
   updateControls();
 })();
+
 
 

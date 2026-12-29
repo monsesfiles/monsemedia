@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes} from 'node:crypto';
 const read=path=>readFile(new URL('../../'+path, import.meta.url),'utf8');
 const asModule=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
-const ace=asModule(await read('functions/api/ace.js'));
+const ace=asModule((await read('functions/api/ace.js')).replace('../../cloudflare/studio-auth.js',asModule(await read('cloudflare/studio-auth.js'))));
 const {onRequest,triage}=await import(asModule((await read('functions/api/studio-gmail.js')).replace('./ace.js',ace)));
 const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const OWNER='https://monsemedia.pages.dev', ROUTE=OWNER+'/api/studio-gmail';
@@ -129,3 +129,4 @@ test('UI loads only in Studio and email metadata is never sent to AI',async ()=>
   assert.match(ui,/textContent=value/);
   assert.doesNotMatch(ui,/\/api\/ace|mailto:|innerHTML/);
 });
+
