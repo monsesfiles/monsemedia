@@ -48,7 +48,7 @@
     if(item.external)return; // Leave ordinary connected-page links intact.
     event.preventDefault();
     // Existing operation route and finance-tab handlers stay authoritative.
-    dialog.close();returnFocus=null;
+    if(dialog.open)dialog.close();returnFocus=null;
     if(item.action==='settings'){$('studioSettingsOpen')?.click();return;}
     if(item.action==='ash'){$('aceLaunch')?.click();return;}
     if(item.action==='customize'){$('studioSettingsOpen')?.click();$('studioSettingsDesktop')?.click();return;}
@@ -70,6 +70,19 @@
       }
     });
   }
+  root.MonseStudioNavigation=Object.freeze({
+    toolRequest:directory.toolRequest,
+    toolAnswer:directory.toolAnswer,
+    openTool(id,closeChat){
+      if(!isSignedIn())return false;
+      const item=directory.byId(id);
+      if(id!=='directory'&&(!item||item.external))return false;
+      if(typeof closeChat==='function')closeChat();
+      if(id==='directory')open($('aceLaunch'));
+      else visit(item,{preventDefault(){}});
+      return true;
+    }
+  });
   for(const launcher of launchers){
     launcher.hidden=false;launcher.addEventListener('click',()=>open(launcher));
   }
@@ -174,5 +187,52 @@
     })})).filter(g=>g.items.length);
   };
   const url=item=>item.external||('admin.html?section='+(item.section||'overview')+(item.finance?'&finance='+item.finance:'')+(item.target?'#'+item.target:''));
-  return Object.freeze({groups:Object.freeze(groups),byId,find,url});
+  // Match how the owner describes a task, then route exclusively through the existing tool directory.
+  const aliases=[
+    ['grades',/\b(?:what grade(?:s)? (?:do|would|will) i need|grade recovery|grade calculator|target grade|raise my grade|que (?:nota|calificacion) necesito|calculadora de (?:notas|calificaciones))\b/],
+    ['galleries',/\b(?:send|deliver|upload|share|find|manage)\s+(?:(?:my|the|a|an|client|private|photo)\s+)*(?:gallery|galleries)\b|\b(?:enviar|envio|entregar|entrego|subir|subo|compartir|comparto|buscar|busco)\s+(?:(?:mi|la|una)\s+)?galerias?\b/],
+    ['workflow',/\b(?:check|track|see|look up|find)\s+(?:(?:a|the|my|client|remaining|unpaid)\s+)*(?:balance|payment|deposit)s?\b|\b(?:unpaid balance|payment history|client balance|saldo del cliente|ver (?:el )?saldo|revisar (?:el )?pago)\b/],
+    ['settings',/\b(?:face id|touch id|fingerprint|passkeys?|huella digital|llaves? de acceso)\b/],
+    ['paychecks',/\b(?:paycheck(?:s)?|cheque de pago)\b/],
+    ['budget',/\b(?:monthly budget|track (?:my )?expenses|presupuesto(?: mensual)?|registrar (?:mis )?gastos)\b/],
+    ['assignments',/\b(?:assignments?|homework|tareas escolares)\b/],
+    ['school',/\b(?:gpa|promedio de notas)\b/],
+    ['photo-edits',/\b(?:edit requests?|photo edits?|solicitudes? de edicion)\b/],
+    ['locations',/\b(?:location archive|scout locations?|archivo de locaciones)\b/],
+    ['health',/\b(?:storage limits?|storage usage|system health|espacio de almacenamiento)\b/]
+  ];
+  const overview=/^(?:(?:show|tell) me )?(?:what(?: s| is) (?:in|inside|on) (?:my |the )?(?:studio|admin(?: page)?)|what can i do (?:here|in (?:my |the )?studio)|(?:my |the )?studio tools|available tools|tool directory|what tools are in (?:my |the )?studio|que (?:hay|puedo hacer) en (?:mi |el )?estudio|herramientas (?:del|de mi) estudio)$/;
+  const lead=/^(?:where (?:do|can|should) i(?: (?:go|look))?(?: to)?|where (?:is|are)|how (?:do|can) i|show me where to|take me to|take me where i can|donde(?: (?:puedo|debo|esta|estan|encuentro))?|como (?:puedo|hago para)|llevame a)\b\s*/;
+  const filler=/\b(?:where|how|what|which|i|my|me|do|la|el|las|los|mis|mi|un|una|a|an|the|can|to|go|find|see|open|look|for|check|please|por|favor)\b/g;
+  function toolRequest(prompt){
+    const q=normalized(prompt).replace(/^(?:(?:hey|hi|oye|hola) )?(?:ash|ace)\b\s*/, '').replace(/^(?:please|por favor) /,'');
+    if(!q||q.length>240)return null;
+    if(overview.test(q))return {overview:true};
+    const match=aliases.find(([,re])=>re.test(q));
+    const explicit=lead.test(q);
+    if(!explicit&&!/^(?:what grade|que (?:nota|calificacion) necesito)\b/.test(q))return null;
+    return {id:match?.[0],query:q.replace(lead,'').replace(filler,' ').replace(/\s+/g,' ').trim()};
+  }
+  const actionFor=item=>({label:item.label,href:url(item),toolId:item.external?null:item.id});
+  function toolAnswer(prompt,lang='en'){
+    const req=toolRequest(prompt);
+    if(!req)return null;
+    const es=lang==='es'||/^(?:(?:hola|oye|ash)\s+)*(?:donde|como|que|llevame|herramientas)\b/.test(normalized(prompt));
+    const directoryAction={label:es?'Ver todas las herramientas':'Browse all Studio tools',href:'admin.html?tools=1',toolId:'directory'};
+    if(req.overview)return {
+      text:es?'Puedes gestionar clientes y galerías, planear sesiones y revisar tus finanzas y clases. Dime qué quieres hacer y te llevo a la herramienta.':'Studio has tools for clients and galleries, session planning, finances, and school. Tell me what you want to do and I’ll point you to it.',
+      actions:['galleries','calendar','budget','grades'].map(id=>actionFor(byId(id))).concat(directoryAction)
+    };
+    const item=req.id&&byId(req.id);
+    const matches=(item?[item]:req.query?find(req.query).flatMap(g=>g.items):[]).filter(x=>x.id!=='ask');
+    if(!matches.length)return {
+      text:es?'No encontré una herramienta con esa descripción. Prueba con algo como «¿Dónde reviso mi presupuesto?» o abre el directorio.':'I couldn’t match that to a Studio tool. Try a phrase like “Where do I check my budget?” or browse the directory.',
+      actions:[directoryAction]
+    };
+    return {
+      text:matches.length===1?(es?'Abre «'+matches[0].label+'» para empezar.':'Open '+matches[0].label+' to get started.'):(es?'Estas son las herramientas más cercanas.':'Here are the closest Studio tools.'),
+      actions:matches.slice(0,3).map(actionFor)
+    };
+  }
+  return Object.freeze({groups:Object.freeze(groups),byId,find,url,toolRequest,toolAnswer});
 });

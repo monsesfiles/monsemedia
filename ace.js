@@ -39,8 +39,13 @@
     const q=prompt.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     return /^(?:(?:hey|hi|oye|hola)\s+)?(?:(?:ash|ace)[:,]?\s+)?(?:(?:please|por favor)\s+)?(?:find|look up|search(?: for)?|busca|buscar|encuentra|encontrar)\s+(?:(?:the|a|my|mis|mi|la|el|un|una)\s+)?(?:studio\s+)?(?:projects?|inquir(?:y|ies)|galler(?:y|ies)|sessions?|proyectos?|consultas?|galerias?|sesion(?:es)?)\b/i.test(q.trim());
   }
+  function toolCommand(){
+    if(!asking()||drafting())return false;
+    const nav=window.MonseStudioNavigation;
+    return nav?!!nav.toolRequest(prompt.value):prompt.value.trim().toLowerCase()==='show me studio tools';
+  }
   function buttons(){
-    const local=finderCommand()||musicCommand()||localProtocol()||localFinance()||localCommand();
+    const local=finderCommand()||toolCommand()||musicCommand()||localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
     generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to Ash':'Generate preview';
     review.disabled=busy||!proposal;
@@ -106,7 +111,13 @@
     turn.append(name,copy);
     if(meta){const info=document.createElement('span');info.className='ace-turn-meta';info.textContent=meta;turn.append(info);}
     if(role==='assistant'){const button=document.createElement('button');button.className='ace-secondary ace-copy';button.type='button';button.textContent='Copy response';button.addEventListener('click',()=>copyReply(message,button));turn.append(button);}
-    if(role==='assistant'&&actions.length){const links=document.createElement('div');links.className='ace-protocol-links';for(const action of actions){const a=document.createElement('a');a.className='ace-link';a.href=action.href;a.textContent=action.label;links.append(a);}turn.append(links);}
+    if(role==='assistant'&&actions.length){const links=document.createElement('div');links.className='ace-protocol-links';for(const action of actions){const a=document.createElement('a');a.className='ace-link';a.href=action.href;a.textContent=action.label;
+      if(action.toolId)a.addEventListener('click',e=>{
+        if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+        if(workspace.hidden||workspace.classList.contains('hidden')){e.preventDefault();return;}
+        if(window.MonseStudioNavigation?.openTool(action.toolId,()=>dialog.close()))e.preventDefault();
+      });
+      links.append(a);}turn.append(links);}
     conversation.append(turn);
     while(conversation.children.length>14)conversation.firstElementChild.remove();
     conversation.scrollTop=conversation.scrollHeight;
@@ -114,7 +125,7 @@
   function syncMode(){
     const chat=asking(),draft=drafting();conversation.hidden=!chat;editOptions.hidden=chat;$('aceChatTools').hidden=!chat;$('aceToneWrap').hidden=!draft;
     $('acePromptLabel').textContent=draft?'What should Ash write?':chat?'What is on your mind?':'What would you like to change?';
-    prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell Ash what you want to say…':chat?'Ask Ash a question…':'Describe the change or attach a design reference…';
+    prompt.placeholder=draft?'Explain the situation, paste a message or attach a screenshot. Tell Ash what you want to say…':chat?'Ask Ash a question, or try “What’s in Studio?”…':'Describe the change or attach a design reference…';
     generate.textContent=draft?'Write response':chat?'Send to Ash':'Generate preview';
     modeNote.textContent=draft?'Ash drafts a reply for you to review and copy. He never sends it to anyone.':chat?'Ask Ash questions, draft replies or run private local protocols. Text, photos and website previews use Groq only. Switch to Edit website to create a reviewable proposal.':'Ash prepares a preview for your approval. Nothing is published automatically.';
     clearProposal();buttons();
@@ -230,6 +241,13 @@
       renderTurn('user',question,'Private Studio lookup');
       renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Local · read only',answer.actions);
       prompt.value='';resetPhotos();providerInfo('Local mode · private Studio lookup','alternate');inform('Private lookup complete · no cloud AI request.');buttons();return;
+    }
+    if(toolCommand()){
+      const answer=window.MonseStudioNavigation?.toolAnswer(question,document.documentElement.lang)||
+        {text:'The Studio tool directory did not load. Refresh Studio and try again.',actions:[]};
+      renderTurn('user',question,'Find a Studio tool');
+      renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Local · no records accessed',answer.actions);
+      prompt.value='';resetPhotos();inform('Studio tool lookup · no cloud AI request.');voiceReply(answer.text,true);buttons();return;
     }
     if(musicCommand()){
       const generation=epoch;setBusy(true);

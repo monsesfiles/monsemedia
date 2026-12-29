@@ -43,7 +43,7 @@ test('existing owner controls are unique and the full dashboard is still present
 
 import vm from 'node:vm';
 const source=readFileSync(new URL('../../studio-navigation.js',import.meta.url),'utf8');
-function fixture({signedIn=true,query=''}={}){
+function fixture({signedIn=true,query='',withAsh=false}={}){
  const events={},observers=[],hrefs=[],elements={};
  class Node{
   constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.listeners={};this.classList={contains:()=>false};this.hidden=false;this.open=false;this.value='';this.isConnected=true;}
@@ -54,6 +54,10 @@ function fixture({signedIn=true,query=''}={}){
   click(){this.clicked=true;this.emit('click',{target:this,button:0,preventDefault(){}})}
   showModal(){this.open=true}
   close(){this.open=false;this.emit('close')}
+  dispatchEvent(e){this.emit(e.type,e)}
+  requestSubmit(){this.emit('submit',{preventDefault(){}})}
+  setAttribute(k,v){this.attrs[k]=v}
+  removeAttribute(k){delete this.attrs[k]}
   focus(){this.focused=true}
   getClientRects(){return this.hidden?[]:[{}]}
   querySelector(s){if(s==='.studio-mobile-heading')return mobile;if(s==='a')return this.all().find(n=>n.tagName==='A')||null;return null}
@@ -67,16 +71,25 @@ function fixture({signedIn=true,query=''}={}){
  }
  const ids=['workspace','studioToolsDialog','studioToolsClose','studioToolsSearch','studioToolsResults','studioToolsStatus','studioMoreActions','studioSettingsOpen','studioSettingsDesktop','aceLaunch','workspaceHeading','studioFinances','studioAcademicAssignments'];
  for(const id of ids)elements[id]=new Node(id==='studioAcademicAssignments'?'details':'div');
+ if(withAsh){
+  for(const id of page.matchAll(/\bid="(ace[^"]+)"/g))elements[id[1]]??=new Node();
+  elements.aceMode.value='ask';
+  elements.aceDialog.open=signedIn;
+ }
+ const ashChip=new Node('button');ashChip.dataset.aceLocal='Show me Studio tools';
  const w=elements.workspace,dialog=elements.studioToolsDialog,search=elements.studioToolsSearch,results=elements.studioToolsResults;
  w.hidden=!signedIn;const launcher=new Node('button'),mobile=new Node(),debtTab=new Node('button');debtTab.dataset.studioFinanceTab='debt';
- const document={body:new Node('body'),activeElement:launcher,getElementById:id=>elements[id],createElement:tag=>new Node(tag),createDocumentFragment:()=>new Node('fragment'),querySelectorAll:s=>s==='[data-studio-tools-open]'?[launcher]:[],querySelector:s=>s==='dialog[open]'&&dialog.open?dialog:null,addEventListener:(k,fn)=>{events[k]=fn}};
+ const document={body:new Node('body'),documentElement:{lang:'en'},activeElement:launcher,getElementById:id=>elements[id],createElement:tag=>new Node(tag),createDocumentFragment:()=>new Node('fragment'),querySelectorAll:s=>s==='[data-studio-tools-open]'?[launcher]:s==='[data-ace-local]'?[ashChip]:[],querySelector:s=>s==='dialog[open]'&&dialog.open?dialog:null,addEventListener:(k,fn)=>{events[k]=fn}};
  const location=new URL('https://example.test/admin'+query);
  const history={pushState:(_,__,url)=>{hrefs.push(url);location.href=new URL(url,location).href},replaceState:(_,__,url)=>{location.href=new URL(url,location).href}};
  const window={document,location,history,dispatchEvent(){},requestAnimationFrame:fn=>fn(),scrollTo(){}};
- vm.runInNewContext(source,{window,URL,URLSearchParams,Event:class{constructor(type){this.type=type}},MutationObserver:class{constructor(cb){observers.push(cb)}observe(){}}});
+ let requests=0;
+ const context=vm.createContext({window,document,URL,URLSearchParams,Event:class{constructor(type){this.type=type}},CustomEvent:class{constructor(type,{detail}={}){this.type=type;this.detail=detail}},MutationObserver:class{constructor(cb){observers.push(cb)}observe(){}},fetch(){requests++;throw Error('A tool question must not use fetch');}});
+ vm.runInContext(source,context);
+ if(withAsh)vm.runInContext(readFileSync(new URL('../../ace.js',import.meta.url),'utf8'),context);
  const clickResult=id=>{const link=results.all().find(n=>n.dataset.studioTool===id);assert.ok(link,id);let prevented=false;results.emit('click',{target:link,button:0,preventDefault(){prevented=true}});return prevented};
  const notify=()=>observers.forEach(cb=>cb());
- return {w,dialog,search,results,launcher,events,location,hrefs,debtTab,elements,clickResult,notify};
+ return {w,dialog,search,results,launcher,events,location,hrefs,debtTab,elements,clickResult,notify,ashChip,requestCount:()=>requests,nav:window.MonseStudioNavigation};
 }
 test('directory dialog opens after authorization, filters, routes without reloading, and closes at sign-out',()=>{
  const f=fixture({signedIn:false});f.launcher.click();assert.equal(f.dialog.open,false);
@@ -89,4 +102,48 @@ test('directory dialog opens after authorization, filters, routes without reload
 test('connected-page directory link waits for sign-in and removes its one-shot flag',()=>{
  const f=fixture({signedIn:false,query:'?tools=1'});assert.equal(f.dialog.open,false);
  f.w.hidden=false;f.notify();assert.equal(f.dialog.open,true);assert.equal(f.location.searchParams.has('tools'),false);
+});
+
+
+test('Ash matches task wording in both languages and links only to existing tools',()=>{
+ const asks=[
+  ['What grade do I need to pass?','grades'],
+  ['Ash, where do I send a gallery?','galleries'],
+  ['Where can I check a client balance?','workflow'],
+  ['Where can I turn on Touch ID?','settings'],
+  ['¿Dónde envío una galería?','galleries'],
+  ['¿Qué calificación necesito?','grades'],
+ ];
+ for(const [q,id] of asks){
+  const item=directory.byId(id);
+  assert.equal(directory.toolAnswer(q)?.actions[0]?.href,directory.url(item),q);
+ }
+ assert.match(directory.toolAnswer('¿Qué calificación necesito?').text,/Abre/);
+ assert.equal(directory.toolAnswer('What’s in Studio?').actions.at(-1).href,'admin.html?tools=1');
+ assert.equal(directory.toolAnswer('Where do I find the sparkles engine?').actions[0].toolId,'directory');
+ assert.equal(directory.toolAnswer('Find project named River'),null);
+ assert.equal(directory.toolAnswer('Draft a reply about the balance'),null);
+ assert.equal(directory.toolAnswer('How much do I owe?'),null);
+});
+
+test('Ash finder chip and typed requests work without Groq, and direct links route locally',()=>{
+ const f=fixture({withAsh:true}); const {aceConversation:log,acePrompt:prompt,aceForm:form,aceDialog:ash,aceMode:mode}=f.elements;
+ function ask(q){prompt.value=q;prompt.emit('input');form.requestSubmit();}
+ f.ashChip.click();
+ assert.match(log.children.at(-1).children[1].textContent,/Studio has tools/);
+ ask('What grade do I need?');
+ const result=log.children.at(-1).all().find(el=>el.tagName==='A');
+ assert.equal(result.href,'admin.html?section=school#studioAcademicRecovery');
+ result.click();assert.equal(ash.open,false);assert.match(f.hrefs.at(-1),/section=school#studioAcademicRecovery/);
+ assert.equal(f.requestCount(),0);
+ f.w.hidden=true;f.notify();assert.equal(f.nav.openTool('grades'),false);
+});
+
+test('directory navigation rejects arbitrary targets and goes to settings from Ash',()=>{
+ const f=fixture({withAsh:true});const {acePrompt,aceForm,aceConversation,studioSettingsOpen,aceDialog}=f.elements;
+ assert.equal(f.nav.openTool('https://example.test/unrelated'),false);
+ acePrompt.value='Where do I set up Face ID?';acePrompt.emit('input');aceForm.requestSubmit();
+ aceConversation.children.at(-1).all().find(el=>el.tagName==='A').click();
+ assert.equal(studioSettingsOpen.clicked,true);assert.equal(aceDialog.open,false);
+ assert.equal(f.requestCount(),0);
 });
