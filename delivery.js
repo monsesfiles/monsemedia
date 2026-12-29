@@ -13,7 +13,7 @@ async function getDeliveryClient(){
 }
 const status=(message,error=false)=>{for(const id of ["deliveryStatus","editorStatus"]){const el=$(id);if(el){el.textContent=message;el.classList.toggle("error",error);}}};
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
-const take=r=>{if(r.error)throw new Error(r.error.message||"Request failed.");return r.data;};
+const take=r=>{if(r.error)throw Object.assign(new Error(r.error.message||"Request failed."),{status:r.error.status||r.error.statusCode});return r.data;};
 const guard=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){status(err.message||"Request failed.",true);}};
 const legacyEndpoint="https://shbecujbizdpikbdgqgb.supabase.co/functions/v1/private-gallery";
 async function call(action,body={},token="",signal){
@@ -219,7 +219,7 @@ if($("deliveryWorkspace"))guard(async()=>{
   const budgetNote=document.createElement("p");budgetNote.hidden=!storageAvailability.writable;budgetNote.style.display=budgetNote.hidden?"none":"";budgetNote.className="delivery-storage-budget";$("uploadDelivery").prepend(budgetNote);
   async function refreshStorageBudget(){
    if(!storageAvailability.writable)return null;
-   try{const b=await window.MonseDeliveryStorage.budget(s);budgetNote.textContent="Backblaze upload budget: "+(b.used/1e9).toFixed(2)+" GB reserved of "+(b.limit/1e9).toFixed(2)+" GB · "+(b.remaining/1e9).toFixed(2)+" GB"+" available (includes previews and unfinished uploads).";return b;}
+   try{const b=await window.MonseDeliveryStorage.budget(s);const pct=100*b.used/b.limit,level=pct>=100?"Capacity reached":pct>=95?"Critical (95%)":pct>=85?"High (85%)":pct>=70?"Warning (70%)":"Within budget";budgetNote.textContent=level+" · Backblaze upload budget: "+(b.used/1e9).toFixed(2)+" GB reserved of "+(b.limit/1e9).toFixed(2)+" GB · "+(b.remaining/1e9).toFixed(2)+" GB available (includes previews and unfinished uploads)."+(pct>=70?" Verify your backups and plan storage cleanup before uploading more.":"");return b;}
    catch(error){budgetNote.textContent="Backblaze budget unavailable. New Backblaze uploads are paused.";return null;}
   }
   await refreshStorageBudget();
@@ -264,7 +264,7 @@ if($("deliveryWorkspace"))guard(async()=>{
       const key=parts>1?path+".part-"+(p+1):path;
       const payload=parts>1?image.slice(p*partBytes,Math.min(image.size,(p+1)*partBytes),"application/octet-stream"):image;
       const type=parts===1&&raster(mime)?mime:"application/octet-stream";
-      await queue(async()=>{let error;for(let attempt=0;attempt<3;attempt++){try{take(await privateStorage.upload(key,payload,{contentType:type,upsert:true}));return;}catch(e){error=e;if(attempt<2)await new Promise(r=>setTimeout(r,1000*(attempt+1)));}}throw error;});
+      await queue(async()=>{let error;for(let attempt=0;attempt<3;attempt++){try{take(await privateStorage.upload(key,payload,{contentType:type,upsert:true}));return;}catch(e){error=e;if([400,401,403,409,413,429,503].includes(Number(e.status||e.statusCode)))break;if(attempt<2)await new Promise(r=>setTimeout(r,1000*(attempt+1)));}}throw error;});
      });
      if(raster(mime)){try{const preview=await makePreview(image);if(preview)await queue(()=>takePromisePreview(path,preview));}catch{/* Originals remain deliverable when preview generation fails. */}}
      take(await s.from("delivery_files").insert({id:item.id,gallery_id:job.id,path,filename:image.name,mime,bytes:image.size,part_count:parts}));completed++;
@@ -600,4 +600,5 @@ if($("directDeliveryList")){
  void update();
 }
 });
+
 

@@ -12,7 +12,7 @@
   const {data,error}=await s.auth.getSession(),token=data?.session?.access_token;
   if(error||!token)throw Error("Please sign in again.");
   const r=await fetch(route+(options.query||""),{method:options.method||"POST",headers:{Authorization:"Bearer "+token,...(options.blob?{"Content-Type":options.blob.type||"application/octet-stream"}:{"Content-Type":"application/json"})},...(options.blob?{body:options.blob}:options.body?{body:JSON.stringify(options.body)}:{}),cache:"no-store"});
-  if(!r.ok){let message="Backblaze storage request failed.";try{message=(await r.json()).error||message;}catch{}throw Error(message);}
+  if(!r.ok){let message="Backblaze storage request failed.";try{message=(await r.json()).error||message;}catch{}throw Object.assign(Error(message),{status:r.status});}
   return options.binary?r.blob():r.json();
  }
  const result=async fn=>{try{return{data:await fn(),error:null};}catch(error){return{data:null,error};}};
@@ -54,3 +54,4 @@
  }
  window.MonseDeliveryStorage={status,isB2,privateBucket,budget:async s=>authenticated(s,{body:{action:"owner-budget"}}),releaseCheck:async(s,gallery)=>(await authenticated(s,{body:{action:"owner-release-check",gallery}})).allowed===true,clientEndpoint:async legacy=>(await status()).ready?route:legacy};
 })();
+

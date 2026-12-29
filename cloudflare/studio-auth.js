@@ -54,7 +54,7 @@ export async function studioAuth({request:r,env:e}){
     if(r.method==='GET'){
       if(!c)return reply({mode:'legacy',authenticated:false});
       // A missing schema/binding is not a valid ready state.
-      await query(e,'SELECT COUNT(*) AS total FROM studio_auth_sessions WHERE expires_at>?',Date.now()).first();
+      await query(e,'SELECT token_hash,credential_tag,expires_at FROM studio_auth_sessions LIMIT 1').first();
       const s=await ownerSession(e,r);return reply({mode:'independent',authenticated:!!s,expiresAt:s?.expiresAt||null});
     }
     if(r.method!=='POST')return reply({error:'Use GET or POST.'},405);
@@ -74,10 +74,11 @@ export async function studioAuth({request:r,env:e}){
     if(!(safeEq(a,b)&safeEq(d,f)))return reply({error:'Incorrect Studio email or password.'},401);
     const previous=cookieToken(r);
     if(previous)await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash=?',await hash(previous)).run();
-    await query(e,'DELETE FROM studio_auth_sessions WHERE expires_at<=?',now).run();
-    await query(e,'DELETE FROM studio_auth_attempts WHERE bucket<?',Math.floor(now/WINDOW)-1).run();
+    await query(e,'DELETE FROM studio_auth_sessions WHERE token_hash IN (SELECT token_hash FROM studio_auth_sessions WHERE expires_at<=? LIMIT 200)',now).run();
+    await query(e,'DELETE FROM studio_auth_attempts WHERE (scope,bucket) IN (SELECT scope,bucket FROM studio_auth_attempts WHERE bucket<? LIMIT 200)',Math.floor(now/WINDOW)-1).run();
     const token=hex(crypto.getRandomValues(new Uint8Array(32))),expiresAt=now+TTL;
     await query(e,'INSERT INTO studio_auth_sessions(token_hash,credential_tag,expires_at) VALUES(?,?,?)',await hash(token),await tag(c,token),expiresAt).run();
     return reply({ok:true,mode:'independent',authenticated:true,expiresAt},200,{'Set-Cookie':sessionCookie(token,TTL/1000)});
   }catch(error){const status=Number.isInteger(error.status)?error.status:503;return reply({error:status===503?'Studio sign-in service is unavailable or not configured.':error.message},status,status===429?{'Retry-After':'600'}:{});}
 }
+

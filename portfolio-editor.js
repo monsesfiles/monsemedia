@@ -169,9 +169,12 @@ document.addEventListener("DOMContentLoaded",async()=>{
    canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
    const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image preparation is not available on this device.");
    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.86));
-   if(!blob?.size||blob.size>5*1024*1024)throw Error("This photo could not be prepared for the web.");
-   return blob;
+   // Limit only the web derivative. Never modify the source photograph.
+   for(const quality of [0.88,0.82,0.76,0.70,0.64]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+    if(blob?.size&&blob.size<=1024*1024)return blob;
+   }
+   throw Error("This photo exceeds the 1 MiB public derivative target. Export a smaller web copy and try again.");
   }finally{image?.close?.();if(object)URL.revokeObjectURL(object);}
  }
  $("photoForm").addEventListener("submit",async e=>{

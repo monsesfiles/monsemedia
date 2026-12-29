@@ -169,6 +169,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 }
 </style>
 <link rel="stylesheet" href="studio-workspace-ux.css?v=1">
+<link rel="stylesheet" href="studio-health.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -312,6 +313,17 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </div>
   <div id="desktopSettings" hidden><div class="desktop-settings-head"><p>Show or hide widgets. Drag their handles, or use the move and size controls.</p><button type="button" id="desktopReset">Reset layout</button></div><div id="desktopWidgetPicker" class="desktop-picker"></div><p id="desktopSaveStatus" role="status" aria-live="polite"></p></div>
 </section>
+<details class="admin-panel" id="studioHealth" data-ops-show="overview">
+ <summary>System health &amp; backups <span data-health-summary class="admin-muted">Check storage &amp; service health</span></summary>
+ <p class="admin-muted">Measured usage for connected databases and delivery storage. Warnings start at 70%, 85%, and 95%. Unverified services never show a false zero.</p>
+ <ul data-health-rows aria-label="Storage capacity"></ul>
+ <p data-health-status role="status" aria-live="polite"></p>
+ <div class="health-links"><button type="button" class="admin-button-outline" data-health-refresh>Refresh health</button>
+ <a class="admin-button-outline" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare usage &amp; exports</a>
+ <a class="admin-button-outline" href="https://secure.backblaze.com/" target="_blank" rel="noopener noreferrer">Backblaze usage</a>
+ <a class="admin-button-outline" href="https://github.com/monsesfiles/monsemedia/blob/main/RESILIENCE.md" target="_blank" rel="noopener noreferrer">Encrypted backup instructions</a></div>
+ <p class="admin-muted admin-small">Daily Workers, D1 operations, unbound databases and deployment totals are account-wide: check the provider dashboards. Client originals are never automatically deleted. Save encrypted database exports and the separate originals to your archive drive.</p>
+</details>
 <section class="admin-panel studio-attention" id="studioAttention" data-ops-show="overview" aria-label="Studio overview actions" hidden>
   <section data-attention-group="today" hidden><h2>Today</h2><ul></ul></section>
   <section data-attention-group="attention" hidden><h2>Needs attention</h2><ul></ul></section>
@@ -1623,7 +1635,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261229-owner-split" defer></script>
-    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="admin.js?v=20261229-independent-auth" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="studio-health.js?v=1" defer></script><script src="admin.js?v=20261229-independent-auth" defer></script>
     <script src="studio-planner.js?v=20261228-capacity-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 

@@ -213,9 +213,11 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
    const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image processing unavailable.");
    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-   const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.86));
-   if(!jpeg?.size||jpeg.size>5*1024*1024)throw Error("Could not prepare a small portfolio preview.");
-   return jpeg;
+   for(const quality of [0.88,0.82,0.76,0.70,0.64]){
+    const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+    if(jpeg?.size&&jpeg.size<=1024*1024)return jpeg;
+   }
+   throw Error("Could not prepare a 1 MiB public derivative; the private original was not changed.");
   }finally{img?.close?.();if(url)URL.revokeObjectURL(url);}
  }
  async function addPhoto(g,f,category,position){
