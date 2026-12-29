@@ -44,8 +44,13 @@
     const nav=window.MonseStudioNavigation;
     return nav?!!nav.toolRequest(prompt.value):prompt.value.trim().toLowerCase()==='show me studio tools';
   }
+  function nextCommand(){
+    if(!asking()||drafting())return false;
+    const attention=window.MonseStudioAttention;
+    return attention?attention.matches(prompt.value):/^what should i do next[? ]*$/i.test(prompt.value.trim());
+  }
   function buttons(){
-    const local=finderCommand()||toolCommand()||musicCommand()||localProtocol()||localFinance()||localCommand();
+    const local=finderCommand()||toolCommand()||nextCommand()||musicCommand()||localProtocol()||localFinance()||localCommand();
     generate.disabled=busy||processing||!prompt.value.trim()||(!local&&(cloudBlocked()||(asking()?!chatReady:!ready||!selected().length)));
     generate.textContent=local?'Run locally':cloudBlocked()?'Groq unavailable':drafting()?'Write response':asking()?'Send to Ash':'Generate preview';
     review.disabled=busy||!proposal;
@@ -249,6 +254,13 @@
       renderTurn('user',question,'Find a Studio tool');
       renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Local · no records accessed',answer.actions);
       prompt.value='';resetPhotos();inform('Studio tool lookup · no cloud AI request.');voiceReply(answer.text,true);buttons();return;
+    }
+    if(nextCommand()){
+      const answer=window.MonseStudioAttention?.answer(question,document.documentElement.lang)||
+        {text:'I couldn’t verify your Studio priorities. Refresh Studio and try again.',actions:[]};
+      renderTurn('user',question,'Studio priorities');
+      renderTurn('assistant',answer.text+(images.length?'\nAttached photos were not processed.':''),'Local · read only',answer.actions);
+      prompt.value='';resetPhotos();inform('Studio priorities · no cloud AI request.');buttons();return;
     }
     if(musicCommand()){
       const generation=epoch;setBusy(true);
