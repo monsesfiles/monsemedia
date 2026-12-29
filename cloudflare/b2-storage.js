@@ -32,7 +32,7 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
   const now=Date.now();
   if(fetcher===fetch&&cachedAuth?.id===keyId(e)&&cachedAuth?.key===e.B2_APPLICATION_KEY&&cachedAuth?.bucket===e.B2_BUCKET_ID&&cachedAuth.name===e.B2_BUCKET_NAME&&cachedAuth.endpoint===e.B2_ENDPOINT&&cachedAuth.expires>now){bucketId=cachedAuth.data.bucketId;return cachedAuth.data;}
   const r=await request('https://api.backblazeb2.com/b2api/v4/b2_authorize_account',{headers:{Authorization:'Basic '+btoa(keyId(e)+':'+e.B2_APPLICATION_KEY)}});
-  if(!r.ok)throw makeError(r);
+  if(!r.ok)throw Object.assign(makeError(r),{operation:'authorize'});
   const b=await r.json(),s=b.apiInfo?.storageApi,a=s?.allowed;
   if(!s||!b.authorizationToken||!Array.isArray(a?.buckets)||a.buckets.length!==1||!a.buckets[0].id||(e.B2_BUCKET_ID&&a.buckets[0].id!==e.B2_BUCKET_ID)||a.buckets[0].name!==e.B2_BUCKET_NAME||a.namePrefix||!['listBuckets','listFiles','readFiles','writeFiles','deleteFiles'].every(c=>a.capabilities?.includes(c)))fail(503,'Use a standard key restricted to this one dedicated Backblaze bucket.');
   // Never accept a master key or key-management capability.
@@ -46,7 +46,7 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
  async function api(name,body,retry=true){
   const a=await auth(),r=await request(a.api+'/b2api/v4/'+name,{method:'POST',headers:{Authorization:a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(r.status===401&&retry){cachedAuth=undefined;return api(name,body,false);}
-  if(!r.ok)throw makeError(r);return r.json();
+  if(!r.ok)throw Object.assign(makeError(r),{operation:name});return r.json();
  }
  async function verifyBucket(){
   const a=await auth(),data=await api('b2_list_buckets',{accountId:a.accountId,bucketId});
@@ -160,7 +160,7 @@ export async function testB2Connection(e,fetcher=fetch){
   store=createB2(e,fetcher,{diagnostic:true});const bucket=await store.verifyBucket();
   result.connected=true;result.privateBucket=true;
   result.encrypted=bucket.defaultServerSideEncryption?.mode?bucket.defaultServerSideEncryption.mode==='SSE-B2':null;
- }catch(error){return {...result,message:error.upstreamStatus===401?'Backblaze rejected the key. Check the key ID and application key.':error.status===503?error.message:'Could not verify the private bucket. Check the key permissions, endpoint and Backblaze service.'};}
+ }catch(error){return {...result,message:[401,403].includes(error.upstreamStatus)?(error.operation==='authorize'?'Backblaze authorization rejected the key ID or application key. Check the encrypted Cloudflare values.':'Backblaze accepted authorization but denied the restricted bucket operation. Check the key’s listBuckets permission; keep the key restricted to this bucket.'):error.status===503?error.message:'Could not verify the private bucket. Check the key permissions, endpoint and Backblaze service.'};}
  if(!e.B2_QUOTA?.prepare)return {...result,message:'Private bucket verified. Bind and initialize the dedicated B2_QUOTA D1 database to test uploads safely.'};
  try{
   const schema=await e.B2_QUOTA.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name IN ('monse_b2_reserve_guard','monse_b2_reserve','monse_b2_release','monse_b2_immutable_reservation')").all();
