@@ -189,3 +189,8 @@ Use the existing private owner workspace, financial ledger, academic and goals t
 
 
 - Cloudflare deployment failure traced to an invalid regex escape in the existing Ash ElevenLabs Pages Function; corrected the MIME regex only and added a Pages Function syntax regression test.
+
+
+### Backblaze B2 replacement pilot — Dec 28
+- Replaced the disabled R2 pilot with an opt-in B2 bridge for new, empty direct galleries; existing Supabase paths remain unchanged. D1 durable reservations enforce an 8 GB dedicated-bucket upload budget, including previews and unresolved operations. Server-only credentials, signed authorization checks, and 72-hour new-gallery access retained. Routing/writes default off. See BACKBLAZE-STORAGE-MIGRATION.md.
+- Pending: create the dedicated private B2 bucket and restricted key, provision and bind a separate D1 quota database, verify real provider free-plan limits and synthetic deployed owner/guest/account upload/download/payment/expiry tests before activation. Automatic physical deletion remains disabled; verified backups and a retention-safe cleanup workflow are required. No service records or existing media are transferred or deleted.

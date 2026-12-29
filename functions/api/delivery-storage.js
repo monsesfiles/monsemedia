@@ -1,12 +1,13 @@
-// Cloudflare Pages: private direct-delivery R2 bridge. Supabase remains the
+// Cloudflare Pages: private direct-delivery Backblaze B2 bridge. Supabase remains the
 // authoritative identity, gallery, payment and permission store during phase 1.
 import {admin} from './ace.js';
+import {createB2,b2Configured,MAX_PART} from '../../cloudflare/b2-storage.js';
 const SUPA='https://shbecujbizdpikbdgqgb.supabase.co';
 const PUBLIC='sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc';
 const U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const UUID=new RegExp('^'+U+'$','i'), KEY=new RegExp('^('+U+')/r2-('+U+')(?:[.]part-[1-9][0-9]*|[.]preview[.]jpg)?$','i');
+const UUID=new RegExp('^'+U+'$','i'), KEY=new RegExp('^('+U+')/b2-('+U+')(?:[.]part-[1-9][0-9]*|[.]preview[.]jpg)?$','i');
 const RASTER=/^image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd.microsoft.icon)$/i;
-const MAX=32*1024*1024, encoder=new TextEncoder();
+const MAX=MAX_PART, encoder=new TextEncoder();
 const galleryFields='id,client_id,title,session_date,cover_file_id,payment_project_id,published,token_hash,invite_expires_at';
 const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async s=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(s)));
@@ -15,8 +16,8 @@ const keyParts=s=>typeof s==='string'?s.match(KEY):null;
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
 const noStore={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox"};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...noStore,'Content-Type':'application/json; charset=utf-8'}});
-const ready=e=>Boolean(e.DELIVERY_R2_ROUTING==='true'&&e.DELIVERY_R2&&e.SUPABASE_SERVICE_ROLE_KEY&&typeof e.DELIVERY_SIGNING_SECRET==='string'&&e.DELIVERY_SIGNING_SECRET.length>=32);
-const writable=e=>ready(e)&&e.DELIVERY_R2_WRITES==='true';
+const ready=e=>Boolean(e.DELIVERY_B2_ROUTING==='true'&&b2Configured(e)&&e.SUPABASE_SERVICE_ROLE_KEY&&typeof e.DELIVERY_SIGNING_SECRET==='string'&&e.DELIVERY_SIGNING_SECRET.length>=32);
+const writable=e=>ready(e)&&e.DELIVERY_B2_WRITES==='true';
 async function upstream(url,options={}) {
  const r=await fetch(url,{...options,redirect:'manual'});
  if(r.status>=300&&r.status<400)fail(502,'Storage upstream redirected unexpectedly.');
@@ -51,7 +52,7 @@ async function canRelease(e,g) {
 }
 async function authorize(e,g,who) {
  if(!g?.published)fail(404,'Gallery unavailable.');
- // Only R2 pilot media reaches this guard. Legacy account galleries keep their original policy.
+ // Only B2 pilot media reaches this guard. Legacy account galleries keep their original policy.
  if(!Number.isFinite(Date.parse(g.invite_expires_at))||Date.parse(g.invite_expires_at)<=Date.now())fail(404,'The 72-hour gallery delivery window has ended.');
  if(who.kind==='guest'){
   if(!g.token_hash||g.token_hash!==who.hash||!Number.isFinite(Date.parse(g.invite_expires_at))||Date.parse(g.invite_expires_at)<=Date.now())fail(404,'Gallery unavailable.');
@@ -75,7 +76,7 @@ async function ownerGallery(e,key,write=false) {
 async function bucketList(e,id){
  if(!validId(id))fail(400,'Invalid gallery.');
  const objects=[];let cursor;
- do {const r=await e.DELIVERY_R2.list({prefix:id+'/r2-',limit:1000,...(cursor?{cursor}:{})});objects.push(...r.objects.filter(o=>keyParts(o.key)));if(r.truncated&&!r.cursor)fail(502,'Incomplete storage listing.');cursor=r.truncated?r.cursor:undefined;if(objects.length>100000)fail(413,'Gallery exceeds the listing limit.');}while(cursor);
+ do {const r=await e.deliveryBucket.list({prefix:id+'/b2-',limit:1000,...(cursor?{cursor}:{})});objects.push(...r.objects.filter(o=>keyParts(o.key)));if(r.truncated&&!r.cursor)fail(502,'Incomplete storage listing.');cursor=r.truncated?r.cursor:undefined;if(objects.length>100000)fail(413,'Gallery exceeds the listing limit.');}while(cursor);
  return objects;
 }
 const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -111,13 +112,13 @@ async function ticketResponse(e,request,ticket) {
   await authorize(e,g,ticket.who);
   const f=await fileRow(e,p[2]);if(!f||f.gallery_id!==g.id||!matchesFile(f,ticket.key))fail(404,'Media unavailable.');
  }
- return mediaResponse(await e.DELIVERY_R2.get(ticket.key),ticket.filename);
+ return mediaResponse(await e.deliveryBucket.get(ticket.key),ticket.filename);
 }
 async function legacy(request,body) {
  const headers={'Content-Type':'application/json',apikey:PUBLIC};const auth=request.headers.get('Authorization');if(auth)headers.Authorization=auth;
  return upstream(SUPA+'/functions/v1/private-gallery',{method:'POST',headers,body:JSON.stringify(body)});
 }
-async function r2Preview(e,request,f,who,g,keys) {
+async function b2Preview(e,request,f,who,g,keys) {
  if(!keyParts(f.path)||!RASTER.test(f.mime))return null;
  const preview=f.path+'.preview.jpg',path=keys.has(preview)?preview:Number(f.part_count||1)===1&&keys.has(f.path)?f.path:null;
  return path?sign(e,request,path,who,900,'',g):null;
@@ -150,10 +151,10 @@ async function client(e,request,body){
   const g=await gallery(e,data.gallery.id),records=await allFiles(e,data.gallery.id);
   if(records.some(f=>keyParts(f.path))){
    await authorize(e,g,who);const keys=new Set((await bucketList(e,g.id)).map(o=>o.key)),byId=new Map(records.map(f=>[f.id,f]));
-   for(const f of data.files){const row=byId.get(f.id);if(row&&keyParts(row.path))f.preview=await r2Preview(e,request,row,who,g,keys);}
+   for(const f of data.files){const row=byId.get(f.id);if(row&&keyParts(row.path))f.preview=await b2Preview(e,request,row,who,g,keys);}
   }
  }else if(body.action==='list'&&Array.isArray(data.galleries)){
-  // Legacy covers remain untouched unless their selected cover is an R2 photo,
+  // Legacy covers remain untouched unless their selected cover is an B2 photo,
   // or no legacy cover exists. The original edge function filtered these rows.
   const expired=new Set();
   for(const row of data.galleries){
@@ -163,7 +164,7 @@ async function client(e,request,body){
    const candidates=await allFiles(e,row.id,30),found=[...(chosen?.gallery_id===row.id?[chosen]:[]),...candidates.filter(f=>f.id!==chosen?.id)].filter(f=>keyParts(f.path));
    if(!found.length)continue;
    const g=await gallery(e,row.id);if(!Number.isFinite(Date.parse(g?.invite_expires_at))||Date.parse(g.invite_expires_at)<=Date.now()){expired.add(row.id);continue;}if(row.locked)continue;await authorize(e,g,who);const keys=new Set((await bucketList(e,row.id)).map(o=>o.key));
-   for(const f of found){const url=await r2Preview(e,request,f,who,g,keys);if(url){row.cover=url;break;}}
+   for(const f of found){const url=await b2Preview(e,request,f,who,g,keys);if(url){row.cover=url;break;}}
   }
   data.galleries=data.galleries.filter(row=>!expired.has(row.id));
  }
@@ -172,6 +173,9 @@ async function client(e,request,body){
 async function owner(e,request,body){
  const id=await admin(request);
  switch(body.action){
+  case 'owner-budget':{
+   return reply(await e.deliveryBucket.budget());
+  }
   case 'owner-release-check':{
    const g=await gallery(e,body.gallery);if(!g)fail(404,'Gallery unavailable.');return reply({allowed:await canRelease(e,g)});
   }
@@ -187,9 +191,9 @@ async function owner(e,request,body){
   }
   case 'owner-remove':{
    if(!Array.isArray(body.keys)||body.keys.length>100||body.keys.some(k=>!keyParts(k)))fail(400,'Invalid object list.');
-   if(!writable(e))fail(503,'Cloudflare writes are disabled.');
+   if(!writable(e))fail(503,'Backblaze writes are disabled.');
    for(const g of new Set(body.keys.map(k=>keyParts(k)[1])))if((await gallery(e,g))?.published!==false)fail(409,'Unpublish before removing gallery files.');
-   await e.DELIVERY_R2.delete(body.keys);return reply({removed:body.keys.length});
+   await e.deliveryBucket.delete(body.keys);return reply({removed:body.keys.length});
   }
   default:fail(400,'Unknown storage action.');
  }
@@ -198,19 +202,20 @@ export async function onRequest({request,env}){
  try {
   const url=new URL(request.url),origin=request.headers.get('Origin');
   if(origin&&origin!==url.origin)fail(403,'Cross-origin request denied.');
-  if(request.method==='GET'&&url.searchParams.has('status'))return reply({ready:ready(env),writable:writable(env)});
-  if(!ready(env))fail(503,'Cloudflare private gallery storage is not configured.');
+  if(request.method==='GET'&&url.searchParams.has('status'))return reply({ready:ready(env),writable:writable(env),provider:'b2'});
+  if(!ready(env))fail(503,'Backblaze private gallery storage is not configured.');
+  env={...env,deliveryBucket:createB2(env)};
   if(request.method==='GET'&&url.searchParams.has('ticket'))return await ticketResponse(env,request,await readTicket(env,url.searchParams.get('ticket')));
   if(request.method==='GET'&&url.searchParams.has('key')){
-   await admin(request);const key=url.searchParams.get('key');await ownerGallery(env,key);return mediaResponse(await env.DELIVERY_R2.get(key));
+   await admin(request);const key=url.searchParams.get('key');await ownerGallery(env,key);return mediaResponse(await env.deliveryBucket.get(key));
   }
   if(request.method==='PUT'){
-   if(!writable(env))fail(503,'Cloudflare writes are disabled.');
+   if(!writable(env))fail(503,'Backblaze writes are disabled.');
    await admin(request);const key=url.searchParams.get('key');await ownerGallery(env,key,true);
-   const length=Number(request.headers.get('Content-Length'));if(!Number.isSafeInteger(length)||length<1||length>MAX)fail(413,'File part must be between 1 byte and 32 MiB.');
+   const length=Number(request.headers.get('Content-Length'));if(!Number.isSafeInteger(length)||length<1||length>MAX)fail(413,'File part must be between 1 byte and 8 MiB.');
    const payload=await request.arrayBuffer();if(payload.byteLength!==length||payload.byteLength>MAX)fail(413,'Invalid file part length.');
    const type=request.headers.get('Content-Type')||'application/octet-stream',sha256=await crypto.subtle.digest('SHA-256',payload);
-   await env.DELIVERY_R2.put(key,payload,{sha256,httpMetadata:{contentType:RASTER.test(type)?type:'application/octet-stream'}});
+   await env.deliveryBucket.put(key,payload,{sha256,httpMetadata:{contentType:RASTER.test(type)?type:'application/octet-stream'}});
    return reply({path:key,bytes:length});
   }
   if(request.method!=='POST')fail(405,'Request method not allowed.');

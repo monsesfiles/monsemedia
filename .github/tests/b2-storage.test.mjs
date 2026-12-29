@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+const source=fs.readFileSync(new URL('../../cloudflare/b2-storage.js',import.meta.url),'utf8');
+const schema=fs.readFileSync(new URL('../../cloudflare/d1/002-b2-quota.sql',import.meta.url),'utf8');
+const {createB2,CAP}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const g='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002',key=g+'/b2-'+id,buffer=new Uint8Array([1,2,3]).buffer;
+function fixture(){
+ const db=new DatabaseSync(':memory:');db.exec(schema);
+ const d1={prepare(sql){const stmt=db.prepare(sql);return{bind(...args){return{first:async()=>stmt.get(...args)||null,run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
+ const bucket='synthetic-private-bucket',bucketId='sample123',data={files:[],uploads:0,deleted:0,dropResponse:false,public:false,broad:false,injectVersion:false};
+ const env={B2_APPLICATION_KEY_ID:'synthetic-id',B2_APPLICATION_KEY:'synthetic-key',B2_BUCKET_ID:bucketId,B2_BUCKET_NAME:bucket,B2_QUOTA:d1};
+ const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
+ const fetcher=async(url,opt={})=>{
+  const u=new URL(url);assert.equal(opt.redirect,'manual');
+  if(u.pathname.endsWith('/b2_authorize_account'))return json({authorizationToken:'internal-token',accountId:'account',apiInfo:{storageApi:{apiUrl:'https://api001.backblazeb2.com',downloadUrl:'https://f001.backblazeb2.com',allowed:{buckets:[{id:bucketId,name:bucket}],capabilities:['listBuckets','listFiles','readFiles','writeFiles','deleteFiles',...(data.broad?['writeKeys']:[])],namePrefix:null}}}});
+  if(u.pathname.endsWith('/b2_list_buckets'))return json({buckets:[{bucketId,bucketName:bucket,bucketType:data.public?'allPublic':'allPrivate'}]});
+  if(u.pathname.endsWith('/b2_get_upload_url'))return json({authorizationToken:'internal-upload',uploadUrl:'https://pod-001.backblazeb2.com/upload'});
+  if(u.pathname.endsWith('/b2_list_file_versions')||u.pathname.endsWith('/b2_list_file_names')){
+   const b=JSON.parse(opt.body);return json({files:data.files.filter(f=>!b.prefix||f.fileName.startsWith(b.prefix)).map(({payload,...f})=>f),nextFileName:null});
+  }
+  if(u.pathname==='/upload'){
+   const h=new Headers(opt.headers),bytes=new Uint8Array(opt.body),file={fileName:decodeURIComponent(h.get('X-Bz-File-Name')),fileId:'version-'+(++data.uploads),action:'upload',contentLength:bytes.byteLength,contentSha1:h.get('X-Bz-Content-Sha1'),fileInfo:{monse_sha256:h.get('X-Bz-Info-monse_sha256')},payload:bytes};
+   data.files.push(file);
+   if(data.dropResponse){data.dropResponse=false;throw Error('lost provider response');}
+   const {payload,...out}=file;return json(out);
+  }
+  if(u.pathname.endsWith('/b2_delete_file_version')){
+   const b=JSON.parse(opt.body);data.files=data.files.filter(f=>f.fileId!==b.fileId);data.deleted++;return json(b);
+  }
+  if(u.pathname.startsWith('/file/')){
+   assert.equal(opt.headers.Authorization,'internal-token');const file=data.files.find(f=>f.fileName===decodeURIComponent(u.pathname.slice(('/file/'+bucket+'/').length)));
+   return file?new Response(file.payload,{headers:{'Content-Length':String(file.contentLength),'Content-Type':'image/jpeg'}}):new Response(null,{status:404});
+  }
+  throw Error('Unexpected synthetic URL');
+ };
+ return{db,data,store:createB2(env,fetcher),env,fetcher};
+}
+test('private bucket initialization, atomic reservations, duplicate retries and verified deletion',async()=>{
+ const f=fixture();assert.deepEqual(await f.store.budget(),{used:0,limit:CAP,remaining:CAP});
+ await f.store.put(key,buffer,{httpMetadata:{contentType:'image/jpeg'}});await f.store.put(key,buffer,{});
+ assert.equal(f.data.uploads,1);assert.equal((await f.store.budget()).used,3);
+ const object=await f.store.get(key);assert.equal(object.size,3);assert.deepEqual([...new Uint8Array(await new Response(object.body).arrayBuffer())],[1,2,3]);
+ const list=await f.store.list({prefix:g+'/b2-',limit:100});assert.equal(list.objects[0].key,key);
+ await assert.rejects(()=>f.store.put(key,new Uint8Array([1,2,4]).buffer,{}),/different file/);
+ await f.store.delete([key]);assert.equal(f.data.deleted,1);assert.equal((await f.store.budget()).used,0);
+});
+test('8 GB cap stops the provider upload and scope changes fail closed',async()=>{
+ const f=fixture();await f.store.budget();f.db.exec('UPDATE monse_b2_scope SET reserved_bytes=7999999999');
+ await assert.rejects(()=>f.store.put(key,buffer,{}),/8 GB/);assert.equal(f.data.uploads,0);
+ const other=createB2({...f.env,B2_BUCKET_ID:'other'},f.fetcher);await assert.rejects(()=>other.budget(),/another bucket/);
+});
+test('lost response is reconciled without a second stored version; bytes stay reserved',async()=>{
+ const f=fixture();f.data.dropResponse=true;await assert.rejects(()=>f.store.put(key,buffer,{}));
+ assert.equal((await f.store.budget()).used,3);assert.equal(f.data.uploads,1);
+ await f.store.put(key,buffer,{});assert.equal(f.data.uploads,1);
+ assert.equal(f.db.prepare('SELECT state FROM monse_b2_objects').get().state,'stored');
+});
+test('scope initialization refuses public bucket, broad master permissions and nonempty bucket',async()=>{
+ for(const variant of ['public','broad','nonempty']){
+  const f=fixture();if(variant==='nonempty')f.data.files.push({fileName:'manual-file',fileId:'unknown',action:'upload',contentLength:5});else f.data[variant]=true;
+  await assert.rejects(()=>f.store.budget());assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM monse_b2_scope').get().count,0);
+ }
+});
+test('concurrent same-key attempts never create a second billed upload',async()=>{
+ const f=fixture();await f.store.budget();await Promise.allSettled([f.store.put(key,buffer,{}),f.store.put(key,buffer,{})]);assert.equal(f.data.uploads,1);assert.equal((await f.store.budget()).used,3);
+});
