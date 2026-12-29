@@ -51,3 +51,10 @@ test('verified gate, owner isolation, one-use invitation, account isolation, log
 test('no migration marker means service fails closed',async()=>{
  const env=init();env.CLIENT_RECORDS_DB.s.exec('DELETE FROM mm_client_migration');assert.equal((await clientRecords({env,request:new Request(origin+'/api/client-records')})).status,503);
 });
+test('every migrated page includes its intended client account script',()=>{
+ for(const [file,scripts] of Object.entries({'client.html':['supabase.js','auth.js','client.js'],'dashboard.html':['supabase.js','project-production-ui.js'],'client-gallery.html':['supabase.js','client-gallery.js'],'client-settings.html':['supabase.js','client-settings.js'],'booking.html':['supabase.js','auth.js']})){
+  const html=readFileSync(new URL('../../'+file,import.meta.url),'utf8');
+  assert.ok(!html.includes('\\1?v='),file+' has invalid script attributes');
+  for(const script of scripts)assert.ok(html.includes('src="'+script+'?')||html.includes('src="'+script+'"'),file+' is missing '+script);
+ }
+});
