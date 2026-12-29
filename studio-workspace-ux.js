@@ -72,6 +72,7 @@
     if(!workspace||!sectionJumps)return;
     if(workspace.hidden){sectionJumps.hidden=true;sectionJumps.replaceChildren();noticeFilter='all';selectFinance('budget');return;}
     const section=workspace.dataset.opsSection||'overview';
+    if(section==='finances'&&financeRoute())applyFinanceRoute();
     const key=section==='business'?'business:'+workspace.dataset.opsBusinessView:section;
     const items=jumpSets[key]||[];
     if(sectionJumps.dataset.jumpSet!==key||(!sectionJumps.children.length&&items.length)){
@@ -93,11 +94,31 @@
     const jumpButton=event.target.closest('button[data-studio-jump]');
     if(jumpButton){event.preventDefault();jump(jumpButton.dataset.studioJump);return;}
     const tab=event.target.closest('button[data-studio-finance-tab]');
-    if(tab){event.preventDefault();selectFinance(tab.dataset.studioFinanceTab);return;}
+    if(tab){
+      event.preventDefault();selectFinance(tab.dataset.studioFinanceTab);
+      if(workspace?.dataset.opsSection==='finances'&&typeof location!=='undefined'&&typeof history!=='undefined'){
+        const url=new URL(location.href);url.searchParams.set('section','finances');url.searchParams.set('finance',tab.dataset.studioFinanceTab);
+        history.replaceState(null,'',url.pathname+url.search+url.hash);
+      }
+      return;
+    }
     const filter=event.target.closest('button[data-studio-notice-filter]');
     if(filter){event.preventDefault();noticeFilter=filter.dataset.studioNoticeFilter==='unread'?'unread':'all';refreshNotices();}
   });
-  if(financeTabs.length)selectFinance('budget');
+  function financeRoute(){return typeof location==='undefined'?null:new URLSearchParams(location.search).get('finance');}
+  function applyFinanceRoute(){
+    if(!financeTabs.length)return;
+    const requested=financeRoute();
+    if(requested)selectFinance(requested);
+    else selectFinance('budget');
+  }
+  if(financeTabs.length){
+    applyFinanceRoute();
+    if(typeof window!=='undefined'){
+      window.addEventListener('popstate',applyFinanceRoute);
+      window.addEventListener('hashchange',applyFinanceRoute);
+    }
+  }
   if(noticePanel){new MutationObserver(refreshNotices).observe(noticePanel,{childList:true,subtree:true});refreshNotices();}
   if(workspace){
     // Routing only, after existing studio-operations.js changes its section state.

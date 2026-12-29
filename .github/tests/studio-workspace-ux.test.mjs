@@ -9,7 +9,7 @@ const pages=['admin.html','admin-clients.html','admin-deliveries.html','portfoli
 test('all six owner pages load the workspace readability layer and retain unique auth roots',()=>{
  for(const [i,p] of pages.entries()){
   const s=read(p);
-  assert.ok(s.includes('studio-workspace-ux.css?v=1'),p);
+  assert.ok(s.includes('studio-workspace-ux.css?v=2'),p);
   const root=['workspace','scWorkspace','deliveryWorkspace','portfolioWorkspace','editorWorkspace','paletteWorkspace'][i];
   const match=s.match(new RegExp('<[^>]+id="'+root+'"[^>]*>'));
   assert.ok(match&&/\bhidden\b/.test(match[0]),root);

@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Clients | Monse Media Studio</title><link rel="stylesheet" href="studio-clients.css?v=1"><link rel="stylesheet" href="studio-workspace-ux.css?v=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Clients | Monse Media Studio</title><link rel="stylesheet" href="studio-clients.css?v=1"><link rel="stylesheet" href="studio-workspace-ux.css?v=2">
 </head>
-<body class="studio-client-admin"><main class="sc-shell"><header class="sc-header"><a href="admin.html" class="sc-brand">MONSE <span>MEDIA</span><small>STUDIO</small></a><a href="admin.html?section=business" class="sc-secondary">Back to Studio</a></header>
+<body class="studio-client-admin"><main class="sc-shell"><header class="sc-header"><a href="admin.html" class="sc-brand">MONSE <span>MEDIA</span><small>STUDIO</small></a><div class="sc-header-actions"><a href="admin.html?tools=1" class="sc-secondary" data-studio-directory-link>All tools</a><a href="admin.html?section=business" class="sc-secondary">Back to Studio</a></div></header>
 <section id="scLoading" class="sc-panel" role="status">Verifying owner access…</section>
 <section id="scDenied" class="sc-panel" hidden><h1>Owner access required</h1><p id="scDeniedMessage"></p><a class="sc-primary" href="admin.html">Sign in to Studio</a></section>
 <div id="scWorkspace" hidden><div class="sc-title"><div><p class="sc-eyebrow">Client management</p><h1>Clients &amp; services</h1></div><button id="scNew" class="sc-primary" type="button">+ New service</button></div>
@@ -13,6 +13,6 @@
 <h3>Previously received or advance payment</h3><div class="sc-grid"><label>Confirmed amount ($)<input id="scPaid" type="number" min="0" max="1000000" step=".01" value="0" required></label><label>Payment method<select id="scMethod"><option value="cash">Cash</option><option value="cash_app">Cash App</option><option value="paypal">PayPal</option><option value="zelle">Zelle</option><option value="chime">Chime</option><option value="onepay">OnePay</option><option value="check">Check</option><option value="other">Other</option></select></label><label>Payment received date<input id="scReceived" type="date"></label></div><label class="sc-check"><input id="scConfirmPaid" type="checkbox"> I have independently verified the payment entered above.</label>
 <button class="sc-primary" id="scCreate" type="submit">Create private service</button><p id="scFormStatus" role="status" aria-live="polite"></p></form></section></div></div>
 </div></main>
-<script src="supabase.js?v=20261229-owner-split"></script><script src="studio-clients.js?v=20261227-cancel-1"></script><script src="studio-workspace-ux.js?v=1" defer></script>
+<script src="supabase.js?v=20261229-owner-split"></script><script src="studio-clients.js?v=20261227-cancel-1"></script><script src="studio-workspace-ux.js?v=2" defer></script>
 </body></html>
 

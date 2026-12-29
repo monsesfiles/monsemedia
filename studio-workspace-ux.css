@@ -108,14 +108,14 @@ body.studio-connected .studio-connected-main .palette-tools button{min-height:44
   #workspace #financePlan .finance-save{position:static}
 }
 @media(max-width:700px){
-  .studio-page-jumps,.studio-finance-nav{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 0 9px;gap:6px;margin-bottom:14px}
-  .studio-page-jumps button,.studio-finance-nav button{flex:0 0 auto;max-width:190px;min-height:44px;padding:9px 12px}
+  .studio-page-jumps,.studio-finance-nav{flex-wrap:wrap;overflow:visible;padding:4px 0 9px;gap:6px;margin-bottom:14px}
+  .studio-page-jumps button,.studio-finance-nav button{flex:1 1 132px;max-width:none;min-height:44px;min-width:0;padding:9px 10px}
   body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview{
     min-height:unset;padding:13px 14px;border-radius:12px;background-size:auto,auto 140%,auto
   }
   body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section="overview"])) #studioOverview h1{font-size:24px}
-  #workspace .ops-business-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:8px}
-  #workspace .ops-business-nav a{flex:none;white-space:nowrap;min-height:44px}
+  #workspace .ops-business-nav{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;padding-bottom:8px}
+  #workspace .ops-business-nav a{flex:1 1 132px;white-space:normal;min-height:44px;justify-content:center;text-align:center}
   #workspace #studioCreativeTools>.ops-website-links{padding-inline:12px}
   #workspace #studioFiles #projectList{max-height:43vh}
   #workspace #financePlan .finance-save button{width:100%}
@@ -134,3 +134,15 @@ body.studio-connected .studio-connected-main .palette-tools button{min-height:44
 #workspace #studioNotificationInbox .notice-item{min-width:0;border-color:var(--studio-line-soft,#452b33);background:var(--studio-surface,#1a1014);padding:14px}
 #workspace #studioNotificationInbox .notice-item.notice-unread{border-inline-start:3px solid #db6673}
 #workspace #studioNotificationInbox .notice-item .notice-actions{margin-bottom:0}
+
+/* Common route back to the complete owner tool directory. */
+body.studio-system .studio-connected-nav a[data-studio-directory-link]{border-color:var(--studio-line,#71454e);font-weight:600}
+body.studio-client-admin .sc-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+body.studio-client-admin .sc-header-actions a{min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:700px){
+  body.studio-connected .studio-connected-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 0 100%;gap:4px;overflow:visible}
+  body.studio-system .studio-connected-nav a{justify-content:center;text-align:center;white-space:normal;min-width:0;padding:7px 5px;font-size:11px}
+  body.studio-client-admin .sc-header{flex-wrap:wrap;gap:10px}
+  body.studio-client-admin .sc-header-actions{flex:1 1 100%}
+  body.studio-client-admin .sc-header-actions a{flex:1;justify-content:center;white-space:normal}
+}
