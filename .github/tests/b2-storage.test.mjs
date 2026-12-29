@@ -16,11 +16,11 @@ function fixture(){
   const u=new URL(url);assert.equal(opt.redirect,'manual');
   if(u.pathname.endsWith('/b2_authorize_account'))return json({authorizationToken:'internal-token',accountId:'account',apiInfo:{storageApi:{apiUrl:'https://api001.backblazeb2.com',downloadUrl:'https://f001.backblazeb2.com',allowed:{buckets:[{id:bucketId,name:bucket}],capabilities:['listBuckets','listFiles','readFiles','writeFiles','deleteFiles',...(data.broad?['writeKeys']:[])],namePrefix:null}}}});
   if(u.pathname.endsWith('/b2_list_buckets'))return json({buckets:[{bucketId,bucketName:bucket,bucketType:data.public?'allPublic':'allPrivate'}]});
-  if(u.pathname.endsWith('/b2_get_upload_url'))return json({authorizationToken:'internal-upload',uploadUrl:'https://pod-001.backblazeb2.com/upload'});
+  if(u.pathname.endsWith('/b2_get_upload_url'))return json({authorizationToken:'internal-upload',uploadUrl:'https://pod-000-1007-13.backblaze.com/b2api/v4/b2_upload_file/sample123/c001'});
   if(u.pathname.endsWith('/b2_list_file_versions')||u.pathname.endsWith('/b2_list_file_names')){
    const b=JSON.parse(opt.body);return json({files:data.files.filter(f=>!b.prefix||f.fileName.startsWith(b.prefix)).map(({payload,...f})=>f),nextFileName:null});
   }
-  if(u.pathname==='/upload'){
+  if(u.pathname.startsWith('/b2api/v4/b2_upload_file/')){
    const h=new Headers(opt.headers),bytes=new Uint8Array(opt.body),file={fileName:decodeURIComponent(h.get('X-Bz-File-Name')),fileId:'version-'+(++data.uploads),action:'upload',contentLength:bytes.byteLength,contentSha1:h.get('X-Bz-Content-Sha1'),fileInfo:{monse_sha256:h.get('X-Bz-Info-monse_sha256')},payload:bytes};
    data.files.push(file);
    if(data.dropResponse){data.dropResponse=false;throw Error('lost provider response');}
@@ -72,3 +72,12 @@ test('dashboard key alias and implicit restricted bucket ID work',async()=>{cons
 test('owner diagnostic verifies a private bucket without quota and never uploads',async()=>{const f=fixture();const env={...f.env,B2_QUOTA:undefined};const r=await testB2Connection(env,f.fetcher);assert.equal(r.connected,true);assert.equal(r.quotaReady,false);assert.equal(f.data.uploads,0);});
 test('owner diagnostic roundtrip cleans up only its synthetic object and preserves flags',async()=>{const f=fixture();const r=await testB2Connection(f.env,f.fetcher);assert.equal(r.connected,true);assert.equal(r.quotaReady,true);assert.equal(r.uploaded,true);assert.equal(r.downloaded,true);assert.equal(r.deleted,true);assert.equal(r.budget.used,0);assert.equal(r.writesEnabled,false);assert.equal(f.data.files.length,0);});
 test('owner diagnostic fails closed without quota triggers',async()=>{const f=fixture();f.db.exec('DROP TRIGGER monse_b2_reserve_guard');const r=await testB2Connection(f.env,f.fetcher);assert.equal(r.quotaReady,false);assert.equal(f.data.uploads,0);});
+
+test('diagnostic distinguishes authentication and bucket operation failures',async()=>{for(const step of ['b2_authorize_account','b2_list_buckets']){const f=fixture(),fetcher=async(url,opt)=>String(url).endsWith('/'+step)?new Response(null,{status:401}):f.fetcher(url,opt);const r=await testB2Connection(f.env,fetcher);assert.equal(r.connected,false);assert.equal(f.data.uploads,0);assert.match(r.message,step==='b2_authorize_account'?/authorization rejected/:/accepted authorization but denied/);}});
+
+
+test('owner diagnostic rejects lookalike storage pods before sending upload authorization',async()=>{
+ const f=fixture();let leaked=false;
+ const fetcher=async(url,opt)=>{const u=new URL(url);if(u.pathname.endsWith('/b2_get_upload_url'))return new Response(JSON.stringify({authorizationToken:'internal-upload',uploadUrl:'https://pod-000-1007-13.backblaze.com.evil.example/b2api/v4/b2_upload_file/sample123/c001'}));if(u.hostname.endsWith('.evil.example'))leaked=true;return f.fetcher(url,opt);};
+ const r=await testB2Connection(f.env,fetcher);assert.equal(r.connected,true);assert.equal(r.uploaded,false);assert.equal(r.deleted,true);assert.equal(r.failedStage,'upload');assert.equal(leaked,false);assert.equal(f.data.uploads,0);
+});
