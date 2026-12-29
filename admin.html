@@ -166,6 +166,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </style>
 <link rel="stylesheet" href="studio-workspace-ux.css?v=2">
 <link rel="stylesheet" href="studio-navigation.css?v=1">
+<link rel="stylesheet" href="studio-ux-refinements.css?v=1">
 <link rel="stylesheet" href="studio-health.css?v=1">
 <style>
 .studio-passkey-options{display:grid;gap:8px;margin:16px 0 0;padding-top:13px;border-top:1px solid #645649}
@@ -337,27 +338,23 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </button>
   <label class="command-music-volume"><span>Volume</span><input id="adminMusicVolume" type="range" min="0" max="100" value="55" aria-label="Admin soundtrack volume"></label>
 </section>
+<section class="admin-panel studio-attention studio-ux-today" id="studioAttention" data-ops-show="overview" aria-label="Studio overview actions" hidden>
+  <div class="studio-ux-today-heading"><div><h2>Today</h2><p class="admin-muted">Your schedule and next actions in one place.</p></div><div class="studio-ux-actions">
+    <a class="admin-button-outline" href="admin.html?section=calendar#studioPlanner">Open calendar</a>
+    <button class="admin-button-outline" id="studioTodayAsk" type="button">Ask Ash</button>
+  </div></div>
+  <p class="admin-muted" data-attention-status role="status">Checking Studio summaries…</p>
+  <section data-attention-group="today" hidden><h3>Today’s schedule &amp; tasks</h3><ul></ul></section>
+  <section data-attention-group="attention" hidden><h3>Needs attention</h3><ul></ul></section>
+</section>
 <section id="desktopToolbar" class="desktop-toolbar" data-ops-show="overview" aria-label="Desktop customization">
   <div class="desktop-toolbar-main"><div><h2 class="desktop-screen-name">My desktop</h2><p class="desktop-toolbar-sub">Your studio, life and next moves.</p></div>
     <div class="desktop-tools"><label>Appearance <select id="desktopTheme"><option value="ivory">Ivory</option><option value="onyx">Onyx</option><option value="burgundy">Burgundy</option></select></label><button id="desktopFocus" type="button" aria-pressed="false">Focus mode</button><button id="desktopCustomize" type="button" aria-expanded="false" aria-controls="desktopSettings">Customize</button></div>
   </div>
   <div id="desktopSettings" hidden><div class="desktop-settings-head"><p>Show or hide widgets. Drag their handles, or use the move and size controls.</p><button type="button" id="desktopReset">Reset layout</button></div><div id="desktopWidgetPicker" class="desktop-picker"></div><p id="desktopSaveStatus" role="status" aria-live="polite"></p></div>
 </section>
-<details class="admin-panel" id="studioHealth" data-ops-show="overview">
- <summary>System health &amp; backups <span data-health-summary class="admin-muted">Check storage &amp; service health</span></summary>
- <p class="admin-muted">Measured usage for connected databases and delivery storage. Warnings start at 70%, 85%, and 95%. Unverified services never show a false zero.</p>
- <ul data-health-rows aria-label="Storage capacity"></ul>
- <p data-health-status role="status" aria-live="polite"></p>
- <div class="health-links"><button type="button" class="admin-button-outline" data-health-refresh>Refresh health</button>
- <a class="admin-button-outline" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare usage &amp; exports</a>
- <a class="admin-button-outline" href="https://secure.backblaze.com/" target="_blank" rel="noopener noreferrer">Backblaze usage</a>
- <a class="admin-button-outline" href="https://github.com/monsesfiles/monsemedia/blob/main/RESILIENCE.md" target="_blank" rel="noopener noreferrer">Encrypted backup instructions</a></div>
- <p class="admin-muted admin-small">Daily Workers, D1 operations, unbound databases and deployment totals are account-wide: check the provider dashboards. Client originals are never automatically deleted. Save encrypted database exports and the separate originals to your archive drive.</p>
-</details>
-<section class="admin-panel studio-attention" id="studioAttention" data-ops-show="overview" aria-label="Studio overview actions" hidden>
-  <section data-attention-group="today" hidden><h2>Today</h2><ul></ul></section>
-  <section data-attention-group="attention" hidden><h2>Needs attention</h2><ul></ul></section>
-</section>
+
+
 <div class="command-grid studio-desktop" id="studioDesktop" aria-label="Monse OS desktop widgets">
 <section class="desktop-widget desktop-folder-widget" data-desktop-widget="folders" data-desktop-cols="4" aria-labelledby="desktopFoldersHeading">
   <div class="desktop-widget-heading"><h2 id="desktopFoldersHeading">Folders</h2><span>MONSE OS</span></div>
@@ -431,30 +428,30 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <section class="admin-panel command-module command-inquiries" id="studioInquiries" data-desktop-widget="inquiries" data-desktop-cols="3" aria-labelledby="studioInquiriesTitle">
   <a class="command-module-header" href="#studioProjects" data-command-filter="inquiry">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 7l9 6 9-6"/></svg>
-    <h2 id="studioInquiriesTitle">New inquiries</h2><strong id="studioInquiryCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
+    <h2 id="studioInquiriesTitle">New inquiries</h2><strong id="studioInquiryCount" class="command-count" hidden>—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
-  <div id="commandInquiryRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div><a class="desktop-edit-inbox" href="admin-deliveries.html#studioEditRequests"><span>Client photo edits</span><strong id="desktopEditCount">—</strong><span aria-hidden="true">↗</span></a>
+  <div id="commandInquiryRecords" class="command-records"><p class="command-empty">Checking Studio records…</p></div><a class="desktop-edit-inbox" href="admin-deliveries.html#studioEditRequests"><span>Client photo edits</span><strong id="desktopEditCount">—</strong><span aria-hidden="true">↗</span></a>
 </section>
 <section class="admin-panel command-module command-upcoming" id="studioUpcoming" data-desktop-widget="upcoming" data-desktop-cols="3" aria-labelledby="studioUpcomingTitle">
   <a class="command-module-header" href="#studioPlanner">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg>
-    <h2 id="studioUpcomingTitle">Upcoming sessions</h2><strong id="studioUpcomingCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
+    <h2 id="studioUpcomingTitle">Upcoming sessions</h2><strong id="studioUpcomingCount" class="command-count" hidden>—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
-  <div id="commandUpcomingRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
+  <div id="commandUpcomingRecords" class="command-records"><p class="command-empty">Checking Studio records…</p></div>
 </section>
 <section class="admin-panel command-module command-active" id="studioActive" data-desktop-widget="projects" data-desktop-cols="3" aria-labelledby="studioActiveTitle">
   <a class="command-module-header" href="#studioProjects" data-command-filter="active">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg>
-    <h2 id="studioActiveTitle">Active projects</h2><strong id="studioActiveCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
+    <h2 id="studioActiveTitle">Active projects</h2><strong id="studioActiveCount" class="command-count" hidden>—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
-  <div id="commandActiveRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
+  <div id="commandActiveRecords" class="command-records"><p class="command-empty">Checking Studio records…</p></div>
 </section>
 <section class="admin-panel command-module command-galleries" id="studioGalleries" data-desktop-widget="galleries" data-desktop-cols="3" aria-labelledby="studioGalleriesTitle">
   <a class="command-module-header" href="admin-deliveries.html">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg>
-    <h2 id="studioGalleriesTitle">Delivered galleries</h2><strong id="studioGalleryCount" class="command-count">—</strong><span class="command-chevron" aria-hidden="true">›</span>
+    <h2 id="studioGalleriesTitle">Delivered galleries</h2><strong id="studioGalleryCount" class="command-count" hidden>—</strong><span class="command-chevron" aria-hidden="true">›</span>
   </a>
-  <div id="commandGalleryRecords" class="command-records"><p class="command-empty">Loading studio records…</p></div>
+  <div id="commandGalleryRecords" class="command-records"><p class="command-empty">Checking Studio records…</p></div>
 </section>
 <section id="studioWeather" data-desktop-widget="weather" data-desktop-cols="9" class="admin-panel studio-weather" aria-labelledby="studioWeatherHeading">
   <div class="weather-heading">
@@ -473,6 +470,17 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <div class="weather-footer"><span id="studioWeatherUpdated"></span><a href="https://www.weather.gov/ama/" target="_blank" rel="noopener noreferrer">National Weather Service ↗</a></div>
 </section>
 </div>
+<details class="admin-panel" id="studioHealth" data-ops-show="overview">
+ <summary>System health &amp; backups <span data-health-summary class="admin-muted">Check storage &amp; service health</span></summary>
+ <p class="admin-muted">Measured usage for connected databases and delivery storage. Warnings start at 70%, 85%, and 95%. Unverified services never show a false zero.</p>
+ <ul data-health-rows aria-label="Storage capacity"></ul>
+ <p data-health-status role="status" aria-live="polite"></p>
+ <div class="health-links"><button type="button" class="admin-button-outline" data-health-refresh>Refresh health</button>
+ <a class="admin-button-outline" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare usage &amp; exports</a>
+ <a class="admin-button-outline" href="https://secure.backblaze.com/" target="_blank" rel="noopener noreferrer">Backblaze usage</a>
+ <a class="admin-button-outline" href="https://github.com/monsesfiles/monsemedia/blob/main/RESILIENCE.md" target="_blank" rel="noopener noreferrer">Encrypted backup instructions</a></div>
+ <p class="admin-muted admin-small">Daily Workers, D1 operations, unbound databases and deployment totals are account-wide: check the provider dashboards. Client originals are never automatically deleted. Save encrypted database exports and the separate originals to your archive drive.</p>
+</details>
 <dialog id="desktopFolderDialog" class="desktop-folder-dialog" aria-labelledby="desktopFolderTitle"><div class="desktop-folder-dialog-head"><h2 id="desktopFolderTitle"></h2><button type="button" id="desktopFolderClose" aria-label="Close folder">×</button></div><div id="desktopFolderLinks" class="desktop-folder-links"></div></dialog>
 <section class="admin-panel ops-section ops-business-hub" id="studioBusiness" data-ops-show="business">
 <h2>Studio management</h2>
@@ -632,16 +640,16 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <label>Import Creative Desk backup<input type="file" accept=".json,application/json" data-desk-import></label>
 </details>
 <details class="ops-website-links" id="studioPrivateProjectPlans"><summary>Private production &amp; payment planning</summary><p class="admin-muted">Manual records only. Confirm receipts separately. Consent is recorded here, but this planning section does not authorize gallery access, payment collection, or publication.</p><div class="owner-private-actions"><button type="button" data-owner-add="projects" class="admin-button-outline">+ Add project record</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerProjectPlans" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></details></section></section>
-<section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p class="admin-muted">Saved semesters, courses and an estimated credit-weighted GPA.</p><div class="owner-private-actions"><button type="button" data-owner-add="courses" class="admin-button-outline">+ Add course</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><label>Filter GPA by semester (blank = all)<input id="ownerSemester" placeholder="Fall 2026" maxlength="100"></label><p id="ownerGPA" role="status"></p><div id="ownerCourses" class="owner-private-entries" aria-label="Saved courses"></div><p data-owner-status class="admin-muted" role="status"></p>
-  <details class="ops-website-links" id="studioAcademicAssignments" open><summary>Assignment deadlines</summary>
+<section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p class="admin-muted">Your estimated GPA is shown first. Review your course grades, then check your next deadlines.</p><p id="ownerGPA" role="status"></p><div class="owner-private-actions"><button type="button" data-owner-add="courses" class="admin-button-outline">+ Add course</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><label>GPA semester filter (leave blank for all semesters)<input id="ownerSemester" placeholder="Fall 2026" maxlength="100"></label><div id="ownerCourses" class="owner-private-entries" aria-label="Saved courses"></div><p data-owner-status class="admin-muted" role="status"></p>
+  <details class="ops-website-links" id="studioAcademicAssignments" open><summary>Upcoming assignments</summary>
     <p class="admin-muted">Assignments join your existing School checklist, calendar, and private briefings. Save the private workspace after changing them.</p>
-    <form id="academicDeadlineForm" class="owner-private-fields">
+    <ul id="academicDeadlines" class="owner-private-entries" aria-label="Upcoming assignments"></ul><form id="academicDeadlineForm" class="owner-private-fields">
       <label>Course (optional)<select id="academicCourse"></select></label>
       <label>Assignment title<input id="academicAssignment" maxlength="110" required></label>
       <label>Due date<input id="academicDue" type="date" required></label>
       <button type="submit" class="admin-button-outline">Add assignment</button>
     </form>
-    <ul id="academicDeadlines" class="owner-private-entries" aria-label="Upcoming assignments"></ul>
+
     <div class="owner-private-actions">
       <button type="button" class="admin-button-outline" data-owner-save>Save private workspace</button>
       <label><input type="checkbox" id="academicCalendarAlarm"> Include day-before reminders</label>
@@ -650,8 +658,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <p class="admin-muted admin-small">Nothing is sent automatically. Import the calendar file and check that your calendar keeps the optional reminders.</p>
     <p id="academicDeadlineNotice" class="admin-muted" role="status"></p>
   </details>
-  <details class="ops-website-links" id="studioAcademicRecovery"><summary>Grade recovery · what-if</summary>
-    <p class="admin-muted">Use remaining assignments’ percentages of the final course grade. The current grade represents the weight already graded. Enter hypothetical scores or leave them blank to see the weighted average you still need. Refreshing or leaving Studio clears the scenario.</p>
+  <details class="ops-website-links" id="studioAcademicRecovery"><summary>What grade do I need? (estimate only)</summary>
+    <p class="admin-muted">Use remaining assignments’ percentages of the final course grade. The current grade represents the weight already graded. Enter hypothetical scores or leave them blank to see the weighted average you still need. This does not change your saved grades. Leaving or refreshing Studio clears the scenario.</p>
     <form id="academicGradeForm">
       <div class="owner-private-fields">
         <label>Load current and goal grade from a course<select id="academicGradeCourse"></select></label>
@@ -668,10 +676,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </details>
 </section>
 <section class="admin-panel ops-section finance-dashboard" id="studioFinances" data-ops-show="finances">
-  <div class="finance-head"><div><h2>Financial Intelligence</h2><p class="admin-muted">Your private plan · Reported figures, not linked bank balances.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
+  <div class="finance-head"><div><h2>Financial Intelligence</h2><p class="admin-muted">Plan your budget, review what’s left after each paycheck, and track actual payments separately. Figures are entered manually.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
   <p id="financeStatus" role="status" aria-live="polite">Checking studio access…</p>
   <div id="financeContent" hidden>
-    <div class="finance-metrics"><div><span>Monthly planned bills &amp; spending</span><strong id="financeMonthly">—</strong></div><div><span>Reported outstanding debt</span><strong id="financeDebtTotal">—</strong></div><div><span>Monthly savings allocation</span><strong id="financeSavingsTotal">—</strong></div></div>
+    <div class="finance-metrics"><div><span>Planned bills &amp; spending this month</span><strong id="financeMonthly">—</strong></div><div><span>Reported outstanding debt</span><strong id="financeDebtTotal">—</strong></div><div><span>Monthly savings allocation</span><strong id="financeSavingsTotal">—</strong></div></div>
     <nav class="studio-finance-nav" aria-label="Finance tools"><button type="button" data-studio-finance-tab="budget" aria-pressed="true">Monthly budget</button><button type="button" data-studio-finance-tab="paychecks" aria-pressed="false">Paychecks</button><button type="button" data-studio-finance-tab="debt" aria-pressed="false">Debt &amp; credit</button><button type="button" data-studio-finance-tab="savings" aria-pressed="false">Savings &amp; goals</button><button type="button" data-studio-finance-tab="tax" aria-pressed="false">Tax &amp; documents</button></nav>
 <details class="finance-review"><summary>Ask Ash about finances</summary><ul id="financeRecommendations"></ul><p class="admin-muted admin-small">Local analysis of your entered plan, not a bank connection or credit recommendation. No financial details are sent to cloud AI.</p>
       <form id="financeAsk"><label>Ask Ash about your budget, debt or savings<input id="financeQuestion" required maxlength="250" placeholder="What does my paycheck cover?"></label><button class="admin-button-outline" type="submit">Ask Ash privately</button></form><p id="financeAnswer" role="status" aria-live="polite"></p>
@@ -697,7 +705,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
           <div class="finance-debt-inventory"><h4>Active accounts</h4><div id="financeDebts" class="finance-entries"></div></div>
           <section class="finance-simulator" aria-labelledby="financeSimulatorHeading"><h4 id="financeSimulatorHeading">Payoff simulator</h4><label>Hypothetical monthly payment ($)<input type="number" id="financeSimulatorBudget" min="1" max="9999999" step=".01" value="600"></label><input id="financeSimulatorRange" type="range" min="150" max="1500" step="25" value="600" aria-label="Adjust hypothetical monthly payment"><div class="finance-sim-ends"><span>$150</span><span>$1,500</span></div><div class="finance-sim-result" aria-live="polite"><span>Principal-only timeline</span><strong id="financeSimulatorMonths">—</strong><small id="financeSimulatorDate"></small></div><div id="financeSimulatorChart" class="finance-sim-chart" aria-hidden="true"></div><p class="finance-sim-note" id="financeSimulatorNote">Illustration only; excludes interest, fees and required payment schedules. This is not a payment recommendation.</p></section>
         </div>
-        <details class="finance-debt-history" open><summary>Paid-off accounts &amp; payment history</summary><div id="financePaidDebts"></div><div id="financePaymentHistory"></div></details>
+        <details class="finance-debt-history"><summary>Paid-off accounts &amp; payment history</summary><div id="financePaidDebts"></div><div id="financePaymentHistory"></div></details>
         <details class="finance-debt-history"><summary>Extra repayment allocation</summary><p class="admin-muted">Add required minimums to monthly expenses to budget them; do not count the same payment twice.</p><div class="finance-extra"><label>Extra debt allocation ($)<input id="financeExtraDebt" type="number" min="0" max="9999999" step=".01"></label><label>Fund extra payment from<select id="financeExtraCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label></div></details>
       </section>
       <details class="finance-block" data-studio-finance-panel="debt"><summary>Credit history &amp; debt actions</summary>
@@ -728,8 +736,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       </details>
       <label class="finance-date" data-studio-finance-panel="paychecks">Figures last reviewed <input id="financeAsOf" type="date"></label>
       <div class="finance-checks" data-studio-finance-panel="paychecks">
-        <section><h3>First paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome0" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation0">—</strong></div><p id="financeRemainder0"></p></section>
-        <section><h3>Second paycheck</h3><label>Expected take-home pay ($)<input id="financeIncome1" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Allocated</span><strong id="financeAllocation1">—</strong></div><p id="financeRemainder1"></p></section>
+        <section><h3>First paycheck</h3><p class="admin-muted">Left after planned allocations</p><p id="financeRemainder0"></p><label>Expected take-home pay ($)<input id="financeIncome0" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Planned allocations</span><strong id="financeAllocation0">—</strong></div></section>
+        <section><h3>Second paycheck</h3><p class="admin-muted">Left after planned allocations</p><p id="financeRemainder1"></p><label>Expected take-home pay ($)<input id="financeIncome1" type="number" min="0" max="9999999" step=".01" placeholder="Enter net pay"></label><div class="finance-check-number"><span>Planned allocations</span><strong id="financeAllocation1">—</strong></div></section>
       </div>
       <details class="finance-block" data-studio-finance-panel="paychecks" open><summary>Monthly expenses &amp; paycheck split</summary><p class="admin-muted">Choose first, second or split equally for each expense.</p><div id="financeBills" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="bills">+ Add expense</button></details>
       <details class="finance-block" data-studio-finance-panel="savings" open><summary>Savings, car &amp; move-out goals</summary><p class="admin-muted">Unknown amounts stay blank. Monthly contributions are allocated to the second paycheck; no money is moved automatically.</p><div id="financeGoals" class="finance-entries"></div><button type="button" class="admin-button-outline" data-finance-add="goals">+ Add goal</button></details>
@@ -759,8 +767,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <dialog class="finance-payment-dialog" id="financePaymentDialog"><form id="financePaymentForm"><header><h3>Log a payment</h3><button type="button" class="finance-action" id="financePaymentCancel" aria-label="Cancel payment">Close</button></header><p id="financePaymentAccount"></p><label>Actual amount paid ($)<input id="financePaymentAmount" type="number" min=".01" max="9999999" step=".01" required></label><label>Confirmed remaining balance ($)<input id="financePaymentBalance" type="number" min="0" max="9999999" step=".01" required placeholder="Check your account statement"></label><p>Enter the new balance shown by your lender after the payment. It may differ because of interest or fees.</p><label>Payment date<input id="financePaymentDate" type="date" required></label><label>Optional note<input id="financePaymentNote" maxlength="120"></label><p id="financePaymentError" role="alert"></p><button type="submit" class="finance-action finance-primary">Record payment</button></form></dialog>
   </div>
 </section>
-<section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal Operations</h2><p class="admin-muted">Save goals, car maintenance, moving plans and target dates.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p><details class="studio-personal-scenarios ops-website-links" id="studioPersonalScenarios">
-<summary>Moving and vehicle budget scenarios</summary>
+<section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal goals</h2><p class="admin-muted">Start with your next milestone or target date. Open the moving or vehicle estimate only when you need it.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p><details class="studio-personal-scenarios ops-website-links" id="studioPersonalScenarios">
+<summary>Estimate moving or vehicle costs (private planning)</summary>
 <p class="admin-muted">Enter your own amounts. A blank is unknown; enter 0 only if a cost does not apply. These are temporary estimates, cleared when you leave or sign out. To keep a target, copy the result into a Moving or Vehicle goal above and save your private workspace.</p>
 <form id="studioMoveScenario" data-scenario="move"><h3>Move-out savings target</h3>
 <div class="scenario-fields"><label>Rent and utilities months<input name="months" type="number" min="1" max="12" step="1" value="2"></label><label>Movers or truck ($)<input name="movers" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Monthly rent ($)<input name="rent" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Monthly utilities ($)<input name="utilities" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Non-rent deposit ($)<input name="deposit" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>One-time utility setup ($)<input name="setup" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Household essentials ($)<input name="essentials" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Extra move buffer ($)<input name="buffer" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label><label>Savings set aside for the move ($)<input name="saved" type="number" min="0" max="9999999" step=".01" inputmode="decimal"></label></div>
@@ -774,9 +782,9 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <button type="submit" class="admin-button-outline">Calculate vehicle scenarios</button> <button type="reset" class="admin-button-outline">Clear vehicle estimates</button>
 <dl class="scenario-results" data-scenario-result aria-live="polite"><div><dt>Prep cash needed</dt><dd data-result="prep">Not enough inputs</dd></div><div><dt>Prep gap after vehicle savings</dt><dd data-result="prepRemaining">Not enough inputs</dd></div><div><dt>Replacement budget</dt><dd data-result="replacement">Not enough inputs</dd></div><div><dt>Gap if replacing before the sale</dt><dd data-result="preSaleRemaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at asking price</dt><dd data-result="atAsk.net">Not enough inputs</dd></div><div><dt>Still to save at asking price</dt><dd data-result="atAsk.remaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at expected price</dt><dd data-result="atExpected.net">Not enough inputs</dd></div><div><dt>Still to save at expected price</dt><dd data-result="atExpected.remaining">Not enough inputs</dd></div></dl></form>
 </details></section>
-<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>My Cat</h2><div class="studio-ash-walk" id="studioAshCompanion"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Your studio cat</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div><p class="admin-muted">Monthly care planner</p>
-<form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
-<p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. Monthly deep clean and fountain filter checks can be added to your private checklist. Save the workspace to retain them. No automatic notifications yet.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerCare" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></section>
+<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>My Cat</h2><p class="admin-muted">Review your care checklist first, or plan a date for the monthly litter clean and fountain filter check.</p>
+<h3>Care checklist</h3><div id="ownerCare" class="owner-private-entries"></div><h3>Plan monthly care</h3><form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
+<p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. Monthly deep clean and fountain filter checks can be added to your private checklist. Save the workspace to retain them. No automatic notifications yet.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><p data-owner-status class="admin-muted" role="status"></p><details class="ops-website-links"><summary>Cat animation</summary><div class="studio-ash-walk" id="studioAshCompanion"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Your studio cat</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div></details></section>
 
 <aside class="admin-panel studio-planner" id="studioPlanner" aria-labelledby="studioPlannerHeading">
                     <div class="studio-planner-heading">
@@ -794,8 +802,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
                         </div>
                         <div class="studio-planner-days" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
                         <div id="plannerDays" class="studio-planner-days" aria-label="Studio calendar"></div>
-                        <p class="studio-planner-selected" id="plannerSelectedDate"></p>
-                        <div id="plannerDayAppointments" class="studio-planner-sessions" aria-live="polite"></div>
+                        <h3 class="studio-ux-agenda-title">Selected day agenda</h3><p class="studio-planner-selected" id="plannerSelectedDate"></p>
+                        <div id="plannerDayAppointments" class="studio-planner-sessions" aria-live="polite"></div><p class="admin-muted admin-small">Confirmed client sessions only. Check availability and private shifts separately.</p>
                     </div>
                     <div class="studio-planner-next">
                         <p class="admin-eyebrow">UPCOMING SESSION</p>
@@ -912,7 +920,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </div>
   <button type="button" class="admin-button-outline" id="planningPrint">Print current planning view</button>
 </section>
-<section id="studioNotificationInbox" class="admin-panel workflow-panel notice-panel" aria-label="Studio notifications" hidden></section><div class="noir-workbench" id="studioProjects"><section class="admin-panel noir-project-overview"><div class="noir-section-heading"><div><h2>Projects</h2><p class="admin-muted">Review projects and manage their next steps.</p></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg></div><details class="owner-private-card"><summary>Recover an older Formspree inquiry</summary><p class="admin-muted">Copy the original details from Formspree. This creates a pending private project, not a booking or automatic email.</p><form id="ownerInquiryImport" class="owner-private-fields"><label>Client name<input name="name" required maxlength="120"></label><label>Email<input type="email" name="email" required maxlength="254"></label><label>Service<input name="service" required maxlength="80"></label><label>Project type<input name="event_type" maxlength="100"></label><label>Preferred date<input type="date" name="event_date"></label><label>Location<input name="event_location" maxlength="200"></label><label>Original message<textarea name="message" required maxlength="5000" rows="4"></textarea></label><button type="submit" class="admin-button-outline">Import inquiry</button></form><p id="ownerInquiryStatus" role="status"></p></details><div class="noir-project-filters"><label>Search projects<input id="studioProjectSearch" type="search" placeholder="Name, service or date" autocomplete="off"></label><label>Status<select id="studioProjectFilter"><option value="all">All projects</option><option value="active">Active projects</option><option value="inquiry">Inquiries</option><option value="approved">Approved</option><option value="signed">Signed</option><option value="delivered">Delivered</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label></div><div class="noir-project-head" aria-hidden="true"><span>Project / client</span><span>Date</span><span>Status</span></div><div id="studioProjectOverview" class="noir-project-overview-list"><p class="admin-muted">Loading your projects…</p></div><p id="studioOverviewResult" class="admin-muted admin-small" aria-live="polite"></p><a class="noir-text-action" href="#studioFiles">Browse studio files <svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
+<section id="studioNotificationInbox" class="admin-panel workflow-panel notice-panel" aria-label="Studio notifications" hidden></section><div class="noir-workbench" id="studioProjects"><section class="admin-panel noir-project-overview" aria-labelledby="studioProjectsTitle"><div class="noir-section-heading"><div><h2 id="studioProjectsTitle">Projects</h2><p class="admin-muted">Choose a project to see its status and next action.</p></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h6l2 3h10v10H3z"/></svg></div><div class="noir-project-filters"><label>Search projects<input id="studioProjectSearch" type="search" placeholder="Name, service or date" autocomplete="off"></label><label>Status<select id="studioProjectFilter"><option value="all">All projects</option><option value="active">Active projects</option><option value="inquiry">Inquiries</option><option value="approved">Approved</option><option value="signed">Signed</option><option value="delivered">Delivered</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label></div><div class="noir-project-head" aria-hidden="true"><span>Project / client</span><span>Date</span><span>Status</span></div><div id="studioProjectOverview" class="noir-project-overview-list"><p class="admin-muted">Loading your projects…</p></div><p id="studioOverviewResult" class="admin-muted admin-small" aria-live="polite"></p><details class="owner-private-card"><summary>Troubleshooting: recover an older Formspree inquiry</summary><p class="admin-muted">Copy the original details from Formspree. This creates a pending private project, not a booking or automatic email.</p><form id="ownerInquiryImport" class="owner-private-fields"><label>Client name<input name="name" required maxlength="120"></label><label>Email<input type="email" name="email" required maxlength="254"></label><label>Service<input name="service" required maxlength="80"></label><label>Project type<input name="event_type" maxlength="100"></label><label>Preferred date<input type="date" name="event_date"></label><label>Location<input name="event_location" maxlength="200"></label><label>Original message<textarea name="message" required maxlength="5000" rows="4"></textarea></label><button type="submit" class="admin-button-outline">Import inquiry</button></form><p id="ownerInquiryStatus" role="status"></p></details><a class="noir-text-action" href="#studioFiles">Browse studio files <svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
 </div>
 <section id="workflowStudio" class="admin-panel workflow-panel" aria-label="Booking and payment inbox" hidden></section>
 <section class="noir-quick-grid" id="studioPortfolio" aria-label="Portfolio tools"><a class="noir-quick" href="admin-deliveries.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4 M7 9l5-5 5 5 M4 15v5h16v-5"/></svg><div><strong>Gallery delivery</strong><span>Create and send client galleries</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-quick" href="portfolio-editor.html?category=all"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><div><strong>Edit All portfolio</strong><span>Arrange your main collection</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-quick" href="portfolio-editor.html?category=photography"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><div><strong>Edit portfolio categories</strong><span>Upload and rearrange photos</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a><a class="noir-quick" href="portfolio-admin.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M8 12l3 3 5-6"/></svg><div><strong>Portfolio selections</strong><span>Curate work from client galleries</span></div><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15 M13 6l6 6-6 6"/></svg></a></section>
@@ -985,7 +993,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
                     </section>
 
 
-                    <div id="projectPanel" hidden><section id="workflowReview" class="admin-panel workflow-panel" hidden></section>
+                    <div id="projectPanel" hidden><section id="studioCurrentProject" class="admin-panel studio-ux-project" aria-labelledby="studioCurrentProjectTitle">
+   <div><p class="admin-eyebrow">CURRENT PROJECT</p><h2 id="studioCurrentProjectTitle">Selected project</h2><p id="studioCurrentProjectState" class="admin-muted"></p></div>
+   <div class="studio-ux-actions"><button type="button" class="admin-button-outline" data-studio-jump="studioProjects">Back to projects</button><a id="studioCurrentProjectNext" class="admin-button-outline" href="#projectTitle">Review project</a></div>
+ </section><section id="workflowReview" class="admin-panel workflow-panel" hidden></section>
 <details id="studioProjectShots" class="admin-panel project-shots" hidden>
   <summary>Private shot list <span data-shot-count></span></summary>
   <p class="admin-muted">This list belongs to the selected project and is visible only to your Studio account. Checking off a shot does not update the client, booking, or agreement.</p>
@@ -1665,8 +1676,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <!-- 11 | ADMIN JAVASCRIPT -->
 
     <script src="supabase.js?v=20261229-owner-split" defer></script>
-    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="studio-health.js?v=1" defer></script><script src="studio-passkeys.js?v=20261229-passkeys-2" defer></script><script src="admin.js?v=20261229-settings-1" defer></script>
-    <script src="studio-planner.js?v=20261228-capacity-1" defer></script>
+    <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="studio-health.js?v=1" defer></script><script src="studio-passkeys.js?v=20261229-passkeys-2" defer></script><script src="admin.js?v=20261229-ux-audit" defer></script>
+    <script src="studio-planner.js?v=20261229-ux-audit" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
 <script>
@@ -1769,15 +1780,19 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <dialog id="studioSettingsDialog" aria-labelledby="studioSettingsHeading">
   <div class="studio-settings-heading"><h2 id="studioSettingsHeading">Studio settings</h2><button type="button" id="studioSettingsClose" class="admin-button-outline">Close</button></div>
   <section id="studioPasskeyEntry" class="studio-settings-row" aria-label="Studio sign-in security" hidden>
-    <div><h3>Face ID &amp; fingerprint</h3><p>Set up or manage your Studio passkeys.</p></div>
+    <div><h3>Your sign-in</h3><p>Manage Face ID or fingerprint passkeys. Your Studio password remains a backup.</p></div>
     <button type="button" class="admin-button-outline" id="studioPasskeyManage">Sign-in security</button>
   </section>
   <section class="studio-settings-row" aria-label="Client accounts and recovered records">
-    <div><h3>Client accounts &amp; records</h3><p>Manage secure Cloudflare access, issue activation codes and link recovered projects.</p></div>
+    <div><h3>Client access</h3><p>Create activation codes and link recovered projects. This is separate from sending a service invitation.</p></div>
     <a class="admin-button-outline" href="client-records.html">Client access</a>
   </section>
+  <section class="studio-settings-row" aria-label="Existing records and connections">
+    <div><h3>Existing records &amp; connections</h3><p>Owner sign-in and your older records are separate. Check what is available and where it is stored.</p></div>
+    <a class="admin-button-outline" href="admin.html?section=overview#studioHealth">Check system health</a>
+  </section>
   <section class="studio-settings-row" aria-label="Desktop appearance">
-    <div><h3>Dashboard layout</h3><p>Choose which widgets to show, rearrange them or reset the layout.</p></div>
+    <div><h3>Appearance</h3><p>Choose which widgets to show, rearrange them or reset the layout.</p></div>
     <a class="admin-button-outline" id="studioSettingsDesktop" href="admin.html?section=overview#desktopToolbar">Customize dashboard</a>
   </section>
 </dialog>
@@ -1840,7 +1855,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-creative-core.js?v=1" defer></script>
 <script src="studio-creative-ui.js?v=1" defer></script>
 <script src="studio-project-margin.js?v=1" defer></script>
-<script src="studio-attention.js?v=20261229-next-actions" defer></script>
+<script src="studio-attention.js?v=20261229-ux-audit" defer></script>
 <script src="studio-capacity-core.js?v=1" defer></script>
 <script src="studio-capacity-ui.js?v=1" defer></script>
 <script src="studio-personal-scenarios.js?v=1" defer></script>

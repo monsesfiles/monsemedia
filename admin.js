@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let appointmentRecord = null;
     const inquiryOrigin = row => row?.inquiry_origin === 'studio' ? 'Started by you' : row?.inquiry_origin === 'customer' ? 'Started by customer' : 'Origin not recorded';
     const cancelMode = () => !project || project.status === 'cancelled' ? null : appointmentRecord?.status === 'confirmed' ? 'session' : (!appointmentRecord || appointmentRecord.status === 'cancelled') && !project.signed_at && !project.published && ['pending','more_info','approved'].includes(project.status) ? 'inquiry' : null;
-    let overviewRows=[], upcomingRequest=0;
+    let overviewRows=[], overviewStatus="checking", upcomingRequest=0;
     let ashRecordIndex={};
     const ashList=(status,rows)=>Object.freeze({status,rows:Object.freeze(rows.map(row=>Object.freeze({...row,types:Object.freeze(row.types)})))});
     window.MonseStudioRecords=Object.freeze({snapshot(){
@@ -274,10 +274,10 @@ document.addEventListener("DOMContentLoaded", () => {
             list?.replaceChildren();
 
             text("projectCount", "0 PROJECTS");
-            overviewRows=[];ashRecordIndex={};upcomingRequest++;
-            for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])text(id,"—");
+            overviewRows=[];overviewStatus="checking";ashRecordIndex={};upcomingRequest++;
+            for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])setCommandCount(id,null);
             $("studioProjectOverview")?.replaceChildren();text("studioOverviewResult","—");
-            for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Loading studio records…");
+            for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Checking Studio records…");
             if($("studioProjectSearch"))$("studioProjectSearch").value="";
             if($("studioProjectFilter"))$("studioProjectFilter").value="all";
 
@@ -646,7 +646,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const countLabel=n=>Number.isInteger(n)?String(n).padStart(2,"0"):"—";
     const stageLabel={pending:"Inquiry",more_info:"More info",approved:"Approved",signed:"Signed",delivered:"Delivered",declined:"Declined",cancelled:"Cancelled"};
     function renderStudioOverview(){
-        const box=$("studioProjectOverview");if(!box)return;
+        const box=$("studioProjectOverview");if(!box||overviewStatus!=="ready")return;
         const q=($("studioProjectSearch")?.value||"").trim().toLowerCase(),filter=$("studioProjectFilter")?.value||"all";
         const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="active"&&["approved","signed"].includes(stage)||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date,inquiryOrigin(r)].some(v=>String(v||"").toLowerCase().includes(q)));});
         box.replaceChildren();const frag=document.createDocumentFragment();
@@ -669,9 +669,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const date = new Date(value);
         return Number.isFinite(date.valueOf()) ? new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(date)+" CT" : "Date unavailable";
     };
-    function commandEmpty(id, message) {
+    function setCommandCount(id,value){
+        const el=$(id);if(!el)return;
+        el.hidden=!Number.isInteger(value);
+        text(id,el.hidden?"—":countLabel(value));
+    }
+    function commandEmpty(id, message, action) {
         const el=$(id); if(!el)return;
-        const empty=document.createElement("p");empty.className="command-empty";empty.textContent=message;el.replaceChildren(empty);
+        const empty=document.createElement("p");empty.className="command-empty studio-ux-state";empty.textContent=message;
+        if(action){const a=document.createElement("a");a.href=action.href;a.textContent=action.label;empty.append(a);}
+        el.replaceChildren(empty);
     }
     function commandRecords(id, records, emptyMessage) {
         const el=$(id);if(!el)return;
@@ -701,7 +708,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const r=await s.from("appointments").select("starts_at,projects(name,service)",{count:"exact"}).eq("status","confirmed").gt("starts_at",new Date().toISOString()).order("starts_at").limit(3);
             if(r.error)throw r.error;
             if(signedIn&&!leaving&&token===upcomingRequest){
-                text("studioUpcomingCount",countLabel(r.count));
+                setCommandCount("studioUpcomingCount",r.count);
                 const summaries=(r.data||[]).map(row=>{
                     const project=Array.isArray(row.projects)?row.projects[0]:row.projects;
                     return {title:project?.name||"Confirmed session",types:[project?.service].filter(Boolean),date:commandDate(row.starts_at),status:"Confirmed"};
@@ -710,11 +717,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 commandRecords("commandUpcomingRecords",summaries.map(row=>({title:row.title,sub:[...row.types,row.date].join(" · "),href:"#studioPlanner"})),"No upcoming sessions.");
             }
         }
-        catch{if(signedIn&&!leaving&&token===upcomingRequest){ashRecordIndex.sessions=ashList("unavailable",[]);text("studioUpcomingCount","—");commandEmpty("commandUpcomingRecords","Upcoming sessions unavailable.");}}
+        catch{if(signedIn&&!leaving&&token===upcomingRequest){ashRecordIndex.sessions=ashList("unavailable",[]);setCommandCount("studioUpcomingCount",null);commandEmpty("commandUpcomingRecords","Couldn’t check upcoming sessions.",{href:"admin.html?section=calendar#studioPlanner",label:"Open calendar"});}}
         finally{if(signedIn&&!leaving&&token===upcomingRequest)window.dispatchEvent(new Event("monse:studio-schedule-updated"));}
     }
     function updateStudioOverview(rows,archive){
-        overviewRows=rows.slice();
+        overviewRows=rows.slice();overviewStatus="ready";
         const inquiries=rows.filter(r=>["pending","more_info"].includes(overviewStage(r))),active=rows.filter(r=>["approved","signed"].includes(overviewStage(r))),delivered=rows.filter(r=>!!r.published);
         const ashProject=row=>({id:String(row.id||""),title:row.name||"Unnamed client",types:[row.service,row.event_type].filter(Boolean),
             date:row.event_date||"",status:stageLabel[overviewStage(row)]||"Project"});
@@ -725,15 +732,20 @@ document.addEventListener("DOMContentLoaded", () => {
             ...delivered.map(ashProject)
         ];
         ashRecordIndex.galleries=ashList(archive.failed?"partial":"ready",galleryRows);
-        text("studioInquiryCount",countLabel(inquiries.length));
-        text("studioActiveCount",countLabel(active.length));
-        text("studioGalleryCount",archive.failed?"—":countLabel(delivered.length+archive.rows.length));
+        setCommandCount("studioInquiryCount",inquiries.length);
+        setCommandCount("studioActiveCount",active.length);
+        setCommandCount("studioGalleryCount",archive.failed?null:delivered.length+archive.rows.length);
         commandRecords("commandInquiryRecords",inquiries.map(commandProject),"No new inquiries.");
         commandRecords("commandActiveRecords",active.map(commandProject),"No active projects.");
         commandRecords("commandGalleryRecords",[
             ...archive.rows.map(g=>({title:g.title||"Untitled gallery",sub:[g.session_date,"Published"].filter(Boolean).join(" · "),href:"admin-deliveries.html?gallery="+encodeURIComponent(g.id)})),
             ...delivered.map(commandProject)
-        ],archive.failed?"Gallery service unavailable.":"No delivered galleries.");
+        ],"No delivered galleries.");
+        if(archive.failed){
+            const host=$("commandGalleryRecords");
+            if(!archive.rows.length&&!delivered.length)commandEmpty("commandGalleryRecords","Couldn’t check gallery history.",{href:"admin-deliveries.html",label:"Open galleries"});
+            else if(host){const hint=document.createElement("p");hint.className="command-empty";hint.textContent="Partial history. Some galleries couldn’t be checked.";host.prepend(hint);}
+        }
         renderStudioOverview();void refreshStudioUpcoming();void window.MonseWorkflow?.refreshStudio();
     }
     document.querySelectorAll("[data-command-filter]").forEach(link=>link.addEventListener("click",()=>{
@@ -1552,6 +1564,25 @@ document.addEventListener("DOMContentLoaded", () => {
        10 | OPEN INDIVIDUAL CLIENT PROJECT
        ========================================== */
 
+    function describeSelectedProject(row){
+        const stage=row.status==="cancelled"?"cancelled":overviewStage(row),closed=["delivered","declined","cancelled"].includes(stage);
+        const heading=$("studioCurrentProjectTitle"),next=$("studioCurrentProjectNext");
+        if(heading)heading.textContent=row.name||"Selected project";
+        text("studioCurrentProjectState",[stageLabel[stage]||"Project",row.service].filter(Boolean).join(" · "));
+        if(next){
+            next.href=stage==="delivered"?"#deliveryHeading":stage==="signed"?"#productionAdmin":"#projectTitle";
+            next.textContent=closed?(stage==="delivered"?"Review delivery":"Review project"):
+              stage==="signed"?"Review progress and payments":stage==="approved"?"Review agreement and session":"Review inquiry";
+        }
+    }
+    $("studioCurrentProjectNext")?.addEventListener("click",event=>{
+        const button=event.currentTarget;
+        const target=$(button.getAttribute("href").slice(1));
+        if(target&&!target.closest("[hidden]"))return;
+        event.preventDefault();const details=$("projectTitle");
+        if(details){details.tabIndex=-1;details.focus({preventScroll:true});details.scrollIntoView({block:"start",behavior:"instant"});}
+    });
+
     async function selectProject(id) {
 
         if (!signedIn || leaving) return;
@@ -1864,6 +1895,7 @@ document.addEventListener("DOMContentLoaded", () => {
             show("emptySelection", false);
 
             show("projectPanel", true);
+            describeSelectedProject(project);
             window.dispatchEvent(new Event("monse-selected-project-change"));
             window.MonseFollowUp?.setProject(project);
             window.MonseProduction?.loadAdmin(id);
@@ -2789,11 +2821,11 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch {
             if(!signedIn||leaving||generation!==loginGeneration)return;
             version++;selectedId=null;resetProject();closeArchiveDialog();list?.replaceChildren();
-            overviewRows=[];ashRecordIndex={};upcomingRequest++;
+            overviewRows=[];overviewStatus="unavailable";ashRecordIndex={};upcomingRequest++;
             text("projectCount","RECORDS UNAVAILABLE");
-            for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])text(id,"—");
-            $("studioProjectOverview")?.replaceChildren();text("studioOverviewResult","Records unavailable");
-            for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Legacy records unavailable.");
+            for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])setCommandCount(id,null);
+            commandEmpty("studioProjectOverview","Existing project records aren’t available.",{href:"#studioDataConnection",label:"Check existing records connection"});text("studioOverviewResult","");
+            for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Existing records aren’t available.",{href:"#studioDataConnection",label:"Check connection"});
             show("listEmpty",false);show("studioDataConnection",true);
             message("studioDataStatus","You are signed in to Studio. Existing records are not connected or the legacy storage service is unavailable.");
             message("adminMessage","Existing records are unavailable; no data has been changed.",true);

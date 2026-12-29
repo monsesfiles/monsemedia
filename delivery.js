@@ -141,6 +141,13 @@ if($("deliveryWorkspace"))guard(async()=>{
  const action=$("portfolioGalleryAction"),portfolioLink=$("portfolioGalleryLink");if(action&&portfolioLink){action.hidden=!selected.published||!["legacy","approved"].includes(selected.portfolio_permission);portfolioLink.href="portfolio-admin.html?source=delivery&gallery="+encodeURIComponent(id);}
  await paintRelease(selected);
  $("galleryEditor").hidden=false;$("editTitle").textContent=selected.title;$("editClient").textContent=clientName(clientOf(selected))+" · "+clientOf(selected).email;
+ const expiryText=$("studioGalleryDeadline");
+ if(expiryText){
+  const end=Date.parse(selected.invite_expires_at);
+  const deadline=Number.isFinite(end)?new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Chicago"}).format(end):null;
+  expiryText.textContent=deadline&&selected.published?"Recorded link deadline: "+deadline+" Central time.":
+   selected.published?"No link deadline is recorded. Check access before sharing.":"No active link. Review access before publishing.";
+ }
  $("editGalleryForm").elements.title.value=selected.title;$("editGalleryForm").elements.session_date.value=selected.session_date||"";
   const category=$("deliveryProjectCategory");category.value=selected.portfolio_category||"photography";
   const featured=take(await s.from("portfolio_photo_sources").select("id").eq("source_type","delivery").eq("gallery_id",id).limit(1));

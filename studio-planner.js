@@ -70,10 +70,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         $("plannerSelectedDate").textContent=prettyDate(selected);
         const list=$("plannerDayAppointments");list.replaceChildren();
-        if(calendarState!=="ready"){list.append(make("p",calendarState==="loading"?"Loading confirmed sessions…":"Calendar unavailable. Try refreshing."));return;}
+        if(calendarState!=="ready"){list.append(make("p",calendarState==="loading"?"Checking confirmed sessions…":"Confirmed sessions unavailable. Refresh or check your existing records connection."));return;}
         const sessions=appointments.filter(a=>localDate(a.starts_at)===selected);
         if(!sessions.length) list.append(make("p","No confirmed sessions."));
-        for(const a of sessions) list.append(make("p",dateTime(a.starts_at)+" · "+sessionTitle(a)));
+        for(const a of sessions) list.append(make("p","Confirmed · "+dateTime(a.starts_at)+" · "+sessionTitle(a)));
     }
     async function verifyAdmin(client){
         const u=read(await client.auth.getUser()).user;

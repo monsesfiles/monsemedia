@@ -81,13 +81,22 @@
     }
   });
   const groups={today:host.querySelector('[data-attention-group="today"]'),attention:host.querySelector('[data-attention-group="attention"]')};
+  const status=host.querySelector('[data-attention-status]');
+  doc.getElementById('studioTodayAsk')?.addEventListener('click',()=>{if(!ws.hidden)doc.getElementById('aceLaunch')?.click();});
   let last='';
   const text=id=>doc.getElementById(id)?.textContent;
   function render(){
     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'});
     const rows=ws.hidden?[]:actions({today,tasks:root.MonseDesktopWorkspace?.snapshot()?.tasks,
       booking:root.MonseWorkflow?.briefing?.(),inquiries:text('studioInquiryCount'),edits:text('desktopEditCount')});
-    host.hidden=!rows.length;
+    host.hidden=ws.hidden;
+    if(status){
+      const booking=root.MonseWorkflow?.briefing?.();
+      const hasTasks=Array.isArray(root.MonseDesktopWorkspace?.snapshot()?.tasks);
+      const incomplete=!hasTasks||booking?.asOf!==today||numeric(text('studioInquiryCount'))===null||numeric(text('desktopEditCount'))===null;
+      status.textContent=incomplete?(rows.length?'Showing verified items only. Some Studio records aren’t available yet.':'Some Studio records aren’t available yet. A blank list doesn’t mean nothing is due.'):
+        (rows.length?'Based on your currently loaded Studio records.':'Nothing due in the Studio summaries I could verify.');
+    }
     const key=JSON.stringify(rows);if(key===last)return;
     last=key;
     for(const [name,group] of Object.entries(groups)){

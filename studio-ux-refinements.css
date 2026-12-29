@@ -1,0 +1,11 @@
+/* Small layout changes that inherit the existing Studio theme and type. */
+.studio-ux-today-heading, .studio-ux-project {display:flex;align-items:center;justify-content:space-between;gap:.85rem;flex-wrap:wrap}
+.studio-ux-today-heading h2,.studio-ux-project h2{margin-block:0 .25rem}
+.studio-ux-today-heading p,.studio-ux-project p{margin-block:.2rem}
+.studio-ux-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+.studio-ux-actions .admin-button-outline{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.studio-ux-today h3,.studio-ux-agenda-title{font:inherit;font-weight:600;margin:.75rem 0 .25rem}
+.studio-ux-state{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .55rem}
+.studio-ux-state a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
+#studioCurrentProject,#studioProjects,#studioDataConnection,#plannerDayAppointments{scroll-margin-top:7rem}
+@media(max-width:520px){.studio-ux-today-heading,.studio-ux-project{align-items:flex-start}.studio-ux-actions{width:100%}.studio-ux-actions>*{flex:1 1 8rem}.studio-ux-project h2{overflow-wrap:anywhere}}
