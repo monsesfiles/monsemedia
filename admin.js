@@ -38,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let signedIn = false;
     let nativeMode = false;
-    let passkeyAvailable = false;
+    let openSecurityWhenSignedIn = new URLSearchParams(location.search).get("security") === "1";
     let passkeyBusy = false;
     let revokeKey = null;
     let sessionTimer;
@@ -250,9 +250,12 @@ document.addEventListener("DOMContentLoaded", () => {
         show("loginView", !active);
 
         show("workspace", active);
-        show("studioPasskeyManage",active&&passkeyAvailable);
-        show("studioPasskeyLogin",!active&&passkeyAvailable&&!!window.MonsePasskeys?.supported());
+        syncPasskeyEntry();
         if(!active&&$("studioPasskeyDialog")?.open)$("studioPasskeyDialog").close();
+        if(active&&nativeMode&&openSecurityWhenSignedIn){
+            openSecurityWhenSignedIn=false;
+            queueMicrotask(()=>{if(signedIn&&!leaving)openPasskeyDialog();});
+        }
         show("studioPublicTitle", !active);
         show("studioWelcome", active);
 
@@ -2920,9 +2923,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-    /* Optional platform passkeys; password sign-in remains independent. */
+    /* Optional platform passkeys; never silently hide setup when a
+       secondary availability request fails. The API still enforces all auth. */
+    function syncPasskeyEntry(){
+        const supported=!!window.MonsePasskeys?.supported();
+        show("studioPasskeyEntry",signedIn&&nativeMode);
+        show("studioPasskeyLoginOptions",!signedIn&&nativeMode);
+        show("studioPasskeyLogin",!signedIn&&nativeMode&&supported);
+        show("studioPasskeyBrowserHelp",!signedIn&&nativeMode&&!supported);
+        if(!supported)text("studioPasskeyBrowserHelp",window.MonsePasskeys?"To create or use a passkey, open Studio directly in Safari or Chrome on your device.":"Passkey controls did not load. Refresh Studio; your password remains available.");
+    }
+    $("studioPasskeySetup")?.addEventListener("click",()=>{
+        if(!nativeMode||signedIn||busy||leaving)return;
+        openSecurityWhenSignedIn=true;
+        message("loginStatus","Sign in with your Studio password first. Sign-in security will open automatically.");
+        ($("adminEmail")?.value.trim()?$("adminPassword"):$("adminEmail"))?.focus();
+    });
     $("studioPasskeyLogin")?.addEventListener("click",()=>{
-        if(!nativeMode||signedIn||busy||leaving||!passkeyAvailable)return;
+        if(!nativeMode||signedIn||busy||leaving||!window.MonsePasskeys?.supported())return;
         void run("studioPasskeyLogin","VERIFYING DEVICE…",async()=>{
             const r=await window.MonsePasskeys.login();
             if(r.authenticated!==true)throw Error("Passkey sign-in could not be confirmed.");
@@ -2954,12 +2972,14 @@ document.addEventListener("DOMContentLoaded", () => {
         try{await work();}catch(e){keyMessage(e.message,true);}
         finally{passkeyBusy=false;button&&(button.disabled=false);clearKeyPassword();}
     }
-    $("studioPasskeyManage")?.addEventListener("click",()=>{
-        if(!nativeMode||!signedIn||!passkeyAvailable||!passkeyDialog||passkeyDialog.open)return;
-        cancelRemove();clearKeyPassword();$("studioPasskeyList")?.replaceChildren();keyMessage("Loading passkeys…");
+    function openPasskeyDialog(){
+        if(!nativeMode||!signedIn||!passkeyDialog||passkeyDialog.open)return;
+        cancelRemove();clearKeyPassword();$("studioPasskeyList")?.replaceChildren();
         passkeyDialog.showModal();
-        void keyTask(null,async()=>{const v=await window.MonsePasskeys.list();renderKeys(v.keys);keyMessage(window.MonsePasskeys.supported()?"":"This browser can manage saved passkeys but cannot create a new one. Open Studio directly in Safari or Chrome.");});
-    });
+        if(!window.MonsePasskeys){keyMessage("Passkey controls did not load. Refresh Studio to try again.",true);return;}
+        void keyTask(null,async()=>{keyMessage("Loading passkeys…");const v=await window.MonsePasskeys.list();renderKeys(v.keys);keyMessage(window.MonsePasskeys.supported()?"":"This browser can manage saved passkeys but cannot create a new one. Open Studio directly in Safari or Chrome.");});
+    }
+    $("studioPasskeyManage")?.addEventListener("click",openPasskeyDialog);
     $("studioPasskeyClose")?.addEventListener("click",()=>{if(!passkeyBusy)passkeyDialog?.close();});
     passkeyDialog?.addEventListener("cancel",e=>{if(passkeyBusy)e.preventDefault();});
     passkeyDialog?.addEventListener("close",()=>{clearKeyPassword();cancelRemove();});
@@ -3130,13 +3150,11 @@ document.addEventListener("DOMContentLoaded", () => {
             nativeMode=auth.mode==="independent";
             text("studioLoginMode",nativeMode?"Private Studio sign-in · independent of existing records":"Legacy owner sign-in · independent access is not configured yet");
             if(nativeMode){
-                // Passkeys are optional; a failure here must not block password sign-in.
-                void window.MonsePasskeys?.status().then(v=>{
-                    passkeyAvailable=v.available===true;
-                    show("studioPasskeyLogin",!signedIn&&passkeyAvailable&&window.MonsePasskeys.supported());
-                    show("studioPasskeyManage",signedIn&&passkeyAvailable);
-                }).catch(()=>{});
+                // Show setup once independent password auth is confirmed.
+                // Passkey API failures are shown inside the controls, not hidden.
+                syncPasskeyEntry();
                 if(auth.authenticated){setSignedIn(true);void refreshStudioRecords();}
+                else if(openSecurityWhenSignedIn)message("loginStatus","Sign in with your Studio password first. Sign-in security will open automatically.");
                 return;
             }
             if (!window.MonseAPI?.isConfigured()) { throw new Error("Existing account connection unavailable."); }
