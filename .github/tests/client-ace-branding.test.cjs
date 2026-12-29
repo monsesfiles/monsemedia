@@ -9,9 +9,9 @@ test('Ace is the bilingual client guide and does not render Studio Ash’s badge
  assert.match(js,/dataset\.assistant = 'client-ace'/);
  assert.match(js,/Hi, I’m Ace, your Monse Media client guide/);
  assert.match(js,/Hola, soy Ace, tu guía para clientes de Monse Media/);
- assert.match(js,/class="client-ace-mark"/);
+ assert.match(js,/class="client-ace-chat-icon"/);
  assert.doesNotMatch(js,/class="ash-avatar"|<span>Ash<\/span>|Close Ash|Abrir Ash|MonseStudioMusic|MonseFinanceLocal|api\/ace|\bfetch\s*\(/);
- assert.match(read('ash-client.css'),/\.client-ace-mark \{/);
+ assert.match(read('ash-client.css'),/\.client-ace-chat-icon\s*\{/);
  assert.doesNotMatch(read('ash-client-topics.js'),/Use Ash without voice|Never send Ash/);
 });
 test('the seven private client entry points load the client guide and retain existing access wrappers',()=>{

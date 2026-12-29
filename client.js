@@ -721,6 +721,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         show("dashboard", true);
 
+        // A link from the account agreement list may open before the private
+        // content is visible. Scroll only after the original access checks succeed.
+        if (accountMode && location.hash === "#contractSection") {
+            requestAnimationFrame(() => $("contractSection")?.scrollIntoView({block:"start",behavior:"auto"}));
+        }
+
         feedback("message");
 
     }

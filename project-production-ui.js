@@ -332,6 +332,7 @@
   let clientEpoch=0,lastData=null;
   function resetClient(){
     clientEpoch++;lastData=null;
+    window.MonseClientExperience?.setTracking([], 'loading');
     if($('productionClient')){$('productionClientList').replaceChildren();$('productionClientStatus').textContent='';}
   }
   async function loadClient(data){
@@ -341,12 +342,14 @@
       const {s,user}=await getDb();if(user.id!==data.profile.id)throw Error('Account changed.');
       const projects=[...data.upcoming,...data.requests,...data.past];
       const unique=new Map(projects.map(p=>[p.id,p]));
-      const cards=[];
+      const cards=[],tracking=[];
       for(const [id,p] of unique){
         const plan=take(await s.from('project_production').select('*').eq('project_id',id).eq('client_visible',true).maybeSingle());
         if(token!==clientEpoch)return;
         if(!plan)continue;
         const records=await readPayments(s,id);if(token!==clientEpoch)return;
+        const state=C.paymentSchedule(plan,records,p,localDate());
+        tracking.push({id:String(id),stage:plan.stage,total:plan.total_cents,paid:state.totals.paid,remaining:state.totals.remaining,depositStatus:state.depositStatus,kind:state.kind,amount:state.amount,deadline:state.deadline,booking:state.booking,paymentAvailable:state.action.available===true});
         const card=E('article',null,'production-client-card');
         card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p',tr('Estimated delivery: ','Entrega estimada: ')+dateLabel(plan.delivery_due),'production-muted'));
         paymentSummary(card,plan,records,p);
@@ -356,7 +359,8 @@
       }
       if(token!==clientEpoch)return;
       list.replaceChildren(...cards);status.textContent=cards.length?'':'No project tracking has been shared by the studio yet.';
-    }catch(e){if(token===clientEpoch){list.replaceChildren();status.textContent='Project tracking is temporarily unavailable. Your existing sessions and galleries are unaffected.';}}
+      window.MonseClientExperience?.setTracking(tracking,'ready');
+    }catch(e){if(token===clientEpoch){list.replaceChildren();status.textContent='Project tracking is temporarily unavailable. Your existing sessions and galleries are unaffected.';window.MonseClientExperience?.setTracking([],'unavailable');}}
   }
   if($('productionClientReload'))$('productionClientReload').onclick=()=>{if(lastData)loadClient(lastData);};
   window.MonseProduction=Object.freeze({loadAdmin,resetAdmin,loadClient,resetClient,paymentSummary,history});

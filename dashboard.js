@@ -1077,6 +1077,7 @@ document.addEventListener("DOMContentLoaded", () => {
         show("dashboardAccess", false);
 
         show("dashboardWorkspace", true);
+        window.MonseClientExperience?.mount(data);
         window.MonseProduction?.loadClient(data);
 
     }
