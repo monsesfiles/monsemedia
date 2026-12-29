@@ -118,7 +118,19 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
   if(reserved.meta?.changes!==1){const row=await getRecord(key);if(row)return existing(row);fail(503,'Could not reserve storage capacity. Nothing was uploaded.');}
   // Do not retry provider writes automatically: an ambiguous outcome can create a second billed version.
   const r=await request(target,{method:'POST',headers:{Authorization:u.authorizationToken,'X-Bz-File-Name':encodeURIComponent(key),'X-Bz-Content-Sha1':sha1,'X-Bz-Info-monse_sha256':sha256,'Content-Type':options.httpMetadata?.contentType||'application/octet-stream','Content-Length':String(bytes)},body:payload});
-  if(!r.ok)throw makeError(r);
+  if(!r.ok){
+   const error=makeError(r);error.operation='upload';
+   // Report only bounded, predefined failure categories (never provider
+   // response text, object names, identifiers, or authorization headers).
+   try{const detail=await r.json(),message=String(detail.message||'').toLowerCase();
+    if(/content.length|chunked|content length/.test(message))error.providerHint='content-length';
+    else if(/sha.?1|checksum|digest/.test(message))error.providerHint='checksum';
+    else if(/file.name|filename|file name/.test(message))error.providerHint='file-name';
+    else if(/encryption|server.side encryption/.test(message))error.providerHint='encryption';
+    else if(['bad_request','unauthorized','bad_auth_token','expired_auth_token','cap_exceeded','storage_cap_exceeded','service_unavailable'].includes(detail.code))error.providerHint=detail.code;
+   }catch{}
+   throw error;
+  }
   const file=await r.json();if(file.fileName!==key||file.contentLength!==bytes||file.contentSha1!==sha1||file.fileInfo?.monse_sha256!==sha256||!file.fileId)fail(502,'Backblaze upload could not be verified. The bytes remain reserved.');
   await run("UPDATE monse_b2_objects SET state='stored',version_id=?,updated_at=? WHERE object_key=? AND state='reserved'",file.fileId,new Date().toISOString(),key);
   return {key,size:bytes};
@@ -184,9 +196,9 @@ export async function testB2Connection(e,fetcher=fetch){
   if(!object||object.size!==payload.byteLength)throw Error('Read mismatch');
   const bytes=new Uint8Array(await new Response(object.body).arrayBuffer());
   result.downloaded=bytes.length===payload.byteLength&&bytes.every((b,i)=>b===new Uint8Array(payload)[i]);
- }catch(error){/* Fixed diagnostic categories only, never provider text or tokens. */result.failedStage=result.uploaded?'download':'upload';if(Number.isInteger(error.upstreamStatus)&&error.upstreamStatus>=400&&error.upstreamStatus<=599)result.providerStatus=error.upstreamStatus;}
+ }catch(error){/* Fixed diagnostic categories only, never provider text or tokens. */result.failedStage=result.uploaded?'download':'upload';if(Number.isInteger(error.upstreamStatus)&&error.upstreamStatus>=400&&error.upstreamStatus<=599)result.providerStatus=error.upstreamStatus;if(error.providerHint)result.providerHint=error.providerHint;else if(error.message==='Backblaze could not be reached.')result.providerHint='network';else if(error.message==='Backblaze upload could not be verified. The bytes remain reserved.')result.providerHint='verification';}
  finally{
   try{await store.delete([key]);result.deleted=true;result.budget=await store.budget();}catch{/* An ambiguous write remains reserved; never reclaim bytes by guessing. */}
  }
- return {...result,message:result.uploaded&&result.downloaded&&result.deleted?'Private Backblaze upload, byte-for-byte download and cleanup verified. Gallery routing flags are unchanged.':result.deleted?('Private bucket verified, but the '+(result.failedStage||'download verification')+' test failed'+(result.providerStatus?' (provider HTTP '+result.providerStatus+')':'')+'. No test object remains.'):'Test incomplete; cleanup could not be confirmed. The reservation is retained for safety. Review the quota ledger before retrying.'};
+ return {...result,message:result.uploaded&&result.downloaded&&result.deleted?'Private Backblaze upload, byte-for-byte download and cleanup verified. Gallery routing flags are unchanged.':result.deleted?('Private bucket verified, but the '+(result.failedStage||'download verification')+' test failed'+(result.providerStatus?' (provider HTTP '+result.providerStatus+')':'')+'. No test object remains.'):('Test incomplete; '+(result.failedStage||'download verification')+' failed'+(result.providerStatus?' (provider HTTP '+result.providerStatus+')':'')+(result.providerHint?' ['+result.providerHint+']':'')+'. Cleanup could not be confirmed. The reservation is retained for safety. Review the quota ledger before retrying.')};
 }
