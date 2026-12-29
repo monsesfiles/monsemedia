@@ -12,6 +12,15 @@ function trusted(value){
  if(url.protocol!=='https:'||url.username||url.password||url.port||!url.hostname.endsWith('.backblazeb2.com'))fail(502,'Untrusted Backblaze endpoint.');
  return url;
 }
+// Native upload URLs use a distinct Backblaze storage-pod hostname. Allow
+// that documented host family only for the upload operation, never for
+// account authorization or downloads. Keep redirects disabled.
+function trustedUpload(value){
+ let url;try{url=new URL(value);}catch{fail(502,'Backblaze returned an invalid upload endpoint.');}
+ const pod=/^pod-[0-9]+(?:-[0-9]+)*[.]backblaze[.]com$/.test(url.hostname);
+ if(url.protocol!=='https:'||url.username||url.password||url.port||url.hash||(!pod&&!url.hostname.endsWith('.backblazeb2.com'))||!/^\/b2api\/v[234]\/b2_upload_file(?:\/|$)/.test(url.pathname))fail(502,'Untrusted Backblaze upload endpoint.');
+ return url;
+}
 const keyId=e=>e.B2_APPLICATION_KEY_ID||e.B2_KEY_ID;
 const credentialsConfigured=e=>Boolean(keyId(e)&&e.B2_APPLICATION_KEY&&e.B2_BUCKET_NAME);
 function configured(e){
@@ -102,7 +111,7 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
   // Request the upload endpoint BEFORE reserving. No file is uploaded by this call.
   const u=await api('b2_get_upload_url',{bucketId});
   if(!u.authorizationToken||!u.uploadUrl)fail(502,'Backblaze upload endpoint is unavailable.');
-  const target=trusted(u.uploadUrl).href,stamp=new Date().toISOString();
+  const target=trustedUpload(u.uploadUrl).href,stamp=new Date().toISOString();
   let reserved;
   try{reserved=await run("INSERT INTO monse_b2_objects(object_key,bytes,sha1,sha256,state,created_at,updated_at) VALUES(?,?,?,?,'reserved',?,?) ON CONFLICT(object_key) DO NOTHING",key,bytes,sha1,sha256,stamp,stamp);}
   catch(error){if(String(error?.message).includes('B2_STORAGE_CAP'))fail(413,'8 GB free-tier upload budget reached. Download and remove expired, backed-up media before adding files.');throw error;}
@@ -159,7 +168,7 @@ export async function testB2Connection(e,fetcher=fetch){
  try{
   store=createB2(e,fetcher,{diagnostic:true});const bucket=await store.verifyBucket();
   result.connected=true;result.privateBucket=true;
-  result.encrypted=bucket.defaultServerSideEncryption?.mode?bucket.defaultServerSideEncryption.mode==='SSE-B2':null;
+  const encryption=bucket.defaultServerSideEncryption;const mode=encryption?.value?.mode??encryption?.mode;result.encrypted=mode?mode==='SSE-B2':null;
  }catch(error){return {...result,message:[401,403].includes(error.upstreamStatus)?(error.operation==='authorize'?'Backblaze authorization rejected the key ID or application key. Check the encrypted Cloudflare values.':'Backblaze accepted authorization but denied the restricted bucket operation. Check the key’s listBuckets permission; keep the key restricted to this bucket.'):error.status===503?error.message:'Could not verify the private bucket. Check the key permissions, endpoint and Backblaze service.'};}
  if(!e.B2_QUOTA?.prepare)return {...result,message:'Private bucket verified. Bind and initialize the dedicated B2_QUOTA D1 database to test uploads safely.'};
  try{
@@ -175,9 +184,9 @@ export async function testB2Connection(e,fetcher=fetch){
   if(!object||object.size!==payload.byteLength)throw Error('Read mismatch');
   const bytes=new Uint8Array(await new Response(object.body).arrayBuffer());
   result.downloaded=bytes.length===payload.byteLength&&bytes.every((b,i)=>b===new Uint8Array(payload)[i]);
- }catch{/* Report only verified operations; no upstream identifiers or credentials. */}
+ }catch(error){/* Fixed diagnostic categories only, never provider text or tokens. */result.failedStage=result.uploaded?'download':'upload';if(Number.isInteger(error.upstreamStatus)&&error.upstreamStatus>=400&&error.upstreamStatus<=599)result.providerStatus=error.upstreamStatus;}
  finally{
   try{await store.delete([key]);result.deleted=true;result.budget=await store.budget();}catch{/* An ambiguous write remains reserved; never reclaim bytes by guessing. */}
  }
- return {...result,message:result.uploaded&&result.downloaded&&result.deleted?'Private Backblaze upload, byte-for-byte download and cleanup verified. Gallery routing flags are unchanged.':result.deleted?'Private bucket verified, but the upload or read test failed. No test object remains.':'Test incomplete; cleanup could not be confirmed. The reservation is retained for safety. Review the quota ledger before retrying.'};
+ return {...result,message:result.uploaded&&result.downloaded&&result.deleted?'Private Backblaze upload, byte-for-byte download and cleanup verified. Gallery routing flags are unchanged.':result.deleted?('Private bucket verified, but the '+(result.failedStage||'download verification')+' test failed'+(result.providerStatus?' (provider HTTP '+result.providerStatus+')':'')+'. No test object remains.'):'Test incomplete; cleanup could not be confirmed. The reservation is retained for safety. Review the quota ledger before retrying.'};
 }
