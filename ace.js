@@ -112,10 +112,11 @@
     if(meta){const info=document.createElement('span');info.className='ace-turn-meta';info.textContent=meta;turn.append(info);}
     if(role==='assistant'){const button=document.createElement('button');button.className='ace-secondary ace-copy';button.type='button';button.textContent='Copy response';button.addEventListener('click',()=>copyReply(message,button));turn.append(button);}
     if(role==='assistant'&&actions.length){const links=document.createElement('div');links.className='ace-protocol-links';for(const action of actions){const a=document.createElement('a');a.className='ace-link';a.href=action.href;a.textContent=action.label;
-      if(action.toolId)a.addEventListener('click',e=>{
+      if(action.toolId||action.externalToolId)a.addEventListener('click',e=>{
         if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
         if(workspace.hidden||workspace.classList.contains('hidden')){e.preventDefault();return;}
-        if(window.MonseStudioNavigation?.openTool(action.toolId,()=>dialog.close()))e.preventDefault();
+        if(action.externalToolId)window.MonseStudioNavigation?.rememberExternal(action.externalToolId);
+        else if(window.MonseStudioNavigation?.openTool(action.toolId,()=>dialog.close()))e.preventDefault();
       });
       links.append(a);}turn.append(links);}
     conversation.append(turn);

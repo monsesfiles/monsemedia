@@ -9,6 +9,24 @@
   if(!search||!results||!status)return;
   const requestedAtStart=new URLSearchParams(root.location.search).get('tools')==='1';
   let openRequested=requestedAtStart,returnFocus=null;
+  const recentKey='monse:studio-recent-tools:v1';
+  let tabRecents=[],tabOnly=false;
+  function recentTools(){
+    if(tabOnly)return tabRecents.slice();
+    try{
+      const raw=root.localStorage.getItem(recentKey);
+      return directory.validRecents(raw&&raw.length<=512?JSON.parse(raw):[]);
+    }catch{return tabRecents.slice();}
+  }
+  function remember(item){
+    if(!isSignedIn()||!item||item.id==='ask')return;
+    tabRecents=directory.validRecents([item.id,...recentTools()]);
+    try{root.localStorage.setItem(recentKey,JSON.stringify(tabRecents));tabOnly=false;}catch{tabOnly=true;}
+  }
+  function clearRecents(){
+    tabRecents=[];
+    try{root.localStorage.removeItem(recentKey);tabOnly=false;return true;}catch{tabOnly=true;return false;}
+  }
   function isSignedIn(){return !workspace.hidden&&!workspace.classList.contains('hidden');}
   function render(){
     const query=search.value.trim(),matches=directory.find(query);
@@ -45,6 +63,7 @@
   }
   function visit(item,event){
     if(!item||!isSignedIn())return;
+    remember(item);
     if(item.external)return; // Leave ordinary connected-page links intact.
     event.preventDefault();
     // Existing operation route and finance-tab handlers stay authoritative.
@@ -72,7 +91,18 @@
   }
   root.MonseStudioNavigation=Object.freeze({
     toolRequest:directory.toolRequest,
-    toolAnswer:directory.toolAnswer,
+    toolAnswer(prompt,lang){
+      if(!isSignedIn())return null;
+      const request=directory.toolRequest(prompt);
+      const cleared=request?.recent==='clear'?clearRecents():null;
+      return directory.toolAnswer(prompt,lang,recentTools(),cleared);
+    },
+    rememberExternal(id){
+      if(!isSignedIn())return false;
+      const item=directory.byId(id);
+      if(!item?.external)return false;
+      remember(item);return true;
+    },
     openTool(id,closeChat){
       if(!isSignedIn())return false;
       const item=directory.byId(id);
@@ -208,19 +238,42 @@
     const q=normalized(prompt).replace(/^(?:(?:hey|hi|oye|hola) )?(?:ash|ace)\b\s*/, '').replace(/^(?:please|por favor) /,'');
     if(!q||q.length>240)return null;
     if(overview.test(q))return {overview:true};
+    if(/^(?:pick up where i left off|resume where i left off|(?:show (?:me )?)?(?:my )?recent(?:ly used)? (?:studio )?tools|what tools (?:did|have) i (?:open|opened|used)|retoma donde me quede|continua donde me quede|(?:muestra mis )?herramientas recientes)$/.test(q))return {recent:'show'};
+    if(/^(?:(?:clear|forget|reset) (?:my )?recent(?: studio)? tools|(?:borra|olvida) (?:mis )?herramientas recientes)$/.test(q))return {recent:'clear'};
     const match=aliases.find(([,re])=>re.test(q));
     const explicit=lead.test(q);
     if(!explicit&&!/^(?:what grade|que (?:nota|calificacion) necesito)\b/.test(q))return null;
     return {id:match?.[0],query:q.replace(lead,'').replace(filler,' ').replace(/\s+/g,' ').trim()};
   }
-  const actionFor=item=>({label:item.label,href:url(item),toolId:item.external?null:item.id});
-  function toolAnswer(prompt,lang='en'){
+  function validRecents(ids){
+    if(!Array.isArray(ids))return [];
+    const valid=[];
+    for(const id of ids.slice(0,25)){
+      if(typeof id==='string'&&id!=='ask'&&byId(id)&&!valid.includes(id))valid.push(id);
+      if(valid.length===5)break;
+    }
+    return valid;
+  }
+  const actionFor=item=>({label:item.label,href:url(item),toolId:item.external?null:item.id,externalToolId:item.external?item.id:null});
+  function toolAnswer(prompt,lang='en',recent=[],cleared=null){
     const req=toolRequest(prompt);
     if(!req)return null;
-    const es=lang==='es'||/^(?:(?:hola|oye|ash)\s+)*(?:donde|como|que|llevame|herramientas)\b/.test(normalized(prompt));
+    const es=lang==='es'||/^(?:(?:hola|oye|ash)\s+)*(?:donde|como|que|llevame|herramientas|retoma|continua|muestra|borra|olvida)\b/.test(normalized(prompt));
     const directoryAction={label:es?'Ver todas las herramientas':'Browse all Studio tools',href:'admin.html?tools=1',toolId:'directory'};
+    if(req.recent==='clear')return {
+      text:cleared===true?(es?'Borré la lista de herramientas recientes de este navegador.':'I cleared the recent tools list on this browser.'):(es?'Vacié la lista de esta pestaña, pero no pude borrar el almacenamiento del navegador.':'I cleared this tab’s list, but couldn’t clear the browser storage.'),
+      actions:[]
+    };
+    if(req.recent==='show'){
+      const items=validRecents(recent).map(byId);
+      return {
+        text:items.length?(es?'Estas son las últimas herramientas que abriste desde Ash o el directorio.':'Here are the last tools you opened from Ash or the tool directory.'):
+          (es?'Todavía no hay herramientas recientes. Abre una desde Ash o el directorio para que aparezca aquí.':'No recent tools yet. Open one from Ash or the tool directory and it’ll show up here.'),
+        actions:items.length?items.map(actionFor):[directoryAction]
+      };
+    }
     if(req.overview)return {
-      text:es?'Puedes gestionar clientes y galerías, planear sesiones y revisar tus finanzas y clases. Dime qué quieres hacer y te llevo a la herramienta.':'Studio has tools for clients and galleries, session planning, finances, and school. Tell me what you want to do and I’ll point you to it.',
+      text:es?'Puedes gestionar clientes y galerías, planear sesiones y revisar tus finanzas y clases. Dime qué quieres hacer o di «herramientas recientes» para retomar.':'Studio has tools for clients and galleries, session planning, finances, and school. Tell me what you want to do, or say “Pick up where I left off.”',
       actions:['galleries','calendar','budget','grades'].map(id=>actionFor(byId(id))).concat(directoryAction)
     };
     const item=req.id&&byId(req.id);
@@ -234,5 +287,5 @@
       actions:matches.slice(0,3).map(actionFor)
     };
   }
-  return Object.freeze({groups:Object.freeze(groups),byId,find,url,toolRequest,toolAnswer});
+  return Object.freeze({groups:Object.freeze(groups),byId,find,url,toolRequest,toolAnswer,validRecents});
 });

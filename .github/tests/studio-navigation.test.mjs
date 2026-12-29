@@ -43,7 +43,7 @@ test('existing owner controls are unique and the full dashboard is still present
 
 import vm from 'node:vm';
 const source=readFileSync(new URL('../../studio-navigation.js',import.meta.url),'utf8');
-function fixture({signedIn=true,query='',withAsh=false}={}){
+function fixture({signedIn=true,query='',withAsh=false,storage=new Map(),denyWrite=false}={}){
  const events={},observers=[],hrefs=[],elements={};
  class Node{
   constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.listeners={};this.classList={contains:()=>false};this.hidden=false;this.open=false;this.value='';this.isConnected=true;}
@@ -82,14 +82,14 @@ function fixture({signedIn=true,query='',withAsh=false}={}){
  const document={body:new Node('body'),documentElement:{lang:'en'},activeElement:launcher,getElementById:id=>elements[id],createElement:tag=>new Node(tag),createDocumentFragment:()=>new Node('fragment'),querySelectorAll:s=>s==='[data-studio-tools-open]'?[launcher]:s==='[data-ace-local]'?[ashChip]:[],querySelector:s=>s==='dialog[open]'&&dialog.open?dialog:null,addEventListener:(k,fn)=>{events[k]=fn}};
  const location=new URL('https://example.test/admin'+query);
  const history={pushState:(_,__,url)=>{hrefs.push(url);location.href=new URL(url,location).href},replaceState:(_,__,url)=>{location.href=new URL(url,location).href}};
- const window={document,location,history,dispatchEvent(){},requestAnimationFrame:fn=>fn(),scrollTo(){}};
+ const window={document,location,history,localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){if(denyWrite)throw Error('unavailable');storage.set(k,v)},removeItem:k=>storage.delete(k)},dispatchEvent(){},requestAnimationFrame:fn=>fn(),scrollTo(){}};
  let requests=0;
  const context=vm.createContext({window,document,URL,URLSearchParams,Event:class{constructor(type){this.type=type}},CustomEvent:class{constructor(type,{detail}={}){this.type=type;this.detail=detail}},MutationObserver:class{constructor(cb){observers.push(cb)}observe(){}},fetch(){requests++;throw Error('A tool question must not use fetch');}});
  vm.runInContext(source,context);
  if(withAsh)vm.runInContext(readFileSync(new URL('../../ace.js',import.meta.url),'utf8'),context);
  const clickResult=id=>{const link=results.all().find(n=>n.dataset.studioTool===id);assert.ok(link,id);let prevented=false;results.emit('click',{target:link,button:0,preventDefault(){prevented=true}});return prevented};
  const notify=()=>observers.forEach(cb=>cb());
- return {w,dialog,search,results,launcher,events,location,hrefs,debtTab,elements,clickResult,notify,ashChip,requestCount:()=>requests,nav:window.MonseStudioNavigation};
+ return {w,dialog,search,results,launcher,events,location,hrefs,debtTab,elements,clickResult,notify,ashChip,requestCount:()=>requests,storage,nav:window.MonseStudioNavigation};
 }
 test('directory dialog opens after authorization, filters, routes without reloading, and closes at sign-out',()=>{
  const f=fixture({signedIn:false});f.launcher.click();assert.equal(f.dialog.open,false);
@@ -146,4 +146,43 @@ test('directory navigation rejects arbitrary targets and goes to settings from A
  aceConversation.children.at(-1).all().find(el=>el.tagName==='A').click();
  assert.equal(studioSettingsOpen.clicked,true);assert.equal(aceDialog.open,false);
  assert.equal(f.requestCount(),0);
+});
+
+
+test('recent tools are deduplicated, bounded, device-local and never retain private payloads',()=>{
+ const f=fixture();
+ for(const id of ['overview','calendar','grades','budget','debt','weather','grades'])assert(f.nav.openTool(id));
+ assert.equal(f.nav.rememberExternal('galleries'),true);
+ assert.equal(f.nav.rememberExternal('unknown'),false);
+ assert.equal(f.nav.openTool('directory'),true);
+ assert.equal(f.storage.size,1);
+ assert.deepEqual(JSON.parse([...f.storage.values()][0]),['galleries','grades','weather','debt','budget']);
+ const next=fixture({storage:f.storage});
+ const answer=next.nav.toolAnswer('Pick up where I left off');
+ assert.deepEqual([...answer.actions].map(x=>x.href),['admin-deliveries.html','admin.html?section=school#studioAcademicRecovery','admin.html?section=overview#studioWeather','admin.html?section=finances&finance=debt#studioFinances','admin.html?section=finances&finance=budget#studioFinances']);
+ const key=[...f.storage.keys()][0];f.storage.set(key,JSON.stringify(['https://example.test/client-link','ask','grades','grades',null]));
+ assert.equal(next.nav.toolAnswer('Recent tools').actions.length,1);
+ next.w.hidden=true;next.notify();
+ assert.equal(next.nav.toolAnswer('Recent tools'),null);
+ assert.equal(next.nav.rememberExternal('galleries'),false);
+});
+
+test('Ash shows previously opened tools and clears only its list, without an AI call',()=>{
+ const f=fixture({withAsh:true}); const {aceConversation:log,acePrompt:prompt,aceForm:form}=f.elements;
+ function ask(q){prompt.value=q;prompt.emit('input');form.requestSubmit();}
+ ask('Pick up where I left off');assert.match(log.children.at(-1).children[1].textContent,/No recent tools/);
+ ask('Where do I send a gallery?');
+ log.children.at(-1).all().find(el=>el.tagName==='A').click();
+ ask('Recent tools');assert.equal(log.children.at(-1).all().find(el=>el.tagName==='A').href,'admin-deliveries.html');
+ f.storage.set('unrelated-data','unchanged');
+ ask('Clear recent tools');assert.match(log.children.at(-1).children[1].textContent,/cleared the recent tools list/);
+ assert.deepEqual([...f.storage],[['unrelated-data','unchanged']]);
+ assert.equal(f.requestCount(),0);
+});
+
+test('recent tools still work for this tab when browser storage is full or blocked',()=>{
+ const f=fixture({denyWrite:true});
+ assert.equal(f.nav.openTool('grades'),true);
+ assert.equal(f.nav.toolAnswer('Retoma donde me quedé').actions[0].toolId,'grades');
+ assert.equal(f.storage.size,0);
 });
