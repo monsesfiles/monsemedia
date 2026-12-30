@@ -91,3 +91,29 @@ test('zero must be explicitly configured; transaction rollback leaves neither bo
  db.sql.exec('DROP TRIGGER simulate_write_failure');
  assert.equal((await call()).status,200);
 });
+
+test('session cancellation is revision-bound, cancels only its pending reminders and keeps signed records and funds',async()=>{
+ const {call,pay,put,rec,db}=await fixture();
+ pay('payment-verified','payment',5000);
+ const booked=await (await call()).json();
+ put('email_reminders','pending',{appointment_id:booked.id,status:'pending'});
+ put('email_reminders','sent',{appointment_id:booked.id,status:'sent'});
+ put('email_reminders','other',{appointment_id:'other',status:'pending'});
+ const cancel={action:'cancel-session',expected_revision:booked.revision};
+ assert.equal((await call({...cancel,expected_revision:'stale'})).status,409);
+ assert.equal((await call({...cancel,confirm:false})).status,400);
+ db.sql.exec("CREATE TRIGGER invalid_email_write BEFORE UPDATE ON mm_records WHEN OLD.kind='email_reminders' BEGIN SELECT RAISE(ABORT,'test reminder rollback'); END;");
+ assert.equal((await call(cancel)).status,503);
+ assert.equal(rec('appointments')[0].status,'confirmed');assert.equal(rec('project_production')[0].stage,'booked');
+ db.sql.exec('DROP TRIGGER invalid_email_write');
+ const outcome=await call(cancel);assert.equal(outcome.status,200);
+ assert.equal(rec('appointments')[0].status,'cancelled');
+ assert.equal(rec('project_production')[0].stage,'quoted');
+ const reminders=rec('email_reminders');
+ assert.equal(reminders.filter(r=>r.status==='cancelled').length,1);
+ assert.equal(reminders.find(r=>r.appointment_id==='other').status,'pending');
+ assert.equal(reminders.filter(r=>r.status==='sent').length,1);
+ assert.equal(rec('projects')[0].status,'signed');
+ assert.equal(rec('project_payment_records')[0].amount_cents,5000);
+ assert.equal((await call(cancel)).status,409);
+});

@@ -33,6 +33,36 @@ function validSlot(d){
  }catch{return false;}
 }
 
+async function cancelSession(db,d){
+ if(typeof d.expected_revision!=='string'||!d.expected_revision||d.expected_revision.length>80)
+  return error(400,'Reload and explicitly confirm the session to cancel.');
+ const q=(sql,...args)=>db.prepare(sql).bind(...args);
+ const at=new Date().toISOString(), revision=crypto.randomUUID();
+ const session=q(`
+  UPDATE mm_records SET record_json=json_set(record_json,'$.status','cancelled','$.revision',?,'$.updated_at',?)
+  WHERE kind='appointments' AND json_extract(record_json,'$.project_id')=?
+    AND COALESCE(CAST(json_extract(record_json,'$.revision') AS TEXT),'legacy')=?
+    AND json_extract(record_json,'$.status')='confirmed'
+    AND EXISTS(SELECT 1 FROM mm_records p WHERE p.kind='projects' AND p.id=? AND p.owner_id IS mm_records.owner_id)
+  `,revision,at,d.project,d.expected_revision,d.project);
+ const plan=q(`
+  UPDATE mm_records SET record_json=json_set(record_json,'$.stage','quoted','$.updated_at',?,'$.ledger_revision',?)
+  WHERE kind='project_production' AND id=? AND json_extract(record_json,'$.stage')='booked'
+    AND EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments'
+     AND json_extract(a.record_json,'$.project_id')=? AND json_extract(a.record_json,'$.revision')=?)
+  `,at,revision,d.project,d.project,revision);
+ const reminders=q(`
+  UPDATE mm_records SET record_json=json_set(record_json,'$.status','cancelled','$.updated_at',?)
+  WHERE kind='email_reminders' AND json_extract(record_json,'$.status')='pending'
+    AND EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments'
+     AND a.id=json_extract(mm_records.record_json,'$.appointment_id')
+     AND json_extract(a.record_json,'$.project_id')=? AND json_extract(a.record_json,'$.revision')=?)
+  `,at,d.project,revision);
+ const [result]=await db.batch([session,plan,reminders]);
+ if(result.meta?.changes!==1)return error(409,'That confirmed session changed or is no longer available. Reload before trying again.');
+ return reply({ok:true,status:'session_cancelled',revision});
+}
+
 export async function studioBookings({request:r,env:e}){
  const u=new URL(r.url);
  if(u.origin!==origin||r.headers.get('Origin')!==origin||r.headers.get('Sec-Fetch-Site')==='cross-site')return error(403,'Invalid request origin.');
@@ -48,7 +78,9 @@ export async function studioBookings({request:r,env:e}){
   if(!await prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='mm_one_appointment_per_project'").first())
    return error(503,'Appointment records have not been reconciled.');
   const d=await json(r);
-  if(!d||d.action!=='schedule'||!idOK(d.project)||d.confirm!==true||
+  if(!d||!idOK(d.project)||d.confirm!==true)return error(400,'Confirm the intended project and action.');
+  if(d.action==='cancel-session')return await cancelSession(db,d);
+  if(d.action!=='schedule'||
      !(d.expected_revision===null||typeof d.expected_revision==='string'&&d.expected_revision.length>0&&d.expected_revision.length<=80)||
      !validSlot(d))return error(400,'Confirm a valid project, date, time zone and location.');
   const revision=crypto.randomUUID(), id=crypto.randomUUID(), updated_at=new Date().toISOString();
