@@ -99,7 +99,22 @@
   $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
   document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
   async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;academics?.clear();locations?.clear();message('Opening private workspace…');
-    try{const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Verified owner sign-in required.');const id=u.data.user.id,role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Owner access required.');const row=await client.from('studio_owner_workspace').select('plan,updated_at').eq('owner_id',id).maybeSingle();if(row.error)throw Error('Could not load saved workspace.');if(run!==epoch||w.hidden)return;basePlan=row.data?.plan||{};state=workspacePlan(basePlan);owner=id;db=client;stamp=row.data?.updated_at||null;render();save.disabled=false;message('Private workspace loaded.');}catch(e){if(run===epoch&&!w.hidden)message(e.message);}
+    try{
+      const restored=await window.MonseStudioPrivate.load('workspace');
+      if(run!==epoch||w.hidden)return;
+      if(restored){db=null;owner='studio';stamp=restored.revision;basePlan=restored.document||{};}
+      else{
+        const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();
+        if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Verified owner sign-in required.');
+        const id=u.data.user.id,role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();
+        if(role.error||!role.data)throw Error('Owner access required.');
+        const row=await client.from('studio_owner_workspace').select('plan,updated_at').eq('owner_id',id).maybeSingle();
+        if(row.error)throw Error('Could not load saved workspace.');
+        if(run!==epoch||w.hidden)return;
+        basePlan=row.data?.plan||{};owner=id;db=client;stamp=row.data?.updated_at||null;
+      }
+      state=workspacePlan(basePlan);render();save.disabled=false;message('Private workspace loaded.');
+    }catch(e){if(run===epoch&&!w.hidden)message(e.message);}
   }
   async function persist(only=null,key=null){
     if(!state||!owner||w.hidden||saving)return;
@@ -112,12 +127,18 @@
       // PostgreSQL JSON text adds whitespace; leave headroom below the existing 500,000-byte check.
       if(new TextEncoder().encode(JSON.stringify(plan)).byteLength>440000)throw Error('The private workspace is nearly full. Remove old entries before saving.');
       saving=true;save.disabled=true;message('Saving privately…');
-      const values={plan,updated_at:next};
-      const query=stamp?db.from('studio_owner_workspace').update(values).eq('owner_id',owner).eq('updated_at',stamp):db.from('studio_owner_workspace').insert({...values,owner_id:owner});
-      const result=await query.select('updated_at').maybeSingle();
+      let savedStamp;
+      if(!db){
+        savedStamp=(await window.MonseStudioPrivate.save('workspace',plan,stamp)).revision;
+      }else{
+        const values={plan,updated_at:next};
+        const query=stamp?db.from('studio_owner_workspace').update(values).eq('owner_id',owner).eq('updated_at',stamp):db.from('studio_owner_workspace').insert({...values,owner_id:owner});
+        const result=await query.select('updated_at').maybeSingle();
+        if(result.error||!result.data)throw Error('Save failed or another session changed the workspace. Reload before retrying.');
+        savedStamp=result.data.updated_at;
+      }
       if(run!==epoch||w.hidden)return;
-      if(result.error||!result.data)throw Error('Save failed or another session changed the workspace. Reload before retrying.');
-      stamp=result.data.updated_at;basePlan=plan;
+      stamp=savedStamp;basePlan=plan;
       dirty=!same(state,workspacePlan(basePlan));
       if(only)projectNotice={key,id:only,text:sections[key].name+' saved privately.'};
       message(dirty?'Previous edits saved; more edits remain.':'Saved privately.');
