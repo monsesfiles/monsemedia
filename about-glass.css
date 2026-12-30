@@ -85,10 +85,19 @@
 }
 .mm-about-glass .mm-mark-story-copy{background-color:#f0e4d4}
 
-.mm-about-glass .about-editorial-hero .toolkit-item{
-  background:linear-gradient(145deg,rgba(248,232,208,.17),rgba(98,46,67,.16) 60%,rgba(28,15,28,.62));
-  border-color:rgba(230,202,177,.40);
-  box-shadow:inset 0 1px 0 rgba(239,214,190,.30),0 9px 22px rgba(20,8,22,.28);
+.mm-about-glass .about-editorial-hero .toolkit-item,
+.mm-about-glass .about-editorial-hero .toolkit-item:hover{
+  /* The Toolkit is on a light canvas. Use light frost, not the dark Studio fill. */
+  background:linear-gradient(150deg,rgba(255,252,247,.86),rgba(239,224,219,.66));
+  border:1px solid rgba(124,88,81,.19);
+  border-radius:clamp(9px,1.35vw,16px);
+  padding:clamp(6px,.85vw,12px) 3px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 3px 7px rgba(80,40,47,.10);
+  transform:none;
+}
+.mm-about-glass .about-editorial-hero .toolkit-item:hover .toolkit-icon{
+  transform:none;
+  box-shadow:0 3px 6px rgba(60,0,8,.12);
 }
 .mm-about-glass .about-story-section .about-editorial-button{
   box-shadow:inset 0 1px 0 rgba(255,237,219,.4),0 8px 20px rgba(23,8,24,.3);
@@ -112,7 +121,7 @@
   .mm-about-glass :is(.mm-archive-tray:not([hidden]),.mm-archive-viewer){
     background:#fff7ed;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#6b4250;
   }
-  .mm-about-glass .about-editorial-hero .toolkit-item{background:#301d2e;border-color:#ceb49d}
+  .mm-about-glass .about-editorial-hero .toolkit-item{background:#fff7ed;border-color:#906e69}.mm-about-glass .about-editorial-hero .toolkit-item:hover{background:#fff7ed;border-color:#906e69}
   .mm-about-glass .mm-folder-front-cover{background:#e0b584}
 }
 
@@ -132,3 +141,5 @@
 .mm-about-glass :is(.mm-folder-cover-id,.mm-folder-cover-foot){color:#351a22}
 .mm-about-glass .mm-folder-cover-name{color:#321321}
 .mm-about-glass .mm-folder-cover-name>span{color:#5f232e}
+
+.mm-about-glass #creative-toolkit{scroll-margin-top:96px}
