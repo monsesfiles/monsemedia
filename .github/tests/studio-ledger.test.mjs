@@ -6,12 +6,13 @@ const source=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const moduleURL=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const auth=moduleURL(source('cloudflare/studio-auth.js'));
 const {studioAuth}=await import(auth);
-const {onRequest}=await import(moduleURL(source('functions/api/studio-ledger.js').replace('../../cloudflare/studio-auth.js',auth)));
+const {onRequest}=await import(moduleURL(source('functions/api/studio-ledger.js').replace('../../cloudflare/studio-auth.js',auth).replace('../../cloudflare/payment-cutover.js',moduleURL(source('cloudflare/payment-cutover.js')))));
 const base='https://monsemedia.pages.dev', email='owner@example.test',password='synthetic-studio-owner-secret';
 const adapter=db=>({prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)||null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})};}};}});
 function fixture(){
  const authDB=new DatabaseSync(':memory:'),db=new DatabaseSync(':memory:');
- authDB.exec(source('cloudflare/d1/003-studio-auth.sql'));db.exec(source('cloudflare/d1/005-client-records.sql'));
+ authDB.exec(source('cloudflare/d1/003-studio-auth.sql'));db.exec(source('cloudflare/d1/005-client-records.sql'));db.exec(source('cloudflare/d1/007-payment-cutover.sql'));
+ db.prepare('INSERT INTO mm_payment_cutover VALUES(1,?,?,?)').run('2026-01-01T00:00:00Z','2026-01-02T00:00:00Z','a'.repeat(64));
  db.exec("INSERT INTO mm_client_migration VALUES ('test','verified','2026-01-01','{}')");
  const owner=crypto.randomUUID(),project=crypto.randomUUID(),project2=crypto.randomUUID();
  for(const id of [project,project2])db.prepare("INSERT INTO mm_records VALUES ('projects',?,?,?)").run(id,owner,JSON.stringify({id,name:'Synthetic Client',email:'tests@example.test'}));
@@ -57,4 +58,18 @@ test('Retries are idempotent and invalid/future payments never create an entry',
  assert.equal((await(await f.call({action:'payment',payment,confirm:true},cookie)).json()).replayed,true);
  assert.equal((await f.call({action:'payment',payment:{...payment,amount_cents:1},confirm:true},cookie)).status,409);
  assert.equal((await(await f.call({action:'read'},cookie)).json()).payments.length,1);
+});
+
+test('environment flag and verified import alone do not enable any D1 payment writer',async()=>{
+ const f=fixture(),cookie=await f.login();
+ f.db.exec('DELETE FROM mm_payment_cutover');
+ assert.equal((await (await f.call({action:'list'},cookie)).json()).writable,false);
+ assert.equal((await (await f.call({action:'read'},cookie)).json()).writable,false);
+ for(const action of ['plan','payment','void'])assert.equal((await f.call({action,revision:null,plan,confirm:true},cookie)).status,503);
+ f.db.prepare('INSERT INTO mm_payment_cutover VALUES(1,?,?,?)').run('2026-01-02T00:00:00Z','2026-01-01T00:00:00Z','a'.repeat(64));
+ assert.equal((await f.call({action:'plan',plan,revision:null},cookie)).status,503);
+ f.db.exec("UPDATE mm_payment_cutover SET verified_at='2026-01-02T01:00:00Z'");
+ assert.equal((await f.call({action:'plan',plan,revision:null},cookie)).status,200);
+ f.db.exec('DROP TABLE mm_payment_cutover');
+ assert.equal((await f.call({action:'void',id:crypto.randomUUID(),confirm:true},cookie)).status,503);
 });

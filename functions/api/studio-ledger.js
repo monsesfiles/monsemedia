@@ -1,3 +1,4 @@
+import {paymentCutoverVerified} from '../../cloudflare/payment-cutover.js';
 import {ownerSession} from '../../cloudflare/studio-auth.js';
 
 const origin='https://monsemedia.pages.dev';
@@ -34,9 +35,10 @@ export async function onRequest({request:r,env:e}){
   if(!plain(d))return error(400,'Invalid request.');
   const {one,all,run}=record(e.CLIENT_RECORDS_DB);
   if(!await one("SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1"))return error(503,'Client records have not been verified.');
+  const writable=await paymentCutoverVerified(e.CLIENT_RECORDS_DB);
   if(d.action==='list'){
    const rows=await all("SELECT id,owner_id,json_extract(record_json,'$.service') AS service,json_extract(record_json,'$.event_type') AS event_type,json_extract(record_json,'$.event_date') AS event_date,json_extract(record_json,'$.name') AS client FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC LIMIT 250");
-   return reply({ok:true,projects:rows});
+   return reply({ok:true,projects:rows,writable});
   }
   if(!idOK(d.project))return error(404,'Project unavailable.');
   const p=await one("SELECT id,owner_id FROM mm_records WHERE kind='projects' AND id=?",d.project);
@@ -46,8 +48,9 @@ export async function onRequest({request:r,env:e}){
   if(d.action==='read'){
    const rows=await all(`SELECT record_json FROM mm_records WHERE ${match} ORDER BY json_extract(record_json,'$.received_on') DESC, id LIMIT 1001`,p.id);
    if(rows.length>1000)return error(409,'This project needs a manual ledger review.');
-   return reply({ok:true,plan:plan?JSON.parse(plan.record_json):null,revision:plan?.revision??null,payments:rows.map(x=>JSON.parse(x.record_json))});
+   return reply({ok:true,plan:plan?JSON.parse(plan.record_json):null,revision:plan?.revision??null,writable,payments:rows.map(x=>JSON.parse(x.record_json))});
   }
+  if(['plan','payment','void'].includes(d.action)&&!writable)return error(503,'Payments are read-only until the old ledger is frozen and verified.');
   if(d.action==='plan'){
    const b=d.plan;
    if(!plain(b)||d.revision!==(plan?.revision??null)||!stages.includes(b.stage)||

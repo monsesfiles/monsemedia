@@ -10,7 +10,7 @@
   const [a,b='']=v.split('.'),n=Number(a)*100+Number(b.padEnd(2,'0'));
   if(n>100000000)throw Error('Enter an amount of $1,000,000 or less.');return n;
  };
- let epoch=0,alive=true,revision=null,writes=false,pending=null;
+ let epoch=0,alive=true,revision=null,writes=false,writable=false,pending=null;
  function report(message,failed=false){const t=$('ledgerStatus');t.textContent=message;t.classList.toggle('error',failed);}
  async function send(body){
   const r=await fetch('/api/studio-ledger',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -19,7 +19,7 @@
   return d;
  }
  const visible=(at,id)=>alive&&at===epoch&&id===select.value;
- function clear(){epoch++;details.hidden=true;section.hidden=true;entries.replaceChildren();plan.reset();payment.reset();$('ledgerBalance').textContent='';revision=null;}
+ function clear(){epoch++;details.hidden=true;section.hidden=true;entries.replaceChildren();plan.reset();payment.reset();$('ledgerBalance').textContent='';revision=null;writable=false;}
  function fail(e){if(e.status===401){clear();select.replaceChildren(el('option','Sign in to Studio'));workspace.hidden=true;}report(e.message,true);}
  async function load(project){
   clear();if(!project)return;
@@ -27,7 +27,7 @@
   try{
    const data=await send({action:'read',project});
    if(!visible(at,project))return;
-   revision=data.revision;
+   revision=data.revision;writable=data.writable===true;
    if(data.plan){
     const p=data.plan;
     plan.elements.stage.value=p.stage;
@@ -39,7 +39,7 @@
       if(!x.voided_at)net+=x.kind==='refund'?-x.amount_cents:x.amount_cents;
       const card=el('article');card.className='records-card';
       card.append(el('h3',x.kind==='refund'?'Refund':'Payment'),el('p',[money(x.amount_cents),x.method.replaceAll('_',' '),x.received_on,x.voided_at?'Voided':'Confirmed'].join(' · ')));
-      if(!x.voided_at){
+      if(!x.voided_at&&writable){
        const b=el('button','Void this record');b.type='button';b.className='secondary';
        b.onclick=()=>{if(confirm('Void this ledger record? This does not refund or charge anyone.'))void mutate(project,{action:'void',id:x.id,confirm:true},'Transaction record voided.');};
        card.append(b);
@@ -49,11 +49,12 @@
     $('ledgerBalance').textContent='Verified net payments: '+money(net)+(p.total_cents==null?' · No quote set':' · Remaining: '+money(Math.max(0,p.total_cents-net)));
     section.hidden=false;
    }
-   details.hidden=false;report('Project loaded.');
+   for(const b of details.querySelectorAll('button'))b.disabled=!writable;
+   details.hidden=false;report(writable?'Project loaded.':'Read-only review. Payment changes are paused until the old ledger is verified.');
   }catch(e){if(visible(at,project))fail(e);}
  }
  async function mutate(project,data,success){
-  if(writes||!alive||!project||select.value!==project)return;
+  if(writes||!writable||!alive||!project||select.value!==project)return;
   writes=true;select.disabled=true;
   for(const b of details.querySelectorAll('button'))b.disabled=true;
   const at=epoch;
@@ -62,11 +63,11 @@
    if(data.action==='payment')pending=null;
    await load(project);if(alive&&select.value===project&&!details.hidden)report(success);
   }catch(e){if(visible(at,project))fail(e);}
-  finally{writes=false;if(alive){select.disabled=false;for(const b of details.querySelectorAll('button'))b.disabled=false;}}
+  finally{writes=false;if(alive){select.disabled=false;for(const b of details.querySelectorAll('button'))b.disabled=!writable;}}
  }
  select.onchange=()=>void load(select.value);
  plan.onsubmit=e=>{
-  e.preventDefault();
+  e.preventDefault();if(!writable)return;
   const f=plan.elements;
   try{
    const quote={stage:f.stage.value,total_cents:cents(f.total.value),deposit_cents:cents(f.deposit.value),delivery_due:f.due.value||null,client_visible:f.visible.checked};
