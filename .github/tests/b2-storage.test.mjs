@@ -116,3 +116,34 @@ test('native purge reconciles ambiguous delete without releasing unverified quot
  await store.purgeNativePart(key,()=>true);
  assert.equal(f.data.deleted,1);assert.equal((await store.budget()).used,0);
 });
+test('native publication queues end-to-end physical cleanup through the real B2 adapter',async()=>{
+ const f=fixture(),d1=f.env.B2_QUOTA;
+ // Separate logical tables are ephemeral; this harness has no credentials,
+ // filesystem database or provider network. All outbound Backblaze is mocked.
+ for(const schema of ['005-client-records','006-b2-delivery','007-b2-retention'])
+  f.db.exec(fs.readFileSync(new URL('../../cloudflare/d1/'+schema+'.sql',import.meta.url),'utf8'));
+ const sched=fs.readFileSync(new URL('../../cloudflare/b2-retention-worker.js',import.meta.url),'utf8').replace("'./b2-storage.js'",JSON.stringify('data:text/javascript;base64,'+Buffer.from(source).toString('base64')));
+ const {processDueDeliveryMedia}=await import('data:text/javascript;base64,'+Buffer.from(sched).toString('base64'));
+ const sql=(s,...a)=>f.db.prepare(s).run(...a),read=(s,...a)=>f.db.prepare(s).get(...a);
+ const account='00000000-0000-4000-8000-000000000010',project='00000000-0000-4000-8000-000000000011',deadline=1800000000000;
+ const otherKey='00000000-0000-4000-8000-000000000099/b2-'+id;
+ sql("INSERT INTO mm_client_migration VALUES('synthetic','verified','now','{}')");
+ sql("INSERT INTO mm_accounts(id,email,verified_at) VALUES(?,?,'now')",account,'fixture@invalid.test');
+ for(const kind of ['projects','project_payment_records','project_contracts'])sql('INSERT INTO mm_records VALUES(?,?,?,?)',kind,project,account,JSON.stringify({project_id:project,title:'synthetic'}));
+ sql("INSERT INTO mm_b2_galleries(id,sequence,account_id,project_id,title) VALUES(?,2,?,?,'synthetic')",g,account,project);
+ sql("INSERT INTO mm_b2_files(id,gallery_id,filename,mime,bytes,parts) VALUES(?,?,'fixture.jpg','image/jpeg',3,1)",id,g);
+ await f.store.put(key,buffer,{httpMetadata:{contentType:'image/jpeg'}});
+ await f.store.put(otherKey,buffer,{});
+ sql("UPDATE mm_b2_galleries SET state='checking' WHERE id=?",g);
+ sql("UPDATE mm_b2_galleries SET state='published',guest_hash='test-only',expires_at=? WHERE id=?",deadline,g);
+ const env={...f.env,CLIENT_RECORDS_DB:d1,DELIVERY_B2_D1_RETENTION:'true'};
+ const tick=now=>processDueDeliveryMedia(env,{clock:()=>now,bucket:()=>f.store});
+ assert.equal((await tick(deadline-1)).removed,0);assert.equal(f.data.deleted,0);
+ const done=await tick(deadline);assert.equal(done.removed,1);assert.equal(done.completed,1);
+ assert.equal(f.data.deleted,1);assert.deepEqual(f.data.files.map(f=>f.fileName),[otherKey]);
+ assert.equal((await f.store.budget()).used,3);
+ assert.equal(read('SELECT completed_at FROM mm_b2_retention WHERE gallery_id=?',g).completed_at,deadline);
+ assert.equal(read('SELECT count(*) n FROM mm_records').n,3);
+ assert.equal(read('SELECT count(*) n FROM mm_b2_files').n,1);
+ assert.equal((await tick(deadline+300000)).removed,0);assert.equal(f.data.deleted,1);
+});

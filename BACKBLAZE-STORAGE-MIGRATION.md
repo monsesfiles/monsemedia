@@ -71,3 +71,18 @@ Copy `cloudflare/wrangler.b2-retention.example.toml` for an isolated scheduled C
 Verified publication needs a recent worker heartbeat as well as the SQL trigger; it fails closed after twenty minutes without check-in. The five-minute schedule claims work atomically and processes at most four physical part keys per run. Access ends exactly at 72 hours, but Backblaze cleanup may take additional runs for larger galleries or after a provider interruption. The queue retains the completion time and reports sanitized retry states; no quota is released before Backblaze confirms absence of the tracked version. An unknown or extra version is an audit case, not an instruction to clear the reservation manually. The scheduler continues processing already promised cleanups if native gallery routing/writes are paused; do not remove it in an app rollback.
 
 Local tests: `node --test .github/tests/b2-retention-worker.test.mjs .github/tests/delivery-records-d1.test.mjs .github/tests/b2-storage.test.mjs`. No production account, publishing, or B2 objects are needed for those tests.
+
+#### Prepare a deployable source package without touching production
+
+From the repository root, run:
+
+```sh
+node --test .github/tests/b2-retention-package.test.mjs .github/tests/b2-retention-worker.test.mjs .github/tests/b2-storage.test.mjs
+node cloudflare/prepare-b2-retention.mjs --out /tmp/monse-retention-staging
+```
+
+Use a **new** outside-repository directory; the script refuses overwrite. It copies only the two Worker modules, the disabled and route-free example configuration, and the four schema files, with a SHA-256 manifest. It reads no credentials, calls no services, and does not touch Pages, D1, or Backblaze. The integration test passes the same synthetic publication through the real retention Worker and B2 adapter with in-memory SQLite and mocked provider calls. It checks that the expected object survives one millisecond before the deadline, is physically removed after the deadline while another stays intact, frees only the right quota reservation, and keeps the project, payment, contract, file and completion records. This is not proof of an actual Cloudflare scheduled tick or remote B2 deletion.
+
+For a deployment rehearsal, use a private, disposable test bucket and separate disposable D1 databases, never a real project or client email. Initialize the test client database with schemas 005, 006 and 007 and the test quota database with 002. Run the Worker with the known synthetic fixture only; before testing deletion inspect the database/bucket match and scoped key. To test true expiry without waiting three days in this disposable environment, seed a synthetic publication and its linked test object using the past 72-hour window while the test Worker is off, then observe one real tick. Don't shorten or rewrite real deadlines or seed fake data in a production binding.
+
+After authentication and before deployment, copy the example to a separate operator-local configuration. Verify intended D1 IDs and names, bucket name, encrypted scoped Worker secrets and absence of public routes; never use example placeholders as account settings. A Wrangler build-only check can use `wrangler deploy --config <operator-config> --dry-run --outdir <new-local-build-dir>`. Keep both public URL switches and retention routing off during preparation. No actual deploy command is run by the repository helper. Existing encrypted Pages credentials are not a copy source; use an owner-held key or create a separate restricted key for the Worker without rotating the Pages key. A recent D1 heartbeat only proves cron wiring; a verified disposable provider deletion is still required before enabling real delivery.
