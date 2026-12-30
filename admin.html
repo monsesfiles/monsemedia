@@ -197,6 +197,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 #studioPasskeyDialog .passkey-error{color:#ffb5ab}
 </style>
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
+<link rel="stylesheet" href="studio-cat-care.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -796,9 +797,28 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <button type="submit" class="admin-button-outline">Calculate vehicle scenarios</button> <button type="reset" class="admin-button-outline">Clear vehicle estimates</button>
 <dl class="scenario-results" data-scenario-result aria-live="polite"><div><dt>Prep cash needed</dt><dd data-result="prep">Not enough inputs</dd></div><div><dt>Prep gap after vehicle savings</dt><dd data-result="prepRemaining">Not enough inputs</dd></div><div><dt>Replacement budget</dt><dd data-result="replacement">Not enough inputs</dd></div><div><dt>Gap if replacing before the sale</dt><dd data-result="preSaleRemaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at asking price</dt><dd data-result="atAsk.net">Not enough inputs</dd></div><div><dt>Still to save at asking price</dt><dd data-result="atAsk.remaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at expected price</dt><dd data-result="atExpected.net">Not enough inputs</dd></div><div><dt>Still to save at expected price</dt><dd data-result="atExpected.remaining">Not enough inputs</dd></div></dl></form>
 </details></section>
-<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash"><h2>My Cat</h2><p class="admin-muted">Review your care checklist first, or plan a date for the monthly litter clean and fountain filter check.</p>
+<section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash">
+<header class="cat-care-heading"><p class="cat-care-kicker">PRIVATE · ASH</p><h2>My Cat</h2><p class="admin-muted">What does Ash need next?</p></header>
+<section id="studioCatCare" class="cat-care" aria-label="Ash’s private care dashboard" hidden>
+  <p id="catCareStatus" class="cat-care-status" role="status" aria-live="polite"></p>
+  <div class="cat-care-grid">
+    <section class="cat-care-card cat-care-main" aria-labelledby="catCareNextHeading"><h3 id="catCareNextHeading">Up next</h3><p class="admin-muted">Monthly care defaults to Mondays or Wednesdays. You can move an individual date.</p><ul id="catCareNext" class="cat-care-list"></ul></section>
+    <section class="cat-care-card" aria-labelledby="catCareVetHeading"><h3 id="catCareVetHeading">Next vet visit</h3><p id="catCareVetDate" class="cat-care-date"></p><button type="button" class="admin-button-outline" id="catCareSetVet">Set vet date</button></section>
+    <section class="cat-care-card" aria-labelledby="catCareSuppliesHeading"><h3 id="catCareSuppliesHeading">Supplies &amp; spending</h3><ul id="catCareSupplies" class="cat-care-list"></ul><p id="catCareSpending" class="cat-care-date"></p><button type="button" class="admin-button-outline" id="catCarePurchase">Log purchase</button><details id="catCarePurchases"><summary>Purchase history</summary><ul id="catCarePurchaseHistory" class="cat-care-list"></ul></details></section>
+    <section class="cat-care-card" aria-labelledby="catCareHistoryHeading"><h3 id="catCareHistoryHeading">Care history</h3><p class="admin-muted">Vet visits, vaccines, weight, food notes, and completed care.</p><button type="button" class="admin-button-outline" id="catCareNote">Add care record</button><ul id="catCareHistory" class="cat-care-list"></ul><button type="button" class="admin-button-outline" id="catCareMore" hidden>Show more</button></section>
+  </div>
+  <button type="button" class="admin-button-outline" id="catCareUndo" hidden>Undo last change</button>
+  <dialog id="catCareDialog" class="cat-care-dialog" aria-labelledby="catCareDialogTitle"><form id="catCareForm">
+    <h3 id="catCareDialogTitle"></h3><div id="catCareFields" class="cat-care-fields"></div><p id="catCareError" role="status" aria-live="polite"></p>
+    <div class="cat-care-actions"><button type="button" class="admin-button-outline" id="catCareCancel">Cancel</button><button type="submit" class="admin-button">Save privately</button></div>
+  </form></dialog>
+</section>
+<p class="admin-muted" data-owner-status role="status"></p>
+<details class="cat-care-legacy"><summary>Existing checklist &amp; monthly planner</summary>
 <h3>Care checklist</h3><div id="ownerCare" class="owner-private-entries"></div><h3>Plan monthly care</h3><form id="opsAshForm"><label>Care month <input type="month" id="opsAshMonth" required></label><button type="submit" class="admin-button-outline">Plan monthly care</button></form>
-<p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. Monthly deep clean and fountain filter checks can be added to your private checklist. Save the workspace to retain them. No automatic notifications yet.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><p data-owner-status class="admin-muted" role="status"></p><details class="ops-website-links"><summary>Cat animation</summary><div class="studio-ash-walk" id="studioAshCompanion"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Your studio cat</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div></details></section>
+<p id="opsAshResult" role="status" aria-live="polite"></p><p class="admin-muted admin-small">Uses the first Monday or Wednesday in the selected month. This adds separate tasks to the private checklist, not the Up next tracker above. No automatic notifications are sent.</p><div class="owner-private-actions"><button type="button" data-owner-add="care" class="admin-button-outline">+ Add care or vet reminder</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div>
+</details>
+<details class="ops-website-links"><summary>Cat animation</summary><div class="studio-ash-walk" id="studioAshCompanion"><div class="studio-ash-walk-top"><div><strong>Ash</strong><p>Your studio cat</p></div><button id="studioAshWalkToggle" type="button" class="admin-button-outline" aria-pressed="false">Pause Ash</button></div><p id="studioAshWalkStatus" role="status">Loading Ash…</p></div></details></section>
 
 <aside class="admin-panel studio-planner" id="studioPlanner" aria-labelledby="studioPlannerHeading">
                     <div class="studio-planner-heading">
@@ -1865,7 +1885,9 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-shot-list-core.js?v=1" defer></script>
 <script src="studio-locations.js?v=1" defer></script>
 <script src="studio-milestones-core.js?v=1" defer></script>
-<script src="studio-owner-workspace.js?v=private-store-1" defer></script>
+<script src="studio-cat-care-core.js?v=1" defer></script>
+<script src="studio-cat-care-ui.js?v=1" defer></script>
+<script src="studio-owner-workspace.js?v=cat-care-1" defer></script>
 <script src="studio-operations.js?v=20261229-my-cat" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261229-my-cat" defer></script>

@@ -4,7 +4,8 @@
   if(!w||!core||!$('planningTasks'))return;
   const list=$('planningTasks'),form=$('planningTaskForm'),status=$('ownerPlanStatus'),save=$('ownerPlanSave');
   let state=null,db=null,owner=null,stamp=null,epoch=0,dirty=false,saving=false,basePlan={},projectNotice=null;
-  const shotCore=window.MonseProjectShotLists,milestones=window.MonseMilestones;
+  const shotCore=window.MonseProjectShotLists,milestones=window.MonseMilestones,catCore=window.MonseStudioCatCare;
+  const CAT_PATCH=Symbol("private-cat-care");
   const normalizeMilestones=rows=>{
     const used=new Set();
     return (Array.isArray(rows)?rows:[]).flatMap(row=>{
@@ -25,7 +26,10 @@
     }}
   };
   const blank=()=>({tasks:[],courses:[],goals:[],care:[],projects:[],shotLists:[],locations:[],projectMilestones:[]});
-  const workspacePlan=p=>{const b=blank();return Object.fromEntries(Object.keys(b).map(k=>[k,sections[k]?sections[k].normalize(p[k]):Array.isArray(p[k])?JSON.parse(JSON.stringify(p[k])):b[k]]));};
+  const workspacePlan=p=>{const b=blank();const clean=Object.fromEntries(Object.keys(b).map(k=>[k,sections[k]?sections[k].normalize(p[k]):Array.isArray(p[k])?JSON.parse(JSON.stringify(p[k])):b[k]]));
+    if(catCore)clean.catCare=catCore.normalize(p.catCare);
+    return clean;
+  };
   const selectedProject=()=>{const id=window.MonseStudioRecords?.selectedProjectId?.();return shotCore?.projectId(id)?id:null;};
   const listFor=(key,plan,id)=>sections[key].normalize(plan[key]).find(x=>x.projectId===id)?.items||[];
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -44,6 +48,7 @@
   }
   const academics=window.MonseAcademics?.mount({getPlan:()=>w.hidden?null:state,addTask, today,toggleTask:id=>{if(!state||w.hidden)return;const task=state.tasks.find(item=>item.id===id);if(task)toggleTask(task,true);}});
   const locations=window.MonseStudioLocations?.mount({getPlan:()=>w.hidden?null:state,onEdit:edit,workspace:w,today});
+  const cat=window.MonseStudioCatCareUI?.mount({get:()=>!w.hidden&&state?state.catCare:null,getLegacy:()=>!w.hidden&&state?state.care:[],today,saving:()=>saving,save:async next=>await persist(CAT_PATCH,next)});
   function summary(){
     if(!state)return;
     const s=core.taskStats(state.tasks,today());$('planningBriefingSummary').textContent=s.open+' unfinished private tasks · '+s.today+' due today · '+s.week+' due in the next 7 days · '+s.month+' due this month · '+s.overdue+' overdue.';
@@ -85,7 +90,7 @@
       host.append(card);
     });
   }
-  function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();notifyDesktop();}
+  function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();cat?.render();notifyDesktop();}
   function addTask({title,category,due,repeat,done=false}){
     if(!state||w.hidden)throw Error('Open your private workspace first.');
     if(!title||!due||state.tasks.length>=500)throw Error('Enter a valid task; maximum 500 tasks.');
@@ -98,7 +103,7 @@
   });
   $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
   document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
-  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;academics?.clear();locations?.clear();message('Opening private workspace…');
+  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;academics?.clear();locations?.clear();cat?.clear();message('Opening private workspace…');
     try{
       const restored=await window.MonseStudioPrivate.load('workspace');
       if(run!==epoch||w.hidden)return;
@@ -117,13 +122,15 @@
     }catch(e){if(run===epoch&&!w.hidden)message(e.message);}
   }
   async function persist(only=null,key=null){
-    if(!state||!owner||w.hidden||saving)return;
+    if(!state||!owner||w.hidden||saving)return false;
+    const catOnly=only===CAT_PATCH;
+    if(catOnly&&!catCore)return false;
     if(typeof only!=='string')only=null;
     if(only&&(!sections[key]||selectedProject()!==only))return;
     const run=epoch,next=new Date().toISOString(),current=JSON.parse(JSON.stringify(state));
     if(only)projectNotice=null;
     try{
-      const plan=only?{...basePlan,[key]:sections[key].replace(basePlan[key],only,listFor(key,current,only))}:{...basePlan,...current};
+      const plan=catOnly?{...basePlan,catCare:catCore.normalize(key)}:only?{...basePlan,[key]:sections[key].replace(basePlan[key],only,listFor(key,current,only))}:{...basePlan,...current};
       // PostgreSQL JSON text adds whitespace; leave headroom below the existing 500,000-byte check.
       if(new TextEncoder().encode(JSON.stringify(plan)).byteLength>440000)throw Error('The private workspace is nearly full. Remove old entries before saving.');
       saving=true;save.disabled=true;message('Saving privately…');
@@ -139,11 +146,14 @@
       }
       if(run!==epoch||w.hidden)return;
       stamp=savedStamp;basePlan=plan;
+      if(catOnly)state.catCare=plan.catCare;
       dirty=!same(state,workspacePlan(basePlan));
       if(only)projectNotice={key,id:only,text:sections[key].name+' saved privately.'};
       message(dirty?'Previous edits saved; more edits remain.':'Saved privately.');
+      return true;
     }catch(e){
       if(run===epoch){if(only)projectNotice={key,id:only,text:e.message};message(e.message);}
+      if(catOnly)throw e;
     }finally{if(run===epoch){saving=false;save.disabled=false;notifyShotSave();}}
   }
   const projectBridge=key=>Object.freeze({
@@ -166,6 +176,6 @@
   const importForm=$('ownerInquiryImport'),importStatus=$('ownerInquiryStatus');
   importForm.addEventListener('submit',async e=>{e.preventDefault();if(w.hidden||!importForm.reportValidity()||!confirm('Create a private pending project from this previous inquiry? No email will be sent.'))return;const btn=importForm.querySelector('button[type=submit]');btn.disabled=true;importStatus.textContent='Importing…';try{const data=Object.fromEntries(new FormData(importForm));const r=await window.MonseAPI.request('/api/admin/inquiries/import','POST',data);if(w.hidden)return;importStatus.textContent=r.existing?'This inquiry is already in Studio.':'Imported into pending Studio inquiries.';importForm.reset();$('refreshProjects').click();}catch(e){if(!w.hidden)importStatus.textContent=e.message;}finally{btn.disabled=false;}});
   window.MonseDesktopWorkspace=Object.freeze({snapshot(){return !w.hidden&&state?{tasks:state.tasks.map(t=>({...t})),goals:state.goals.map(g=>({...g})),care:state.care.map(g=>({next:g.next}))}:null;},toggle(id,done){if(!state||w.hidden)return;const t=state.tasks.find(x=>x.id===id);if(t)toggleTask(t,Boolean(done));}});
-  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();locations?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
+  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();locations?.clear();cat?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
   new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(state)renderTasks();}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();

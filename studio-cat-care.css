@@ -1,0 +1,12 @@
+.cat-care-heading{margin-block-end:1rem}.cat-care-kicker{font-size:.72rem;letter-spacing:.18em;font-weight:700;margin:0 0 .4rem}.cat-care-heading h2{margin:.15rem 0}
+.cat-care-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}.cat-care-main{grid-column:1/-1}
+.cat-care-card{border:1px solid #a48b7666;border-radius:.85rem;padding:clamp(.75rem,2.15vw,1.3rem);min-width:0;background:#ad917809}
+.cat-care-card h3,.cat-care-card p{margin:0 0 .6rem}.cat-care-list{display:grid;gap:.55rem;margin:.65rem 0;padding:0;list-style:none}
+.cat-care-list > li{border-block-start:1px solid #a48b7655;padding:.65rem 0;display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.cat-care-list .cat-care-text{flex:1 1 12rem;min-width:0}.cat-care-text small{display:block;margin-block-start:.25rem;opacity:.85}.cat-care-date{font-weight:650}
+.cat-care-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.cat-care button,.cat-care summary,.cat-care-legacy summary{min-height:44px}.cat-care summary,.cat-care-legacy summary{padding-block:.65rem;cursor:pointer}
+.cat-care-status:empty,#catCareError:empty{display:none}.cat-care-status[data-error=true],#catCareError:not(:empty){font-weight:650}
+.cat-care-dialog{width:min(30rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);padding:1.15rem;border:1px solid #8c6d54;border-radius:.8rem;background:#201816;color:#fbefe3}
+.cat-care-dialog::backdrop{background:#090505aa}.cat-care-fields{display:grid;gap:.7rem;margin-block:1rem}.cat-care-fields label{display:grid;gap:.35rem}.cat-care-fields :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px}.cat-care-fields textarea{resize:vertical;min-height:5rem}
+.cat-care-legacy{margin-top:1rem}.cat-care-card button[aria-pressed=true]{border-color:#d3a169;font-weight:700}
+@media(max-width:600px){.cat-care-grid{grid-template-columns:1fr}.cat-care-main{grid-column:auto}.cat-care-list .cat-care-actions{width:100%}.cat-care-list .cat-care-actions button{flex:1 1 auto}}
