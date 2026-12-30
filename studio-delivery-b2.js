@@ -3,16 +3,18 @@
  const api="/api/delivery-records", by=id=>document.getElementById(id);
  const raster=/^image\/(jpeg|png|webp|gif|avif|bmp)$/;
  let data=null, gallery=null, rows=[], partSize=0, paid=false, busy=false, ticket=null, loadEpoch=0;
- const controls=["projectChoice","galleryTitle","sessionDate","createDraft","galleryChoice","photoFiles","upload","publish","revoke","rotate","copyLink"];
+ const controls=["projectChoice","galleryTitle","sessionDate","createDraft","galleryChoice","photoFiles","upload","publish","revoke","rotate","copyLink","backupConfirmed"];
  const message=(value,error=false)=>{const el=by("notice");el.textContent=value;el.toggleAttribute("data-error",error);};
  function clearLink(){ticket=null;by("shareUrl").value="";by("linkBox").hidden=true;by("deadline").textContent="";}
+ function clearPreview(){by("ownerPreviewImage").removeAttribute?.("src");by("ownerPreview").hidden=true;}
+ const copyActive=()=>gallery?.state==="published"&&gallery.expires_at>Date.now();
  const focused=()=>document.activeElement?.id;
  function updateControls(){
   for(const id of controls)by(id).disabled=busy;
   const canWrite=data?.writable===true;
   by("createDraft").disabled=busy||!canWrite||!by("projectChoice").value;
   by("upload").disabled=busy||!canWrite||gallery?.state!=="draft"||!by("photoFiles").files.length;
-  by("publish").disabled=busy||!canWrite||gallery?.state!=="draft"||!paid||!rows.length;
+  by("publish").disabled=busy||!canWrite||gallery?.state!=="draft"||!paid||!rows.length||!by("backupConfirmed").checked;
   by("revoke").disabled=busy||!canWrite||gallery?.state!=="published";
   by("rotate").disabled=busy||!canWrite||!paid||gallery?.state!=="published"||!(gallery.expires_at>Date.now());
   by("copyLink").disabled=busy||!ticket;
@@ -37,9 +39,30 @@
  }
  const displayNum=g=>"MM-"+String(g.sequence).padStart(4,"0");
  const fmtDate=x=>new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Chicago"}).format(x);
+ function trustedTicket(value){const u=new URL(value,location.origin);if(u.origin!==location.origin||u.pathname!==api||!u.searchParams.has("ticket")||u.hash)throw Error("Invalid private media link.");return u.href;}
  function render(){
   const el=by("uploadList");el.replaceChildren();
-  for(const f of rows){const li=document.createElement("li");li.textContent=f.filename+" · "+(f.bytes/1048576).toFixed(1)+" MB";el.append(li);}
+  by("ownerCopyHint").hidden=!copyActive();
+  for(const f of rows){
+   const li=document.createElement("li");li.textContent=f.filename+" · "+(f.bytes/1048576).toFixed(1)+" MB";
+   if(copyActive()){
+    const button=(label,action)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=start(action);li.append(b);};
+    if(f.parts===1&&raster.test(f.mime))button("Preview",async()=>{
+     const result=await call("owner-copy",{gallery:gallery.id,file:f.id,preview:true});const url=trustedTicket(result.url);
+     by("ownerPreviewImage").src=url;by("ownerPreview").hidden=false;message("Viewing your Studio copy.");
+    });
+    button("Download original",async()=>{
+     const result=await call("owner-copy",{gallery:gallery.id,file:f.id});
+     if(result.url){const a=document.createElement("a");a.href=trustedTicket(result.url);a.download=f.filename;a.click();return;}
+     if(!Array.isArray(result.urls)||result.urls.length!==f.parts||f.bytes>200*1024*1024)throw Error("For very large originals, use your independent backup.");
+     const pieces=[];let bytes=0;
+     for(const value of result.urls){const response=await fetch(trustedTicket(value),{credentials:"same-origin",cache:"no-store",redirect:"error"});if(!response.ok)throw Error("Download interrupted. Try again before expiry.");const chunk=await response.arrayBuffer();bytes+=chunk.byteLength;pieces.push(chunk);}
+     if(bytes!==f.bytes)throw Error("Download size did not match the original.");
+     const url=URL.createObjectURL(new Blob(pieces,{type:f.mime}));const a=document.createElement("a");a.href=url;a.download=f.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    });
+   }
+   el.append(li);
+  }
   by("galleryMeta").textContent=gallery?displayNum(gallery)+" · "+gallery.state+(gallery.state==="published"&&gallery.expires_at?" · Deadline "+fmtDate(gallery.expires_at)+" Central":""):"";
   by("paymentMeta").textContent=gallery?paid?"Full confirmed payment verified.":"Not ready for release. Check the verified project and payment ledger.":"";
   by("draftTools").hidden=gallery?.state!=="draft"||!data?.writable;
@@ -48,7 +71,7 @@
  }
  async function loadFiles(){
   const epoch=++loadEpoch,value=by("galleryChoice").value;
-  gallery=data?.galleries.find(row=>row.id===value)||null;rows=[];partSize=0;paid=false;by("photoFiles").value="";
+  gallery=data?.galleries.find(row=>row.id===value)||null;clearPreview();by("backupConfirmed").checked=false;rows=[];partSize=0;paid=false;by("photoFiles").value="";
   if(ticket?.id!==gallery?.id)clearLink();
   render();
   if(!gallery)return;
@@ -71,7 +94,7 @@
  function start(work){
   return async event=>{event?.preventDefault();if(busy)return;const active=focused();busy=true;updateControls();
    try{await work();}catch(err){
-    if(err.status===401){data=null;gallery=null;loadEpoch++;clearLink();by("workspace").hidden=true;by("signIn").hidden=false;}
+    if(err.status===401){data=null;gallery=null;loadEpoch++;clearLink();clearPreview();by("workspace").hidden=true;by("signIn").hidden=false;}
     message(err.message||"Couldn’t complete that action.",true);
    }finally{busy=false;updateControls();if(active&&document.activeElement===document.body&&!by(active).disabled&&!by(active).closest("[hidden]"))by(active).focus();}
   };
@@ -90,7 +113,7 @@
   updateControls();
  };
  by("galleryChoice").onchange=start(loadFiles);
- by("photoFiles").onchange=updateControls;
+ by("photoFiles").onchange=updateControls;by("backupConfirmed").onchange=updateControls;by("closePreview").onclick=clearPreview;
  by("newGallery").onsubmit=start(async()=>{
   const p=data.projects.find(row=>row.id===by("projectChoice").value);
   if(!p)throw Error("Choose the verified client’s project.");
@@ -132,8 +155,8 @@
   await loadFiles();message(count===1?"Photo uploaded.":count+" photos uploaded.");
  });
  by("publish").onclick=start(async()=>{
-  if(!gallery||!confirm("Publish this gallery with a 72-hour deadline? You will share the link yourself."))return;
-  const result=await call("owner-publish",{gallery:gallery.id,confirm:true});await refresh(gallery.id);showLink(result);message("Gallery published. The link has not been sent.");
+  if(!gallery||!by("backupConfirmed").checked||!confirm("Publish this gallery with a 72-hour deadline? Your separate backup must be kept. You will share the link yourself."))return;
+  const result=await call("owner-publish",{gallery:gallery.id,confirm:true,backupConfirmed:true});await refresh(gallery.id);showLink(result);message("Gallery published. The link has not been sent.");
  });
  by("rotate").onclick=start(async()=>{
   if(!gallery||!confirm("Replace this link? The current guest link will stop working, and the deadline will not change."))return;
@@ -148,7 +171,7 @@
   try{await navigator.clipboard.writeText(by("shareUrl").value);message("Private link copied.");}
   catch{by("shareUrl").focus();by("shareUrl").select();message("Select and copy this private link.");}
  });
- window.addEventListener("pagehide",()=>{clearLink();by("workspace").hidden=true;});
+ window.addEventListener("pagehide",()=>{loadEpoch++;clearLink();clearPreview();by("uploadList").replaceChildren();by("workspace").hidden=true;});
  const boot=start(async()=>{
   await refresh();
   if(!data.writable)message("Gallery creation is paused. Existing records are read-only.");

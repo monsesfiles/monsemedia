@@ -6,7 +6,7 @@ import {DatabaseSync} from 'node:sqlite';
 const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const data=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const moduleSource=source('cloudflare/b2-retention-worker.js')
- .replace('./b2-storage.js',data("export const b2Configured=()=>true;export const createB2=()=>{throw Error('no live writes');}"));
+ .replace('./b2-storage.js',data("export const b2Configured=()=>true;export const createB2=e=>({verifyBucket:async()=>{if(e.testBadProvider)throw Error('synthetic provider unavailable');return {};},purgeNativePart:async()=>{throw Error('no live writes');}})"));
 const {processDueDeliveryMedia,default:worker}=await import(data(moduleSource));
 const id=n=>'eeeeeeee-0000-4000-8000-'+String(n).padStart(12,'0'), DAY=86400000, start=2000000000000;
 function setup(){
@@ -77,4 +77,7 @@ test('expired gallery with no publication job or changed expiry is not inferred;
  s.env.DELIVERY_B2_D1_RETENTION='true';
  await worker.scheduled({},s.env,{waitUntil:p=>work=p});await work;
  assert.ok(s.get('SELECT checked_at FROM mm_b2_retention_worker_status WHERE id=1').checked_at>0);
+ s.sql('DELETE FROM mm_b2_retention_worker_status');s.env.testBadProvider=true;
+ await worker.scheduled({},s.env,{waitUntil:p=>work=p});await work;
+ assert.equal(s.get('SELECT id FROM mm_b2_retention_worker_status'),undefined,'no heartbeat on invalid credentials, even with no due jobs');
 });

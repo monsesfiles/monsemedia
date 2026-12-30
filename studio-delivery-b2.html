@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Private gallery delivery · Monse Media Studio</title>
-<link rel="stylesheet" href="studio-delivery-b2.css?v=1">
-<script src="studio-delivery-b2.js?v=1" defer></script>
+<link rel="stylesheet" href="studio-delivery-b2.css?v=20261230-owner-copy">
+<script src="studio-delivery-b2.js?v=20261230-owner-copy" defer></script>
 </head>
 <body>
 <main>
@@ -34,14 +34,14 @@
    <label>Add photos<input type="file" id="photoFiles" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp"></label>
    <button id="upload" type="button">Upload selected photos</button>
    <p>To resume an interrupted upload, select the exact same original again. Published galleries are read-only.</p>
-   <button id="publish" type="button">Publish and create link</button>
+   <label><input id="backupConfirmed" type="checkbox"> I have a separate backup of all originals. Gallery media will expire after 72 hours; cleanup may finish later.</label><button id="publish" type="button">Publish and create link</button>
   </div>
   <div id="publishedTools" hidden><button id="rotate" type="button">Replace private link</button><button id="revoke" type="button">End gallery access</button></div>
   <div id="linkBox" hidden>
    <label>Private download link<input id="shareUrl" type="url" readonly></label><button id="copyLink" type="button">Copy private link</button>
    <p id="deadline"></p><p>Share only with the verified client. Leaving this page clears the displayed link. Replacing the link doesn't extend the deadline.</p>
   </div>
-  <ul id="uploadList" aria-label="Registered gallery files"></ul>
+  <p id="ownerCopyHint" hidden>View or download your delivered originals during the active 72-hour window. Your copy uses Studio access, not the client’s link. After expiry use your independent backup.</p><ul id="uploadList" aria-label="Registered gallery files"></ul><div id="ownerPreview" hidden><button id="closePreview" type="button">Close preview</button><img id="ownerPreviewImage" alt="Selected delivered photo" style="display:block;max-width:100%;max-height:70vh;object-fit:contain;margin-top:12px"></div>
  </section>
 </section>
 </main>

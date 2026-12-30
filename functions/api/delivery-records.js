@@ -71,6 +71,10 @@ async function signed(e,r,g,who,f,part,preview=false){
  const sig=base64(new Uint8Array(await crypto.subtle.sign('HMAC',await signer(e),enc.encode('mm-b2-d1:'+payload))));
  const u=new URL(ROUTE,r.url);u.searchParams.set('ticket',payload+'.'+sig);return u.href;
 }
+function permitOwnerGallery(g){
+ if(g?.state!=='published')fail(404,'Published gallery unavailable.');
+ if(g.expires_at<=Date.now())fail(410,'The gallery photo window has ended. Use your independent backup.');
+}
 async function media(e,r,b,ticket){
  let t;try{
   if(!/^[\w-]{1,1500}\.[\w-]{43}$/.test(ticket))throw Error();
@@ -81,7 +85,11 @@ async function media(e,r,b,ticket){
  }catch{fail(403,'Invalid or expired media link.');}
  // Account tickets remain bound to the live same-origin browser session.
  if(t.w.kind==='account'&&(await clientSession(e,r))?.id!==t.w.id)fail(401,'Sign in to view this photo.');
- const g=await gallery(e,t.g);await permit(e,g,t.w);
+ const g=await gallery(e,t.g);
+ if(t.w.kind==='owner'){
+  if(!await ownerSession(e,r))fail(401,'Sign in to Studio to view your copy.');
+  permitOwnerGallery(g);
+ }else await permit(e,g,t.w);
  const f=await file(e,g.id,t.f);
  if(!f||!Number.isInteger(t.p)||t.p<1||t.p>f.parts)fail(404,'Media unavailable.');
  const o=await b.get(key(f,t.p));if(!o||o.size!==partBytes(f,t.p))fail(404,'Media unavailable.');
@@ -130,6 +138,18 @@ async function owner(e,r,b,d){
   const rows=await files(e,g.id);
   return reply({files:rows.map(({id,filename,mime,bytes,parts})=>({id,filename,mime,bytes,parts})),partBytes:MAX_PART,releaseReady:await release(e,g)});
  }
+ if(d.action==='owner-copy'){
+  const g=await gallery(e,required(idOK(d.gallery)&&d.gallery));
+  permitOwnerGallery(g);
+  const f=await file(e,g.id,required(idOK(d.file)&&d.file));
+  if(!f)fail(404,'File unavailable.');
+  const who={kind:'owner'};
+  if(d.preview===true){
+   if(f.parts!==1||!raster(f.mime))fail(409,'Preview unavailable for this original. Download your copy instead.');
+   return reply({url:await signed(e,r,g,who,f,1,true)});
+  }
+  return reply(f.parts===1?{url:await signed(e,r,g,who,f,1)}:{urls:await Promise.all(Array.from({length:f.parts},(_,i)=>signed(e,r,g,who,f,i+1)))});
+ }
  if(!writable(e))fail(503,'Private gallery writes are paused.');
  if(d.action==='owner-create'){
   const title=required(clean(d.title,160)),account=required(idOK(d.account)&&d.account),id=required(idOK(d.project)&&d.project);
@@ -161,7 +181,7 @@ async function owner(e,r,b,d){
   return reply({id,parts,partBytes:MAX_PART},201);
  }
  if(d.action!=='owner-publish')fail(400,'Unknown Studio gallery action.');
- if(d.confirm!==true)fail(400,'Confirm manual publication.');
+ if(d.confirm!==true||d.backupConfirmed!==true)fail(400,'Confirm you have independently backed up the originals before publishing for 72 hours.');
  const recent=Date.now();
  if(!await one(e,"SELECT name FROM sqlite_master WHERE type='trigger' AND name='mm_b2_queue_retention_on_publish'")||
   !await one(e,"SELECT id FROM mm_b2_retention_worker_status WHERE id=1 AND checked_at BETWEEN ? AND ?",recent-20*60000,recent))fail(503,'Automatic gallery media retention is not set up or has stopped checking in.');

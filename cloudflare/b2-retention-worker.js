@@ -11,6 +11,10 @@ export async function processDueDeliveryMedia(e,{clock=Date.now,bucket=createB2}
  if(!active(e))return {active:false,completed:0,removed:0,retrying:0};
  const verified=await first(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");
  if(!verified)return {active:false,completed:0,removed:0,retrying:0};
+ // A heartbeat must prove a working restricted provider connection even when
+ // there are no due jobs. Mere presence of encrypted settings is insufficient.
+ const storage=bucket(e);
+ await storage.verifyBucket();
  const stats={active:true,completed:0,removed:0,retrying:0};
  const started=clock(),lease=crypto.randomUUID();
  let job=await first(e,`UPDATE mm_b2_retention SET lease_token=?,lease_until=?
@@ -23,8 +27,6 @@ export async function processDueDeliveryMedia(e,{clock=Date.now,bucket=createB2}
  if(!job)return stats;
  try{
   if(!ID.test(job.gallery_id)||job.due_at-job.published_at!==WINDOW||job.due_at>started)throw error('media-verify');
-  const storage=bucket(e);
-  await storage.verifyBucket();
   for(let i=0;i<MAX_PER_RUN;i++){
    const now=clock();
    // Keep the cursor check and provenance check local to every exact deletion.

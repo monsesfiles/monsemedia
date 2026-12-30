@@ -49,7 +49,7 @@ function setup(){
  const owner={'x-test-owner':'1'};
  const create=async()=>{const r=await post({action:'owner-create',title:'Test only',account:key,project},owner);assert.equal(r.status,201);return r.json();};
  const stage=async(g,contents)=>{const r=await post({action:'owner-add-file',gallery:g,filename:'sample.jpg',mime:'image/jpeg',bytes:contents.length},owner);assert.equal(r.status,201);const f=await r.json();for(let p=1;p<=f.parts;p++){const put=await doReq(api+'?gallery='+g+'&file='+f.id+'&part='+p,{method:'PUT',body:contents.slice((p-1)*f.partBytes,p*f.partBytes),headers:{Origin:origin,...owner}});assert.equal(put.status,200);}return f.id;};
- const publish=(gallery)=>post({action:'owner-publish',gallery,confirm:true},owner);
+ const publish=(gallery)=>post({action:'owner-publish',gallery,confirm:true,backupConfirmed:true},owner);
  return {key,other,project,env,sql,record,create,stage,publish,post,doReq,owner,reads:()=>reads,retention:gallery=>sq.prepare('SELECT * FROM mm_b2_retention WHERE gallery_id=?').get(gallery)};
 }
 test('guest link and signed-in media use independent D1 routes; refund and revocation stop previously issued media',async()=>{
@@ -99,7 +99,7 @@ test('Studio owner page picks a tracked client, uploads exact image bytes and pu
   reset(){}
  }
  const elements=new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>[m[1],new Element(m[1])]));
- assert.match(html,/studio-delivery-b2\.js\?v=1/);
+ assert.match(html,/studio-delivery-b2\.js\?v=20261230-owner-copy/);
  let copied;
  const calls=[],document={getElementById:id=>elements.get(id),createElement:()=>new Element()};
  runInNewContext(source('studio-delivery-b2.js'),{
@@ -123,8 +123,13 @@ test('Studio owner page picks a tracked client, uploads exact image bytes and pu
  const image=new Blob([Uint8Array.of(1,2,3,4)],{type:'image/jpeg'});Object.defineProperty(image,'name',{value:'test.jpg'});
  get('photoFiles').files=[image];get('photoFiles').onchange();
  await get('upload').onclick(event);assert.equal(get('notice').textContent,'Photo uploaded.');
- await get('publish').onclick(event);assert.equal(get('linkBox').hidden,false);assert.match(get('shareUrl').value,/\?delivery=b2#token=/);
+ get('backupConfirmed').checked=true;get('backupConfirmed').onchange();await get('publish').onclick(event);assert.equal(get('linkBox').hidden,false);assert.match(get('shareUrl').value,/\?delivery=b2#token=/);
  await get('copyLink').onclick(event);assert.equal(copied,get('shareUrl').value);
+ assert.equal(get('ownerCopyHint').hidden,false);
+ const previewButton=get('uploadList').children[0].children.find(el=>el.textContent==='Preview');
+ assert.ok(previewButton);await previewButton.onclick(event);
+ assert.equal(get('ownerPreview').hidden,false);assert.match(get('ownerPreviewImage').src,/ticket=/);
+ assert.equal(get('shareUrl').value,copied);
  const guest=u=>new URLSearchParams(new URL(u).hash.slice(1)).get('token');
  const first=guest(copied),firstView=await s.post({action:'view',token:first});assert.equal(firstView.status,200);const deadline=(await firstView.json()).gallery.delivery_expires_at;
  await get('rotate').onclick(event);assert.notEqual(get('shareUrl').value,copied);
@@ -173,4 +178,29 @@ test('publication returns the only plaintext invitation even when D1 counts the 
  const due=Date.parse(view.gallery.delivery_expires_at),retention=s.retention(g.id);
  assert.equal(retention.due_at,due);
  assert.equal(retention.published_at,due-3*86400000);
+});
+
+test('owner copy is a separate short-lived Studio-only ticket and cannot extend or rotate the sent link',async()=>{
+ const s=setup(),g=await s.create(),f=await s.stage(g.id,Buffer.from('abc'));
+ assert.equal((await s.post({action:'owner-publish',gallery:g.id,confirm:true},s.owner)).status,400);
+ assert.equal((await s.post({action:'owner-copy',gallery:g.id,file:f},s.owner)).status,404);
+ const out=await (await s.publish(g.id)).json(),token=new URLSearchParams(new URL(out.url).hash.slice(1)).get('token');
+ const copy={action:'owner-copy',gallery:g.id,file:f};
+ assert.equal((await s.post(copy,{'x-test-account':s.key})).status,401);
+ assert.equal((await s.post({...copy,token})).status,401);
+ const ticket=(await (await s.post(copy,s.owner)).json()).url;
+ assert.match(ticket,/ticket=/);
+ const reads=s.reads();
+ assert.equal((await s.doReq(ticket)).status,401);
+ assert.equal((await s.doReq(ticket,{headers:{'x-test-account':s.key}})).status,401);
+ assert.equal(s.reads(),reads);
+ const file=await s.doReq(ticket,{headers:s.owner});assert.equal(file.status,200);assert.equal(await file.text(),'abc');
+ const preview=(await (await s.post({...copy,preview:true},s.owner)).json()).url;
+ assert.equal((await s.doReq(preview,{headers:s.owner})).headers.get('Content-Type'),'image/jpeg');
+ assert.equal((await s.post({action:'view',token})).status,200);
+ s.env.DELIVERY_B2_D1_WRITES='false';
+ assert.equal((await s.post(copy,s.owner)).status,200,'owner copy must also be available while writes are paused');
+ s.sql('UPDATE mm_b2_galleries SET expires_at=? WHERE id=?',Date.now()-1,g.id);
+ assert.equal((await s.post(copy,s.owner)).status,410);
+ assert.equal((await s.doReq(ticket,{headers:s.owner})).status,410);
 });
