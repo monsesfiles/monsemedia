@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Sessions | Monse Media Studio</title><link rel="stylesheet" href="client-records.css?v=1"></head>
+<body class="studio-records"><main class="records-shell"><a class="records-back" href="client-records.html">← Client accounts &amp; records</a>
+<header><p class="eyebrow">MONSE MEDIA · PRIVATE STUDIO</p><h1>Sessions</h1><p>Confirm, move, or cancel a session. Nothing is emailed or charged. Client agreements and payment records are not changed here.</p></header>
+<p role="status" id="status">Verifying Studio access…</p>
+<section class="records-panel"><label>Project<select id="project" disabled><option value="">Choose a project</option></select></label>
+<div id="details" hidden><p id="sessionSummary"></p>
+<form id="form"><fieldset id="fields" disabled><legend>Session details</legend>
+<label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" required></label>
+<label>Time zone<input name="timezone" value="America/Chicago" maxlength="100" required></label>
+<label>Location<input name="location" maxlength="500" required></label>
+<button type="submit">Save confirmed session</button>
+<button type="button" class="secondary" id="cancel" hidden>Cancel this session</button>
+</fieldset></form></div></section></main><script defer src="studio-bookings.js?v=1"></script></body></html>

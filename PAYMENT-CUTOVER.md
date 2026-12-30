@@ -11,3 +11,13 @@ The owner’s ledger records completed payments and refunds. It does not move mo
 
 ## Pause and rollback
 For immediate pause, disable the Cloudflare switches or remove the D1 verification marker and leave the old ledger read-only. Confirm writes are stopped and wait for in-flight writes to finish. Re-enabling old writes after any D1 production mutations is a **new cutover**: first reconcile D1 back into legacy in an approved maintenance window, test release gates, and only then remove the legacy triggers. Never permit both stores to accept writes concurrently. Keep the old database and snapshot as an audit/recovery source.
+
+## Offline reconciliation check
+
+Run `node tools/verify-payment-cutover.mjs --preflight SOURCE DESTINATION APPROVED_MAPPINGS` on protected, temporary JSON exports for a **read-only preflight**. It emits aggregate counts only and no digest. This does not freeze legacy writes or qualify for a cutover marker. After both fences are verified, rerun without `--preflight` on the **final** exports. It needs no network or credentials and does not issue a marker or enable any setting.
+
+- SOURCE: `project_production` and `project_payment_records` are the full original row arrays, `projects` supplies original `id` and `account_id` for every ledger project, and (for final verification) `observedAt` and `fences` attest the operator-observed post-commit fence time and both entries as `{table,enabled:"A"}`. Preserve nulls; never substitute an empty array for a failed or incomplete export.
+- DESTINATION: matching two full arrays from `mm_records` keyed by `id`, with the actual `record_json` text, and `projects` with authoritative `id` and `owner_id` for each referenced project.
+- APPROVED_MAPPINGS: reviewed `{project,legacyAccount,cloudflareOwner}` entries for any reference where either side is linked. Verified unlinked-to-unlinked records require no entry. An explicitly preserved unlinked record still cannot be used for delivery.
+
+Compare output only after confirming there was no unexpected destination mutation and both complete exports were from the intended databases. This checker intentionally rejects unexpected columns, missing keys, wrong money types, and any unverified account mapping. Never upload, log, or check in the input JSON files; securely remove the temporary files after protected handling. The digest alone is not proof that the operator prerequisites were met.
