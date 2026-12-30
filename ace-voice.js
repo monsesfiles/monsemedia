@@ -203,6 +203,7 @@
           if(result.status===403)throw Error('Ash could not verify your administrator session. Sign in again.');
           const providerStatus=data?.code==='voice_provider_http'&&typeof data.error==='string'&&data.error.match(/\(HTTP ([45]\d{2})\)\.$/)?.[1];
           if(providerStatus)throw Error('ElevenLabs returned HTTP '+providerStatus+' while generating speech.');
+          if(data?.code==='voice_provider_http')throw Error('Studio received an unusable response from ElevenLabs.');
           throw Error(messages[data?.code]||'Ash’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
         }
         if(!result.headers.get('content-type')?.startsWith('audio/'))throw Error('Ash’s voice endpoint did not return audio.');

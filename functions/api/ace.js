@@ -334,7 +334,7 @@ async function speak(env,body){
   if(typeof body.text!=='string'||!body.text.trim()||body.text.length>600)fail(422,'Use device voice for replies longer than 600 characters.','voice_text_too_long');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),21000);
   try{
-    const result=await fetch('https://api.elevenlabs.io/v1/text-to-speech/wiF43F1vngB3iRFsbWhJ?output_format=mp3_44100_128',{
+    const result=await fetch('https://api.us.elevenlabs.io/v1/text-to-speech/wiF43F1vngB3iRFsbWhJ?output_format=mp3_44100_128',{
       method:'POST',redirect:'manual',signal:controller.signal,
       headers:{'xi-api-key':env.ELEVENLABS_API_KEY.trim(),'Content-Type':'application/json','Accept':'audio/mpeg'},
       body:JSON.stringify({text:body.text,model_id:'eleven_multilingual_v2',voice_settings:{stability:0.55,similarity_boost:0.8,speed:0.95}})
@@ -368,7 +368,7 @@ async function speak(env,body){
       if(result.status===401||result.status===403)fail(503,'ElevenLabs rejected the Studio API key or its speech permissions.','voice_key_rejected');
       if(result.status===429)fail(429,'ElevenLabs voice usage limit reached.','voice_rate_limit');
       if([400,422].includes(result.status))fail(503,'ElevenLabs rejected Nathaniel’s voice request (HTTP '+result.status+').','voice_model_access');
-      if(result.status>=300&&result.status<400)fail(503,'ElevenLabs redirected the speech request. Studio did not forward the API key.','voice_provider_redirect');
+      if(result.type==='opaqueredirect'||result.status===0||(result.status>=300&&result.status<400))fail(503,'ElevenLabs redirected the speech request. Studio did not forward the API key.','voice_provider_redirect');
       fail(503,'ElevenLabs did not complete the speech request (HTTP '+result.status+').','voice_provider_http');
     }
     if(!/^audio\/mpeg/i.test(result.headers.get('Content-Type')||''))fail(502,'Invalid ElevenLabs audio.','voice_invalid_response');

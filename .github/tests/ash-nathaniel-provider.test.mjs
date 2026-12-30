@@ -16,7 +16,7 @@ test('Nathaniel classifies provider errors without disclosing the raw response',
  ];
  for(const [status,value,expected] of failures){
   globalThis.fetch=async(url,opt)=>{
-   assert.equal(new URL(url).origin,'https://api.elevenlabs.io');assert.equal(opt.redirect,'manual');
+   assert.equal(new URL(url).origin,'https://api.us.elevenlabs.io');assert.equal(opt.redirect,'manual');
    return Response.json({detail:{status:value,message:'private provider content must not escape'}},{status});
   };
   const response=await onRequest({env,request:req()});
