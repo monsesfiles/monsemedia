@@ -34,7 +34,7 @@ function setup(){
  const sql=(s,...args)=>sq.prepare(s).run(...args);
  sql('INSERT INTO mm_payment_cutover VALUES(1,?,?,?)','2026-01-01T00:00:00Z','2026-01-02T00:00:00Z','a'.repeat(64));
  const record=(kind,k,owner,value)=>sql('INSERT INTO mm_records VALUES (?,?,?,?)',kind,k,owner,JSON.stringify(value));
- const db={prepare(s){return{bind(...a){return{first:()=>sq.prepare(s).get(...a)||null,all:()=>({results:sq.prepare(s).all(...a)}),run:()=>({meta:{changes:Number(sql(s,...a).changes)}})};}};}};
+ const db={prepare(s){return{bind(...a){return{first:()=>sq.prepare(s).get(...a)||null,all:()=>({results:sq.prepare(s).all(...a)}),run:()=>{const before=Number(sq.prepare('SELECT total_changes() AS n').get().n);sql(s,...a);return {meta:{changes:Number(sq.prepare('SELECT total_changes() AS n').get().n)-before}};}};}};}};
  const env={CLIENT_RECORDS_DB:db,DELIVERY_B2_D1:'true',DELIVERY_B2_D1_WRITES:'true',DELIVERY_B2_D1_LEDGER_AUTHORITATIVE:'true',DELIVERY_SIGNING_SECRET:'synthetic signing secret for local test only'};
  const key=id(1),other=id(2),project=id(3),payment=id(4);
  sql("INSERT INTO mm_client_migration VALUES('fixture','verified','now','{}')");
@@ -50,7 +50,7 @@ function setup(){
  const create=async()=>{const r=await post({action:'owner-create',title:'Test only',account:key,project},owner);assert.equal(r.status,201);return r.json();};
  const stage=async(g,contents)=>{const r=await post({action:'owner-add-file',gallery:g,filename:'sample.jpg',mime:'image/jpeg',bytes:contents.length},owner);assert.equal(r.status,201);const f=await r.json();for(let p=1;p<=f.parts;p++){const put=await doReq(api+'?gallery='+g+'&file='+f.id+'&part='+p,{method:'PUT',body:contents.slice((p-1)*f.partBytes,p*f.partBytes),headers:{Origin:origin,...owner}});assert.equal(put.status,200);}return f.id;};
  const publish=(gallery)=>post({action:'owner-publish',gallery,confirm:true},owner);
- return {key,other,project,env,sql,record,create,stage,publish,post,doReq,owner,reads:()=>reads};
+ return {key,other,project,env,sql,record,create,stage,publish,post,doReq,owner,reads:()=>reads,retention:gallery=>sq.prepare('SELECT * FROM mm_b2_retention WHERE gallery_id=?').get(gallery)};
 }
 test('guest link and signed-in media use independent D1 routes; refund and revocation stop previously issued media',async()=>{
  const s=setup(),g=await s.create();assert.equal(g.number,'MM-0002');assert.equal((await s.create()).number,'MM-0003');
@@ -163,4 +163,14 @@ test('owner cannot publish without a recent scheduled retention heartbeat',async
  const p=await s.publish(g.id);assert.equal(p.status,503);assert.match((await p.json()).error,/retention/);
  s.sql('UPDATE mm_b2_retention_worker_status SET checked_at=?',Date.now());
  assert.equal((await s.publish(g.id)).status,200);
+});
+
+test('publication returns the only plaintext invitation even when D1 counts the retention trigger insert',async()=>{
+ const s=setup(),g=await s.create();await s.stage(g.id,Buffer.from('synthetic'));
+ const result=await s.publish(g.id);assert.equal(result.status,200);
+ const view=await result.json();
+ assert.match(view.url,/private-gallery\.html\?delivery=b2#token=[a-f0-9]{64}$/);
+ const due=Date.parse(view.gallery.delivery_expires_at),retention=s.retention(g.id);
+ assert.equal(retention.due_at,due);
+ assert.equal(retention.published_at,due-3*86400000);
 });
