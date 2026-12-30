@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {studioBookings} from '../../cloudflare/studio-bookings.js';
 import {studioAuth} from '../../cloudflare/studio-auth.js';
+import {readStudioServiceInvite} from '../../cloudflare/studio-service-invite.js';
 
 const origin='https://monsemedia.pages.dev';
 const project='33333333-3333-4333-8333-333333333333';
@@ -11,7 +12,7 @@ const path=(name)=>new URL('../../cloudflare/d1/'+name,import.meta.url);
 const files=['005-client-records.sql','007-payment-cutover.sql','008-appointment-invariant.sql'];
 class D1 {
  constructor(schema){this.sql=new DatabaseSync(':memory:');this.sql.exec(schema);}
- prepare(s){return {bind:(...args)=>({first:async()=>this.sql.prepare(s).get(...args)??null,all:async()=>({results:this.sql.prepare(s).all(...args)}),run:async()=>({meta:{changes:Number(this.sql.prepare(s).run(...args).changes)}})})};}
+ prepare(s){return {first:async()=>this.sql.prepare(s).get()??null,bind:(...args)=>({first:async()=>this.sql.prepare(s).get(...args)??null,all:async()=>({results:this.sql.prepare(s).all(...args)}),run:async()=>({meta:{changes:Number(this.sql.prepare(s).run(...args).changes)}})})};}
  async batch(stmts){this.sql.exec('BEGIN IMMEDIATE');try{const out=[];for(const s of stmts)out.push(await s.run());this.sql.exec('COMMIT');return out;}catch(e){this.sql.exec('ROLLBACK');throw e;}}
 }
 function request(data,cookie='',site=origin){
@@ -138,4 +139,33 @@ test('owner list strips contract and private contact fields and native guest lin
  assert.equal(d.projects[0].id,project);assert.equal(d.projects[0].signed_name,undefined);
  assert.equal(d.contacts[0].phone,'+15005550111');assert.equal(d.contacts[0].token_hash,undefined);assert.equal(d.contacts[0].private_note,undefined);
  env.STUDIO_D1_GUEST_SERVICE_READ='false';assert.equal((await call({action:'invite'})).status,503);
+});
+
+test('isolated preview creates paid service, issues a working guest link, then revokes it without losing the ledger',async()=>{
+ const {env,db,call,rec}=await fixture();
+ const preview='https://booking-rehearsal.example.test';
+ const p='44444444-4444-4444-8444-444444444444';
+ env.STUDIO_D1_BOOKING_PREVIEW_ORIGIN=preview;
+ env.STUDIO_D1_GUEST_SERVICE_ORIGIN=preview;
+ const ownerRequest=(path,payload,cookie='')=>new Request(preview+path,{method:'POST',headers:{Origin:preview,'Content-Type':'application/json',Cookie:cookie,'CF-Connecting-IP':'192.0.2.12'},body:JSON.stringify(payload)});
+ const login=await studioAuth({request:ownerRequest('/api/studio-auth',{action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD}),env});
+ assert.equal(login.status,200);
+ const cookie=login.headers.get('Set-Cookie').split(';')[0];
+ const owner=(d)=>studioBookings({request:ownerRequest('/api/studio-bookings',{project:p,confirm:true,...d},cookie),env});
+ const service={action:'create-service',name:'Sample',phone:'+15005550111',email:'',service:'Photography',category:'Portraits',scope:'Synthetic test',event_date:null,
+  total_cents:10000,deposit_cents:2500,paid_cents:2500,payment_confirmed:true,method:'cash',received_on:'2026-01-05'};
+ assert.equal((await owner(service)).status,403,'an origin flag alone cannot open a preview write route');
+ db.sql.exec("INSERT INTO mm_client_migration VALUES('booking-rehearsal-isolated-v1','verified','2020-01-02','{}')");
+ assert.equal((await owner(service)).status,201);
+ assert.equal((await owner(service)).status,200);
+ assert.equal((await owner({...service,paid_cents:2600})).status,409);
+ assert.equal((await call({action:'invite',project:p})).status,503,'do not issue an unusable native invite from production even if the invite flags are on');
+ const invite=await owner({action:'invite'});assert.equal(invite.status,200);
+ const {token}=await invite.json();
+ const guest=()=>readStudioServiceInvite({request:ownerRequest('/api/studio-service-invite',{token}),env});
+ const view=await guest();assert.equal(view.status,200);assert.deepEqual(await view.json(),{service:'Photography',category:'Portraits',requested_date:null,status:'pending'});
+ assert.equal((await owner({action:'cancel-inquiry'})).status,200);
+ assert.equal((await guest()).status,404);
+ assert.equal(rec('project_payment_records').length,1);
+ assert.equal(rec('project_payment_records')[0].amount_cents,2500);
 });

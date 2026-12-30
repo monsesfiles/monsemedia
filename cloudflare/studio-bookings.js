@@ -1,5 +1,6 @@
 import {ownerSession} from './studio-auth.js';
 import {paymentCutoverVerified} from './payment-cutover.js';
+import {guestReaderEnabled} from './studio-service-invite.js';
 
 // Owner booking authority is independent of the legacy browser session.
 const origin='https://monsemedia.pages.dev';
@@ -180,12 +181,17 @@ async function ownerList(db){
  return reply({ok:true,projects,contacts});
 }
 
+async function isolatedPreview(e,u){
+ if(u.protocol!=='https:'||u.origin!==e.STUDIO_D1_BOOKING_PREVIEW_ORIGIN||!e.CLIENT_RECORDS_DB?.prepare)return false;
+ try{return !!await e.CLIENT_RECORDS_DB.prepare("SELECT batch FROM mm_client_migration WHERE batch='booking-rehearsal-isolated-v1' AND state='verified'").bind().first();}
+ catch{return false;}
+}
 export async function studioBookings({request:r,env:e}){
  const u=new URL(r.url);
- if(u.origin!==origin||r.headers.get('Sec-Fetch-Site')==='cross-site')return error(403,'Invalid request origin.');
+ if(r.headers.get('Sec-Fetch-Site')==='cross-site'||(u.origin!==origin&&!await isolatedPreview(e,u)))return error(403,'Invalid request origin.');
  if(r.method==='GET')return reply({ok:true,mode:await bookingAuthority(e)});
  if(r.method!=='POST')return error(405,'Method not allowed.');
- if(r.headers.get('Origin')!==origin)return error(403,'Invalid request origin.');
+ if(r.headers.get('Origin')!==u.origin)return error(403,'Invalid request origin.');
  try{
   if(!await ownerSession(e,r))return error(401,'Sign in to Studio first.');
   const db=e.CLIENT_RECORDS_DB;
@@ -196,7 +202,7 @@ export async function studioBookings({request:r,env:e}){
   if(!d||!idOK(d.project)||d.confirm!==true)return error(400,'Confirm the intended project and action.');
   if(d.action==='create-service')return await createService(db,d);
   if(d.action==='cancel-inquiry')return await cancelInquiry(db,d);
-  if(d.action==='invite')return e.STUDIO_D1_GUEST_INVITES==='true'&&e.STUDIO_D1_GUEST_SERVICE_READ==='true'?await invitation(db,d,false):error(503,'Native service invitations are paused pending guest-path verification.');
+  if(d.action==='invite')return e.STUDIO_D1_GUEST_INVITES==='true'&&guestReaderEnabled(e,u)&&u.origin===e.STUDIO_D1_GUEST_SERVICE_ORIGIN?await invitation(db,d,false):error(503,'Native service invitations are paused until the guest reader is available on this site.');
   if(d.action==='revoke-invite')return await invitation(db,d,true);
   if(d.action==='cancel-session')return await cancelSession(db,d);
   if(d.action!=='schedule'||
