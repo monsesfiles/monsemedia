@@ -8,7 +8,7 @@ const {createB2,CAP,testB2Connection}=await import('data:text/javascript;base64,
 const g='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002',key=g+'/b2-'+id,buffer=new Uint8Array([1,2,3]).buffer;
 function fixture(){
  const db=new DatabaseSync(':memory:');db.exec(schema);
- const d1={prepare(sql){const stmt=db.prepare(sql);return{all:async()=>({results:stmt.all()}),bind(...args){return{first:async()=>stmt.get(...args)||null,run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})};}};}};
+ const d1={prepare(sql){const stmt=db.prepare(sql);return{all:async()=>({results:stmt.all()}),bind(...args){return{first:async()=>stmt.get(...args)||null,run:async()=>{const before=Number(db.prepare('SELECT total_changes() n').get().n);stmt.run(...args);return{meta:{changes:Number(db.prepare('SELECT total_changes() n').get().n)-before}};}};}};}};
  const bucket='synthetic-private-bucket',bucketId='sample123',data={files:[],uploads:0,deleted:0,dropResponse:false,public:false,broad:false,injectVersion:false};
  const env={B2_APPLICATION_KEY_ID:'synthetic-id',B2_APPLICATION_KEY:'synthetic-key',B2_BUCKET_ID:bucketId,B2_BUCKET_NAME:bucket,B2_QUOTA:d1};
  const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json'}});
