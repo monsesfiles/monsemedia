@@ -1,0 +1,97 @@
+/* Portfolio only. The original floral hero and title animation are untouched. */
+body.portfolio-page{--mm-night:#160e13;--mm-gold:#d5bb96;--mm-ivory:#f0eae2;--mm-wine:#52252f}
+body.portfolio-page .mm-editorial-header{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem 1rem;padding:12px max(4vw,14px);background:#150e12;border-bottom:1px solid #5b4046;min-height:64px}
+.mm-editorial-header .monse-header-brand{width:auto;flex:none;gap:.48rem}
+.mm-editorial-header .header-logo-image{width:35px;height:29px;object-fit:contain}
+.mm-editorial-header .monse-header-wordmark{font:700 .74rem/1.1 Raleway,sans-serif;letter-spacing:.11em;display:block;white-space:nowrap}
+.mm-editorial-nav,.mm-editorial-header .monse-header-actions{display:flex;align-items:center;gap:clamp(8px,2vw,26px);margin:0}
+.mm-editorial-header .mm-editorial-nav a,.mm-editorial-menu summary{font:600 .74rem/1.25 Raleway,sans-serif;letter-spacing:.075em;text-transform:uppercase;color:#f6eadc;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.mm-editorial-nav a[aria-current=page]{color:var(--mm-gold)}
+.mm-editorial-menu{position:relative}
+.mm-editorial-menu summary{cursor:pointer;list-style:none}
+.mm-editorial-menu summary::-webkit-details-marker{display:none}
+.mm-editorial-menu>div{position:absolute;right:0;top:100%;z-index:12;background:#21151c;border:1px solid #6d4851;min-width:136px;padding:.3rem .75rem;box-shadow:0 10px 30px #0008}
+.mm-editorial-menu>div a{display:flex;white-space:nowrap}
+body.portfolio-page .mm-editorial-header .monse-header-action{position:static;transform:none;min-height:42px;padding:8px 12px;border:1px solid var(--mm-gold);color:#f6eadc;font:700 .74rem/1 Raleway,sans-serif;text-transform:uppercase;display:inline-flex;align-items:center}
+.mm-editorial-header :is(a,summary):focus-visible,.mm-selected a:focus-visible,.mm-story-link:focus-visible,.mm-view-all:focus-visible{outline:2px solid #bd865d;outline-offset:3px}
+.mm-editorial-width{max-width:1320px;margin-inline:auto;padding-inline:clamp(16px,5vw,78px)}
+.mm-selected{padding:clamp(27px,5vw,70px) 0 clamp(30px,5vw,66px);background:var(--mm-night);color:#fbf0e6;scroll-margin-top:18px}
+.mm-editorial-kicker,.portfolio-page .portfolio-collection-heading .mm-editorial-kicker,.portfolio-page .mm-editorial-outro .mm-editorial-kicker{margin:0;color:var(--mm-gold);font:700 .7rem/1.5 Raleway,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+.mm-selected h2,.portfolio-page .portfolio-collection-heading h2,.mm-meet h2{margin:.35rem 0 .95rem;color:inherit;font:400 clamp(33px,6vw,67px)/1.03 "Playfair Display",Georgia,serif;letter-spacing:-.055em;text-transform:none}
+.mm-work-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.7vw,18px)}
+.mm-work-rail a{display:block;color:#f4e6d6;text-decoration:none;font:600 clamp(.75rem,1.35vw,1rem)/1.25 Raleway,sans-serif;min-width:0}
+.mm-work-rail a>span:last-child{display:block;padding:.65rem .6rem .7rem;background:#261a21;min-height:42px}
+.mm-card-art{display:block;aspect-ratio:1.35;background:url("images/portfolio-editorial-categories.webp?v=1") 0 center/400% 100% no-repeat}
+.mm-card-art--film{background-position:33.333% center}.mm-card-art--graphic{background-position:66.667% center}.mm-card-art--web{background-position:100% center}
+.mm-meet{--meet-size:clamp(570px,68vw,805px);position:relative;isolation:isolate;min-height:var(--meet-size);overflow:hidden;background:var(--mm-ivory);color:#34171c;padding:clamp(22px,5vw,78px)}
+.mm-meet .about-hero-grid{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#852a320b 1px,transparent 1px),linear-gradient(90deg,#852a320b 1px,transparent 1px);background-size:78px 78px}
+.mm-meet-heading{position:relative;z-index:3;width:max-content;max-width:100%;pointer-events:none}
+.mm-meet h2{font-size:clamp(32px,5.4vw,84px)}
+.mm-meet h2 em{font-weight:400}
+.mm-meet .mm-editorial-kicker{color:#792b3c}
+.mm-meet .about-liquid-art{position:absolute;inset:-8% -5% 0 19%;z-index:0;pointer-events:none}
+.mm-meet .about-liquid-art svg{display:block;width:100%;height:100%;overflow:visible}
+.mm-meet .liquid-ribbon,.mm-meet .liquid-detail,.mm-meet .liquid-dots{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mm-meet .liquid-ribbon{filter:drop-shadow(2px 3px 2px #3c000825)}
+.mm-meet .liquid-ribbon-two{stroke:#750016;stroke-width:4;opacity:.85}
+.mm-meet .liquid-detail{stroke:#a82337;stroke-width:2;opacity:.8}
+.mm-meet .liquid-dots{stroke:#570016;stroke-width:1.5;stroke-dasharray:1 5;opacity:.65;animation:mm-ribbon-dots 15s linear infinite}
+@keyframes mm-ribbon-dots{to{stroke-dashoffset:-180}}
+.mm-meet .about-portrait{position:absolute;z-index:1;bottom:92px;left:50%;transform:translateX(-50%);width:min(58%,610px);height:73%;pointer-events:none}
+.mm-meet .about-portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.mm-meet .phone-spring{position:absolute;z-index:4;top:0;left:85%;transform:translateX(-50%);width:clamp(95px,15vw,174px);display:flex;align-items:center;flex-direction:column;text-decoration:none;color:#74273b}
+.mm-meet .monse-telephone-drop,.mm-meet .monse-telephone-image{display:block;width:100%;height:auto;overflow:visible;touch-action:none}
+.mm-meet .monse-telephone-image{pointer-events:none}
+.mm-meet .phone-handset,.mm-meet .phone-handset image{pointer-events:all;touch-action:none;cursor:grab}
+.mm-meet .phone-spring.is-dragging .phone-handset{cursor:grabbing}
+.mm-meet .monse-telephone-label{display:block;text-align:center;white-space:nowrap;text-transform:uppercase;font:700 .62rem/1.3 Raleway,sans-serif;letter-spacing:.07em;min-height:40px;padding:.2rem .15rem}
+.mm-meet .phone-spring.is-falling .monse-telephone-label,.mm-meet.mm-phone-waiting .phone-spring{opacity:0}
+.mm-story-link{position:absolute;z-index:4;bottom:26px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:.8rem;min-height:48px;padding:0 1.2rem;background:var(--mm-wine);color:#fff4e9;font:700 .8rem/1.1 Raleway,sans-serif;text-decoration:none;white-space:nowrap}
+.portfolio-page .portfolio-collection-heading{background:var(--mm-night);color:#faefe5;text-align:left;padding-block:clamp(28px,5vw,65px) .55rem}
+.portfolio-page .portfolio-collection-heading h2{margin-bottom:.5rem}
+.portfolio-page .portfolio-collection-heading .mm-collection-help{font:400 .87rem/1.55 Poppins,sans-serif;letter-spacing:0;color:#e1cbbc;text-transform:none}
+.portfolio-page .portfolio-gallery .mm-preview-overflow{display:none!important}
+.mm-view-all-wrap{padding-bottom:1.6rem}
+.mm-view-all{min-height:44px;background:none;border:0;border-bottom:1px solid #9a755d;color:#ead0ae;padding:.4rem .1rem;font:700 .8rem/1 Raleway,sans-serif;text-transform:uppercase;cursor:pointer}
+.portfolio-page .portfolio-outro.mm-editorial-outro{min-height:0;padding:clamp(39px,7vw,82px) 16px;background:var(--mm-wine);color:#fff4e9}
+.portfolio-page .mm-editorial-outro h2{font:400 italic clamp(31px,6vw,60px)/1.1 "Playfair Display",Georgia,serif;text-transform:none;letter-spacing:-.04em}
+.portfolio-page .mm-editorial-outro a{background:var(--mm-gold);color:#291519;border:0;min-height:44px}
+@media(max-width:760px){
+ body.portfolio-page .mm-editorial-header{gap:2px 9px;padding:6px 13px}
+ .mm-editorial-header .header-logo-image{width:27px}
+ .mm-editorial-header .monse-header-wordmark{font-size:.65rem;letter-spacing:.04em}
+ .mm-editorial-header .mm-editorial-nav a,.mm-editorial-menu summary{font-size:.63rem;letter-spacing:.03em}
+ .mm-editorial-header .monse-header-actions{gap:5px}
+ body.portfolio-page .mm-editorial-header .monse-header-action{padding:5px 8px;font-size:.63rem;letter-spacing:.025em}
+ .mm-work-rail{display:flex;overflow:auto;scroll-snap-type:x proximity;padding-bottom:5px;scrollbar-color:#b18c77 #261a21}
+ .mm-work-rail a{flex:0 0 min(33%,165px);scroll-snap-align:start}
+ .mm-meet{min-height:clamp(510px,124vw,660px);padding:22px max(14px,5vw)}
+ .mm-meet .about-portrait{width:80%;height:65%;bottom:84px;left:46%}
+ .mm-meet .about-liquid-art{inset:-6% -12% 4% 6%}
+ .mm-meet .phone-spring{left:83%;width:clamp(86px,27vw,116px)}
+ .mm-meet .monse-telephone-label{font-size:.52rem}
+}
+@media(max-width:390px){
+ .mm-editorial-header .monse-header-actions{margin-inline-start:auto}
+}
+@media(prefers-reduced-motion:reduce){.mm-meet .liquid-dots{animation:none}}
+
+/* Mirror Hall is visual only; all preview tiles remain ordinary portfolio links. */
+.mm-selected{background:radial-gradient(ellipse at 53% 20%,#161b4d 0,#0c102a 56%,#080a16 100%)}
+.mm-selected .mm-work-rail{padding:8px 4px 15px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#5b6094 #131735}
+.mm-work-rail a{position:relative;padding-bottom:34px;scroll-snap-align:start}
+.mm-work-rail a>.mm-card-art{position:relative;border:1px solid #a7a9d15a;box-shadow:0 10px 24px #050612}
+.mm-work-rail a:after{content:"";position:absolute;left:0;right:0;bottom:35px;height:32px;background:url("images/portfolio-editorial-categories.webp?v=1") 0 bottom/400% auto no-repeat;transform:translateY(100%) scaleY(-1);mask-image:linear-gradient(0deg,#000a,transparent);opacity:.48;pointer-events:none}
+.mm-work-rail a[data-mm-collection=videography]:after{background-position:33.333% bottom}.mm-work-rail a[data-mm-collection=graphic-design]:after{background-position:66.667% bottom}.mm-work-rail a[data-mm-collection=web-design]:after{background-position:100% bottom}
+.mm-work-rail a>span:last-child{background:#111631;border-left:1px solid #a7a9d138;border-right:1px solid #a7a9d138}
+.mm-hall-controls{display:flex;align-items:center;justify-content:center;gap:16px;color:#deddf1;font:600 .7rem/1.2 Raleway,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.mm-hall-controls button{border:1px solid #898dbb;min-width:44px;min-height:44px;border-radius:50%;background:#151932;color:#eaeaef;font:22px/1 Arial;cursor:pointer}
+.mm-hall-controls button:disabled{opacity:.38;cursor:default}
+.mm-meet-actions{position:absolute;z-index:4;left:0;right:0;bottom:25px;display:flex;justify-content:center;gap:10px;padding:0 14px}
+.mm-meet-actions .mm-story-link{position:static;transform:none;min-height:46px;padding:.55rem .75rem;white-space:normal}
+.mm-meet-actions .mm-scenes-link{background:#f0eae2;color:#52252f;border:1px solid #783f50}
+@media(min-width:761px){.mm-hall-controls{display:none}}
+@media(max-width:760px){
+ .mm-work-rail a{flex:0 0 min(46%,218px)}
+ .mm-meet-actions .mm-story-link{font-size:clamp(.64rem,2.3vw,.81rem)}
+}

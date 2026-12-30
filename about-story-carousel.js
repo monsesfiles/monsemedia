@@ -94,7 +94,15 @@
             fit();
         });
     }
+    function openLinkedStory() {
+        if (location.hash !== "#read-my-story") return;
+        requested = null;
+        select(1);
+        track.scrollTo({left: track.clientWidth, behavior: "instant"});
+    }
     track.scrollLeft = 0;
     select(0);
+    openLinkedStory();
+    window.addEventListener("hashchange", openLinkedStory);
     carousel.classList.add("is-ready");
 })();

@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261223-1" defer></script>
+<script src="site-language.js?v=20261230-editorial" defer></script>
 <style>
 #portfolio-intro{position:fixed;inset:0;z-index:99999;background:#080608;color:#fff;overflow:hidden;isolation:isolate;font-family:Raleway,sans-serif}
 #portfolio-intro[hidden]{display:none!important}
@@ -237,6 +237,11 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 }
 </style>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
+<link rel="stylesheet" href="portfolio-editorial.css?v=1">
+<script defer src="portfolio-editorial.js?v=1"></script>
+<link rel="stylesheet" href="portfolio-chapters.css?v=1">
+<script defer src="about-story-carousel.js?v=20261230-story-link"></script>
+<script defer src="js/archive.js?v=20261230-print-tray"></script>
 </head>
 
 
@@ -247,22 +252,21 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
          01 | WEBSITE HEADER
          ========================================== -->
 
-    <header class="site-header monse-site-header">
-    <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
+    <header class="site-header monse-site-header mm-editorial-header">
+      <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
         <img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="" width="64" height="48">
-        <span class="monse-header-wordmark" aria-hidden="true">MONSE <span>MEDIA</span></span>
-    </a>
-    <nav class="main-navigation" aria-label="Main navigation">
-        <ul>
-            <li><a href="index.html">Home</a></li>
-            <li><a href="about.html">About</a></li>
-            <li><a href="portfolio.html" aria-current="page">Portfolio</a></li>
-            <li><a href="contact.html">Contact</a></li>
-            <li><a href="client.html">Client portal</a></li>
-        </ul>
-    </nav>
-    <a class="header-booking monse-header-action" href="contact.html#contact"><span>Book a session</span><span class="monse-header-arrow" aria-hidden="true">→</span></a>
-</header>
+        <span class="monse-header-wordmark" aria-hidden="true">MONSE MEDIA</span>
+      </a>
+      <nav class="mm-editorial-nav" aria-label="Main navigation">
+        <a href="portfolio.html" aria-current="page">Work</a>
+        <a href="#meet-monse">About</a>
+        <details class="mm-editorial-menu">
+          <summary>Menu</summary>
+          <div><a href="index.html">Home</a><a href="contact.html">Contact</a><a href="client.html">Client portal</a></div>
+        </details>
+      </nav>
+      <a class="header-booking monse-header-action" href="contact.html#contact">Book</a>
+    </header>
 
 
     <main>
@@ -320,7 +324,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
             </p>
 
 
-            <a href="#my-work"
+            <a href="#selected-work"
                class="portfolio-explore">
 
                 EXPLORE THE WORK ↗
@@ -328,6 +332,1123 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
             </a>
 
         </section>
+        <section class="mm-selected" id="selected-work" aria-labelledby="mm-selected-title">
+          <div class="mm-editorial-width">
+            <p class="mm-editorial-kicker"><span aria-hidden="true">01 /</span> <span>Selected work</span></p>
+            <h2 id="mm-selected-title">Explore the work.</h2>
+            <div class="mm-work-rail" tabindex="0" aria-label="Portfolio categories"><a data-mm-collection="photography" href="portfolio.html?category=photography#my-work"><span class="mm-card-art mm-card-art--portrait" aria-hidden="true"></span><span>Photography</span></a><a data-mm-collection="videography" href="portfolio.html?category=videography#my-work"><span class="mm-card-art mm-card-art--film" aria-hidden="true"></span><span>Videography</span></a><a data-mm-collection="graphic-design" href="portfolio.html?category=graphic-design#my-work"><span class="mm-card-art mm-card-art--graphic" aria-hidden="true"></span><span>Graphic design</span></a><a data-mm-collection="web-design" href="portfolio.html?category=web-design#my-work"><span class="mm-card-art mm-card-art--web" aria-hidden="true"></span><span>Web design</span></a></div>
+            <div class="mm-hall-controls"><button type="button" data-hall-step="-1" aria-label="Previous category">‹</button><span>Swipe to explore</span><button type="button" data-hall-step="1" aria-label="Next category">›</button></div>
+          </div>
+        </section>
+        <div class="mm-meet-block">
+<section class="mm-meet about-editorial-hero" id="meet-monse" aria-labelledby="mm-meet-title">
+          <div class="about-hero-grid" aria-hidden="true"></div>
+          <div class="mm-meet-heading">
+            <p class="mm-editorial-kicker"><span aria-hidden="true">02 /</span> <span>Meet Monsé</span></p>
+            <h2 id="mm-meet-title"><span>The woman</span><br><em>behind the vision.</em></h2>
+          </div>
+          <div class="about-portrait">
+            <img src="images/mefinal.png" alt="Monsé Montes in a tailored suit" width="1024" height="1536" loading="lazy">
+          </div>
+    <div class="about-liquid-art"
+         aria-hidden="true">
+
+        <svg viewBox="0 0 900 1000"
+             preserveAspectRatio="xMidYMid meet"
+             xmlns="http://www.w3.org/2000/svg">
+
+            <defs>
+
+                <linearGradient id="portfolioLiquidGradient"
+                                x1="0" y1="0"
+                                x2="1" y2="1">
+
+                    <stop offset="0%" stop-color="#5a0012"/>
+                    <stop offset="45%" stop-color="#a20d24"/>
+                    <stop offset="75%" stop-color="#750016"/>
+                    <stop offset="100%" stop-color="#42000c"/>
+
+                </linearGradient>
+
+            </defs>
+
+
+            <!-- MAIN LIQUID RIBBON -->
+
+            <path class="liquid-ribbon"
+                  stroke="url(#portfolioLiquidGradient)"
+                  stroke-width="18"
+                  d="M650 -80
+                     C780 110,390 100,670 230
+                     S850 360,610 395
+                     S770 530,520 590
+                     S270 610,420 720
+                     S200 800,120 1050">
+
+                <animate attributeName="d"
+                         dur="11s"
+                         repeatCount="indefinite"
+                         values="
+M650 -80 C780 110,390 100,670 230 S850 360,610 395 S770 530,520 590 S270 610,420 720 S200 800,120 1050;
+M680 -80 C850 100,330 140,700 250 S770 340,570 420 S830 560,490 610 S320 580,400 740 S250 820,150 1050;
+M650 -80 C780 110,390 100,670 230 S850 360,610 395 S770 530,520 590 S270 610,420 720 S200 800,120 1050"/>
+
+            </path>
+
+
+            <!-- SECOND LIQUID RIBBON -->
+
+            <path class="liquid-ribbon liquid-ribbon-two"
+                  d="M630 -80
+                     C750 120,365 90,650 225
+                     S825 360,585 385
+                     S745 515,495 575
+                     S245 595,395 710
+                     S175 790,100 1050">
+
+                <animate attributeName="d"
+                         dur="14s"
+                         repeatCount="indefinite"
+                         values="
+M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 710 S175 790,100 1050;
+M600 -80 C810 140,335 115,625 245 S790 340,555 410 S785 550,475 595 S290 620,370 735 S205 830,90 1050;
+M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 710 S175 790,100 1050"/>
+
+            </path>
+
+
+            <!-- FINE BURGUNDY ACCENT -->
+
+            <path class="liquid-detail"
+                  d="M670 -80
+                     C800 100,415 110,690 240
+                     S870 380,630 410
+                     S790 545,540 605
+                     S290 625,440 735
+                     S220 815,140 1050"/>
+
+
+            <!-- ANIMATED DOTTED TEXTURE -->
+
+            <path class="liquid-dots"
+                  d="M645 -80
+                     C775 110,380 105,665 235
+                     S840 365,600 400
+                     S760 535,510 595
+                     S260 615,410 725
+                     S190 805,110 1050"/>
+
+        </svg>
+
+    </div>    <a href="contact.html"
+       class="monse-telephone phone-spring"
+       aria-label="Pick up the telephone to contact Monse Media. Drag the handset to play with it, or tap to contact.">
+
+        <span class="monse-telephone-drop">
+
+            <svg class="monse-telephone-image"
+                 viewBox="0 0 160 650"
+                 xmlns="http://www.w3.org/2000/svg"
+                 aria-hidden="true">
+
+                <defs>
+
+                    <!-- STATIC CORD FALLBACK -->
+
+                    <pattern id="portfolioRestingCoil"
+                             width="20"
+                             height="15.76923"
+                             x="70"
+                             patternUnits="userSpaceOnUse">
+
+                        <path d="M10 0
+                                 C17.5 1.89 17.5 5.99 10 7.8846
+                                 C2.5 9.78 2.5 13.88 10 15.76923"
+                              fill="none"
+                              stroke="#300004"
+                              stroke-width="4.8"
+                              stroke-linecap="round"/>
+
+                        <path d="M10 0
+                                 C17.5 1.89 17.5 5.99 10 7.8846
+                                 C2.5 9.78 2.5 13.88 10 15.76923"
+                              fill="none"
+                              stroke="#81101a"
+                              stroke-width="3.2"/>
+
+                        <path d="M10 0
+                                 C17.5 1.89 17.5 5.99 10 7.8846
+                                 C2.5 9.78 2.5 13.88 10 15.76923"
+                              fill="none"
+                              stroke="#d36b71"
+                              stroke-width=".8"
+                              transform="translate(-.5 -.4)"/>
+
+                    </pattern>
+
+                </defs>
+
+
+                <!-- STATIC CORD -->
+
+                <rect class="phone-static-cord"
+                      x="70"
+                      y="0"
+                      width="20"
+                      height="410"
+                      fill="url(#portfolioRestingCoil)"/>
+
+
+                <!-- DYNAMIC COILED CORD -->
+
+                <g class="phone-cord-group"
+                   fill="none"
+                   stroke-linecap="round"
+                   stroke-linejoin="round">
+
+                    <path class="phone-cord-path"
+                          stroke="#300004"
+                          stroke-width="4.8"/>
+
+                    <path class="phone-cord-path"
+                          stroke="#81101a"
+                          stroke-width="3.2"/>
+
+                    <path class="phone-cord-path"
+                          stroke="#d36b71"
+                          stroke-width=".8"
+                          transform="translate(-.5 -.4)"/>
+
+                </g>
+
+
+                <!-- APPROVED REALISTIC VECTOR HANDSET -->
+
+                <g class="phone-handset"
+                   transform="translate(80 410)">
+
+                    <rect x="-43" y="-8" width="96" height="197" fill="transparent" pointer-events="all"/>
+                    <image href="images/telephone-handset.svg"
+                           x="-29"
+                           y="0"
+                           width="69"
+                           height="180"
+                           preserveAspectRatio="xMidYMid meet"/>
+
+                </g>
+
+            </svg>
+
+        </span>
+
+        <span class="monse-telephone-label">
+
+            Tap to connect
+
+        </span>
+
+    </a>
+          <div class="mm-meet-actions">
+            <a href="#read-my-story" class="mm-story-link"><span>Read my story</span> <span aria-hidden="true">→</span></a>
+            <a href="#behind-the-scenes" class="mm-story-link mm-scenes-link"><span>Behind the scenes</span> <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+<div class="mm-about-chapters mm-about-glass mm-meet-toolkit"><div class="about-toolkit" id="creative-toolkit">
+
+        <div class="toolkit-heading">
+
+            <span>THE TOOLS BEHIND THE VISION</span>
+
+            <h2>My creative toolkit.</h2>
+
+        </div>
+
+
+        <div class="toolkit-grid">
+
+
+            <!-- PHOTOSHOP -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-ps">
+                    Ps
+                </span>
+
+                <p>Photoshop</p>
+
+            </div>
+
+
+            <!-- LIGHTROOM -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-lr">
+                    Lr
+                </span>
+
+                <p>Lightroom</p>
+
+            </div>
+
+
+            <!-- ILLUSTRATOR -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-ai">
+                    Ai
+                </span>
+
+                <p>Illustrator</p>
+
+            </div>
+
+
+            <!-- ADOBE XD -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-xd">
+                    Xd
+                </span>
+
+                <p>Adobe XD</p>
+
+            </div>
+
+
+            <!-- PREMIERE PRO -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-pr">
+                    Pr
+                </span>
+
+                <p>Premiere Pro</p>
+
+            </div>
+
+
+            <!-- CAPCUT -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-capcut">
+                    ✂
+                </span>
+
+                <p>CapCut</p>
+
+            </div>
+
+
+            <!-- INDESIGN -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-id">
+                    Id
+                </span>
+
+                <p>InDesign</p>
+
+            </div>
+
+
+            <!-- VISUAL STUDIO CODE -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-vscode">
+                    &lt;/&gt;
+                </span>
+
+                <p>VS Code</p>
+
+            </div>
+
+
+            <!-- HTML -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-html">
+                    5
+                </span>
+
+                <p>HTML</p>
+
+            </div>
+
+
+            <!-- PYTHON -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-python">
+                    Py
+                </span>
+
+                <p>Python</p>
+
+            </div>
+
+        </div>
+
+    </div></div>
+</div>
+<div class="mm-about-chapters mm-about-glass">
+<details class="mm-about-details mm-story-details" id="read-my-story">
+  <summary><span><small>01 / <span>My story</span></small><strong>Read my story</strong></span><span aria-hidden="true" class="mm-chapter-indicator"></span></summary>
+  <div class="mm-story-body"><section class="about-story-section story-carousel"
+         id="about-story" aria-labelledby="story-section-label" aria-roledescription="carousel">
+
+    <div class="story-carousel-toolbar">
+        <p class="editorial-eyebrow" id="story-section-label">02 / THE STORY</p>
+        <div class="story-carousel-controls" role="group" aria-label="Story slides">
+            <button class="story-carousel-arrow" type="button" data-story-prev aria-label="Previous slide: cover" title="Back to cover" aria-controls="about-story-track" disabled><span aria-hidden="true">←</span></button>
+            <span class="story-carousel-count" data-story-count aria-live="polite" aria-atomic="true">1 / 2</span>
+            <button class="story-carousel-arrow" type="button" data-story-next aria-label="Next slide: read my story" title="Read my story" aria-controls="about-story-track"><span aria-hidden="true">→</span></button>
+        </div>
+    </div>
+
+    <div class="story-carousel-track" id="about-story-track" tabindex="0" aria-label="Swipe or use the arrow keys to explore the story">
+        <div class="story-carousel-slide story-carousel-cover" role="group" aria-roledescription="slide" aria-label="1 of 2: The Art of Seeing Differently">
+            <div class="about-story-collage">
+                <div class="collage-frame">
+                    <img src="images/Monse_montes6.jpg" alt="Black-and-white portrait of Monse holding her camera" loading="lazy" draggable="false">
+                </div>
+                <div class="collage-graphic">
+                    <span>THE</span>
+                    <strong>ART OF<br>SEEING</strong>
+                    <span>DIFFERENTLY.</span>
+                </div>
+                <div class="collage-outline" aria-hidden="true"></div>
+            </div>
+            <p class="story-carousel-swipe-hint">SWIPE TO READ MY STORY <span aria-hidden="true">→</span></p>
+        </div>
+
+        <div class="story-carousel-slide story-carousel-copy" role="group" aria-roledescription="slide" aria-label="2 of 2: My creative journey">
+            <div class="about-story-heading">
+                <div class="story-carousel-title">
+                    <h2>
+                        ART IS MORE<br>
+                        THAN WHAT<br>
+                        <em>YOU SEE.</em>
+                    </h2>
+                    <div class="about-story-divider"></div>
+                </div>
+                <div class="story-carousel-prose">
+                <p>
+                    My creative journey has been shaped
+                    by a fascination with how visuals
+                    communicate stories, emotions,
+                    and identities.
+                </p>
+
+                <p>
+                    Through photography, videography,
+                    and design, I've developed a
+                    multidisciplinary approach to
+                    creating work that feels both
+                    intentional and expressive.
+                </p>
+
+                <p>
+                    As a graphic design student with
+                    a focus on web design, I continue
+                    exploring how different creative
+                    disciplines can work together
+                    to build something meaningful.
+                </p>
+
+                <a href="#portfolio-collection"
+                   class="about-editorial-button">
+
+                    EXPLORE MY WORK ↗
+
+                </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ==========================================
+     SECTION 04 | MONSES.FILES ARCHIVE
+     ========================================== -->
+
+    <div class="about-hero-right">
+
+        <h2>BORN TO CREATE</h2>
+
+        <p>
+            I have always believed that humans
+            are far too complex to be defined
+            by one thing. I am a photographer,
+            filmmaker, graphic designer,
+            writer, and musician. But above
+            all, I am a creator.
+        </p>
+
+        <p>
+            My creativity extends beyond the camera.
+            I work with Adobe Photoshop, Lightroom,
+            Illustrator, Adobe XD, Premiere Pro,
+            InDesign, and CapCut to develop and
+            bring visual ideas to life. I also have
+            experience using Visual Studio Code,
+            HTML, and Python, allowing me to explore
+            the intersection of design, technology,
+            and storytelling.
+        </p>
+
+        <p>
+            Somewhere along the way, I
+            discovered the art of noticing.
+            The beauty in ordinary moments,
+            the emotions that go unspoken,
+            and the stories waiting to
+            be told.
+        </p>
+
+        <p class="about-personal-quote">
+
+            "I genuinely believe my purpose
+            is to create."
+
+        </p>
+
+    </div>
+
+
+<section class="about-philosophy-band">
+<div class="mobile-story-track" aria-label="Personal story chapters" tabindex="0">
+
+
+    <!-- MY ROOTS -->
+
+    <div class="philosophy-item">
+
+        <span>01 / MY ROOTS</span>
+
+        <h3>
+            CALIFORNIA<br>
+            TO TEXAS.
+        </h3>
+
+        <p>
+            Originally from California,
+            I now reside in Texas.
+            Both places are part of my story,
+            and the experiences I've gathered
+            along the way continue to shape
+            the way I see the world.
+        </p>
+
+    </div>
+
+
+    <!-- DISCOVERING PHOTOGRAPHY -->
+
+    <div class="philosophy-item">
+
+        <span>02 / 2012</span>
+
+        <h3>
+            THROUGH<br>
+            THE LENS.
+        </h3>
+
+        <p>
+            I began taking photographs
+            in church in 2012, when I was
+            just seven years old. What
+            started as something so simple
+            became another way for me to
+            express myself and notice
+            the beauty in the moments
+            happening around me.
+        </p>
+
+    </div>
+
+
+    <!-- ==========================================
+         INTERACTIVE POLAROID COLLAGE
+         ========================================== -->
+
+    </div><div class="mobile-story-controls" aria-label="Story navigation"><button type="button" data-story="0" aria-label="My roots" aria-current="true">01</button><span>SWIPE TO EXPLORE</span><button type="button" data-story="1" aria-label="Through the lens">02 →</button></div>
+<div class="about-polaroid-collage">
+
+        <button class="monse-photo-stack"
+                id="monse-photo-stack"
+                type="button"
+                aria-label="Spread the four Polaroid photographs"
+                aria-pressed="false">
+
+
+            <!-- POLAROID 01 -->
+
+            <span class="monse-photo monse-photo-1">
+
+                <img src="images/poloroid1.png"
+                     alt="Behind the scenes photography"
+                     loading="lazy">
+
+            </span>
+
+
+            <!-- POLAROID 02 -->
+
+            <span class="monse-photo monse-photo-2">
+
+                <img src="images/poloroid2.png"
+                     alt="Camera and creative work"
+                     loading="lazy">
+
+            </span>
+
+
+            <!-- POLAROID 03 -->
+
+            <span class="monse-photo monse-photo-3">
+
+                <img src="images/poloroid3.png"
+                     alt="Black and white portrait"
+                     loading="lazy">
+
+            </span>
+
+
+            <!-- POLAROID 04 -->
+
+            <span class="monse-photo monse-photo-4">
+
+                <img src="images/poloroid4.png"
+                     alt="Personal lifestyle photograph"
+                     loading="lazy">
+
+            </span>
+
+        </button>
+
+        <p class="monse-stack-caption">
+
+            CLICK TO SPREAD THE PHOTOGRAPHS ↗
+
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- ==========================================
+     SECTION 03 | MY STORY
+     ========================================== -->
+
+<div class="experience-signature"
+     id="animated-signature">
+
+    <img src="images/signiature.png"
+         alt="Personal signature"
+         class="signature-image">
+
+</div>
+
+
+</div>
+</details>
+<details class="mm-about-details mm-scenes-details" id="behind-the-scenes">
+  <summary><span><small>02 / <span>The creative process</span></small><strong>Behind the scenes</strong></span><span aria-hidden="true" class="mm-chapter-indicator"></span></summary>
+  <div class="mm-scenes-body"><section id="mm-files"
+         class="mm-files">
+
+    <div class="mm-files-pin">
+
+
+        <!-- ARCHIVE HEADER -->
+
+        <header class="mm-files-meta">
+
+            <span>
+                03 / MONSE MEDIA ARCHIVE
+            </span>
+
+            <span class="mm-files-meta-right">
+                VISUAL FILES — VOL. 01
+            </span>
+
+        </header>
+
+
+        <!-- MAIN ARCHIVE ANIMATION SCENE -->
+
+        <div class="mm-files-scene">
+
+            <div class="mm-files-caption">
+
+                <span>PERSONAL ARCHIVE / 01—10</span>
+
+                <button type="button" class="mm-archive-open" data-archive-open aria-haspopup="dialog" aria-controls="mm-archive-viewer">Open folder <span aria-hidden="true">↗</span></button>
+                <button type="button" class="mm-archive-tour" data-archive-tour>Start scroll tour</button>
+                <span data-archive-hint>Or scroll for the animated tour</span>
+
+            </div>
+
+
+            <!-- ==========================================
+                 UPRIGHT MANILA FOLDER
+                 ========================================== -->
+
+            <div class="mm-upright-folder">
+
+                <div class="mm-folder-tab"></div>
+
+                <div class="mm-folder-back"></div>
+
+                <div class="mm-folder-inner-sheet sheet-b"></div>
+
+                <div class="mm-folder-inner-sheet sheet-a">
+
+                    <span>STUDIO NOTEBOOK</span>
+
+                    <strong>10 / 10</strong>
+
+                    <small>CREATIVE WORK • MM</small>
+
+                </div>
+
+
+                <!-- OPENING FOLDER COVER -->
+
+                <div class="mm-folder-opening-leaf">
+
+                    <div class="mm-folder-front-cover">
+
+                        <span class="mm-folder-cover-id">
+
+                            FILE Nº 001
+
+                            <span>↗</span>
+
+                        </span>
+
+                        <strong class="mm-folder-cover-name">
+
+                            monses<span>.</span><br>
+                            files
+
+                        </strong>
+
+                        <span class="mm-folder-cover-rule"></span>
+
+                        <span class="mm-folder-cover-foot">
+
+                            IMAGES / IDEAS / MOMENTS<br>
+                            PROPERTY OF MONSE MEDIA
+
+                        </span>
+
+                    </div>
+
+                    <div class="mm-folder-back-of-cover"></div>
+
+                </div>
+
+                <div class="mm-folder-spine"></div>
+                <button type="button" class="mm-archive-hit" data-archive-open aria-label="Open the Monse Media photo archive" aria-haspopup="dialog" aria-controls="mm-archive-viewer"></button>
+
+            </div>
+
+
+            <!-- ==========================================
+                 TEN ARCHIVE PHOTOGRAPHS
+                 ========================================== -->
+
+            <div class="mm-files-gallery">
+
+
+                <!-- PICTURE 01 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:-7deg">
+
+                    <img src="images/IMG_2683.jpeg"
+                         alt="Portfolio picture 1"
+                         loading="lazy">
+
+                    <span>01 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 02 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:5deg">
+
+                    <img src="images/portfolio-27.jpg"
+                         alt="Portfolio picture 2"
+                         loading="lazy">
+
+                    <span>02 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 03 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:-4deg">
+
+                    <img src="images/A824AC83-B7B8-41C6-8FC8-0B4514EED495.JPG"
+                         alt="Portfolio picture 3"
+                         loading="lazy">
+
+                    <span>03 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 04 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:6deg">
+
+                    <img src="images/_DSC3503-Edit.JPG"
+                         alt="Portfolio picture 4"
+                         loading="lazy">
+
+                    <span>04 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 05 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:-5deg">
+
+                    <img src="images/IMG_1048.jpg"
+                         alt="Portfolio picture 5"
+                         loading="lazy">
+
+                    <span>05 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 06 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:3deg">
+
+                    <img src="images/meeeeeeefinal.jpg"
+                         alt="Portfolio picture 6"
+                         loading="lazy">
+
+                    <span>06 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 07 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:-6deg">
+
+                    <img src="images/flowers.jpg"
+                         alt="Portfolio picture 7"
+                         loading="lazy">
+
+                    <span>07 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 08 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:5deg">
+
+                    <img src="images/Monse_montes6.jpg"
+                         alt="Portfolio picture 8"
+                         loading="lazy">
+
+                    <span>08 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 09 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:-3deg">
+
+                    <img src="images/IMG_1842.jpeg"
+                         alt="Portfolio picture 9"
+                         loading="lazy">
+
+                    <span>09 / 10</span>
+
+                </button>
+
+
+                <!-- PICTURE 10 -->
+
+                <button type="button"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
+                        style="--photo-rotate:6deg">
+
+                    <img src="images/DSC00993-Edit-2.jpg"
+                         alt="Portfolio picture 10"
+                         loading="lazy">
+
+                    <span>10 / 10</span>
+
+                </button>
+
+            </div>
+
+
+            <!-- ==========================================
+                 ANATOMY OF A MARK
+                 THREE M'S. ONE IDENTITY.
+                 ========================================== -->
+
+            <div class="mm-mark-story"
+                 aria-label="Anatomy of the Monse Media logo">
+
+                <div class="mm-mark-story-copy">
+
+                    <p class="mm-mark-eyebrow">
+
+                        04 / ANATOMY OF A MARK
+
+                    </p>
+
+                    <h2>
+
+                        THREE M'S.<br>
+                        <em>ONE IDENTITY.</em>
+
+                    </h2>
+
+                    <p class="mm-mark-description">
+
+                        Three curved forms, drawn together into one symbol.
+                        Each layer has its own shape, but the identity takes
+                        form where they meet.
+
+                    </p>
+
+
+                    <!-- LOGO ANNOTATIONS -->
+
+                    <div class="mm-mark-annotations"
+                         aria-hidden="true">
+
+                        <div>
+
+                            <span>01</span>
+                            THE FIRST FORM
+
+                        </div>
+
+                        <div>
+
+                            <span>02</span>
+                            THE CONNECTING FORM
+
+                        </div>
+
+                        <div>
+
+                            <span>03</span>
+                            THE FINAL FORM
+
+                        </div>
+
+                    </div>
+
+                    <p class="mm-mark-footnote">
+
+                        NOT THREE SEPARATE LOGOS.
+                        ONE INTERLOCKING DESIGN.
+
+                    </p>
+
+                </div>
+
+
+                <!-- THREE-LAYER LOGO VISUAL -->
+
+                <div class="mm-mark-visual"
+                     aria-hidden="true">
+
+                    <div class="mm-mark-graph"></div>
+
+                    <div class="mm-mark-ring"></div>
+
+
+                    <!-- FIRST M -->
+
+                    <div class="mm-mark-piece mm-mark-piece-1">
+
+                        <img src="images/monse-m-1.png"
+                             alt="">
+
+                    </div>
+
+
+                    <!-- SECOND M -->
+
+                    <div class="mm-mark-piece mm-mark-piece-2">
+
+                        <img src="images/monse-m-2.png"
+                             alt="">
+
+                    </div>
+
+
+                    <!-- THIRD M -->
+
+                    <div class="mm-mark-piece mm-mark-piece-3">
+
+                        <img src="images/monse-m-3.png"
+                             alt="">
+
+                    </div>
+
+
+                    <!-- LOGO COMPONENT NUMBERS -->
+
+                    <div class="mm-mark-index mm-mark-index-1">
+
+                        01
+
+                    </div>
+
+                    <div class="mm-mark-index mm-mark-index-2">
+
+                        02
+
+                    </div>
+
+                    <div class="mm-mark-index mm-mark-index-3">
+
+                        03
+
+                    </div>
+
+                </div>
+
+
+                <!-- LOGO ANIMATION TIMELINE -->
+
+                <p class="mm-mark-timeline">
+
+                    DECONSTRUCT
+                    <span> / </span>
+                    STUDY
+                    <span> / </span>
+                    RECONSTRUCT
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <section id="mm-archive-tray" class="mm-archive-tray" aria-labelledby="mm-archive-tray-title" hidden>
+            <header class="mm-archive-tray-head">
+                <h3 id="mm-archive-tray-title">Pick a print</h3>
+                <p>Swipe through the stack. Tap a print to see it full-size.</p>
+            </header>
+            <div class="mm-archive-tray-track" data-tray-track aria-label="Archive prints"></div>
+            <div class="mm-archive-tray-controls">
+                <button type="button" data-tray-prev aria-label="Previous print">←</button>
+                <span data-tray-count role="status" aria-atomic="true"></span>
+                <button type="button" data-tray-next aria-label="Next print">→</button>
+            </div>
+        </section>
+
+        <!-- ARCHIVE PROGRESS INDICATOR -->
+
+        <footer class="mm-files-footer">
+
+            <span class="mm-files-progress-label">
+
+                01 <i>/</i> 10
+
+            </span>
+
+            <div class="mm-files-progress-track">
+
+                <div class="mm-files-progress-bar"></div>
+
+            </div>
+
+            <button type="button"
+                    class="mm-files-continue">
+
+                SKIP ANIMATION
+
+                <span>↓</span>
+
+            </button>
+
+        </footer>
+
+    </div>
+
+</section>
+
+
+<dialog id="mm-archive-viewer" class="mm-archive-viewer" aria-labelledby="mm-archive-title" aria-describedby="mm-archive-help">
+    <div class="mm-archive-inner">
+        <header class="mm-archive-viewer-head">
+            <div><p>MONSE MEDIA / VOL. 01</p><h2 id="mm-archive-title">Personal archive</h2></div>
+            <button type="button" class="mm-archive-close" data-archive-close autofocus>Close <span aria-hidden="true">×</span></button>
+        </header>
+        <div class="mm-archive-print" data-archive-print>
+            <img data-archive-image alt="" draggable="false">
+            <p data-archive-error hidden>That print couldn’t load. You can still browse the other photos.</p>
+        </div>
+        <footer class="mm-archive-viewer-footer">
+            <nav aria-label="Archive photos">
+                <button type="button" data-archive-prev aria-label="Previous photo"><span aria-hidden="true">←</span> Previous</button>
+                <span data-archive-count role="status" aria-atomic="true"></span>
+                <button type="button" data-archive-next aria-label="Next photo">Next <span aria-hidden="true">→</span></button>
+            </nav>
+            <p id="mm-archive-help">Swipe or drag the print, or use the arrows.</p>
+        </footer>
+    </div>
+</dialog>
+
+
+</div>
+</details>
+</div>
+
+
 
 
         <!-- ==========================================
@@ -339,7 +1460,10 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
              10 independent project spaces.
              ========================================== -->
 
-        <div class="portfolio-collection-heading"><p>MONSE MEDIA / SELECTED WORK</p><h2>THE COLLECTION.</h2></div>
+        <div class="portfolio-collection-heading mm-editorial-width" id="portfolio-collection">
+          <p class="mm-editorial-kicker"><span aria-hidden="true">03 /</span> <span>The collection</span></p>
+          <h2>More to explore.</h2><p class="mm-collection-help">Tap a project to open it full screen.</p>
+        </div>
         <div class="portfolio-filters"
              role="group"
              aria-label="Portfolio collections">
@@ -419,6 +1543,9 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
                  aria-label="All creative work">
 
         </section>
+        <div class="mm-view-all-wrap mm-editorial-width">
+          <button type="button" class="mm-view-all" aria-controls="my-work" hidden><span>View all work</span> <span aria-hidden="true">→</span></button>
+        </div>
 
 
         <noscript>
@@ -437,28 +1564,25 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
              05 | FINAL CONTACT SECTION
              ========================================== -->
 
-        <section class="portfolio-outro">
-
-            <p>
-
-                YOUR VISION. MY CRAFT.
-
-            </p>
-
-            <h2>
-
-                LET'S MAKE SOMETHING UNFORGETTABLE.
-
-            </h2>
-
-            <a href="contact.html">
-
-                LET'S CREATE ↗
-
-            </a>
-
+        <section class="portfolio-outro mm-editorial-outro">
+          <p class="mm-editorial-kicker"><span aria-hidden="true">04 /</span> <span>Booking</span></p>
+          <h2>Let’s make something.</h2>
+          <a href="contact.html#contact"><span>Let’s book</span> <span aria-hidden="true">→</span></a>
         </section>
 
+    <div class="mm-about-chapters mm-about-glass"><section class="monse-bear-strip monse-ash-strip"
+         aria-label="Studio access">
+
+    <a class="monse-bear-mover monse-ash-mover" href="admin.html" aria-label="Open admin page">
+
+        <span class="monse-ash-frame" aria-hidden="true"><img class="monse-ash-art" src="images/ash-about-walk.webp" alt="" decoding="async" loading="lazy"></span>
+
+    </a>
+
+</section>
+
+
+</div>
     </main>
 
 
@@ -1696,7 +2820,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 <script>
 (()=>{const hero=document.querySelector('.portfolio-hero'),dialog=document.getElementById('portfolio-lightbox'),gallery=document.getElementById('my-work');if(!hero||!dialog||!gallery)return;
 const photos=['images/portfolio-banner.jpg','images/portfolio-01.jpg','images/portfolio-04.jpg','images/portfolio-08.jpg'];let i=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');setInterval(()=>{if(document.hidden||reduce.matches||hero.getBoundingClientRect().bottom<0)return;const src=photos[++i%photos.length];const img=new Image();img.onload=()=>hero.style.setProperty('--featured-image','url("'+src+'")');img.src=src;},6000);
-const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.innerHTML='<button type="button" aria-label="Previous project">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next project">›</button>';dialog.append(nav);const [prev,next]=nav.querySelectorAll('button'),count=nav.querySelector('span');let current=null,pending=null;const links=()=>Array.from(gallery.querySelectorAll('.portfolio-card:not([hidden]) > a[href]:not([aria-disabled="true"])'));gallery.addEventListener('click',e=>{const a=e.target.closest('.portfolio-card > a');if(a){current=a;update();}},true);function update(){const list=links();let n=list.indexOf(current);count.textContent=n>=0?(n+1)+' / '+list.length:'';prev.disabled=n<=0;next.disabled=n<0||n>=list.length-1;}function move(d){const list=links(),target=list[list.indexOf(current)+d];if(!target)return;pending=target;dialog.close();}dialog.addEventListener('close',()=>{if(pending){const target=pending;pending=null;target.click();}});prev.onclick=()=>move(-1);next.onclick=()=>move(1);dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}});let x=0,y=0;dialog.addEventListener('touchstart',e=>{x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;},{passive:true});dialog.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);},{passive:true});
+const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.innerHTML='<button type="button" aria-label="Previous project">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next project">›</button>';dialog.append(nav);const [prev,next]=nav.querySelectorAll('button'),count=nav.querySelector('span');let current=null,pending=null;const links=()=>Array.from(gallery.querySelectorAll('.portfolio-card:not([hidden]):not(.mm-preview-overflow) > a[href]:not([aria-disabled="true"])'));gallery.addEventListener('click',e=>{const a=e.target.closest('.portfolio-card > a');if(a){current=a;update();}},true);function update(){const list=links();let n=list.indexOf(current);count.textContent=n>=0?(n+1)+' / '+list.length:'';prev.disabled=n<=0;next.disabled=n<0||n>=list.length-1;}function move(d){const list=links(),target=list[list.indexOf(current)+d];if(!target)return;pending=target;dialog.close();}dialog.addEventListener('close',()=>{if(pending){const target=pending;pending=null;target.click();}});prev.onclick=()=>move(-1);next.onclick=()=>move(1);dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}});let x=0,y=0;dialog.addEventListener('touchstart',e=>{x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;},{passive:true});dialog.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);},{passive:true});
 })();
 </script>
 <script>
