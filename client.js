@@ -611,7 +611,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         project = result.project;
-        if(result.storageRecovery){const host=document.getElementById("gallery");if(host&&!document.getElementById("clientFileRecoveryNotice")){const notice=document.createElement("p");notice.id="clientFileRecoveryNotice";notice.className="muted";notice.textContent="Private gallery files are being restored. Contact Monse for access.";host.before(notice);}}
+        if(result.storageRecovery){const host=document.getElementById("gallery");if(host&&!document.getElementById("clientFileRecoveryNotice")){const notice=document.createElement("p");notice.id="clientFileRecoveryNotice";notice.className="muted";notice.textContent="Downloads aren’t available here. Your service details and any shared agreement are separate.";host.before(notice);}}
         if(accountMode)void window.MonseWorkflow?.client(project);
 
         const status = project.status || "pending";
