@@ -13,11 +13,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <style>
-        #pearl-boot-skip{display:none}
+        #pearl-boot-skip,#pearl-boot-sparks{display:none}
         html.pearl-intro-boot,html.pearl-intro-boot body{background:#000!important;color-scheme:dark}
-        html.pearl-intro-boot body>:not(#pearl-boot-skip),html.pearl-intro-boot body>:not(#pearl-boot-skip) *{visibility:hidden!important;pointer-events:none!important}
+        html.pearl-intro-boot body>:not(#pearl-boot-skip):not(#pearl-boot-sparks),html.pearl-intro-boot body>:not(#pearl-boot-skip):not(#pearl-boot-sparks) *{visibility:hidden!important;pointer-events:none!important}
         html.pearl-intro-boot #pearl-boot-skip{display:block;visibility:visible!important;position:fixed;z-index:100001;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:44px;min-height:44px;padding:10px 17px;color:#f3f3f5;background:#0b0d16;border:1px solid #7f869a;border-radius:999px;font:600 .7rem system-ui,sans-serif;letter-spacing:.11em;cursor:pointer}
         html.pearl-intro-boot #pearl-boot-skip:focus-visible{outline:2px solid #f3f3f5;outline-offset:4px}
+        html.pearl-intro-boot #pearl-boot-sparks{position:fixed;inset:0;display:grid;place-items:center;background:#000;pointer-events:none;visibility:visible!important;z-index:100000}
+        html.pearl-intro-boot #pearl-boot-sparks svg{width:min(74vw,400px);height:auto;overflow:visible;animation:pearl-particles-breathe 1.9s ease-in-out infinite alternate}
+        @keyframes pearl-particles-breathe{from{transform:translateY(-2.4vh) rotate(-5deg) scale(.83);opacity:.76}to{transform:translateY(-2.4vh) rotate(9deg) scale(1.06);opacity:.98}}
+
     </style>
     <script>
     (() => {
@@ -25,11 +29,16 @@
       if(nav==="back_forward"||location.hash||document.hidden||navigator.connection?.saveData||
          matchMedia("(prefers-reduced-motion: reduce)").matches||!("inert" in HTMLElement.prototype))return;
       const node=document.documentElement,theme=document.createElement("meta");
-      const state={active:true,cancelled:false,finish};
+      const controller=new AbortController();
+      const state={active:true,cancelled:false,finish,frames:null};
+      if(matchMedia("(max-width: 640px) and (orientation: portrait)").matches){
+        state.frames=fetch("images/monse-pearl-mobile-frames.bin?v=1",{signal:controller.signal})
+          .then(r=>r.ok?r.blob():null).catch(()=>null);
+      }
       window.monsePearlBoot=state;
       theme.name="theme-color";theme.content="#000000";document.head.prepend(theme);
       node.classList.add("pearl-intro-boot");
-      const timeout=setTimeout(()=>finish(false),4400);
+      const timeout=setTimeout(()=>finish(false),3400);
       function dismiss(e){if(e.target?.id==="pearl-boot-skip"||e.key==="Escape")finish(false);}
       document.addEventListener("click",dismiss,true);document.addEventListener("keydown",dismiss,true);
       addEventListener("pagehide",abort,{once:true});
@@ -39,7 +48,7 @@
         state.active=false;state.cancelled=!ready;clearTimeout(timeout);theme.remove();
         node.classList.remove("pearl-intro-boot");removeEventListener("pagehide",abort);
         document.removeEventListener("click",dismiss,true);document.removeEventListener("keydown",dismiss,true);
-        if(!ready)dispatchEvent(new Event("monse-pearl-boot-cancel"));
+        if(!ready){controller.abort();dispatchEvent(new Event("monse-pearl-boot-cancel"));}
       }
     })();
     </script>
@@ -247,11 +256,12 @@
 }
 </style>
 <style>.home-page .hero .pi-replay{position:absolute;right:5%;bottom:65px;z-index:6;color:white;background:#09090980;margin:0}</style>
-<link rel="stylesheet" href="homepage-pearl-intro.css?v=6">
+<link rel="stylesheet" href="homepage-pearl-intro.css?v=7">
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 </head>
 
 <body class="home-page">
+<div id="pearl-boot-sparks" aria-hidden="true"><svg viewBox="0 0 300 192" focusable="false" aria-hidden="true"><defs><radialGradient id="pearlSeedGlow"><stop stop-color="#24366a" stop-opacity=".58"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="150" cy="94" rx="123" ry="58" fill="url(#pearlSeedGlow)"/><circle cx="214.3" cy="76.5" r="0.48" fill="#acc8ff" opacity="0.90"/><circle cx="209.1" cy="78.6" r="0.72" fill="#e9f3ff" opacity="0.26"/><circle cx="85.3" cy="66.6" r="0.70" fill="#7e9acf" opacity="0.79"/><circle cx="65.8" cy="65.0" r="1.32" fill="#acc8ff" opacity="0.49"/><circle cx="66.5" cy="85.2" r="0.88" fill="#e9f3ff" opacity="0.63"/><circle cx="89.4" cy="103.6" r="0.81" fill="#7e9acf" opacity="0.36"/><circle cx="81.2" cy="69.4" r="1.18" fill="#acc8ff" opacity="0.83"/><circle cx="229.9" cy="96.2" r="1.32" fill="#e9f3ff" opacity="0.80"/><circle cx="79.9" cy="128.0" r="0.89" fill="#7e9acf" opacity="0.54"/><circle cx="183.0" cy="46.3" r="0.62" fill="#acc8ff" opacity="0.51"/><circle cx="149.0" cy="76.1" r="1.05" fill="#e9f3ff" opacity="0.85"/><circle cx="178.6" cy="81.0" r="0.88" fill="#7e9acf" opacity="0.90"/><circle cx="201.2" cy="114.4" r="0.80" fill="#acc8ff" opacity="0.34"/><circle cx="139.9" cy="74.7" r="0.89" fill="#e9f3ff" opacity="0.46"/><circle cx="90.6" cy="62.7" r="1.29" fill="#7e9acf" opacity="0.52"/><circle cx="220.9" cy="95.2" r="0.42" fill="#acc8ff" opacity="0.74"/><circle cx="144.6" cy="77.0" r="0.61" fill="#e9f3ff" opacity="0.52"/><circle cx="90.0" cy="83.9" r="0.98" fill="#7e9acf" opacity="0.71"/><circle cx="126.9" cy="84.3" r="0.87" fill="#acc8ff" opacity="0.42"/><circle cx="95.8" cy="71.7" r="0.88" fill="#e9f3ff" opacity="0.54"/><circle cx="80.2" cy="64.3" r="0.46" fill="#7e9acf" opacity="0.38"/><circle cx="146.5" cy="143.8" r="0.48" fill="#acc8ff" opacity="0.61"/><circle cx="137.9" cy="83.8" r="0.44" fill="#e9f3ff" opacity="0.37"/><circle cx="170.0" cy="119.4" r="0.41" fill="#7e9acf" opacity="0.31"/><circle cx="224.1" cy="98.4" r="1.02" fill="#acc8ff" opacity="0.70"/><circle cx="73.5" cy="68.9" r="0.93" fill="#e9f3ff" opacity="0.43"/><circle cx="199.2" cy="48.5" r="0.98" fill="#7e9acf" opacity="0.49"/><circle cx="208.8" cy="82.7" r="1.05" fill="#acc8ff" opacity="0.86"/><circle cx="74.3" cy="124.6" r="0.82" fill="#e9f3ff" opacity="0.89"/><circle cx="119.5" cy="102.4" r="0.90" fill="#7e9acf" opacity="0.51"/><circle cx="97.9" cy="107.9" r="1.00" fill="#acc8ff" opacity="0.36"/><circle cx="119.9" cy="104.0" r="1.16" fill="#e9f3ff" opacity="0.58"/><circle cx="209.6" cy="59.4" r="1.19" fill="#7e9acf" opacity="0.47"/><circle cx="87.6" cy="103.4" r="0.97" fill="#acc8ff" opacity="0.62"/><circle cx="160.1" cy="73.6" r="0.54" fill="#e9f3ff" opacity="0.87"/><circle cx="241.1" cy="100.1" r="0.93" fill="#7e9acf" opacity="0.68"/><circle cx="101.2" cy="64.5" r="1.00" fill="#acc8ff" opacity="0.30"/><circle cx="193.9" cy="79.1" r="0.92" fill="#e9f3ff" opacity="0.29"/><circle cx="149.1" cy="101.2" r="0.93" fill="#7e9acf" opacity="0.49"/><circle cx="106.5" cy="74.0" r="0.88" fill="#acc8ff" opacity="0.30"/><circle cx="123.8" cy="55.2" r="0.74" fill="#e9f3ff" opacity="0.35"/><circle cx="148.9" cy="139.7" r="1.30" fill="#7e9acf" opacity="0.41"/><circle cx="217.8" cy="56.1" r="0.93" fill="#acc8ff" opacity="0.31"/><circle cx="115.8" cy="131.9" r="0.45" fill="#e9f3ff" opacity="0.28"/><circle cx="110.2" cy="68.9" r="1.23" fill="#7e9acf" opacity="0.48"/><circle cx="117.9" cy="124.6" r="0.41" fill="#acc8ff" opacity="0.36"/><circle cx="100.7" cy="106.3" r="0.40" fill="#e9f3ff" opacity="0.45"/><circle cx="136.7" cy="55.5" r="0.73" fill="#7e9acf" opacity="0.89"/><circle cx="90.0" cy="132.2" r="1.01" fill="#acc8ff" opacity="0.73"/><circle cx="190.4" cy="91.8" r="1.34" fill="#e9f3ff" opacity="0.35"/><circle cx="170.9" cy="86.0" r="0.94" fill="#7e9acf" opacity="0.88"/><circle cx="149.3" cy="109.0" r="0.88" fill="#acc8ff" opacity="0.54"/><circle cx="156.3" cy="66.4" r="0.57" fill="#e9f3ff" opacity="0.69"/><circle cx="71.4" cy="94.6" r="1.05" fill="#7e9acf" opacity="0.91"/><circle cx="168.2" cy="129.9" r="1.29" fill="#acc8ff" opacity="0.68"/><circle cx="215.3" cy="76.7" r="1.06" fill="#e9f3ff" opacity="0.69"/><circle cx="132.6" cy="63.0" r="0.98" fill="#7e9acf" opacity="0.51"/><circle cx="190.5" cy="93.6" r="0.68" fill="#acc8ff" opacity="0.82"/><circle cx="95.8" cy="68.2" r="0.67" fill="#e9f3ff" opacity="0.86"/><circle cx="94.4" cy="78.9" r="0.52" fill="#7e9acf" opacity="0.36"/><circle cx="233.1" cy="60.2" r="0.67" fill="#acc8ff" opacity="0.43"/><circle cx="189.6" cy="118.5" r="0.43" fill="#e9f3ff" opacity="0.49"/><circle cx="97.7" cy="105.5" r="1.16" fill="#7e9acf" opacity="0.88"/><circle cx="168.6" cy="50.8" r="0.96" fill="#acc8ff" opacity="0.38"/><circle cx="103.5" cy="92.0" r="1.07" fill="#e9f3ff" opacity="0.47"/><circle cx="256.2" cy="96.3" r="1.24" fill="#7e9acf" opacity="0.53"/><circle cx="65.8" cy="120.1" r="0.56" fill="#acc8ff" opacity="0.57"/><circle cx="132.3" cy="119.7" r="0.77" fill="#e9f3ff" opacity="0.34"/><circle cx="169.1" cy="78.5" r="1.00" fill="#7e9acf" opacity="0.69"/><circle cx="162.7" cy="56.4" r="0.46" fill="#acc8ff" opacity="0.75"/><circle cx="124.2" cy="85.9" r="0.42" fill="#e9f3ff" opacity="0.39"/><circle cx="235.8" cy="116.9" r="1.21" fill="#7e9acf" opacity="0.80"/><circle cx="59.9" cy="109.0" r="0.40" fill="#acc8ff" opacity="0.45"/><circle cx="134.0" cy="104.2" r="1.24" fill="#e9f3ff" opacity="0.58"/><circle cx="155.2" cy="108.8" r="0.62" fill="#7e9acf" opacity="0.38"/><circle cx="159.6" cy="83.4" r="1.06" fill="#acc8ff" opacity="0.52"/><circle cx="145.4" cy="72.6" r="0.62" fill="#e9f3ff" opacity="0.77"/><circle cx="225.5" cy="84.7" r="0.86" fill="#7e9acf" opacity="0.79"/><circle cx="184.1" cy="137.1" r="1.17" fill="#acc8ff" opacity="0.43"/><circle cx="184.0" cy="71.6" r="0.44" fill="#e9f3ff" opacity="0.85"/><circle cx="206.0" cy="119.8" r="0.95" fill="#7e9acf" opacity="0.28"/><circle cx="122.7" cy="136.3" r="1.31" fill="#acc8ff" opacity="0.50"/><circle cx="255.5" cy="81.5" r="0.59" fill="#e9f3ff" opacity="0.43"/><circle cx="91.9" cy="76.3" r="0.72" fill="#7e9acf" opacity="0.78"/><circle cx="235.9" cy="65.6" r="0.63" fill="#acc8ff" opacity="0.66"/><circle cx="241.6" cy="93.0" r="1.04" fill="#e9f3ff" opacity="0.62"/><circle cx="188.5" cy="50.8" r="1.15" fill="#7e9acf" opacity="0.49"/><circle cx="192.8" cy="53.3" r="0.70" fill="#acc8ff" opacity="0.62"/><circle cx="255.7" cy="96.6" r="0.66" fill="#e9f3ff" opacity="0.33"/><circle cx="67.4" cy="68.2" r="0.95" fill="#7e9acf" opacity="0.29"/><circle cx="180.6" cy="99.6" r="1.14" fill="#acc8ff" opacity="0.73"/><circle cx="175.5" cy="45.6" r="0.52" fill="#e9f3ff" opacity="0.71"/><circle cx="194.5" cy="125.3" r="0.44" fill="#7e9acf" opacity="0.28"/><circle cx="56.9" cy="110.5" r="1.11" fill="#acc8ff" opacity="0.65"/><circle cx="208.4" cy="96.7" r="1.21" fill="#e9f3ff" opacity="0.77"/><circle cx="181.0" cy="59.6" r="1.08" fill="#7e9acf" opacity="0.39"/><circle cx="102.8" cy="127.0" r="1.00" fill="#acc8ff" opacity="0.35"/><circle cx="38.2" cy="90.9" r="1.03" fill="#e9f3ff" opacity="0.74"/><circle cx="201.8" cy="86.3" r="1.19" fill="#7e9acf" opacity="0.63"/><circle cx="54.1" cy="73.5" r="0.94" fill="#acc8ff" opacity="0.55"/><circle cx="149.4" cy="143.3" r="0.58" fill="#e9f3ff" opacity="0.76"/><circle cx="73.9" cy="92.3" r="0.44" fill="#7e9acf" opacity="0.35"/></svg></div>
 <button type="button" id="pearl-boot-skip">SKIP INTRO</button>
 <div id="monse-logo-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><video muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video><canvas aria-hidden="true"></canvas><button type="button">SKIP INTRO</button></div>
 
@@ -748,6 +758,6 @@ skip.addEventListener('click',close);replay.addEventListener('click',start);docu
 try{if(!location.hash&&!reduce.matches&&!sessionStorage.getItem('monse-home-intro-seen')){sessionStorage.setItem('monse-home-intro-seen','1');start();}}catch{}
 })();
 </script>
-<script src="homepage-pearl-intro.js?v=6" defer></script>
+<script src="homepage-pearl-intro.js?v=7" defer></script>
 </body>
 </html>

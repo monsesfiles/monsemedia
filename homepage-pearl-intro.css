@@ -24,3 +24,4 @@ html.pearl-has-intro:not(.pearl-intro-opening) #monse-logo-intro{background:#000
 #monse-logo-intro.pearl-image-playback canvas{display:none}
 #monse-logo-intro.pearl-image-playback{touch-action:none;overscroll-behavior:none}
 #monse-logo-intro.pearl-image-playback .pearl-intro-fallback{object-position:50% 48%;transform:translateZ(0)}
+#monse-logo-intro.pearl-storyboard-playback{touch-action:none;overscroll-behavior:none}

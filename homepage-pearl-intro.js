@@ -12,7 +12,7 @@
   const packed=document.createElement("canvas"),layer=document.createElement("canvas");
   const scratch=packed.getContext("2d",{willReadFrequently:true}),color=layer.getContext("2d");
   if(!onscreen||!scratch||!color){boot?.finish(false);return;}
-  const key="mm-pearl-live-intro-v6";
+  const key="mm-pearl-live-intro-v7";
   const player=document.createElement("button");
   player.type="button";player.className="pearl-play-intro";player.textContent="Play intro";
   const status=document.createElement("span");
@@ -27,6 +27,7 @@
 
   let run=null,width=1,height=1,w=0,h=0,matte,mediaObject="",mediaPending=null,mediaEpoch=0;
   const imageBytes=new Map();
+  let storyboardBytes=null;
   const smallPortrait=matchMedia("(max-width: 640px) and (orientation: portrait)");
   const root=document.documentElement;
   const littleEndian=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
@@ -44,7 +45,7 @@
     const d=Math.min(devicePixelRatio||1,smallPortrait.matches?2.35:1.65,2050/Math.max(width,height));
     stage.width=Math.round(width*d);stage.height=Math.round(height*d);
     onscreen.setTransform(stage.width/width,0,0,stage.height/height,0,0);
-    if(run?.active){try{paint(run);}catch{finish(run,true);}}
+    if(run?.active){try{if(run.mode==="sprites"){if(run.drawn>=0)drawSprite(run,run.drawn);}else if(run.mode==="video")paint(run);}catch{finish(run,true);}}
   }
   function paint(a){
     const t=video.currentTime;
@@ -103,10 +104,11 @@
   function finish(a,failed=false){
     if(run!==a||!a)return;
     run=null;clearTimeout(a.start);clearTimeout(a.guard);clearTimeout(a.reveal);a.events.abort();
+    if(a.sheets)for(const rec of a.sheets.values())URL.revokeObjectURL(rec.url);
     if(a.videoFrame)video.cancelVideoFrameCallback?.(a.frame);
     else cancelAnimationFrame(a.frame);
     const focusInside=box.contains(document.activeElement);
-    box.hidden=true;box.classList.remove("pearl-image-playback");
+    box.hidden=true;box.classList.remove("pearl-image-playback","pearl-storyboard-playback");
     if(a.still){a.still.removeAttribute("src");a.still.remove();}
     if(a.stillURL)URL.revokeObjectURL(a.stillURL);
     boot?.finish(false);
@@ -132,6 +134,9 @@
       if(a.mode==="video"){
         resize();
         if(!paint(a)||run!==a)return;
+      }else if(a.mode==="sprites"){
+        resize();drawSprite(a,0);a.drawn=0;
+        box.classList.add("pearl-storyboard-playback");
       }else{
         box.classList.add("pearl-image-playback");
       }
@@ -146,6 +151,10 @@
       if(a.mode==="video"){
         a.guard=setTimeout(()=>finish(a),8100);
         next(a);
+      }else if(a.mode==="sprites"){
+        a.cursor=1;a.nextAt=performance.now()+1000/a.story.fps;
+        a.guard=setTimeout(()=>finish(a),12500);
+        a.frame=requestAnimationFrame(now=>spriteStep(a,now));
       }else{
         // The browser composites the animated image and its alpha directly.
         // Only reveal the page when the artwork's traced gap begins opening.
@@ -154,6 +163,95 @@
         a.guard=setTimeout(()=>finish(a),7890);
       }
     }catch{finish(a,true);}
+  }
+  async function parseStoryboard(blob) {
+    if(!blob||blob.size<1024||blob.size>3400000)throw new Error("Intro frames unavailable");
+    const buf=await blob.arrayBuffer(),d=new DataView(buf);
+    if(d.getUint32(0,false)!==0x4d4d4631)throw new Error("Invalid frame header");
+    const [w,h,cols,rows,fps,count,tiles,reveal]=Array.from({length:8},(_,i)=>d.getUint16(4+i*2,true));
+    if(w<100||w>1000||h<100||h>1800||cols!==3||rows!==4||fps!==18||count!==134||tiles!==12||reveal>=count)
+      throw new Error("Invalid intro layout");
+    const parts=[];
+    let pos=20;
+    for(let i=0;i<tiles;i++){
+      const size=d.getUint32(pos,true);pos+=4;
+      if(size<200||pos+size>blob.size)throw new Error("Incomplete intro frame");
+      parts.push(blob.slice(pos,pos+size,"image/webp"));pos+=size;
+    }
+    if(pos!==blob.size)throw new Error("Frame pack mismatch");
+    return {w,h,cols,rows,fps,count,reveal,parts,per:cols*rows};
+  }
+  function loadSheet(a,i){
+    if(run!==a||i>=a.story.parts.length)return null;
+    if(a.sheets.has(i))return a.sheets.get(i);
+    const img=new Image(),rec={img,url:URL.createObjectURL(a.story.parts[i]),ready:false,failed:false};
+    a.sheets.set(i,rec);
+    rec.promise=new Promise(resolve=>{
+      img.onload=()=>{
+        if(img.naturalWidth!==a.story.w*a.story.cols||img.naturalHeight!==a.story.h*a.story.rows){
+          rec.failed=true;resolve(false);return;
+        }
+        rec.ready=true;resolve(true);
+      };
+      img.onerror=()=>{rec.failed=true;resolve(false);};
+      img.src=rec.url;
+    });
+    return rec;
+  }
+  function drawSprite(a,idx){
+    const {w,h,cols,per,reveal}=a.story;
+    const rec=a.sheets.get(Math.floor(idx/per));
+    if(!rec?.ready)return false;
+    const tile=idx%per;
+    const scale=Math.max(width/w,height/h),dw=w*scale,dh=h*scale;
+    onscreen.clearRect(0,0,width,height);
+    onscreen.imageSmoothingQuality="high";
+    onscreen.drawImage(rec.img,(tile%cols)*w,Math.floor(tile/cols)*h,w,h,(width-dw)/2,(height-dh)*.48,dw,dh);
+    root.classList.toggle("pearl-intro-opening",idx>=reveal);
+    box.dataset.introFrame=String(idx);
+    return true;
+  }
+  function spriteStep(a,now){
+    if(run!==a)return;
+    if(now>=a.nextAt){
+      if(a.cursor>=a.story.count){finish(a);return;}
+      const n=Math.floor(a.cursor/a.story.per);
+      const current=loadSheet(a,n);
+      loadSheet(a,n+1);loadSheet(a,n+2);
+      if(current?.failed){finish(a,true);return;}
+      if(drawSprite(a,a.cursor)){
+        a.drawn=a.cursor++;a.waited=0;
+        a.nextAt=Math.max(a.nextAt+1000/a.story.fps,now+17);
+        if(a.cursor===a.story.count)a.nextAt=Math.max(a.nextAt,now+150);
+        for(const [i,rec] of a.sheets)if(i<n){URL.revokeObjectURL(rec.url);a.sheets.delete(i);}
+      }else{
+        a.waited ||= now;
+        if(now-a.waited>1800){finish(a,true);return;}
+      }
+    }
+    a.frame=requestAnimationFrame(t=>spriteStep(a,t));
+  }
+  async function startStoryboard(a){
+    a.mode="sprites";
+    a.portrait=true;a.sheets=new Map();a.drawn=-1;
+    a.start=setTimeout(()=>finish(a,true),a.manual?6300:3100);
+    try{
+      if(!storyboardBytes){
+        let data=await (a.manual?null:boot?.frames);
+        if(!data){
+          const res=await fetch("images/monse-pearl-mobile-frames.bin?v=1",{signal:a.events.signal,credentials:"same-origin"});
+          if(!res.ok)throw new Error("Intro unavailable");
+          data=await res.blob();
+        }
+        storyboardBytes=await parseStoryboard(data);
+      }
+      if(run!==a)return;
+      a.story=storyboardBytes;
+      const first=loadSheet(a,0),second=loadSheet(a,1);
+      loadSheet(a,2);
+      const results=await Promise.all([first.promise,second.promise]);
+      if(run===a){if(results.every(Boolean))show(a);else finish(a,true);}
+    }catch{if(run===a)finish(a,true);}
   }
   function tryAnimation(a){
     if(run!==a||a.triedImage)return;
@@ -231,15 +329,15 @@
     if(run)finish(run);
     const a={manual,active:false,mode:"video",last:-1,events:new AbortController()};
     run=a;
-    // Both layouts use the native alpha animation first; the packed video is only a fallback.
-    tryAnimation(a);
+    if(smallPortrait.matches)startStoryboard(a);
+    else tryAnimation(a);
   }
   skip.addEventListener("click",()=>finish(run));
   addEventListener("monse-pearl-boot-cancel",()=>{if(run&&!run.active&&!run.manual)finish(run);});
   player.addEventListener("click",()=>start(true));
   addEventListener("pointerdown",e=>{if(run&&!run.active&&!run.manual&&e.target?.id!=="pearl-boot-skip"&&!player.contains(e.target))finish(run);},true);
   addEventListener("scroll",()=>{if(run&&!run.active&&!run.manual&&scrollY>180)finish(run);},{passive:true});
-  addEventListener("resize",()=>{if(run?.mode==="image"){if(smallPortrait.matches!==run.portrait)finish(run);return;}resize();},{passive:true});
+  addEventListener("resize",()=>{if(run?.mode==="image"||run?.mode==="sprites"){if(smallPortrait.matches!==run.portrait)finish(run);return;}resize();},{passive:true});
   addEventListener("pagehide",()=>{finish(run);mediaEpoch++;mediaPending=null;if(mediaObject){URL.revokeObjectURL(mediaObject);mediaObject="";}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(run);});
   document.addEventListener("keydown",e=>{
