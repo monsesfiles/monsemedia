@@ -12,6 +12,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <style>
+        #pearl-boot-skip{display:none}
+        html.pearl-intro-boot,html.pearl-intro-boot body{background:#000!important;color-scheme:dark}
+        html.pearl-intro-boot body>:not(#pearl-boot-skip),html.pearl-intro-boot body>:not(#pearl-boot-skip) *{visibility:hidden!important;pointer-events:none!important}
+        html.pearl-intro-boot #pearl-boot-skip{display:block;visibility:visible!important;position:fixed;z-index:100001;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:44px;min-height:44px;padding:10px 17px;color:#f3f3f5;background:#0b0d16;border:1px solid #7f869a;border-radius:999px;font:600 .7rem system-ui,sans-serif;letter-spacing:.11em;cursor:pointer}
+        html.pearl-intro-boot #pearl-boot-skip:focus-visible{outline:2px solid #f3f3f5;outline-offset:4px}
+    </style>
+    <script>
+    (() => {
+      const nav=performance.getEntriesByType?.("navigation")?.[0]?.type;
+      if(nav==="back_forward"||location.hash||document.hidden||navigator.connection?.saveData||
+         matchMedia("(prefers-reduced-motion: reduce)").matches||!("inert" in HTMLElement.prototype))return;
+      const node=document.documentElement,theme=document.createElement("meta");
+      const state={active:true,cancelled:false,finish};
+      window.monsePearlBoot=state;
+      theme.name="theme-color";theme.content="#000000";document.head.prepend(theme);
+      node.classList.add("pearl-intro-boot");
+      const timeout=setTimeout(()=>finish(false),4400);
+      function dismiss(e){if(e.target?.id==="pearl-boot-skip"||e.key==="Escape")finish(false);}
+      document.addEventListener("click",dismiss,true);document.addEventListener("keydown",dismiss,true);
+      addEventListener("pagehide",abort,{once:true});
+      function abort(){finish(false);}
+      function finish(ready){
+        if(!state.active)return;
+        state.active=false;state.cancelled=!ready;clearTimeout(timeout);theme.remove();
+        node.classList.remove("pearl-intro-boot");removeEventListener("pagehide",abort);
+        document.removeEventListener("click",dismiss,true);document.removeEventListener("keydown",dismiss,true);
+        if(!ready)dispatchEvent(new Event("monse-pearl-boot-cancel"));
+      }
+    })();
+    </script>
+
     <meta name="description"
           content="Monse Media is an independent creative studio in Amarillo, Texas, offering photography, videography, portraits, events and graphic design.">
 
@@ -215,11 +247,12 @@
 }
 </style>
 <style>.home-page .hero .pi-replay{position:absolute;right:5%;bottom:65px;z-index:6;color:white;background:#09090980;margin:0}</style>
-<link rel="stylesheet" href="homepage-pearl-intro.css?v=5">
+<link rel="stylesheet" href="homepage-pearl-intro.css?v=6">
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 </head>
 
 <body class="home-page">
+<button type="button" id="pearl-boot-skip">SKIP INTRO</button>
 <div id="monse-logo-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><video muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video><canvas aria-hidden="true"></canvas><button type="button">SKIP INTRO</button></div>
 
 <div id="portfolio-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><img class="pi-image" alt=""><video class="pi-bts-video" muted playsinline preload="none" hidden aria-hidden="true"></video><div class="pi-shade"></div><div class="pi-scan"></div><div class="pi-grid" aria-hidden="true"></div><div class="pi-cross" aria-hidden="true">+</div><div class="pi-file" aria-hidden="true"></div><div class="pi-strip" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div><div class="pi-sweep" aria-hidden="true"></div><div class="pi-meta">MONSE MEDIA / SELECTED WORK</div><div class="pi-copy"><div class="pi-kicker"></div><div class="pi-title"></div></div><button class="pi-skip" type="button">SKIP INTRO</button><div class="pi-progress"><span></span></div></div>
@@ -715,6 +748,6 @@ skip.addEventListener('click',close);replay.addEventListener('click',start);docu
 try{if(!location.hash&&!reduce.matches&&!sessionStorage.getItem('monse-home-intro-seen')){sessionStorage.setItem('monse-home-intro-seen','1');start();}}catch{}
 })();
 </script>
-<script src="homepage-pearl-intro.js?v=5" defer></script>
+<script src="homepage-pearl-intro.js?v=6" defer></script>
 </body>
 </html>

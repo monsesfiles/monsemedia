@@ -1,17 +1,18 @@
 /* Read the silent clip's color and opacity halves using Canvas 2D; no WebGL required. */
 (() => {
   "use strict";
+  const boot=window.monsePearlBoot;
   const box=document.getElementById("monse-logo-intro");
   const hero=document.querySelector("main .hero");
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  if(!box||!hero||!("inert" in HTMLElement.prototype))return;
+  if(!box||!hero||!("inert" in HTMLElement.prototype)){boot?.finish(false);return;}
   const video=box.querySelector("video"),stage=box.querySelector("canvas"),skip=box.querySelector("button");
-  if(!video||!stage||!skip)return;
+  if(!video||!stage||!skip){boot?.finish(false);return;}
   const onscreen=stage.getContext("2d",{alpha:true});
   const packed=document.createElement("canvas"),layer=document.createElement("canvas");
   const scratch=packed.getContext("2d",{willReadFrequently:true}),color=layer.getContext("2d");
-  if(!onscreen||!scratch||!color)return;
-  const key="mm-pearl-live-intro-v5";
+  if(!onscreen||!scratch||!color){boot?.finish(false);return;}
+  const key="mm-pearl-live-intro-v6";
   const player=document.createElement("button");
   player.type="button";player.className="pearl-play-intro";player.textContent="Play intro";
   const status=document.createElement("span");
@@ -25,6 +26,7 @@
   document.body.append(video);
 
   let run=null,width=1,height=1,w=0,h=0,matte,mediaObject="",mediaPending=null,mediaEpoch=0;
+  const imageBytes=new Map();
   const smallPortrait=matchMedia("(max-width: 640px) and (orientation: portrait)");
   const root=document.documentElement;
   const littleEndian=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
@@ -106,6 +108,8 @@
     const focusInside=box.contains(document.activeElement);
     box.hidden=true;box.classList.remove("pearl-image-playback");
     if(a.still){a.still.removeAttribute("src");a.still.remove();}
+    if(a.stillURL)URL.revokeObjectURL(a.stillURL);
+    boot?.finish(false);
     root.classList.remove("pearl-has-intro","pearl-intro-opening");chrome?.remove();chrome=null;
     video.pause();video.removeAttribute("src");video.load();
     onscreen.clearRect(0,0,width,height);
@@ -134,6 +138,7 @@
       a.focus=document.activeElement;a.overflow=document.body.style.overflow;
       a.blocked=[...document.body.children].filter(n=>n!==box&&n!==video&&!n.inert&&!["SCRIPT","STYLE","LINK"].includes(n.tagName));
       a.active=true;darkenChrome();root.classList.add("pearl-has-intro");box.hidden=false;
+      boot?.finish(true);
       a.blocked.forEach(n=>n.inert=true);
       if(a.mode==="video")document.body.style.overflow="hidden";
       skip.focus({preventScroll:true});
@@ -145,7 +150,8 @@
         // The browser composites the animated image and its alpha directly.
         // Only reveal the page when the artwork's traced gap begins opening.
         a.reveal=setTimeout(()=>{if(run===a)root.classList.add("pearl-intro-opening");},5100);
-        a.guard=setTimeout(()=>finish(a),7450);
+        // The encoded animation is 7.416 s; leave room for the first paint and the last frame.
+        a.guard=setTimeout(()=>finish(a),7890);
       }
     }catch{finish(a,true);}
   }
@@ -157,16 +163,32 @@
     const still=new Image();
     still.alt="";still.className="pearl-intro-fallback";still.setAttribute("aria-hidden","true");still.draggable=false;
     a.still=still;box.prepend(still);
-    a.start=setTimeout(()=>finish(a,true),a.manual?6500:4300);
+    a.start=setTimeout(()=>finish(a,true),a.manual?6500:4100);
     still.addEventListener("load",()=>{if(a.mode==="image")show(a);},{once:true,signal:a.events.signal});
     still.addEventListener("error",()=>{if(a.mode==="image")videoFallback(a);},{once:true,signal:a.events.signal});
-    still.src=a.portrait?"images/monse-pearl-gap.webp?v=1":"images/monse-pearl-gap-wide.webp?v=1";
+    const name=a.portrait?"monse-pearl-gap.webp":"monse-pearl-gap-wide.webp";
+    (async()=>{
+      // In Safari a streaming/cached animation can advance while not yet visible.
+      // Give each attempt its own URL only once the complete animation is buffered.
+      let blob=imageBytes.get(name);
+      if(!blob){
+        const res=await fetch("images/"+name+"?v=1",{credentials:"same-origin",signal:a.events.signal});
+        if(!res.ok||!res.headers.get("Content-Type")?.toLowerCase().startsWith("image/webp"))throw new Error("Intro unavailable");
+        blob=await res.blob();
+        if(blob.size<1024||blob.size>3000000)throw new Error("Intro unavailable");
+        imageBytes.set(name,blob);
+      }
+      if(run!==a||a.mode!=="image")return;
+      a.stillURL=URL.createObjectURL(blob);
+      still.src=a.stillURL;
+    })().catch(()=>{if(run===a&&a.mode==="image")videoFallback(a);});
   }
   function videoFallback(a){
     if(run!==a||a.active||a.triedVideo||reduce.matches||document.hidden){finish(a,true);return;}
     a.triedVideo=true;a.mode="video";
     clearTimeout(a.start);
     if(a.still){a.still.removeAttribute("src");a.still.remove();a.still=null;}
+    if(a.stillURL){URL.revokeObjectURL(a.stillURL);a.stillURL="";}
     const opt={signal:a.events.signal};
     a.start=setTimeout(()=>finish(a,true),a.manual?5500:2400);
     video.addEventListener("playing",()=>{if(a.mode==="video")show(a);},opt);
@@ -213,15 +235,19 @@
     tryAnimation(a);
   }
   skip.addEventListener("click",()=>finish(run));
+  addEventListener("monse-pearl-boot-cancel",()=>{if(run&&!run.active&&!run.manual)finish(run);});
   player.addEventListener("click",()=>start(true));
-  addEventListener("pointerdown",e=>{if(run&&!run.active&&!run.manual&&!player.contains(e.target))finish(run);},true);
+  addEventListener("pointerdown",e=>{if(run&&!run.active&&!run.manual&&e.target?.id!=="pearl-boot-skip"&&!player.contains(e.target))finish(run);},true);
   addEventListener("scroll",()=>{if(run&&!run.active&&!run.manual&&scrollY>180)finish(run);},{passive:true});
   addEventListener("resize",()=>{if(run?.mode==="image"){if(smallPortrait.matches!==run.portrait)finish(run);return;}resize();},{passive:true});
   addEventListener("pagehide",()=>{finish(run);mediaEpoch++;mediaPending=null;if(mediaObject){URL.revokeObjectURL(mediaObject);mediaObject="";}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(run);});
   document.addEventListener("keydown",e=>{
     if(!run)return;
-    if(!run.active){if(!run.manual&&e.target!==player)finish(run);return;}
+    if(!run.active){
+      if(boot?.active&&e.key==="Tab"){e.preventDefault();document.getElementById("pearl-boot-skip")?.focus({preventScroll:true});return;}
+      if(!run.manual&&e.target!==player&&e.target?.id!=="pearl-boot-skip")finish(run);return;
+    }
     if(e.key==="Escape"){e.preventDefault();finish(run);}
     if(e.key==="Tab"){e.preventDefault();skip.focus({preventScroll:true});}
   });
@@ -231,5 +257,6 @@
   try{seen=sessionStorage.getItem(key)==="1";}catch{}
   if(seen)player.textContent="Replay intro";
   const navigation=performance.getEntriesByType?.("navigation")?.[0]?.type;
-  if(navigation!=="back_forward"&&!reduce.matches&&!navigator.connection?.saveData&&!location.hash&&scrollY<=180&&!document.hidden)start();
+  if(navigation!=="back_forward"&&!reduce.matches&&!navigator.connection?.saveData&&!location.hash&&scrollY<=180&&!document.hidden&&!boot?.cancelled)start();
+  else boot?.finish(false);
 })();
