@@ -31,7 +31,7 @@
     <!-- STYLESHEETS -->
 
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="about.css?v=20261230-compact-archive">
+    <link rel="stylesheet" href="about.css?v=20261230-print-tray">
 
     <link rel="canonical" href="https://monsemedia.pages.dev/about">
 <link rel="stylesheet" href="footer-video.css?v=20261216-mobile-2">
@@ -1281,6 +1281,19 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </div>
 
 
+        <section id="mm-archive-tray" class="mm-archive-tray" aria-labelledby="mm-archive-tray-title" hidden>
+            <header class="mm-archive-tray-head">
+                <h3 id="mm-archive-tray-title">Pick a print</h3>
+                <p>Swipe through the stack. Tap a print to see it full-size.</p>
+            </header>
+            <div class="mm-archive-tray-track" data-tray-track aria-label="Archive prints"></div>
+            <div class="mm-archive-tray-controls">
+                <button type="button" data-tray-prev aria-label="Previous print">←</button>
+                <span data-tray-count role="status" aria-atomic="true"></span>
+                <button type="button" data-tray-next aria-label="Next print">→</button>
+            </div>
+        </section>
+
         <!-- ARCHIVE PROGRESS INDICATOR -->
 
         <footer class="mm-files-footer">
@@ -1624,7 +1637,7 @@ document.addEventListener("DOMContentLoaded", function () {
      JAVASCRIPT | MONSES.FILES ARCHIVE
      ========================================== -->
 
-<script src="js/archive.js?v=20261230-compact-archive" defer></script>
+<script src="js/archive.js?v=20261230-print-tray" defer></script>
 
 
 <!-- ==========================================

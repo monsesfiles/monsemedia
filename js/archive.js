@@ -50,8 +50,10 @@
   const part = (p,start,end) => ease((p-start)/(end-start));
   let dims = null;
   let rafId = 0;
+  let syncArchiveMode = () => {};
 
   function measure() {
+    syncArchiveMode();
     if(compact()){
       dims=null;
       section.style.removeProperty('height');
@@ -215,14 +217,107 @@
       opener=button;show(index);viewer.showModal();close.focus({preventScroll:true});
     };
     image.addEventListener('error',()=>{if(viewer.open){image.hidden=true;imageError.hidden=false;}});
-    openers.forEach(b=>b.addEventListener('click',()=>openAt(0,b)));
+    const tray=section.querySelector('#mm-archive-tray'),track=tray?.querySelector('[data-tray-track]');
+    const trayCount=tray?.querySelector('[data-tray-count]'),prev=tray?.querySelector('[data-tray-prev]'),next=tray?.querySelector('[data-tray-next]');
+    const canUnfold=Boolean(tray&&track&&trayCount&&prev&&next);
+    const captionOpen=openers.find(b=>b.classList.contains('mm-archive-open'));
+    let trayCards=[],trayIndex=0,scrollFrame=0;
+    const noteIndex=index=>{
+      trayIndex=index;
+      const label='Print '+(index+1)+' of '+cards.length;
+      if(trayCount.textContent!==label)trayCount.textContent=label;
+      // Keep the focused direction control available, also at either end.
+      prev.setAttribute('aria-disabled',String(index===0));
+      next.setAttribute('aria-disabled',String(index===cards.length-1));
+    };
+    const choosePrint=(index,behavior=reduced.matches?'instant':'smooth')=>{
+      const i=clamp(index,0,cards.length-1),card=trayCards[i];
+      if(!card)return;
+      track.scrollTo({left:card.offsetLeft+(card.offsetWidth-track.clientWidth)/2,behavior});
+      noteIndex(i);
+    };
+    const buildTray=()=>{
+      if(trayCards.length)return;
+      trayCards=cards.map((card,index)=>{
+        const original=card.querySelector('img'),button=document.createElement('button'),photo=document.createElement('img'),serial=document.createElement('span');
+        button.type='button';button.className='mm-archive-loose-print';button.setAttribute('aria-haspopup','dialog');
+        button.setAttribute('aria-label','Open print '+(index+1)+' of '+cards.length+' full-size');
+        photo.alt='';photo.loading='lazy';photo.decoding='async';photo.draggable=false;
+        photo.src=original?.currentSrc||original?.src||'';
+        serial.textContent=String(index+1).padStart(2,'0')+' / '+cards.length;
+        button.append(photo,serial);button.addEventListener('click',()=>openAt(index,button));return button;
+      });
+      track.append(...trayCards);
+    };
+    const setTray=open=>{
+      if(!canUnfold)return;
+      if(open)buildTray();
+      section.classList.toggle('is-archive-unfolded',open);
+      tray.hidden=!open;
+      if(open)choosePrint(trayIndex,'instant');
+      syncArchiveMode();
+    };
+    syncArchiveMode=()=>{
+      if(!canUnfold)return;
+      const inline=compact();
+      if(!inline&&!tray.hidden){
+        section.classList.remove('is-archive-unfolded');
+        tray.hidden=true;
+      }
+      const open=inline&&!tray.hidden;
+      for(const b of openers){
+        b.setAttribute('aria-controls',inline?tray.id:viewer.id);
+        if(inline){
+          b.removeAttribute('aria-haspopup');b.setAttribute('aria-expanded',String(open));
+        }else{
+          b.setAttribute('aria-haspopup','dialog');b.removeAttribute('aria-expanded');
+        }
+        if(b===captionOpen){
+          b.firstChild.textContent=open?'Close folder ':'Open folder ';
+          b.querySelector('span').textContent=open?'−':'↗';
+        }else b.setAttribute('aria-label',open?'Close the Monse Media photo archive':'Open the Monse Media photo archive');
+      }
+    };
+    if(canUnfold){
+      const step=delta=>choosePrint(trayIndex+delta);
+      prev.addEventListener('click',()=>{if(trayIndex>0)step(-1);});
+      next.addEventListener('click',()=>{if(trayIndex<cards.length-1)step(1);});
+      track.addEventListener('scroll',()=>{
+        if(scrollFrame)return;
+        scrollFrame=requestAnimationFrame(()=>{
+          scrollFrame=0;if(tray.hidden)return;
+          const middle=track.scrollLeft+track.clientWidth/2;
+          let i=0,distance=Infinity;
+          trayCards.forEach((c,n)=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-middle);if(d<distance){distance=d;i=n;}});
+          noteIndex(i);
+        });
+      },{passive:true});
+      tray.addEventListener('keydown',e=>{
+        if(e.altKey||e.ctrlKey||e.metaKey)return;
+        if(e.key==='Escape'){e.preventDefault();setTray(false);captionOpen?.focus({preventScroll:true});}
+        else if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+          e.preventDefault();const i=e.key==='Home'?0:e.key==='End'?cards.length-1:trayIndex+(e.key==='ArrowLeft'?-1:1);
+          choosePrint(i,'instant');
+          if(track.contains(document.activeElement))trayCards[clamp(i,0,cards.length-1)]?.focus({preventScroll:true});
+        }
+      });
+    }
+    openers.forEach(b=>b.addEventListener('click',()=>{
+      if(!compact()||!canUnfold){openAt(0,b);return;}
+      const open=tray.hidden;setTray(open);
+      if(open)requestAnimationFrame(()=>{
+        const heading=tray.querySelector('h3');
+        if(!tray.hidden&&heading&&heading.getBoundingClientRect().bottom>window.innerHeight-20)heading.scrollIntoView({block:'nearest',behavior:'instant'});
+      });
+    }));
+
     cards.forEach((b,index)=>b.addEventListener('click',()=>openAt(index,b)));
     viewer.querySelector('[data-archive-prev]')?.addEventListener('click',()=>show(current-1));
     viewer.querySelector('[data-archive-next]')?.addEventListener('click',()=>show(current+1));
     close.addEventListener('click',()=>viewer.close());
     viewer.addEventListener('close',()=>{
       clearDrag();image.removeAttribute('src');
-      (opener?.isConnected&&opener.tabIndex>=0?opener:openers[0])?.focus({preventScroll:true});opener=null;
+      (opener?.isConnected&&opener.tabIndex>=0&&opener.getClientRects().length?opener:openers[0])?.focus({preventScroll:true});opener=null;
     });
     viewer.addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey)return;
