@@ -240,7 +240,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 <link rel="stylesheet" href="portfolio-editorial.css?v=3">
 <script defer src="portfolio-editorial.js?v=5"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
-<link rel="stylesheet" href="portfolio-meet.css?v=6">
+<link rel="stylesheet" href="portfolio-meet.css?v=7">
 <script defer src="portfolio-meet.js?v=3"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
 </head>
@@ -280,7 +280,8 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
              images/portfolio-banner.jpg
              ========================================== -->
 
-        <section class="portfolio-hero">
+        <section class="portfolio-opening" aria-labelledby="portfolio-title">
+        <div class="portfolio-hero">
 
             <p class="portfolio-hero-eyebrow">
 
@@ -293,7 +294,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
             </p>
 
 
-            <h1>PORTFOLIO</h1>
+            <h1 id="portfolio-title">PORTFOLIO</h1>
 
 
             <!-- CREATIVE DISCIPLINES -->
@@ -325,14 +326,12 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
             </p>
 
 
-            <a href="#selected-work"
-               class="portfolio-explore">
+            <div class="portfolio-hero-actions">
+              <a href="#selected-work" class="portfolio-explore">EXPLORE THE WORK ↗</a>
+              <a href="#meet-monse" class="portfolio-hero-meet">Meet Monsé <span aria-hidden="true">↓</span></a>
+            </div>
 
-                EXPLORE THE WORK ↗
-
-            </a>
-
-        </section>
+        </div>
         <div class="mm-meet-block" id="meet-monse">
 <div class="mm-meet-chapters" data-meet-chapters>
   <div class="mm-chapter-navigation" hidden>
@@ -1306,6 +1305,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
   </div>
 </div>
 </div>
+        </section>
 
         <section class="mm-selected" id="selected-work" aria-labelledby="mm-selected-title">
           <div class="mm-editorial-width">

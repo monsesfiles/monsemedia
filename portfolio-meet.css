@@ -101,62 +101,26 @@
 .mm-story-full-content .about-philosophy-band{margin-top:1rem}
 @media(min-width:780px){.mm-story-feature{grid-template-columns:minmax(0,1fr) minmax(0,.84fr);align-items:center}}
 
-/* Start the original title reveal when its new second section is reached. */
+/* Preserve the original title reveal within the opening scene. */
 @media(prefers-reduced-motion:no-preference){
     body.portfolio-page .portfolio-hero.mm-hero-await h1{animation:none;opacity:0}
 }
 .mm-story-personal-photos{border-top:1px solid #b79a7855;margin-top:.5rem;padding-top:.25rem}
 .mm-story-personal-photos>summary{cursor:pointer;color:#ead2b4;font:600 .85rem/1.45 Raleway,sans-serif;padding:.8rem 0;min-height:44px}
 
-/* Let the portrait scene flow into the dark Portfolio while keeping the suit legible. */
-#meet-monse {
-    --mm-scene-espresso:#181217;
-    --mm-scene-ink:#f8ebe0;
-    --mm-scene-soft:#e5c5ae;
-    --mm-scene-rail:#291c26;
-    --mm-scene-ring:#bc9385;
-    background:var(--mm-scene-espresso);
+/* The cinematic scene and the cream chapter deck share one Portfolio opening. */
+.portfolio-opening .portfolio-hero-actions {
+    position:relative;z-index:2;display:flex;align-items:center;justify-content:center;
+    flex-wrap:wrap;gap:4px 18px;max-width:100%;margin-top:25px;
 }
-#meet-monse .mm-meet-chapters {background:var(--mm-scene-espresso)}
-#meet-monse .mm-chapter-tabs {
-    background:var(--mm-scene-rail);
-    border-color:#775660;
-    box-shadow:inset 0 1px #deb6a219;
+.portfolio-opening .portfolio-hero-actions .portfolio-explore {margin-top:0}
+.portfolio-hero-meet {
+    display:inline-flex;align-items:center;gap:.55em;min-height:44px;padding:0 .45rem;
+    color:#fff3e8;text-decoration:none;font:700 .79rem/1.3 Raleway,sans-serif;
+    text-shadow:0 1px 4px #160d13;
 }
-#meet-monse .mm-chapter-tabs button {color:var(--mm-scene-soft)}
-#meet-monse .mm-chapter-tabs button[aria-selected=true] {
-    background:#542f41;color:var(--mm-scene-ink);border-color:#99717a;
-    box-shadow:0 2px 6px #110b1190;
-}
-#meet-monse .mm-chapter-swipe {color:#d3b4a5}
-#meet-monse .mm-portrait-panel {
-    color:var(--mm-scene-ink);
-    background:
-        radial-gradient(ellipse var(--mm-scene-light-width,42%) 51% at 46% 60%,#e6bd8966 0%,#c6957750 29%,#94636d30 49%,transparent 78%),
-        radial-gradient(ellipse 52% 70% at 91% 37%,#70454b3a 0%,transparent 75%),
-        linear-gradient(152deg,#3a2130 0%,#2a1a27 46%,#181217 100%);
-}
-#meet-monse .mm-portrait-panel .about-hero-grid {
-    background-image:linear-gradient(#e7c8ad10 1px,transparent 1px),linear-gradient(90deg,#e7c8ad10 1px,transparent 1px);
-    mask-image:linear-gradient(0deg,transparent 0%,#000 29%,#000 81%,#0006 100%);
-}
-#meet-monse .mm-portrait-panel .mm-editorial-kicker {color:var(--mm-scene-soft)}
-#meet-monse .mm-portrait-panel h2 em {color:#ecd0b3}
-#meet-monse .mm-portrait-panel .about-portrait img {
-    filter:drop-shadow(0 1px 9px #f6cc963d) drop-shadow(0 12px 15px #100b13a0);
-}
-#meet-monse .mm-portrait-panel .monse-telephone-image {
-    filter:drop-shadow(0 1px 2px #f19a8780) drop-shadow(0 8px 10px #150c1690);
-}
-#meet-monse .mm-portrait-panel :is(.mm-portrait-next,.monse-telephone-label) {
-    color:var(--mm-scene-ink);background:#302025;border-color:var(--mm-scene-ring);
-    box-shadow:0 3px 9px #130b1550;
-}
-#meet-monse .mm-portrait-panel :is(.mm-portrait-next,.monse-telephone-label):hover {background:#512d3d}
-#meet-monse .mm-chapter-navigation button:focus-visible,
-#meet-monse .mm-portrait-panel :is(button,a):focus-visible {outline-color:#f0c49d}
-/* The archive's paper and the toolkit's light desk are intentional inside their tabs. */
-#meet-monse .mm-meet-toolkit {background:#f0eae2}
-@media(max-width:760px){
-    #meet-monse .mm-portrait-panel{--mm-scene-light-width:63%}
-}
+.portfolio-hero-meet:hover {text-decoration:underline;text-underline-offset:.27em}
+.portfolio-opening .portfolio-hero-actions a:focus-visible {outline:2px solid #f5d4ad;outline-offset:4px}
+.portfolio-opening .mm-meet-block {background:#f0eae2;border-top:1px solid #cfb398;scroll-margin-top:var(--public-header-height,0px)}
+.portfolio-opening .mm-chapter-navigation {padding-top:clamp(16px,3vw,26px)}
+@media(max-width:370px){.portfolio-opening .portfolio-hero-actions{column-gap:6px;margin-top:18px}}
