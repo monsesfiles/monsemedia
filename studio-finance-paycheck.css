@@ -1,5 +1,5 @@
 .finance-save-dock{position:sticky;top:var(--studio-finance-sticky-top,0px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .9rem;margin:.4rem 0 1rem;border:1px solid var(--studio-line,#55463e);border-radius:.65rem;background:#211a19;color:#f1ebe2;box-shadow:0 .25rem .8rem #0002}
-.finance-save-dock>span{font-weight:600}.finance-save-dock small{display:block;font-weight:400;color:#dac9bc}.finance-save-dock button{min-height:44px;flex-shrink:0;margin:0}
+.finance-save-dock>span{font-weight:600;min-width:0;overflow-wrap:anywhere}.finance-save-dock small{display:block;font-weight:400;color:#dac9bc}#financePlan .finance-save-dock button{width:auto;max-width:60%;min-height:44px;flex:0 0 auto;margin:0;white-space:normal}
 .finance-paycheck-quick{display:grid;gap:.85rem}.finance-paycheck-picker,.finance-paycheck-entry,.finance-paycheck-actions{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.65rem}
 .finance-paycheck-picker>label,.finance-paycheck-entry>label{display:grid;gap:.3rem;min-width:8rem;flex:1;max-width:24rem}.finance-paycheck-picker select,.finance-paycheck-entry :is(input,select){width:100%;min-height:44px}
 .finance-paycheck-quick button,.finance-paycheck-monthly summary{min-height:44px}
