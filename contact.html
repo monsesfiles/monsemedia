@@ -218,15 +218,6 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 </style>
 <script src="gallery-print-request.js?v=1" defer></script>
     <link rel="stylesheet" href="contact-guided.css?v=20261229-1">
-<style>
-.contact-page .mq-concert[hidden],.contact-page #mq-preferred-time-field[hidden]{display:none!important}
-.contact-page .mq-concert{display:grid;gap:14px;min-width:0;margin:0;padding:14px;border:1px solid #775059;border-radius:9px}
-.contact-page .mq-concert legend{padding-inline:5px;color:#f5e5e8;font-size:13px;font-weight:600}
-.contact-page .mq-concert-coverage{display:flex;align-items:flex-start;gap:7px 14px;flex-wrap:wrap}
-.contact-page .mq-concert-coverage label{display:inline-flex;align-items:center;min-height:44px;gap:8px;color:#f0e2e5;cursor:pointer}
-.contact-page .mq-concert-coverage input{width:17px;height:17px;margin:0;flex:none;accent-color:#ce6068}
-.contact-page .mq-concert-coverage input:focus-visible{outline:2px solid #ffd4bd;outline-offset:3px}
-</style>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 </head>
 
@@ -520,7 +511,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                                 <label for="mq-month" data-mq-en="PREFERRED MONTH" data-mq-es="MES PREFERIDO">PREFERRED MONTH</label>
                                 <input type="month" id="mq-month" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" maxlength="7" disabled>
                             </div>
-                            <div class="mq-field" id="mq-preferred-time-field">
+                            <div class="mq-field">
                                 <label for="mq-time" data-mq-en="PREFERRED TIME (OPTIONAL)" data-mq-es="HORA PREFERIDA (OPCIONAL)">PREFERRED TIME (OPTIONAL)</label>
                                 <select id="mq-time" disabled>
                                     <option value="" data-mq-en="Contact me" data-mq-es="Contáctame">Contact me</option>
@@ -532,32 +523,9 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         </div>
                         <p class="mq-details-note" data-mq-en="Your requested date and time are not reserved until Monse confirms your booking." data-mq-es="Tu fecha y hora solicitadas no quedan reservadas hasta que Monse confirme tu reserva.">Your requested date and time are not reserved until Monse confirms your booking.</p>
                         <div class="mq-field">
-                            <label id="mq-location-label" for="mq-location" data-mq-en="PREFERRED LOCATION (OPTIONAL)" data-mq-es="LUGAR PREFERIDO (OPCIONAL)">PREFERRED LOCATION (OPTIONAL)</label>
+                            <label for="mq-location" data-mq-en="PREFERRED LOCATION (OPTIONAL)" data-mq-es="LUGAR PREFERIDO (OPCIONAL)">PREFERRED LOCATION (OPTIONAL)</label>
                             <input type="text" id="mq-location" name="event_location" maxlength="200" placeholder="Location or address" data-mq-placeholder-en="Location or address" data-mq-placeholder-es="Lugar o dirección" disabled>
                         </div>
-                        <fieldset class="mq-concert" id="mq-concert" hidden disabled>
-                            <legend data-mq-en="Live show details (optional)" data-mq-es="Detalles del concierto (opcional)">Live show details (optional)</legend>
-                            <div class="mq-two">
-                                <div class="mq-field">
-                                    <label for="mq-concert-act" data-mq-en="BAND / ACT NAME" data-mq-es="NOMBRE DEL GRUPO O ARTISTA">BAND / ACT NAME</label>
-                                    <input type="text" id="mq-concert-act" maxlength="120">
-                                </div>
-                                <div class="mq-field">
-                                    <label for="mq-concert-time" data-mq-en="SET TIME (CENTRAL TIME)" data-mq-es="HORA DE LA PRESENTACIÓN (HORA CENTRAL)">SET TIME (CENTRAL TIME)</label>
-                                    <input type="time" id="mq-concert-time">
-                                </div>
-                            </div>
-                            <p class="mq-details-note" id="mq-concert-coverage-label" data-mq-en="What would you like photographed?" data-mq-es="¿Qué te gustaría que fotografiara?">What would you like photographed?</p>
-                            <div class="mq-concert-coverage" role="group" aria-labelledby="mq-concert-coverage-label">
-                                <label><input type="checkbox" value="performance"><span data-mq-en="Live performance" data-mq-es="Presentación en vivo">Live performance</span></label>
-                                <label><input type="checkbox" value="portraits"><span data-mq-en="Band portraits" data-mq-es="Retratos del grupo">Band portraits</span></label>
-                                <label><input type="checkbox" value="backstage"><span data-mq-en="Backstage" data-mq-es="Detrás del escenario">Backstage</span></label>
-                            </div>
-                            <div class="mq-field">
-                                <label for="mq-concert-access" data-mq-en="PHOTO ACCESS OR RESTRICTIONS" data-mq-es="ACCESO O RESTRICCIONES PARA FOTOGRAFÍA">PHOTO ACCESS OR RESTRICTIONS</label>
-                                <input type="text" id="mq-concert-access" maxlength="240" placeholder="Photo pass, no flash, first three songs…" data-mq-placeholder-en="Photo pass, no flash, first three songs…" data-mq-placeholder-es="Pase de prensa, sin flash, primeras tres canciones…">
-                            </div>
-                        </fieldset>
                         <div class="mq-field">
                             <label for="mq-pinterest" data-mq-en="INSPIRATION LINK (OPTIONAL)" data-mq-es="ENLACE DE INSPIRACIÓN (OPCIONAL)">INSPIRATION LINK (OPTIONAL)</label>
                             <input type="url" id="mq-pinterest" maxlength="500" placeholder="https://pin.it/..." disabled>
@@ -1010,24 +978,6 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         }
         return item.base || null;
     }
-    const concertCoverage = {
-        performance: ["Live performance", "Presentación en vivo"],
-        portraits: ["Band portraits", "Retratos del grupo"],
-        backstage: ["Backstage", "Detrás del escenario"]
-    };
-    const isConcert = (service, category) => service === "photography" && category === "Concert / Live";
-    const lineValue = (value, max) => String(value || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, max);
-    function concertRows(info, spanish = false) {
-        if (!info) return [];
-        const j = spanish ? 1 : 0;
-        const rows = [];
-        if (info.act) rows.push([["Band / act","Grupo o artista"][j], info.act]);
-        if (info.time) rows.push([["Set time (Central)","Hora de presentación (Central)"][j], info.time]);
-        if (info.coverage.length) rows.push([["Concert coverage","Cobertura del concierto"][j],
-            info.coverage.map(key => concertCoverage[key][j]).join(", ")]);
-        if (info.access) rows.push([["Photo access notes","Notas de acceso para fotografía"][j], info.access]);
-        return rows;
-    }
     function quoteText(inquiry) {
         const item = serviceCatalog[inquiry.service];
         const { usb, locations, delivery, second, prints, graduation, privacy, price } = priceAddons(inquiry);
@@ -1057,9 +1007,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         else if (inquiry.preferredMonth) lines.push("Preferred month: " + inquiry.preferredMonth + " (approximate; date to be confirmed)");
         else if (inquiry.dateMode === "flexible") lines.push("Date preference: Flexible / not yet decided");
         if (inquiry.time) lines.push("Preferred time: " + inquiry.time + " (Amarillo, Central Time)");
-        const concert = isConcert(inquiry.service, inquiry.category);
-        if (inquiry.location) lines.push((concert ? "Venue: " : "Preferred location: ") + inquiry.location);
-        if (concert) for (const [label, value] of concertRows(inquiry.concert)) lines.push(label + ": " + value);
+        if (inquiry.location) lines.push("Preferred location: " + inquiry.location);
         if (inquiry.inspiration) lines.push("Inspiration link: " + inquiry.inspiration);
         lines.push("Final price and availability require review; no payment or booking has been confirmed.");
         if (inquiry.vision) lines.push("", "Client vision / additional details:", inquiry.vision);
@@ -1106,11 +1054,6 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         document.body.append(dock);
         const payload = id("mq-message-payload");
         const details = id("mq-details");
-        const concertPanel = id("mq-concert");
-        const location = id("mq-location");
-        const locationLabel = id("mq-location-label");
-        const preferredTime = id("mq-time");
-        let concertWasActive = false;
         let normalSubject = subject.value;
         let mode = "quote";
         let stage = 1;
@@ -1122,37 +1065,6 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         const service = () => radios.find(radio => radio.checked)?.value || "";
         const chosenExtras = () => [...extras.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
         const selected = name => mode === "quote" && chosenExtras().includes(name);
-        const concertActive = () => mode === "quote" && isConcert(service(), category.value);
-        function readConcert() {
-            if (!concertActive()) return null;
-            const time = id("mq-concert-time").value;
-            return {
-                act: lineValue(id("mq-concert-act").value, 120),
-                time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : "",
-                coverage: Array.from(concertPanel.querySelectorAll('input[type="checkbox"]:checked'), input => input.value)
-                    .filter(key => Object.hasOwn(concertCoverage, key)),
-                access: lineValue(id("mq-concert-access").value, 240)
-            };
-        }
-        function syncConcert() {
-            const active = concertActive();
-            if (!active && concertWasActive) {
-                for (const input of concertPanel.querySelectorAll("input")) {
-                    if (input.type === "checkbox") input.checked = false;
-                    else input.value = "";
-                }
-                location.value = "";
-            }
-            concertWasActive = active;
-            concertPanel.hidden = concertPanel.disabled = !active;
-            for (const input of concertPanel.querySelectorAll("input")) input.disabled = !active;
-            preferredTime.closest(".mq-field").hidden = active;
-            preferredTime.disabled = active || mode !== "quote";
-            locationLabel.dataset.mqEn = active ? "VENUE (OPTIONAL)" : "PREFERRED LOCATION (OPTIONAL)";
-            locationLabel.dataset.mqEs = active ? "RECINTO (OPCIONAL)" : "LUGAR PREFERIDO (OPCIONAL)";
-            location.dataset.mqPlaceholderEn = active ? "Venue name or address" : "Location or address";
-            location.dataset.mqPlaceholderEs = active ? "Nombre o dirección del recinto" : "Lugar o dirección";
-        }
         function selectedPrintQuantities() {
             const quantities = {};
             for (const row of printRows) {
@@ -1623,9 +1535,8 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 if (!row.hidden) rows.push([row.querySelector("span").textContent, row.querySelector("strong").textContent]);
             }
             rows.push([tr("Preferred timing","Fecha preferida"), date || (preferredMonth ? preferredMonth + tr(" (approximate)"," (aproximado)") : tr("To be confirmed","Por confirmar"))]);
-            if (!concertActive() && preferredTime.value) rows.push([tr("Time","Hora"), preferredTime.selectedOptions[0].textContent]);
-            if (location.value.trim()) rows.push([concertActive() ? tr("Venue","Recinto") : tr("Location","Lugar"), location.value.trim()]);
-            rows.push(...concertRows(readConcert(), language === "es"));
+            if (id("mq-time").value) rows.push([tr("Time","Hora"), id("mq-time").selectedOptions[0].textContent]);
+            if (id("mq-location").value.trim()) rows.push([tr("Location","Lugar"), id("mq-location").value.trim()]);
             if (id("mq-pinterest").value.trim()) rows.push([tr("Inspiration","Inspiración"), id("mq-pinterest").value.trim()]);
             id("mq-review-lines").replaceChildren(...rows.map(([label,value]) => {
                 const line = document.createElement("div"), term = document.createElement("dt"), detail = document.createElement("dd");
@@ -1670,7 +1581,6 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-private-project").disabled = !quote;
             details.querySelectorAll("input,select").forEach(input => input.disabled = !quote);
             syncDateFields();
-            syncConcert();
             id("mq-message").hidden = quote && !review;
             textarea.disabled = quote && !review;
             textarea.required = !quote;
@@ -1724,8 +1634,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         radios.forEach(input => input.addEventListener("change", () => {
             if (mode === "quote") sync();
         }));
-        category.addEventListener("change", () => { syncConcert(); localize(); updateEstimate(); });
-        [hours,people,usbCapacity,usbType,locationCount,deliverySpeed,secondHours,id("mq-private-project")].forEach(element => element.addEventListener("change", updateEstimate));
+        [category,hours,people,usbCapacity,usbType,locationCount,deliverySpeed,secondHours,id("mq-private-project")].forEach(element => element.addEventListener("change", updateEstimate));
         printAdd.addEventListener("click", () => {
             if (!validatePrintRows()) return;
             addPrintRow(true);
@@ -1763,9 +1672,8 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 prints: selectedPrintQuantities(),
                 privateProject:id("mq-private-project").checked,
                 ...datePreference(),
-                time: concertActive() ? "" : preferredTime.value,
-                location: location.value.trim(),
-                concert: readConcert(),
+                time: id("mq-time").value,
+                location: id("mq-location").value.trim(),
                 inspiration: id("mq-pinterest").value.trim(),
                 vision: textarea.value.trim()
             });
