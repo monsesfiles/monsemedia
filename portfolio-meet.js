@@ -14,6 +14,34 @@
         ["creative-toolkit","meet-toolkit"].includes(key) ? 2 :
         ["meet-monse","meet-portrait"].includes(key) ? 0 : -1;
     let current = -1, transition = null;
+    const signature = panels[1].querySelector(".mm-story-signature-frame");
+    const lastStroke = signature?.querySelector(".mm-signature-strokes path:last-child");
+    const inkObserver = lastStroke && typeof IntersectionObserver === "function" ?
+        new IntersectionObserver(entries => {
+            if (current !== 1 || motion.matches || signature.dataset.ink !== "ready" ||
+                !entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .55)) return;
+            inkObserver.unobserve(signature);
+            signature.dataset.ink = "writing";
+            inkTimer = setTimeout(finishInk, 2850);
+        }, {threshold:.55}) : null;
+    let inkTimer;
+    function finishInk() {
+        clearTimeout(inkTimer);
+        if (signature) delete signature.dataset.ink;
+    }
+    function armInk(isStory) {
+        if (!inkObserver) return;
+        inkObserver.unobserve(signature);
+        finishInk();
+        if (isStory && !motion.matches) {
+            signature.dataset.ink = "ready";
+            inkObserver.observe(signature);
+        }
+    }
+    lastStroke?.addEventListener("animationend", event => {
+        if (event.animationName === "mm-signature-write") finishInk();
+    });
+    motion.addEventListener?.("change", () => { if (motion.matches) armInk(false); });
     const portrait = panels[0], nextPortrait = portrait.querySelector("[data-next-meet]");
     function select(i,{focus=false,save=false,keepPlace=false,animate=false}={}) {
         i = Math.max(0,Math.min(tabs.length-1,i));
@@ -21,6 +49,7 @@
         const oldFocus = document.activeElement, previous=current;
         transition?.cancel();
         current = i;
+        armInk(i === 1);
         tabs.forEach((tab,j)=>{
             tab.setAttribute("aria-selected",String(i===j));
             tab.tabIndex = i===j ? 0 : -1;

@@ -240,8 +240,8 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 <link rel="stylesheet" href="portfolio-editorial.css?v=3">
 <script defer src="portfolio-editorial.js?v=5"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
-<link rel="stylesheet" href="portfolio-meet.css?v=5">
-<script defer src="portfolio-meet.js?v=2"></script>
+<link rel="stylesheet" href="portfolio-meet.css?v=6">
+<script defer src="portfolio-meet.js?v=3"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
 </head>
 
@@ -564,7 +564,24 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
       <p class="mm-story-kicker">About Monsé</p>
       <h2 id="mm-story-title"><span>The woman</span><br><em>behind the vision.</em></h2>
       <p class="mm-story-lede">I’m Monsé, the photographer and designer behind Monse Media. I’m drawn to expressive portraits, cinematic light, and the small details that make an image feel personal.</p>
-      <span class="mm-story-signature-frame" id="animated-signature"><img class="mm-story-signature" src="images/signiature.png" alt="Monsé’s signature" width="307" height="461" loading="lazy" decoding="async"></span>
+      <span class="mm-story-signature-frame" id="animated-signature">
+        <svg class="mm-story-signature" viewBox="0 161 307 135" role="img" aria-labelledby="mm-signature-title">
+          <title id="mm-signature-title">Monsé’s signature</title>
+          <defs>
+            <mask id="mm-signature-ink" maskUnits="userSpaceOnUse" x="0" y="161" width="307" height="135">
+              <rect class="mm-signature-complete" x="0" y="161" width="307" height="135" fill="white"/>
+              <g class="mm-signature-strokes" fill="none" stroke="white" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+                <path pathLength="1" style="--ink-time:870ms;--ink-delay:0ms" d="M0 287 C56 270 117 254 156 239 C180 229 187 217 169 213 C149 205 100 210 69 221"/>
+                <path pathLength="1" style="--ink-time:365ms;--ink-delay:940ms" d="M188 190 C205 194 222 191 218 202 C213 209 183 206 180 200 C178 192 199 191 210 193"/>
+                <path pathLength="1" style="--ink-time:420ms;--ink-delay:1390ms" d="M183 223 Q186 227 191 222 Q195 228 200 223 Q204 227 208 222 Q212 229 217 222 Q221 224 231 223 C244 224 256 223 271 221"/>
+                <path pathLength="1" style="--ink-time:475ms;--ink-delay:1845ms" d="M233 223 C248 211 262 191 258 176 C255 163 244 166 243 178 C242 203 245 252 248 277"/>
+                <path pathLength="1" style="--ink-time:220ms;--ink-delay:2390ms" d="M221 242 C241 234 252 249 283 238"/>
+              </g>
+            </mask>
+          </defs>
+          <image href="images/signiature.png" width="307" height="461" mask="url(#mm-signature-ink)"/>
+        </svg>
+      </span>
       <nav class="mm-story-links" aria-label="Explore more about Monsé">
         <a href="#meet-toolkit">Creative toolkit</a>
         <a href="#behind-the-scenes">Behind the scenes</a>

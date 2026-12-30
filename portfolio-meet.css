@@ -76,7 +76,15 @@
 .mm-story-intro h2 em{font:inherit;font-style:italic;color:#dfc09b}
 .mm-story-lede{max-width:40ch;color:#f2e5d7;font:400 clamp(1rem,2.02vw,1.22rem)/1.65 Georgia,serif;margin:0}
 .mm-story-signature-frame{display:block;position:relative;overflow:hidden;width:clamp(145px,42vw,196px);max-width:75%;aspect-ratio:307/135;margin:.8rem 0 .9rem}
-.mm-story-intro .mm-story-signature{display:block;opacity:1;visibility:visible;animation:none;position:absolute;inset:0 auto auto 0;transform:translateY(-35%);max-width:none;width:100%;height:auto;filter:brightness(0) saturate(100%) invert(90%) sepia(19%) saturate(377%) hue-rotate(337deg) brightness(95%);pointer-events:none}
+.mm-story-intro .mm-story-signature{display:block;width:100%;height:auto;filter:brightness(0) saturate(100%) invert(90%) sepia(19%) saturate(377%) hue-rotate(337deg) brightness(95%);pointer-events:none}
+.mm-signature-strokes{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .mm-story-signature-frame[data-ink] .mm-signature-complete{visibility:hidden}
+  .mm-story-signature-frame[data-ink] .mm-signature-strokes{display:inline}
+  .mm-story-signature-frame[data-ink] path{stroke-dasharray:1 1;stroke-dashoffset:1;visibility:hidden}
+  .mm-story-signature-frame[data-ink="writing"] path{animation:mm-signature-write var(--ink-time) cubic-bezier(.29,.1,.55,1) var(--ink-delay) forwards}
+  @keyframes mm-signature-write{from{visibility:visible;stroke-dashoffset:.9999}to{visibility:visible;stroke-dashoffset:0}}
+}
 .mm-story-links{display:flex;flex-wrap:wrap;gap:0 1.15rem;align-items:center}
 .mm-story-links a,.mm-story-full>summary{display:inline-flex;align-items:center;gap:.7rem;text-decoration:none;color:#ead2b4;font:700 clamp(.76rem,2.1vw,.90rem)/1.35 Raleway,sans-serif;min-height:44px}
 .mm-story-links a span{pointer-events:none}
