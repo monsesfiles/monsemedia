@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261230-editorial" defer></script>
+<script src="site-language.js?v=20261230-chapters" defer></script>
 <style>
 #portfolio-intro{position:fixed;inset:0;z-index:99999;background:#080608;color:#fff;overflow:hidden;isolation:isolate;font-family:Raleway,sans-serif}
 #portfolio-intro[hidden]{display:none!important}
@@ -238,8 +238,10 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 </style>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 <link rel="stylesheet" href="portfolio-editorial.css?v=2">
-<script defer src="portfolio-editorial.js?v=2"></script>
+<script defer src="portfolio-editorial.js?v=3"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
+<link rel="stylesheet" href="portfolio-meet.css?v=1">
+<script defer src="portfolio-meet.js?v=1"></script>
 <script defer src="about-story-carousel.js?v=20261230-story-link"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
 </head>
@@ -549,160 +551,17 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
     </a>
         </section>
-          <div class="mm-meet-actions">
-            <a href="#read-my-story" class="mm-story-link"><span>Read my story</span> <span aria-hidden="true">→</span></a>
-            <a href="#behind-the-scenes" class="mm-story-link mm-scenes-link"><span>Behind the scenes</span> <span aria-hidden="true">→</span></a>
-          </div>
-<div class="mm-about-chapters mm-about-glass mm-meet-toolkit"><div class="about-toolkit" id="creative-toolkit">
-
-        <div class="toolkit-heading">
-
-            <span>THE TOOLS BEHIND THE VISION</span>
-
-            <h2>My creative toolkit.</h2>
-
-        </div>
-
-
-        <div class="toolkit-grid">
-
-
-            <!-- PHOTOSHOP -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-ps">
-                    Ps
-                </span>
-
-                <p>Photoshop</p>
-
-            </div>
-
-
-            <!-- LIGHTROOM -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-lr">
-                    Lr
-                </span>
-
-                <p>Lightroom</p>
-
-            </div>
-
-
-            <!-- ILLUSTRATOR -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-ai">
-                    Ai
-                </span>
-
-                <p>Illustrator</p>
-
-            </div>
-
-
-            <!-- ADOBE XD -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-xd">
-                    Xd
-                </span>
-
-                <p>Adobe XD</p>
-
-            </div>
-
-
-            <!-- PREMIERE PRO -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-pr">
-                    Pr
-                </span>
-
-                <p>Premiere Pro</p>
-
-            </div>
-
-
-            <!-- CAPCUT -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-capcut">
-                    ✂
-                </span>
-
-                <p>CapCut</p>
-
-            </div>
-
-
-            <!-- INDESIGN -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-id">
-                    Id
-                </span>
-
-                <p>InDesign</p>
-
-            </div>
-
-
-            <!-- VISUAL STUDIO CODE -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-vscode">
-                    &lt;/&gt;
-                </span>
-
-                <p>VS Code</p>
-
-            </div>
-
-
-            <!-- HTML -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-html">
-                    5
-                </span>
-
-                <p>HTML</p>
-
-            </div>
-
-
-            <!-- PYTHON -->
-
-            <div class="toolkit-item">
-
-                <span class="toolkit-icon icon-python">
-                    Py
-                </span>
-
-                <p>Python</p>
-
-            </div>
-
-        </div>
-
-    </div></div>
-</div>
-<div class="mm-about-chapters mm-about-glass">
-<details class="mm-about-details mm-story-details" id="read-my-story">
-  <summary><span><small>01 / <span>My story</span></small><strong>Read my story</strong></span><span aria-hidden="true" class="mm-chapter-indicator"></span></summary>
+<div class="mm-meet-chapters" data-meet-chapters>
+  <div class="mm-chapter-navigation" hidden>
+    <div class="mm-chapter-tabs" role="tablist" aria-label="Meet Monsé chapters">
+      <button type="button" id="meet-tab-story" role="tab" aria-controls="read-my-story"><span>My story</span></button>
+      <button type="button" id="meet-tab-toolkit" role="tab" aria-controls="meet-toolkit"><span>Toolkit</span></button>
+      <button type="button" id="meet-tab-archive" role="tab" aria-controls="behind-the-scenes"><span>Archive</span></button>
+    </div>
+    <p class="mm-chapter-swipe" aria-hidden="true">Swipe between chapters</p>
+  </div>
+  <div class="mm-chapter-stage">
+<section class="mm-about-chapters mm-about-glass mm-meet-panel" id="read-my-story" aria-labelledby="meet-tab-story">
   <div class="mm-story-body"><section class="about-story-section story-carousel"
          id="about-story" aria-labelledby="story-section-label" aria-roledescription="carousel">
 
@@ -964,9 +823,170 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
 
 </div>
-</details>
-<details class="mm-about-details mm-scenes-details" id="behind-the-scenes">
-  <summary><span><small>02 / <span>The creative process</span></small><strong>Behind the scenes</strong></span><span aria-hidden="true" class="mm-chapter-indicator"></span></summary>
+</section>
+<section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel" id="meet-toolkit" aria-labelledby="meet-tab-toolkit"><div class="about-toolkit" id="creative-toolkit">
+
+        <div class="toolkit-heading">
+
+            <span>THE TOOLS BEHIND THE VISION</span>
+
+            <h2>My creative toolkit.</h2>
+
+        </div>
+
+
+        <div class="mm-toolbox-scene" hidden>
+          <button type="button" class="mm-toolbox-trigger" aria-expanded="false" aria-controls="meet-program-grid">
+            <span class="mm-case" aria-hidden="true">
+              <span class="mm-case-shadow"></span><span class="mm-case-base"></span>
+              <span class="mm-case-well"></span>
+              <span class="mm-case-lid">
+                <span class="mm-case-face mm-case-face--outer"><img src="images/monse-logo.jpg.gif" width="64" height="36" alt=""></span>
+                <span class="mm-case-face mm-case-face--inner"><img src="images/monse-logo.jpg.gif" width="64" height="36" alt=""></span>
+              </span>
+              <span class="mm-case-front"><i></i><i></i><b></b></span>
+              <span class="mm-case-launch"></span>
+            </span>
+            <span class="mm-toolbox-label"><span data-meet-open>View programs</span><span data-meet-close hidden>Close toolbox</span> <span aria-hidden="true">↗</span></span>
+          </button>
+        </div>
+        <p class="mm-program-hint" hidden>Swipe to explore the programs.</p>
+        <div class="toolkit-grid" id="meet-program-grid" aria-label="Programs I use">
+
+
+            <!-- PHOTOSHOP -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-ps">
+                    Ps
+                </span>
+
+                <p>Photoshop</p>
+
+            </div>
+
+
+            <!-- LIGHTROOM -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-lr">
+                    Lr
+                </span>
+
+                <p>Lightroom</p>
+
+            </div>
+
+
+            <!-- ILLUSTRATOR -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-ai">
+                    Ai
+                </span>
+
+                <p>Illustrator</p>
+
+            </div>
+
+
+            <!-- ADOBE XD -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-xd">
+                    Xd
+                </span>
+
+                <p>Adobe XD</p>
+
+            </div>
+
+
+            <!-- PREMIERE PRO -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-pr">
+                    Pr
+                </span>
+
+                <p>Premiere Pro</p>
+
+            </div>
+
+
+            <!-- CAPCUT -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-capcut">
+                    ✂
+                </span>
+
+                <p>CapCut</p>
+
+            </div>
+
+
+            <!-- INDESIGN -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-id">
+                    Id
+                </span>
+
+                <p>InDesign</p>
+
+            </div>
+
+
+            <!-- VISUAL STUDIO CODE -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-vscode">
+                    &lt;/&gt;
+                </span>
+
+                <p>VS Code</p>
+
+            </div>
+
+
+            <!-- HTML -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-html">
+                    5
+                </span>
+
+                <p>HTML</p>
+
+            </div>
+
+
+            <!-- PYTHON -->
+
+            <div class="toolkit-item">
+
+                <span class="toolkit-icon icon-python">
+                    Py
+                </span>
+
+                <p>Python</p>
+
+            </div>
+
+        </div>
+
+    </div></section>
+<section class="mm-about-chapters mm-about-glass mm-meet-panel" id="behind-the-scenes" aria-labelledby="meet-tab-archive">
   <div class="mm-scenes-body"><section id="mm-files"
          class="mm-files">
 
@@ -1445,11 +1465,10 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
 
 </div>
-</details>
+</section>
+  </div>
 </div>
-
-
-
+</div>
 
         <!-- ==========================================
              03 | PORTFOLIO COLLECTIONS

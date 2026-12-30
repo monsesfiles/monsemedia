@@ -1,0 +1,54 @@
+/* Meet Monsé: one chapter area. Nested photo and program trays remain independently swipeable. */
+.mm-meet-chapters{background:#f0eae2;color:#492832;min-width:0}
+.mm-meet-chapters [hidden]{display:none!important}
+.mm-chapter-navigation{max-width:790px;margin:auto;padding:2px clamp(14px,5vw,32px) 18px}
+.mm-chapter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border:1px solid #ba9692;border-radius:999px;background:#e9dbd1;touch-action:pan-y pinch-zoom}
+.mm-chapter-tabs button{min-height:44px;padding:.4rem .25rem;border:1px solid transparent;border-radius:999px;background:transparent;color:#52303a;cursor:pointer;font:700 clamp(.7rem,2.8vw,.88rem)/1.2 Raleway,sans-serif}
+.mm-chapter-tabs button[aria-selected=true]{color:#fcf2e6;background:#452936;box-shadow:0 2px 5px #4e32333f}
+.mm-chapter-swipe{display:none;margin:.55rem 0 0;text-align:center;font:600 .69rem/1.3 Raleway,sans-serif;letter-spacing:.075em;color:#76535a}
+.mm-meet-panel{min-width:0;scroll-margin-top:15px}
+.mm-meet-panel[tabindex]{outline:none}
+.mm-meet-chapters :is(button,a,[tabindex]):focus-visible{outline:2px solid #974e62;outline-offset:3px}
+.mm-meet-chapters .mm-meet-toolkit{padding-top:.4rem}
+.mm-meet-toolkit .about-toolkit{position:relative}
+.mm-toolbox-scene{display:grid;justify-items:center;margin:0 auto 1rem}
+.mm-toolbox-trigger{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:#482935;cursor:pointer;padding:5px;max-width:100%}
+.mm-toolbox-label{display:flex;align-items:center;gap:13px;min-height:46px;margin-top:.1rem;padding:.3rem 1.15rem;border:1px solid #764953;border-radius:999px;background:#482c38;color:#fff3e7;font:700 .83rem/1.2 Raleway,sans-serif}
+.mm-toolbox-trigger[aria-expanded=true] .mm-toolbox-label{background:#f4e9df;color:#482c38}
+.mm-case{position:relative;isolation:isolate;display:block;width:min(65vw,302px);height:clamp(128px,32vw,180px);perspective:470px;transform:rotateY(-7deg);transition:transform .66s ease}
+.mm-toolbox-trigger[aria-expanded=true] .mm-case{transform:rotateY(0deg)}
+.mm-case-shadow{position:absolute;left:3%;right:3%;bottom:1%;height:19%;border-radius:50%;background:#311a27;opacity:.28;filter:blur(10px)}
+.mm-case-base,.mm-case-front{position:absolute;left:4%;right:4%;bottom:11%;height:39%;border:1px solid #9a6b61;border-radius:6px 6px 9px 9px;background:linear-gradient(125deg,#6a3344,#321a27 69%);box-shadow:inset 0 1px #b98b7d,inset 0 -3px #1f121c}
+.mm-case-front{z-index:4;height:32%;box-shadow:inset 0 0 0 4px #532a38,inset 0 -5px 10px #19111a}
+.mm-case-front:before{content:"";position:absolute;inset:5px 7px;border:1px dashed #be957e;border-radius:5px;opacity:.76}
+.mm-case-front i{position:absolute;top:-10px;width:17px;height:24px;border:1px solid #e0b78d;border-radius:3px;background:linear-gradient(135deg,#efca95,#ae7956 58%,#d9a980);box-shadow:0 2px 3px #291923}
+.mm-case-front i:first-child{left:21%}.mm-case-front i:nth-child(2){right:21%}
+.mm-case-front i:after{content:"";position:absolute;bottom:4px;left:5px;width:4px;height:4px;border-radius:50%;background:#6a483e}
+.mm-case-front b{position:absolute;top:36%;left:39%;width:22%;height:38%;border:4px solid #291520;border-top:0;border-radius:0 0 40% 40%;box-shadow:0 2px 0 #9e6471}
+.mm-case-well{position:absolute;left:5%;right:5%;bottom:39%;height:28%;z-index:1;transform:rotateX(46deg);transform-origin:bottom center;border:2px solid #bb8d74;border-radius:7px;background:repeating-linear-gradient(90deg,#291625 0,#4a293a 31%,#bb8d743d 32%,#2a1726 33.33%);box-shadow:inset 0 0 15px #170f1c}
+.mm-case-lid{position:absolute;inset:16% 5% 40%;z-index:3;transform-style:preserve-3d;transform-origin:50% 100%;transform:rotateX(55deg);transition:transform .68s cubic-bezier(.26,.8,.22,1)}
+.mm-toolbox-trigger[aria-expanded=true] .mm-case-lid{transform:rotateX(-154deg)}
+.mm-case-face{position:absolute;inset:0;display:grid;place-items:center;border:2px solid #b98673;border-radius:8px;background:linear-gradient(150deg,#743e50,#351d2b 75%);box-shadow:inset 0 0 0 5px #612e3c,inset 0 0 22px #1e0d18a0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.mm-case-face:after{content:"";position:absolute;inset:7px;border:1px dashed #d2a48b;border-radius:5px;pointer-events:none}
+.mm-case-face img{display:block;filter:brightness(.91) sepia(.53) saturate(1.21) drop-shadow(0 1px 1px #271723);object-fit:contain;width:clamp(39px,12vw,64px);height:34px}
+.mm-case-face--inner{transform:rotateX(180deg);background:radial-gradient(ellipse,#543442,#2d1929 77%);box-shadow:inset 0 0 0 5px #5e3345}
+.mm-case-launch{position:absolute;width:1px;height:1px;left:50%;top:48%}
+.mm-program-hint{text-align:center;color:#704853;font:600 .76rem/1.5 Raleway,sans-serif;margin:0 0 .45rem}
+.mm-meet-toolkit.mm-toolbox-enabled .toolkit-grid{
+    grid-template-columns:none;display:flex;align-items:stretch;justify-content:flex-start;
+    gap:10px;overflow:auto;overscroll-behavior-x:contain;padding:8px 5px 13px;margin:auto;
+    max-width:940px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#8e5968 #e7d7ce
+}
+.mm-toolbox-enabled .toolkit-grid .toolkit-item{flex:0 0 clamp(101px,28%,150px);scroll-snap-align:start}
+.mm-toolbox-enabled .toolkit-grid .toolkit-item p{white-space:normal}
+.mm-toolbox-flight{z-index:6;position:absolute;pointer-events:none;margin:0;will-change:transform,opacity}
+.mm-meet-chapters #mm-archive-tray{--archive-tray-card:clamp(112px,35vw,158px)}
+.mm-meet-chapters .mm-archive-tray-track .mm-archive-loose-print{box-sizing:border-box;display:grid;grid-template-rows:auto auto;align-content:start;flex:0 0 var(--archive-tray-card);width:var(--archive-tray-card);padding:5px;gap:5px;scroll-snap-align:center;min-height:44px;cursor:pointer;border:1px solid #c2a58e;color:#643f47;font:600 .72rem/1.2 Raleway,sans-serif}
+.mm-meet-chapters .mm-archive-loose-print img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:3px}
+.mm-meet-chapters .mm-archive-loose-print span{white-space:nowrap;text-align:center}
+@media(max-width:760px){
+ .mm-chapter-swipe{display:block}
+ .mm-meet .about-portrait{left:44%;width:83%;height:77%;bottom:78px}
+ .mm-meet .about-portrait img{transform:scale(1.13);transform-origin:center 83%}
+}
+@media(prefers-reduced-motion:reduce){.mm-case,.mm-case-lid,.mm-case-front{transition:none}}

@@ -535,27 +535,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 (()=>{const t=document.querySelector('.mobile-story-track'),b=[...document.querySelectorAll('[data-story]')];if(!t)return;b.forEach((el,i)=>el.addEventListener('click',()=>t.scrollTo({left:i*t.clientWidth,behavior:'smooth'})));t.addEventListener('scroll',()=>{if(!t.clientWidth)return;const i=Math.round(t.scrollLeft/t.clientWidth);b.forEach((el,j)=>el.setAttribute('aria-current',String(i===j)));},{passive:true});})();
 (() => {
-    const stories = document.querySelector(".mm-story-details");
-    const scenes = document.querySelector(".mm-scenes-details");
-    function openChapter(scroll) {
-        const key = location.hash.slice(1);
-        const dest = ["read-my-story","about-story","animated-signature"].includes(key) ? stories :
-            ["behind-the-scenes","mm-files"].includes(key) ? scenes : null;
-        if (!dest) return;
-        dest.open = true;
-        if (scroll) requestAnimationFrame(() => document.getElementById(key)?.scrollIntoView({block:"start",behavior:"instant"}));
-    }
-    openChapter(false);
-    window.addEventListener("hashchange", () => openChapter(true));
-    scenes?.addEventListener("toggle", () => {
-        if (scenes.open) requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
-    });
-    document.querySelectorAll(".mm-meet-actions a[href^='#']").forEach(a=>a.addEventListener("click",()=>{
-        const dest=document.querySelector(a.hash);
-        if(!dest)return;
-        dest.open=true;
-        if(location.hash===a.hash)dest.scrollIntoView({block:"start",behavior:"instant"});
-    }));
     const rail = document.querySelector(".mm-work-rail");
     const arrows = [...document.querySelectorAll("[data-hall-step]")];
     if(!rail || !arrows.length) return;

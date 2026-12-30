@@ -1,0 +1,122 @@
+/* Same-page story, tools and archive. Do not consume horizontal gestures in inner galleries. */
+(() => {
+    "use strict";
+    const area = document.querySelector("[data-meet-chapters]");
+    if (!area) return;
+    const nav = area.querySelector(".mm-chapter-navigation");
+    const stage = area.querySelector(".mm-chapter-stage");
+    const tabs = [...nav.querySelectorAll("[role=tab]")];
+    const panels = tabs.map(t=>document.getElementById(t.getAttribute("aria-controls")));
+    if (panels.some(p=>!p)) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const chapterFromHash = key => ["read-my-story","about-story","animated-signature","monse-photo-stack"].includes(key) ? 0 :
+        ["behind-the-scenes","mm-files","mm-archive-tray"].includes(key) ? 2 :
+        ["creative-toolkit","meet-toolkit"].includes(key) ? 1 : -1;
+    let current = -1;
+    function select(i,{focus=false,save=false,keepPlace=false}={}) {
+        i = Math.max(0,Math.min(tabs.length-1,i));
+        if (current === i) {if(focus) tabs[i].focus({preventScroll:true});return;}
+        const oldFocus = document.activeElement;
+        current = i;
+        tabs.forEach((tab,j)=>{
+            tab.setAttribute("aria-selected",String(i===j));
+            tab.tabIndex = i===j ? 0 : -1;
+            panels[j].setAttribute("role","tabpanel");
+            panels[j].tabIndex = i===j ? 0 : -1;
+            panels[j].hidden = i!==j;
+        });
+        if (focus || panels.some((panel,j)=>j!==i&&panel.contains(oldFocus))) tabs[i].focus({preventScroll:true});
+        if (save) {
+            const hash=["#about-story","#creative-toolkit","#behind-the-scenes"][i];
+            history.replaceState(history.state,"",hash);
+        }
+        if (keepPlace && nav.getBoundingClientRect().bottom < 30) nav.scrollIntoView({block:"start",behavior:"instant"});
+        requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));
+    }
+    nav.hidden=false;
+    const first = chapterFromHash(location.hash.slice(1));
+    select(first===-1 ? 1 : first);
+    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(i,{save:true})));
+    nav.addEventListener("keydown",event=>{
+        if(!event.target.closest("[role=tab]"))return;
+        const keys={ArrowLeft:(current+tabs.length-1)%tabs.length,ArrowRight:(current+1)%tabs.length,Home:0,End:tabs.length-1};
+        if (!(event.key in keys)) return;
+        event.preventDefault();
+        select(keys[event.key],{focus:true,save:true});
+    });
+    window.addEventListener("hashchange",()=>{
+        const i=chapterFromHash(location.hash.slice(1));
+        if(i!==-1)select(i);
+    });
+    // The labels and non-interactive chapter surface can switch chapters; the story,
+    // archive prints, and program tray retain their own gestures and vertical scrolling.
+    let touch=null;
+    const protectedSurface="button,a,dialog,input,select,textarea,[data-tray-track],.mm-archive-print,.about-liquid-art,.story-carousel-track,.mobile-story-track,.toolkit-grid,.mm-files-scene,.mm-toolbox-trigger";
+    area.addEventListener("touchstart",event=>{
+        if(event.touches.length!==1 || (stage.contains(event.target)&&event.target.closest(protectedSurface))){touch=null;return;}
+        const p=event.touches[0];
+        touch=p.clientX>16&&p.clientX<innerWidth-16 ? {x:p.clientX,y:p.clientY,time:Date.now()} : null;
+    },{passive:true});
+    area.addEventListener("touchcancel",()=>{touch=null;},{passive:true});
+    area.addEventListener("touchend",event=>{
+        if(!touch || event.changedTouches.length!==1)return;
+        const p=event.changedTouches[0],dx=p.clientX-touch.x,dy=p.clientY-touch.y,dt=Date.now()-touch.time;
+        touch=null;
+        if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5 && dt<850){
+            select(current+(dx<0?1:-1),{save:true,keepPlace:true});
+        }
+    },{passive:true});
+    const toolkit=panels[1], scene=toolkit.querySelector(".mm-toolbox-scene"), trigger=scene?.querySelector("button");
+    const grid=toolkit.querySelector("#meet-program-grid"),hint=toolkit.querySelector(".mm-program-hint");
+    if(!trigger||!grid||!hint)return;
+    const launch=scene.querySelector(".mm-case-launch"),openText=trigger.querySelector("[data-meet-open]"),closeText=trigger.querySelector("[data-meet-close]");
+    const shell=toolkit.querySelector(".about-toolkit");
+    const flights=new Set();
+    let open=false, serial=0;
+    toolkit.classList.add("mm-toolbox-enabled");
+    scene.hidden=false;
+    grid.hidden=true;
+    grid.tabIndex=0;
+    function clearFlights(){
+        flights.forEach(({clone,animation,icon})=>{
+            animation.cancel();clone.remove();icon.style.visibility="";
+        });
+        flights.clear();
+    }
+    function launchIcons(version) {
+        if(motion.matches || !open || current!==1 || version!==serial || !Element.prototype.animate)return;
+        const tray=grid.getBoundingClientRect(),origin=launch.getBoundingClientRect(),canvas=shell.getBoundingClientRect();
+        const icons=[...grid.querySelectorAll(".toolkit-icon")].filter(el=>{
+            const b=el.getBoundingClientRect();return b.right>tray.left+9&&b.left<tray.right-9;
+        }).slice(0,7);
+        icons.forEach((icon,i)=>{
+            const b=icon.getBoundingClientRect(),clone=icon.cloneNode(true);
+            const dx=origin.left-(b.left+b.width/2),dy=origin.top-(b.top+b.height/2);
+            const spin=(i%2 ? 1 : -1)*25;
+            clone.classList.add("mm-toolbox-flight");clone.setAttribute("aria-hidden","true");
+            Object.assign(clone.style,{left:(b.left-canvas.left)+"px",top:(b.top-canvas.top)+"px",width:b.width+"px",height:b.height+"px",display:"grid"});
+            shell.append(clone);
+            const animation=clone.animate([
+                {transform:"translate("+dx+"px,"+dy+"px) scale(.28) rotate("+spin+"deg)",opacity:0},
+                {transform:"translate("+(dx*.62+spin*1.2)+"px,"+(dy-85-i*8)+"px) scale(.86) rotate("+(-spin)+"deg)",opacity:1,offset:.43},
+                {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1}
+            ],{duration:680,delay:155+i*71,easing:"cubic-bezier(.21,.75,.31,1)",fill:"both"});
+            icon.style.visibility="hidden";
+            const entry={clone,animation,icon};flights.add(entry);
+            animation.finished.catch(()=>{}).then(()=>{
+                if(!flights.delete(entry))return;
+                clone.remove();icon.style.visibility="";animation.cancel();
+            });
+        });
+    }
+    function setOpen(value,{animate=false}={}) {
+        open=value;serial++;clearFlights();
+        trigger.setAttribute("aria-expanded",String(open));
+        grid.hidden=hint.hidden=!open;openText.hidden=open;closeText.hidden=!open;
+        if(open&&animate)launchIcons(serial);
+    }
+    trigger.addEventListener("click",()=>setOpen(!open,{animate:true}));
+    motion.addEventListener?.("change",()=>{if(motion.matches)clearFlights();});
+    if(location.hash==="#creative-toolkit")setOpen(true);
+    window.addEventListener("hashchange",()=>{if(location.hash==="#creative-toolkit")setOpen(true);});
+})();
