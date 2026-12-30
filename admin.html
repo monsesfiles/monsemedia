@@ -85,7 +85,7 @@
 <link rel="stylesheet" href="studio-operations.css?v=3">
 <link rel="stylesheet" href="studio-finance.css?v=20261226-owner-1">
 <link rel="stylesheet" href="studio-system.css?v=20261226-obsidian-1">
-<link rel="stylesheet" href="studio-desktop.css?v=20261227-ash-screen-1">
+<link rel="stylesheet" href="studio-desktop.css?v=20261230-cassette-1">
 <link rel="stylesheet" href="project-production.css?v=20261227-payments-2">
 <link rel="stylesheet" href="studio-workflow.css?v=1"><link rel="stylesheet" href="studio-notifications.css?v=1"><link rel="stylesheet" href="ash-avatar.css?v=1">
 <link rel="stylesheet" href="studio-creative.css?v=1">
@@ -199,6 +199,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
 <link rel="stylesheet" href="studio-cat-care.css?v=1">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
+<link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
+<script src="studio-overview-immersive.js?v=1" defer></script>
 </head>
 
 <body class="monse-owner-glass admin-page noir-page noir-admin studio-command studio-system">
@@ -233,6 +235,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
                 prepare contracts, coordinate sessions,
                 and deliver finished work.
             </p>
+            <div class="studio-overview-entry-controls"><a class="studio-overview-jump" href="#studioAttention">Jump to Today <span aria-hidden="true">&nbsp;↓</span></a><button type="button" id="studioOverviewMotion" class="studio-overview-motion" aria-pressed="true" hidden>Motion on</button></div>
             </div><small class="studio-video-credit">Flower footage: <a href="https://pixabay.com/videos/amaryllis-hippeastrum-flower-bloom-320768/" target="_blank" rel="noopener noreferrer">adege / Pixabay</a> · <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener noreferrer">content license</a></small>
 
         </section>
@@ -341,7 +344,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </button>
   <label class="command-music-volume"><span>Volume</span><input id="adminMusicVolume" type="range" min="0" max="100" value="55" aria-label="Admin soundtrack volume"></label>
 </section>
-<section class="admin-panel studio-attention studio-ux-today" id="studioAttention" data-ops-show="overview" aria-label="Studio overview actions" hidden>
+<section class="admin-panel studio-attention studio-ux-today" id="studioAttention" data-ops-show="overview" tabindex="-1" aria-label="Studio overview actions" hidden>
   <div class="studio-ux-today-heading"><div><h2>Today</h2><p class="admin-muted">Your schedule and next actions in one place.</p></div><div class="studio-ux-actions">
     <a class="admin-button-outline" href="admin.html?section=calendar#studioPlanner">Open calendar</a>
     <button class="admin-button-outline" id="studioTodayAsk" type="button">Ask Ash</button>
@@ -420,7 +423,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </section>
 <section class="desktop-widget desktop-music-widget" data-desktop-widget="music" data-desktop-cols="3" data-desktop-decorative aria-labelledby="desktopMusicHeading">
   <div class="desktop-widget-heading"><h2 id="desktopMusicHeading">Soundtrack</h2></div>
-  <div class="desktop-record" aria-hidden="true"><span></span><i></i></div><p id="desktopMusicStatus" role="status">Admin soundtrack</p>
+  <div class="desktop-cassette" aria-hidden="true"><span class="desktop-cassette-label">MONSE STUDIO <small>SIDE A</small></span><div class="desktop-cassette-window"><span class="desktop-cassette-reel"></span><span class="desktop-cassette-reel"></span></div><span class="desktop-cassette-edge"></span></div><p id="desktopMusicStatus" role="status">Admin soundtrack</p>
   <div class="desktop-music-controls"><button type="button" id="desktopPlay" aria-pressed="false" aria-label="Play admin soundtrack">▶</button><label>Volume <input id="desktopVolume" type="range" min="0" max="100" value="55"></label></div>
 </section>
 <section class="desktop-widget desktop-vision-widget" data-desktop-widget="vision" data-desktop-cols="3" data-desktop-decorative aria-labelledby="desktopVisionHeading">
