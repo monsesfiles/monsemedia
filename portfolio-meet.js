@@ -13,6 +13,7 @@
         ["behind-the-scenes","mm-files","mm-archive-tray"].includes(key) ? 3 :
         ["creative-toolkit","meet-toolkit"].includes(key) ? 2 :
         ["meet-monse","meet-portrait"].includes(key) ? 0 : -1;
+    const navBelow = area.hasAttribute("data-meet-nav-below");
     let current = -1, transition = null;
     const signature = panels[1].querySelector(".mm-story-signature-frame");
     const lastStroke = signature?.querySelector(".mm-signature-strokes path:last-child");
@@ -43,7 +44,7 @@
     });
     motion.addEventListener?.("change", () => { if (motion.matches) armInk(false); });
     const portrait = panels[0], nextPortrait = portrait.querySelector("[data-next-meet]");
-    function select(i,{focus=false,save=false,keepPlace=false,animate=false}={}) {
+    function select(i,{focus=false,save=false,keepPlace=false,animate=false,fromTabs=false}={}) {
         i = Math.max(0,Math.min(tabs.length-1,i));
         if (current === i) {if(focus) tabs[i].focus({preventScroll:true});return;}
         const oldFocus = document.activeElement, previous=current;
@@ -62,6 +63,10 @@
             const hash=["#meet-monse","#about-story","#creative-toolkit","#behind-the-scenes"][i];
             history.replaceState(history.state,"",hash);
         }
+        if (navBelow && fromTabs) {
+            if (!focus) panels[i].focus({preventScroll:true});
+            stage.scrollIntoView({block:"start",behavior:"instant"});
+        }
         if (keepPlace && nav.getBoundingClientRect().bottom < 20) nav.scrollIntoView({block:"start",behavior:"instant"});
         if (animate && previous!==-1 && !motion.matches && Element.prototype.animate) {
             transition=panels[i].animate([
@@ -74,11 +79,11 @@
     nav.hidden=false;
     if(nextPortrait) {
         nextPortrait.hidden=false;
-        nextPortrait.addEventListener("click",()=>select(1,{save:true,keepPlace:true,animate:true}));
+        nextPortrait.addEventListener("click",()=>select(1,{save:true,keepPlace:true,animate:true,fromTabs:navBelow}));
     }
     const first = chapterFromHash(location.hash.slice(1));
     select(first===-1 ? 0 : first);
-    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(i,{save:true,animate:true})));
+    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(i,{save:true,animate:true,fromTabs:true})));
     nav.addEventListener("keydown",event=>{
         if(!event.target.closest("[role=tab]"))return;
         const keys={ArrowLeft:(current+tabs.length-1)%tabs.length,ArrowRight:(current+1)%tabs.length,Home:0,End:tabs.length-1};
