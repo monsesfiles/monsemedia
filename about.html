@@ -78,12 +78,17 @@
   @media(max-width:760px) {
     .about-standalone #mm-meet-title {font-size:clamp(31px,8vw,58px)}
   }
+  .about-standalone {--thread-cream:var(--mm-ivory,#f0eae2);--thread-cocoa:#332321}
+  .about-standalone .mm-story-editorial {background:var(--thread-cocoa)}
   .about-standalone .mm-chapter-thread {
     display:grid;position:relative;place-items:center;min-height:54px;
-    color:#792b3c;background:#f0eae2;overflow:hidden;
+    color:#792b3c;background:var(--thread-above,var(--thread-cream));overflow:hidden;
   }
-  .mm-chapter-thread svg {position:absolute;inset:0;width:100%;height:100%;opacity:.62}
-  .mm-chapter-thread path {stroke-width:1.25px}
+  .mm-chapter-thread svg {position:absolute;inset:0;width:100%;height:100%}
+  .mm-chapter-thread .mm-thread-line {stroke-width:1.25px;stroke-opacity:.62}
+  .mm-thread-fill {fill:var(--thread-below,var(--thread-cream))}
+  .mm-chapter-thread--into-story {--thread-below:var(--thread-cocoa)}
+  .mm-chapter-thread--out-of-story {--thread-above:var(--thread-cocoa)}
   .mm-chapter-thread span {
     position:relative;display:grid;place-items:center;min-width:36px;min-height:27px;
     background:#f0eae2;border:1px solid #b28c87;border-radius:999px;
@@ -330,9 +335,10 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </a>
           <a href="#read-my-story" class="mm-portrait-next"><span>My story</span><span aria-hidden="true">↓</span></a>
         </section>
-<div class="mm-chapter-thread" aria-hidden="true">
+<div class="mm-chapter-thread mm-chapter-thread--into-story" aria-hidden="true">
   <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
-    <path d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+    <path class="mm-thread-fill" d="M0 1C122 1 120 34 300 22S497 6 600 21V36H0Z"/>
+    <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
   </svg>
   <span>02</span>
 </div>
@@ -443,9 +449,10 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </div>
   </details>
 </section>
-<div class="mm-chapter-thread" aria-hidden="true">
+<div class="mm-chapter-thread mm-chapter-thread--out-of-story" aria-hidden="true">
   <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
-    <path d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+    <path class="mm-thread-fill" d="M0 1C122 1 120 34 300 22S497 6 600 21V36H0Z"/>
+    <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
   </svg>
   <span>03</span>
 </div>
@@ -613,7 +620,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </div></section>
 <div class="mm-chapter-thread" aria-hidden="true">
   <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
-    <path d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+    <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
   </svg>
   <span>04</span>
 </div>
