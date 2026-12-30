@@ -174,14 +174,21 @@
     if(workspace.hidden)return;
     const run=++epoch;closePayment();tax?.clear();outlook?.clear();credit?.clear();content.hidden=true;state=null;owner=null;stamp=null;dirty=false;saving=false;$('financeSave').disabled=false;$('financeDebtSave').disabled=false;message('Opening your private financial plan…');
     try{
-      const db=await window.MonseAPI.deliveryClient(),u=await db.auth.getUser();
-      if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Sign in to your verified studio account.');
-      const id=u.data.user.id,role=await db.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();
-      if(role.error||!role.data)throw Error('Owner access required.');
-      const result=await db.from('studio_financial_plans').select('plan,updated_at').eq('owner_id',id).maybeSingle();
-      if(result.error)throw Error('Could not load your financial plan. Try again.');
+      const restored=await window.MonseStudioPrivate.load('finance');
       if(run!==epoch||workspace.hidden)return;
-      client=db;owner=id;stamp=result.data?.updated_at||null;state=safePlan(result.data?.plan);render();
+      if(restored){
+        client=null;owner='studio';stamp=restored.revision;state=safePlan(restored.document);
+      }else{
+        const db=await window.MonseAPI.deliveryClient(),u=await db.auth.getUser();
+        if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Sign in to your verified studio account.');
+        const id=u.data.user.id,role=await db.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();
+        if(role.error||!role.data)throw Error('Owner access required.');
+        const result=await db.from('studio_financial_plans').select('plan,updated_at').eq('owner_id',id).maybeSingle();
+        if(result.error)throw Error('Could not load your financial plan. Try again.');
+        if(run!==epoch||workspace.hidden)return;
+        client=db;owner=id;stamp=result.data?.updated_at||null;state=safePlan(result.data?.plan);
+      }
+      render();
       message(stamp?'Private plan loaded. Confirm the reported amounts before using them.':'Start your private plan and save it.');
     }catch(e){if(run===epoch&&!workspace.hidden)message(e.message);}
   }
@@ -194,12 +201,18 @@
     const planBytes=new TextEncoder().encode(JSON.stringify(state)).length;if(planBytes>850000){message('Private plan is near its storage limit. Export or archive older entries before saving. No saved data were changed.');return;}
     const run=epoch;saving=true;$('financeSave').disabled=true;$('financeDebtSave').disabled=true;const snapshot=JSON.stringify(state),next=new Date().toISOString();
     try{
-      const values={plan:JSON.parse(snapshot),updated_at:next};
-      const query=stamp?client.from('studio_financial_plans').update(values).eq('owner_id',owner).eq('updated_at',stamp):client.from('studio_financial_plans').insert({...values,owner_id:owner});
-      const r=await query.select('updated_at').maybeSingle();
+      let savedStamp;
+      if(!client){
+        savedStamp=(await window.MonseStudioPrivate.save('finance',JSON.parse(snapshot),stamp)).revision;
+      }else{
+        const values={plan:JSON.parse(snapshot),updated_at:next};
+        const query=stamp?client.from('studio_financial_plans').update(values).eq('owner_id',owner).eq('updated_at',stamp):client.from('studio_financial_plans').insert({...values,owner_id:owner});
+        const r=await query.select('updated_at').maybeSingle();
+        if(r.error||!r.data)throw Error('Save failed or another session changed the plan. Reload before retrying.');
+        savedStamp=r.data.updated_at;
+      }
       if(run!==epoch||workspace.hidden)return;
-      if(r.error||!r.data)throw Error('Save failed or another session changed the plan. Reload before retrying.');
-      stamp=r.data.updated_at;dirty=JSON.stringify(state)!==snapshot;message(dirty?'Previous changes saved; additional edits are unsaved.':'Saved privately.');if(!dirty)renderDebts();renderSummary();
+      stamp=savedStamp;dirty=JSON.stringify(state)!==snapshot;message(dirty?'Previous changes saved; additional edits are unsaved.':'Saved privately.');if(!dirty)renderDebts();renderSummary();
     }catch(e){if(run===epoch)message(e.message);}
     finally{if(run===epoch){saving=false;$('financeSave').disabled=false;$('financeDebtSave').disabled=false;}}
   });

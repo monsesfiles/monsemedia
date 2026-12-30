@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const safeTasks = value => Array.isArray(value) ? value.slice(0,100).filter(t=>t&&typeof t.id==="string"&&typeof t.text==="string"&&typeof t.done==="boolean").map(t=>({id:t.id,text:t.text.slice(0,180),done:t.done})) : [];
     const snapshot = () => JSON.stringify({tasks,notes:$("plannerNotes").value});
     const status = (value="",error=false)=>{$("plannerStatus").textContent=value;$("plannerStatus").classList.toggle("is-error",error);};
-    let db=null,owner=null,opened=false,loaded=false,busy=false,generation=0,calendarRequest=0;
+    let db=null,owner=null,cloud=false,revision=null,opened=false,loaded=false,busy=false,generation=0,calendarRequest=0;
     let tasks=[],saved="",selected=localDate(Date.now()),month=selected.slice(0,7),appointments=[],calendarState="loading";
     const clock=new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
     window.MonseStudioPlanner=Object.freeze({capacitySnapshot(){
@@ -84,7 +84,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const appointmentColumns="starts_at,projects(name,service)";
     async function loadCalendar(){
-        if(!opened||!db||!owner)return;
+        if(!opened||!owner)return;
+        if(cloud&&!db){calendarState="error";appointments=[];renderCalendar();$("plannerNextSession").textContent="The booking calendar is not connected to private planner storage.";return;}
+        if(!db)return;
         const token=generation,request=++calendarRequest,requestedMonth=month;
         calendarState="loading";appointments=[];renderCalendar();
         try {
@@ -110,18 +112,26 @@ document.addEventListener("DOMContentLoaded", () => {
         selected=localDate(Date.now());month=selected.slice(0,7);calendarState="loading";appointments=[];
         renderCalendar();controls();status("Loading your private planner…");
         try{
-            const client=await window.MonseAPI.deliveryClient(),id=await verifyAdmin(client);
+            const restored=await window.MonseStudioPrivate.load('planner');
             if(!live(token))return;
-            db=client;owner=id;void loadCalendar();
-            const row=read(await db.from("studio_planners").select("tasks,notes").eq("admin_id",id).maybeSingle());
+            let row;
+            if(restored){
+                cloud=true;revision=restored.revision;owner="studio";row=restored.document;
+            }else{
+                const client=await window.MonseAPI.deliveryClient(),id=await verifyAdmin(client);
+                if(!live(token))return;
+                db=client;owner=id;
+                row=read(await db.from("studio_planners").select("tasks,notes").eq("admin_id",id).maybeSingle());
+            }
             if(!live(token))return;
+            void loadCalendar();
             tasks=safeTasks(row?.tasks);$("plannerNotes").value=typeof row?.notes==="string"?row.notes:"";
             loaded=true;saved=snapshot();renderTasks();status("");
         }catch(error){if(live(token))status(error.message||"Unable to load your planner. Refresh to retry.",true);}
         controls();
     }
     function close(){
-        opened=false;loaded=false;busy=false;generation++;calendarRequest++;db=null;owner=null;tasks=[];saved="";appointments=[];
+        opened=false;loaded=false;busy=false;generation++;calendarRequest++;db=null;owner=null;cloud=false;revision=null;tasks=[];saved="";appointments=[];
         $("plannerTasks").replaceChildren();$("plannerDays").replaceChildren();$("plannerDayAppointments").replaceChildren();$("plannerNextSession").replaceChildren();
         $("plannerNotes").value="";$("plannerNewTask").value="";$("plannerSelectedDate").textContent="";$("plannerTaskCount").textContent="";status("");controls();
     }
@@ -141,9 +151,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const token=generation,id=owner,pending=JSON.parse(snapshot());
         busy=true;controls();status("Saving your planner…");
         try{
-            if(await verifyAdmin(db)!==id)throw Error("Please sign in again before saving.");
-            if(!live(token))return;
-            const row=read(await db.from("studio_planners").upsert({admin_id:id,tasks:pending.tasks,notes:pending.notes,updated_at:new Date().toISOString()},{onConflict:"admin_id"}).select("tasks,notes").single());
+            let row=pending;
+            if(cloud){
+                const result=await window.MonseStudioPrivate.save('planner',pending,revision);
+                if(!live(token))return;
+                revision=result.revision;
+            }else{
+                if(await verifyAdmin(db)!==id)throw Error("Please sign in again before saving.");
+                if(!live(token))return;
+                row=read(await db.from("studio_planners").upsert({admin_id:id,tasks:pending.tasks,notes:pending.notes,updated_at:new Date().toISOString()},{onConflict:"admin_id"}).select("tasks,notes").single());
+            }
             if(!live(token))return;
             tasks=safeTasks(row.tasks);$("plannerNotes").value=row.notes;saved=snapshot();renderTasks();status("Planner saved.");
         }catch(error){if(live(token))status(error.message||"Could not save your planner. Try again.",true);}
