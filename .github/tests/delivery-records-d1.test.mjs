@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+
+const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const data=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const stub=source('functions/api/delivery-records.js')
+ .replace('../../cloudflare/studio-auth.js',data("export const ownerSession=async(e,r)=>r.headers.get('x-test-owner')==='1'?{}:null"))
+ .replace('../../cloudflare/client-records.js',data("export const clientSession=async(e,r)=>r.headers.has('x-test-account')?{id:r.headers.get('x-test-account')}:null"))
+ .replace('../../cloudflare/b2-storage.js',data("export const MAX_PART=8;export const b2Configured=()=>true;export const createB2=()=>{throw Error('not live');}"));
+const {deliver}=await import(data(stub));
+test('private gallery handles native links and only trusts same-origin signed media',()=>{
+ const page=source('private-gallery.html'),js=source('delivery.js');
+ assert.match(page,/delivery\.js\?v=20261229-b2-native-1/);
+ assert.match(js,/get\("delivery"\)==="b2"/);
+ assert.match(js,/fetch\("\/api\/delivery-records"/);
+ assert.match(js,/u\.origin===location\.origin&&\["\/api\/delivery-storage","\/api\/delivery-records"\]/);
+});
+const id=n=>'dddddddd-0000-0000-0000-'+String(n).padStart(12,'0');
+const origin='https://monsemedia.pages.dev',api=origin+'/api/delivery-records';
+function setup(){
+ const sq=new DatabaseSync(':memory:');sq.exec(source('cloudflare/d1/005-client-records.sql'));sq.exec(source('cloudflare/d1/006-b2-delivery.sql'));
+ const sql=(s,...args)=>sq.prepare(s).run(...args);
+ const record=(kind,k,owner,value)=>sql('INSERT INTO mm_records VALUES (?,?,?,?)',kind,k,owner,JSON.stringify(value));
+ const db={prepare(s){return{bind(...a){return{first:()=>sq.prepare(s).get(...a)||null,all:()=>({results:sq.prepare(s).all(...a)}),run:()=>({meta:{changes:Number(sql(s,...a).changes)}})};}};}};
+ const env={CLIENT_RECORDS_DB:db,DELIVERY_B2_D1:'true',DELIVERY_B2_D1_WRITES:'true',DELIVERY_B2_D1_LEDGER_AUTHORITATIVE:'true',DELIVERY_SIGNING_SECRET:'synthetic signing secret for local test only'};
+ const key=id(1),other=id(2),project=id(3),payment=id(4);
+ sql("INSERT INTO mm_client_migration VALUES('fixture','verified','now','{}')");
+ for(const [i,email] of [[key,'client@invalid.test'],[other,'other@invalid.test']])sql('INSERT INTO mm_accounts(id,email,verified_at) VALUES(?,?,?)',i,email,'now');
+ record('projects',project,key,{email:'client@invalid.test'});
+ record('project_production',project,null,{project_id:project,total_cents:100,stage:'ready'});
+ record('project_payment_records',payment,null,{project_id:project,kind:'payment',amount_cents:100});
+ const media=new Map();let reads=0;
+ const obj={put:async(k,b)=>media.set(k,Buffer.from(b)),list:async({prefix})=>({objects:[...media].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,size:v.length})),truncated:false}),get:async k=>{reads++;return media.has(k)?{body:media.get(k),size:media.get(k).length}:null;}};
+ const doReq=(url,options)=>deliver({request:new Request(url,options),env},()=>obj);
+ const post=(body,who={})=>doReq(api,{method:'POST',body:JSON.stringify(body),headers:{Origin:origin,...who}});
+ const owner={'x-test-owner':'1'};
+ const create=async()=>{const r=await post({action:'owner-create',title:'Test only',account:key,project},owner);assert.equal(r.status,201);return r.json();};
+ const stage=async(g,contents)=>{const r=await post({action:'owner-add-file',gallery:g,filename:'sample.jpg',mime:'image/jpeg',bytes:contents.length},owner);assert.equal(r.status,201);const f=await r.json();for(let p=1;p<=f.parts;p++){const put=await doReq(api+'?gallery='+g+'&file='+f.id+'&part='+p,{method:'PUT',body:contents.slice((p-1)*f.partBytes,p*f.partBytes),headers:{Origin:origin,...owner}});assert.equal(put.status,200);}return f.id;};
+ const publish=(gallery)=>post({action:'owner-publish',gallery,confirm:true},owner);
+ return {key,other,project,env,sql,record,create,stage,publish,post,doReq,owner,reads:()=>reads};
+}
+test('guest link and signed-in media use independent D1 routes; refund and revocation stop previously issued media',async()=>{
+ const s=setup(),g=await s.create();assert.equal(g.number,'MM-0002');assert.equal((await s.create()).number,'MM-0003');
+ const f=await s.stage(g.id,Buffer.from('one image'));
+ const p=await s.publish(g.id);assert.equal(p.status,200);
+ const out=await p.json(),u=new URL(out.url),token=new URLSearchParams(u.hash.slice(1)).get('token');
+ assert.equal(u.pathname,'/private-gallery.html');assert.equal(u.searchParams.get('delivery'),'b2');
+ assert.ok(Date.parse(out.gallery.delivery_expires_at)-Date.now()<=72*3600000);
+ const guest=(action,body={})=>s.post({action,token,...body});
+ const view=await guest('view');assert.equal(view.status,200);assert.equal((await view.json()).files[0].id,f);
+ const clientView=await s.post({action:'view',gallery:g.id},{'x-test-account':s.other});assert.equal(clientView.status,404);
+ const downloads=await guest('download',{file:f});assert.equal(downloads.status,200);
+ const {urls}=await downloads.json();assert.equal(urls.length,2);
+ const chunks=[];for(const url of urls){const r=await s.doReq(url);assert.equal(r.status,200);chunks.push(Buffer.from(await r.arrayBuffer()));}assert.equal(Buffer.concat(chunks).toString(),'one image');
+ const sessionTickets=await s.post({action:'download',gallery:g.id,file:f},{'x-test-account':s.key});
+ const {urls:assignee}=await sessionTickets.json();assert.equal((await s.doReq(assignee[0])).status,401);assert.equal((await s.doReq(assignee[0],{headers:{'x-test-account':s.key}})).status,200);
+ const n=s.reads();
+ s.record('project_payment_records',id(5),null,{project_id:s.project,kind:'refund',amount_cents:1});
+ assert.equal((await s.doReq(urls[0])).status,403);assert.equal(s.reads(),n);
+ assert.equal((await s.post({action:'owner-revoke',gallery:g.id},s.owner)).status,200);
+ assert.equal((await s.doReq(urls[0])).status,404);assert.equal(s.reads(),n);
+});
+test('not enabled by default, refuses wrong owner/partial uploads, expired invitations and stale ledgers',async()=>{
+ const s=setup();
+ const rejected=await s.post({action:'owner-create',title:'Denied',account:s.key,project:s.project});
+ assert.equal(rejected.status,401);
+ const g=await s.create();assert.equal((await s.publish(g.id)).status,409);
+ await s.stage(g.id,Buffer.from('abc'));
+ s.env.DELIVERY_B2_D1_LEDGER_AUTHORITATIVE='false';assert.equal((await s.publish(g.id)).status,403);
+ s.env.DELIVERY_B2_D1_LEDGER_AUTHORITATIVE='true';const p=await s.publish(g.id);assert.equal(p.status,200);
+ const {url}=await p.json();const token=new URLSearchParams(new URL(url).hash.slice(1)).get('token');
+ s.sql("UPDATE mm_b2_galleries SET expires_at=? WHERE id=?",Date.now()-1,g.id);
+ assert.equal((await s.post({action:'view',token})).status,410);
+ s.env.DELIVERY_B2_D1='false';assert.equal((await s.post({action:'view',token})).status,503);
+});

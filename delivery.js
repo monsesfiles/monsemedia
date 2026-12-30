@@ -17,6 +17,10 @@ const take=r=>{if(r.error)throw Object.assign(new Error(r.error.message||"Reques
 const guard=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){status(err.message||"Request failed.",true);}};
 const legacyEndpoint="https://shbecujbizdpikbdgqgb.supabase.co/functions/v1/private-gallery";
 async function call(action,body={},token="",signal){
+ if(new URLSearchParams(location.search).get("delivery")==="b2"){
+  const r=await fetch("/api/delivery-records",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...body,...(token?{token}:{})}),cache:"no-store",signal});
+  const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||"Gallery unavailable."),{status:r.status,locked:data.locked===true});return data;
+ }
  const headers={"Content-Type":"application/json","apikey":"sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc"};
  if(!token){const s=await getDeliveryClient();const session=take(await s.auth.getSession()).session;if(!session)throw new Error("Please sign in.");headers.Authorization="Bearer "+session.access_token;}
  const endpoint=window.MonseDeliveryStorage?await window.MonseDeliveryStorage.clientEndpoint(legacyEndpoint):legacyEndpoint;
@@ -52,7 +56,7 @@ async function readDelivery(d,mime,expected){
 }
 function saveBlob(blob,name){const href=URL.createObjectURL(blob),a=el("a");a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);}
 
-function safeURL(value){const u=new URL(value);if(u.origin===location.origin&&u.pathname==="/api/delivery-storage"&&u.searchParams.has("ticket"))return u.href;if(u.origin!=="https://shbecujbizdpikbdgqgb.supabase.co"||!u.pathname.startsWith("/storage/v1/object/sign/private-deliveries/"))throw new Error("Invalid photo address.");return u.href;}
+function safeURL(value){const u=new URL(value);if(u.origin===location.origin&&["/api/delivery-storage","/api/delivery-records"].includes(u.pathname)&&u.searchParams.has("ticket"))return u.href;if(u.origin!=="https://shbecujbizdpikbdgqgb.supabase.co"||!u.pathname.startsWith("/storage/v1/object/sign/private-deliveries/"))throw new Error("Invalid photo address.");return u.href;}
 if($("openDeliveryCalendar"))$("openDeliveryCalendar").onclick=()=>{
  const input=$("deliverySessionDate");
  if(typeof input.showPicker==="function"){try{input.showPicker();return;}catch{}}
@@ -328,7 +332,7 @@ if($("guestPhotos"))guard(async()=>{
  let data;
  try { data=await call("view",{gallery},token); if(!data?.gallery?.id||!Array.isArray(data.files))throw new Error("Gallery response unavailable."); }
  catch(error) {
-  const knownExpiry=error.status===404&&error.message==="The 72-hour gallery delivery window has ended.";
+  const knownExpiry=(error.status===404||error.status===410)&&error.message==="The 72-hour gallery delivery window has ended.";
   const unavailable=error.status===404;
   const locked=error.locked===true||(error.status===403&&error.message==="Gallery pending full confirmed payment.");
   const signIn=!token&&(error.status===401||error.message==="Please sign in.");
@@ -365,8 +369,10 @@ if($("guestPhotos"))guard(async()=>{
   }
   galleryControl($("showAllPhotos"),"grid","All photos");
   galleryControl($("closePhoto"),"close","Close photo",true);
- $("guestAccount").hidden=!token;$("guestActions").hidden=false;$("downloadNote").hidden=false;
- const printDraft=window.MonseGalleryPrints?.mount({
+ const nativeDelivery=new URLSearchParams(location.search).get("delivery")==="b2";
+ $("guestAccount").hidden=nativeDelivery||!token;$("guestActions").hidden=false;$("downloadNote").hidden=false;
+ if(nativeDelivery)$("downloadNote").textContent="Favorites are shared across your private link and verified account.";
+ const printDraft=nativeDelivery?null:window.MonseGalleryPrints?.mount({
    container:$("guestPrintSlot"),kind:"gallery",reference:data.gallery.id,files:data.files.filter(f=>raster(f.mime)),
    isActive:()=>!$("guestActions").hidden
  });
@@ -473,7 +479,7 @@ if($("guestPhotos"))guard(async()=>{
  function stop(){clearInterval(timer);timer=null;galleryControl(play,"play","Slideshow");play.setAttribute("aria-pressed","false");}play.onclick=()=>{if(timer){stop();return;}galleryControl(play,"pause","Pause");play.setAttribute("aria-pressed","true");timer=setInterval(()=>{if(active>=visible().length-1){stop();return;}step(1);},3500);};viewer.addEventListener("close",stop);let swipe=null;viewer.addEventListener("touchstart",e=>{swipe=e.changedTouches[0].clientX;},{passive:true});viewer.addEventListener("touchend",e=>{if(swipe===null)return;const dx=e.changedTouches[0].clientX-swipe;swipe=null;if(Math.abs(dx)>45)step(dx<0?1:-1);},{passive:true});viewer.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1);});const slideshow=galleryControl(el("button"),"play","Slideshow");slideshow.onclick=()=>{if(!visible().length)return;active=0;showViewer();if(viewer.open&&!timer)play.click();};$("guestActions").append(slideshow);
  const visible=()=>data.files.filter(f=>!favoritesOnly||f.favorite);
  function openSpecificPhoto(file){favoritesOnly=false;active=data.files.indexOf(file);if(active<0)return;filter();showViewer();}
- const edits=window.MonsePhotoEdits?.mountGallery({gallery:data.gallery.id,token,files:data.files,viewer,openPhoto:openSpecificPhoto,onBeforeOpen:stop,loadPhoto:loadPreview});
+ const edits=nativeDelivery?null:window.MonsePhotoEdits?.mountGallery({gallery:data.gallery.id,token,files:data.files,viewer,openPhoto:openSpecificPhoto,onBeforeOpen:stop,loadPhoto:loadPreview});
  if(edits){requestEdit.onclick=()=>edits.open(visible()[active]);const seeEdits=galleryControl(el("button"),"edit","Edit requests");seeEdits.onclick=()=>$("galleryEditRequests").scrollIntoView({behavior:"smooth"});$("galleryEditRequests").before(seeEdits);}
 
  function renderWindow(){
