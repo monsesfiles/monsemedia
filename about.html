@@ -54,14 +54,21 @@
 <link rel="stylesheet" href="portfolio-editorial.css?v=3">
 <script defer src="portfolio-editorial.js?v=5"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
-<link rel="stylesheet" href="portfolio-meet.css?v=8">
-<script defer src="portfolio-meet.js?v=4"></script>
+<link rel="stylesheet" href="portfolio-meet.css?v=9">
+<script defer src="portfolio-meet.js?v=5"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
 <style>
   .about-standalone.portfolio-opening .mm-meet-block {border-top:0}
-  .about-standalone .mm-meet-chapters {display:flex;flex-direction:column}
-  .about-standalone .mm-chapter-navigation {order:1;width:100%;box-sizing:border-box}
-  .about-standalone .mm-chapter-stage {scroll-margin-top:clamp(84px,11vw,122px)}
+  .about-standalone .mm-chapter-navigation {width:100%;box-sizing:border-box}
+  .about-standalone .mm-chapter-tabs a {
+    display:grid;place-items:center;min-height:44px;padding:.4rem .25rem;
+    border-radius:999px;color:#52303a;text-align:center;text-decoration:none;
+    font:700 clamp(.65rem,2.75vw,.88rem)/1.2 Raleway,sans-serif;
+  }
+  .about-standalone .mm-chapter-tabs a:hover {background:#f6eae0}
+  .about-standalone .mm-chapter-tabs a[aria-current="location"] {background:#452936;color:#fcf2e6}
+  .about-standalone :is(.mm-meet-panel,[id="about-story"],[id="creative-toolkit"],[id="mm-files"]) {scroll-margin-top:clamp(92px,11vw,125px)}
+  .about-standalone .mm-portrait-next {text-decoration:none}
   .about-standalone #mm-meet-title {
     margin:.35rem 0 .95rem;color:inherit;
     font:400 clamp(32px,5.4vw,84px)/1.03 "Playfair Display",Georgia,serif;
@@ -93,47 +100,18 @@
 <main>
   <section class="portfolio-opening about-standalone" aria-label="Meet Monsé">
         <div class="mm-meet-block" id="meet-monse">
-<div class="mm-meet-chapters" data-meet-chapters data-meet-nav-below>
-  <div class="mm-chapter-navigation" hidden>
-    <div class="mm-chapter-tabs" role="tablist" aria-label="Meet Monsé chapters">
-      <button type="button" id="meet-tab-portrait" role="tab" aria-controls="meet-portrait"><span>Portrait</span></button>
-      <button type="button" id="meet-tab-story" role="tab" aria-controls="read-my-story"><span>My story</span></button>
-      <button type="button" id="meet-tab-toolkit" role="tab" aria-controls="meet-toolkit"><span>Toolkit</span></button>
-      <button type="button" id="meet-tab-archive" role="tab" aria-controls="behind-the-scenes"><span>Archive</span></button>
+<div class="mm-meet-chapters" data-meet-chapters>
+  <nav class="mm-chapter-navigation" aria-label="On this page">
+    <div class="mm-chapter-tabs">
+      <a href="#meet-portrait" aria-current="location">Portrait</a>
+      <a href="#read-my-story">My story</a>
+      <a href="#meet-toolkit">Toolkit</a>
+      <a href="#behind-the-scenes">Archive</a>
     </div>
-    <p class="mm-chapter-swipe" aria-hidden="true">Swipe between chapters</p>
-  </div>
+  </nav>
   <div class="mm-chapter-stage">
 <section class="mm-meet about-editorial-hero mm-meet-panel mm-portrait-panel" id="meet-portrait" aria-labelledby="mm-meet-title">
-          <svg class="mm-portrait-studio" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <defs>
-              <linearGradient id="mm-studio-wall" x1=".07" y1="0" x2=".64" y2="1">
-                <stop stop-color="#f5e6d4"/><stop offset=".39" stop-color="#e6ccb9"/><stop offset=".71" stop-color="#ead5c0"/><stop offset="1" stop-color="#d8b49e"/>
-              </linearGradient>
-              <radialGradient id="mm-studio-light" cx=".29" cy=".58" r=".67" gradientTransform="translate(0 .17) scale(1 .92)">
-                <stop stop-color="#fff1d7" stop-opacity=".94"/><stop offset=".35" stop-color="#f8e3c6" stop-opacity=".85"/><stop offset=".73" stop-color="#e8c5a6" stop-opacity=".5"/><stop offset="1" stop-color="#cf9c83" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="mm-studio-return" x1="0" y1=".48" x2="1" y2=".42">
-                <stop stop-color="#fbecda"/><stop offset=".23" stop-color="#edd5bf"/><stop offset=".52" stop-color="#d6b29d"/><stop offset=".82" stop-color="#bc9282"/><stop offset="1" stop-color="#a98074"/>
-              </linearGradient>
-              <linearGradient id="mm-studio-floor" x1=".24" y1="0" x2=".7" y2="1">
-                <stop stop-color="#e9d4bf"/><stop offset=".24" stop-color="#dcc1ab"/><stop offset=".68" stop-color="#c7a38f"/><stop offset="1" stop-color="#a47d75"/>
-              </linearGradient>
-              <radialGradient id="mm-studio-bounce" cx=".29" cy=".77" r=".62">
-                <stop stop-color="#fff1d0" stop-opacity=".42"/><stop offset=".53" stop-color="#f9d7b1" stop-opacity=".21"/><stop offset="1" stop-color="#f9d7b1" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="mm-studio-joint">
-                <stop stop-color="#ffe8c5" stop-opacity="0"/><stop offset=".56" stop-color="#e9c6a8" stop-opacity=".47"/><stop offset="1" stop-color="#bd9d89" stop-opacity=".05"/>
-              </linearGradient>
-            </defs>
-            <path fill="url(#mm-studio-wall)" d="M0 0h1000v1000H0z"/>
-            <path fill="url(#mm-studio-light)" d="M0 0h1000v1000H0z"/>
-            <path fill="url(#mm-studio-return)" d="M1000 0v865L555 755q-44-12-42-69l29-395C555 177 663 101 845 63L1000 25z"/>
-            <path fill="url(#mm-studio-bounce)" d="M1000 0v865L555 755q-44-12-42-69l29-395C555 177 663 101 845 63L1000 25z"/>
-            <path fill="url(#mm-studio-floor)" d="M0 769q166-33 331-32 129 1 224 18l445 110v135H0z"/>
-            <path fill="none" stroke="url(#mm-studio-joint)" stroke-width="1.1" d="M260 738q151-8 295 17l445 110"/>
-          </svg>
-          <span class="mm-portrait-floor-shadow" aria-hidden="true"></span>
+          <div class="about-hero-grid" aria-hidden="true"></div>
           <div class="mm-meet-heading">
             <p class="mm-editorial-kicker"><span aria-hidden="true">01 /</span> <span>Meet Monsé</span></p>
             <h1 id="mm-meet-title"><span>The woman</span><br><em>behind the vision.</em></h1>
@@ -339,9 +317,9 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </span>
 
     </a>
-          <button type="button" class="mm-portrait-next" data-next-meet hidden><span>Swipe to explore</span><span aria-hidden="true">→</span></button>
+          <a href="#read-my-story" class="mm-portrait-next"><span>My story</span><span aria-hidden="true">↓</span></a>
         </section>
-<section class="mm-about-chapters mm-about-glass mm-meet-panel mm-story-editorial" id="read-my-story" aria-labelledby="meet-tab-story">
+<section class="mm-about-chapters mm-about-glass mm-meet-panel mm-story-editorial" id="read-my-story" aria-labelledby="mm-story-title">
   <article class="mm-story-feature" id="about-story" aria-labelledby="mm-story-title">
     <figure class="mm-story-photo">
       <img src="images/Monse_montes6.jpg" alt="Monsé Montes looking through her camera" loading="lazy" decoding="async">
@@ -448,13 +426,13 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </div>
   </details>
 </section>
-<section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel" id="meet-toolkit" aria-labelledby="meet-tab-toolkit"><div class="about-toolkit" id="creative-toolkit">
+<section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel" id="meet-toolkit" aria-labelledby="mm-toolkit-title"><div class="about-toolkit" id="creative-toolkit">
 
         <div class="toolkit-heading">
 
             <span>THE TOOLS BEHIND THE VISION</span>
 
-            <h2>My creative toolkit.</h2>
+            <h2 id="mm-toolkit-title">My creative toolkit.</h2>
 
         </div>
 
@@ -610,7 +588,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </div>
 
     </div></section>
-<section class="mm-about-chapters mm-about-glass mm-meet-panel" id="behind-the-scenes" aria-labelledby="meet-tab-archive">
+<section class="mm-about-chapters mm-about-glass mm-meet-panel" id="behind-the-scenes" aria-labelledby="mm-about-archive-title">
   <div class="mm-scenes-body"><section id="mm-files"
          class="mm-files">
 
@@ -621,7 +599,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
         <header class="mm-files-meta">
 
-            <span>
+            <span id="mm-about-archive-title">
                 03 / MONSE MEDIA ARCHIVE
             </span>
 
