@@ -46,29 +46,44 @@ test('Overview mounts only after authentication, uses verified amount, supports 
     removeAttribute(k){delete this.attributes[k];}
     replaceChildren(...v){this.children=v;this.options=v;this.textContent='';}
     append(...v){this.children.push(...v);}
+    contains(el){return this.children.includes(el);}
+    prepend(el){
+      if(el.parentElement)el.parentElement.children=el.parentElement.children.filter(c=>c!==el);
+      el.parentElement=this;this.children.unshift(el);
+    }
     querySelector(){return null;}
   }
   const nodes={};const get=id=>nodes[id]??(nodes[id]=new Element());
   const document={documentElement:{lang:'en'},body:{dataset:{}},getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>[],addEventListener:(type,fn)=>{if(type==='DOMContentLoaded')fn();}};
-  const events={};const ctx=vm.createContext({document,Intl,Date,location:{hash:''},addEventListener:(type,fn)=>{events[type]=fn;},requestAnimationFrame:()=>{},scrollTo:()=>{}});
+  const media=new EventTarget();media.matches=true;
+  const events={};const ctx=vm.createContext({document,Intl,Date,matchMedia:()=>media,location:{hash:''},addEventListener:(type,fn)=>{events[type]=fn;},requestAnimationFrame:()=>{},scrollTo:()=>{}});
   get('dashboardWorkspace').hidden=true;get('journeyOverview').hidden=true;
   vm.runInContext(read('client-experience.js'),ctx);
   const ui=ctx.MonseClientExperience;
   const data={authenticated:true,profile:{id:'fake'},upcoming:[{...row,appointment:{status:'confirmed',date:'2027-01-16',time:'15:00'}}],requests:[{id:'second',event_type:'Family',status:'pending'}],past:[],capabilities:{sessionDetails:true}};
   ui.mount(data);assert.equal(get('journeyOverview').hidden,true);
   get('dashboardWorkspace').hidden=false;ui.mount(data);
+  assert.equal(get('journeyPriority').parentElement,get('journeyPriorityMobile'));
+  assert.equal(get('journeyPriorityMobile').hidden,false);
+  media.matches=false;media.dispatchEvent(new Event('change'));
+  assert.equal(get('journeyPriority').parentElement,get('journeyOverview'));
+  assert.equal(get('journeyPriorityMobile').hidden,true);
+  media.matches=true;media.dispatchEvent(new Event('change'));
+  assert.equal(get('journeyPriority').parentElement,get('journeyPriorityMobile'));
   assert.equal(get('journeyNextHeading').textContent,'Your session is confirmed.');
   assert.equal(get('journeyBalanceValue').textContent,'Not confirmed');
   ui.setTracking([{id:'test-project',remaining:22500,depositStatus:'satisfied'},{id:'unrelated',remaining:999999}],'ready');
   assert.equal(get('journeyBalanceValue').textContent,'$225.00');
   get('journeyProjectSelect').value='second';get('journeyProjectSelect').dispatchEvent(new Event('change'));
-  assert.equal(get('journeyNextHeading').textContent,'Your request is awaiting review.');
+  assert.equal(get('journeyNextHeading').textContent,'Waiting for Monsé to review your request.');
   assert.equal(get('journeyBalanceValue').textContent,'Not confirmed');
   document.documentElement.lang='es';events['monse-language-change']();
-  assert.equal(get('journeyNextHeading').textContent,'Tu solicitud está en revisión.');
+  assert.equal(get('journeyNextHeading').textContent,'Esperando que Monsé revise tu solicitud.');
   get('dashboardWorkspace').dispatchEvent(new Event('monse-dashboard-lock'));
   assert.equal(get('journeyOverview').hidden,true);
   assert.equal(get('journeyProjectSelect').children.length,0);
+  assert.equal(get('journeyPriorityMobile').hidden,true);
+  assert.equal(get('journeyPriority').parentElement,get('journeyOverview'));
   assert.equal(get('journeyBalanceValue').textContent,'');
   ui.setTracking([{id:'test-project',remaining:22500}],'ready');
   assert.equal(get('journeyBalanceValue').textContent,'');

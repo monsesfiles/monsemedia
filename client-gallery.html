@@ -63,6 +63,8 @@
 <link rel="stylesheet" href="ash-client.css?v=client-ace-1">
 <link rel="stylesheet" href="gallery-print-request.css?v=1">
 <link rel="stylesheet" href="client-experience.css?v=20261229-1">
+<link rel="stylesheet" href="client-portal-nav.css?v=1">
+<script src="client-portal-nav.js?v=1" defer></script>
 </head>
 
 
@@ -231,7 +233,7 @@
              04 | CLIENT ACCOUNT NAVIGATION
              ================================== -->
 
-        <nav class="gallery-navigation" aria-label="Client space navigation">
+        <nav class="gallery-navigation" aria-label="Client space navigation" data-client-portal-nav="galleries">
             <a href="dashboard.html">Overview</a>
             <a href="dashboard.html#upcoming">My projects</a>
             <a href="dashboard.html#agreements">Contracts</a>
@@ -469,6 +471,49 @@
             </div>
 
 
+            <!-- ==================================
+                 DOWNLOAD ENTIRE COLLECTION
+                 ================================== -->
+
+            <div class="gallery-download-banner">
+
+                <div>
+
+                    <h3>
+
+                        Download your collection
+
+                    </h3>
+
+                    <p class="muted">
+
+                        On iPhone, open the ZIP in Files. You can also download individual files in their delivered quality.
+
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="downloadCollection"
+                        disabled>
+
+                    Download all as ZIP
+
+                </button>
+
+            </div>
+
+
+            <!-- DOWNLOAD FEEDBACK -->
+
+            <p id="galleryDownloadStatus"
+               class="muted"
+               role="status"
+               aria-live="polite">
+
+            </p>
+
+
             <!-- COLLECTION INFORMATION -->
 
             <div class="gallery-information-grid">
@@ -522,49 +567,6 @@
                 </div>
 
             </div>
-
-
-            <!-- ==================================
-                 DOWNLOAD ENTIRE COLLECTION
-                 ================================== -->
-
-            <div class="gallery-download-banner">
-
-                <div>
-
-                    <h3>
-
-                        KEEP EVERY MOMENT.
-
-                    </h3>
-
-                    <p class="muted">
-
-                        Download the entire collection as a ZIP (up to 100 MB and 1,000 files), or save individual files in their delivered quality.
-
-                    </p>
-
-                </div>
-
-                <button type="button"
-                        id="downloadCollection"
-                        disabled>
-
-                    DOWNLOAD ALL AS ZIP ↓
-
-                </button>
-
-            </div>
-
-
-            <!-- DOWNLOAD FEEDBACK -->
-
-            <p id="galleryDownloadStatus"
-               class="muted"
-               role="status"
-               aria-live="polite">
-
-            </p>
 
 
             <hr class="client-divider">
@@ -1114,7 +1116,7 @@
      ========================================== -->
 
 <script src="supabase.js?v=20261229-d1-2" defer></script>
-<script src="gallery-print-request.js?v=1" defer></script><script src="client-gallery.js?v=20261229-d1-1" defer></script>
+<script src="gallery-print-request.js?v=1" defer></script><script src="client-gallery.js?v=20261229-gallery-ux" defer></script>
 
 
 <!-- END OF MONSE MEDIA PRIVATE CLIENT GALLERY -->

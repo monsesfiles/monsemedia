@@ -1,0 +1,18 @@
+/* Shared client navigation; the signed-in dashboard retains its existing safe-area dock. */
+[data-client-portal-nav] .portal-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;grid-column:1/-1}
+[data-client-portal-nav] .portal-tabs a{padding:7px 3px;min-width:0;min-height:48px;box-sizing:border-box;display:flex;justify-content:center;align-items:center;gap:4px;text-align:center;text-decoration:none;text-transform:none;letter-spacing:0;font:600 .8rem/1.2 Poppins,system-ui,sans-serif;color:#f1e7e5;background:#21141a;border:1px solid #76515c;border-radius:9px;overflow-wrap:anywhere}
+[data-client-portal-nav] .portal-tabs svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+[data-client-portal-nav] .portal-tabs a:is(:hover,[aria-current="page"]){color:#fff;background:#6d182a;border-color:#d5808e}
+[data-client-portal-nav] .portal-tabs a:focus-visible,.portal-related :is(a,button):focus-visible{outline:2px solid #ffd5c8;outline-offset:2px}
+.portal-related{display:flex;flex-wrap:wrap;gap:8px;align-items:center;grid-column:1/-1;margin-block:8px}
+.portal-related :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:5px 10px;border:1px solid #76515c;border-radius:8px;color:#f1e7e5;background:#21141a;text-decoration:none;font:500 .8rem/1.25 Poppins,system-ui,sans-serif}
+.portal-related :is(a,button):hover{color:#fff;border-color:#d5808e}
+.noir-page [data-client-portal-nav="dashboard"]{display:block}
+.noir-page [data-client-portal-nav="dashboard"] .portal-tabs{grid-template-columns:1fr}
+.noir-page [data-client-portal-nav="dashboard"] .portal-tabs a{justify-content:flex-start;padding-inline:10px}
+.noir-page.noir-side-collapsed [data-client-portal-nav="dashboard"] .portal-tabs a{justify-content:center}
+@media (max-width:1023px){
+  [data-client-portal-nav] .portal-tabs a{flex-direction:column;font-size:.75rem}
+  .noir-page [data-client-portal-nav="dashboard"] .portal-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .noir-page [data-client-portal-nav="dashboard"] .portal-tabs a{justify-content:center;padding-inline:2px}
+}

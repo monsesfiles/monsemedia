@@ -194,6 +194,8 @@
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
 <script src="site-language.js?v=20261223-1" defer></script>
 <style>.booking-draft-image{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #45383d}.booking-draft-image span{overflow-wrap:anywhere;min-width:0}.booking-draft-image button{flex:0 0 auto}.booking-page #bookingDraftBar button{margin:0;min-height:40px;white-space:normal}</style><link rel="stylesheet" href="ash-client.css?v=client-ace-1">
+    <link rel="stylesheet" href="client-portal-nav.css?v=1">
+    <script src="client-portal-nav.js?v=1" defer></script>
 </head>
 
 
@@ -218,7 +220,7 @@
   <section class="booking-hero"><a class="booking-back-link" href="dashboard.html"><span class="booking-action-arrow" aria-hidden="true">←</span><span>Back to dashboard</span></a><h1>LET'S <span>CREATE.</span></h1><p class="muted">Request a new session and share your creative vision with Monse Media.</p></section>
   <section id="bookingAccess" class="booking-access panel"><h2>CLIENT ACCESS.</h2><p id="bookingAccessStatus" role="status">Checking account access…</p><a class="secondary" href="client.html"><span>Sign in</span><span class="booking-action-arrow" aria-hidden="true">→</span></a></section>
   <div id="bookingWorkspace" hidden>
-    <nav class="booking-navigation" aria-label="Account navigation"><a href="dashboard.html">DASHBOARD</a><a href="booking.html" aria-current="page">NEW BOOKING</a><a href="client-gallery.html">GALLERIES</a><a href="client-settings.html">ACCOUNT SETTINGS</a></nav>
+    <nav data-client-portal-nav="booking" class="booking-navigation" aria-label="Account navigation"><a href="dashboard.html">DASHBOARD</a><a href="booking.html" aria-current="page">NEW BOOKING</a><a href="client-gallery.html">GALLERIES</a><a href="client-settings.html">ACCOUNT SETTINGS</a></nav>
     <section class="booking-account-summary"><div><p class="eyebrow">VERIFIED CLIENT</p><h2 id="bookingClientName"></h2><p id="bookingClientEmail" class="muted"></p></div><a href="client-settings.html" class="secondary"><span>Account settings</span><span class="booking-action-arrow" aria-hidden="true">→</span></a></section>
     <div class="booking-layout">
       <section class="panel booking-form-panel">

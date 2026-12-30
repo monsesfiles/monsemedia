@@ -98,8 +98,9 @@ body.dashboard-page.noir-space #clientMessages>a.secondary{margin:12px 8px 0 0}
 body.dashboard-page.noir-space .noir-client-sections{grid-template-columns:1fr;gap:16px}
 body.dashboard-page.noir-space .dashboard-nav{display:none!important}
 /* Route only the presentation; preserve every original hidden state, access gate and deep link. */
-body.dashboard-page[data-client-view] #dashboardWorkspace :is(#dashboardOverview,#journeyOverview,.dashboard-stats,#deliveredGalleries,#clientNotificationInbox,#productionClient,#clientEditRequests,.noir-client-sections,#upcoming,#requests,#agreements,#history,#notifications,#clientMessages){display:none!important}
+body.dashboard-page[data-client-view] #dashboardWorkspace :is(#dashboardOverview,#journeyOverview,.dashboard-stats,#deliveredGalleries,#clientNotificationInbox,#productionClient,#clientEditRequests,#upcoming,#requests,#agreements,#history,#notifications,#clientMessages){display:none!important}
 body.dashboard-page[data-client-view="overview"] #dashboardWorkspace :is(#dashboardOverview,#journeyOverview,.dashboard-stats):not([hidden]):not(.hidden){display:grid!important}
+body.dashboard-page[data-client-view] #dashboardWorkspace .noir-client-sections{display:none!important}
 body.dashboard-page:is([data-client-view="sessions"],[data-client-view="agreements"],[data-client-view="galleries"],[data-client-view="messages"]) #dashboardWorkspace .noir-client-sections:not([hidden]):not(.hidden){display:grid!important}
 body.dashboard-page[data-client-view="sessions"] #dashboardWorkspace :is(#upcoming,#requests):not([hidden]):not(.hidden),
 body.dashboard-page[data-client-view="agreements"] #dashboardWorkspace #agreements:not([hidden]):not(.hidden),
@@ -186,3 +187,12 @@ body.delivery-page:has(#guestPhotos) #guestPhotos .gallery-heart{min-width:44px;
    available for the original script but do not display a misleading total. */
 body.dashboard-page.noir-space #dashboardWorkspace .dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.dashboard-page.noir-space #dashboardWorkspace .dashboard-stat:has(#galleryCount){display:none!important}
+
+/* Keep the project decision before secondary account actions on narrow screens. */
+body.dashboard-page.noir-space .journey-priority{display:grid;gap:12px;min-width:0}
+body.dashboard-page.noir-space #journeyPriorityMobile[hidden]{display:none!important}
+@media(max-width:760px){
+ body.dashboard-page.noir-space #journeyPriorityMobile{grid-column:1;min-width:0}
+ body.dashboard-page.noir-space #journeyPriorityMobile .journey-next{min-width:0;padding:15px}
+ body.dashboard-page.noir-space #journeyPriorityMobile .journey-primary{min-height:44px}
+}

@@ -5,6 +5,21 @@
     if(typeof module==="object"&&module.exports){module.exports=core;return;}
     const doc=root.document, $=id=>doc.getElementById(id);
     let projects=[], selected="", tracking=new Map(), trackingState="loading", detailAccess=false, mounted=false;
+    const compact=root.matchMedia?.("(max-width: 760px)");
+    function positionPriority(){
+        const overview=$("journeyOverview"),slot=$("journeyPriorityMobile"),panel=$("journeyPriority");
+        if(!overview||!slot||!panel)return;
+        const mobile=mounted&&Boolean(compact?.matches);
+        const target=mobile?slot:overview;
+        // Move the existing buttons, not copies, so selection and links stay in sync.
+        const focused=panel.contains(doc.activeElement)?doc.activeElement:null;
+        if(mobile)slot.hidden=false;
+        if(panel.parentElement!==target){
+            target.prepend(panel);
+            if(focused&&mounted)focused.focus({preventScroll:true});
+        }
+        if(!mobile)slot.hidden=true;
+    }
     const tr=(en,es)=>doc.documentElement.lang?.startsWith("es")?es:en;
     const set=(id,value)=>{const el=$(id);if(el)el.textContent=value??"";};
     const show=(id,value)=>{const el=$(id);if(el)el.hidden=!value;};
@@ -42,13 +57,13 @@
         const next={
             new:[tr("Start your next creative project.","Comienza tu próximo proyecto creativo."),tr("Request a session or share your vision with Monse Media.","Solicita una sesión o comparte tu visión con Monse Media."),"booking.html",tr("Start a booking","Iniciar reserva")],
             cancelled:[tr("This project is closed.","Este proyecto está cerrado."),tr("Contact Monsé if you have questions or want to start another request.","Contacta a Monsé si tienes preguntas o quieres iniciar otra solicitud."),"#clientMessages",tr("Contact Monsé","Contacta a Monsé")],
-            review:[tr("Your request is awaiting review.","Tu solicitud está en revisión."),tr("We’ll share your next steps when the studio has reviewed your request.","Compartiremos los siguientes pasos cuando el estudio revise tu solicitud."),"#requests",tr("View request","Ver solicitud")],
+            review:[tr("Waiting for Monsé to review your request.","Esperando que Monsé revise tu solicitud."),tr("We’ll share your next steps when the studio has reviewed your request.","Compartiremos los siguientes pasos cuando el estudio revise tu solicitud."),"#requests",tr("View request","Ver solicitud")],
             details:[tr("We need a few more details.","Necesitamos algunos detalles más."),tr("Check your request and share the requested information.","Consulta tu solicitud y comparte la información solicitada."),"#requests",tr("View request","Ver solicitud")],
             contract:[tr("Your agreement is ready to review.","Tu contrato está listo para revisar."),tr("Read and sign your agreement before completing your booking. Signing alone doesn’t reserve a date.","Lee y firma tu contrato antes de completar la reserva. La firma por sí sola no reserva una fecha."),detailLink(p,"#contractSection"),tr("Review agreement","Revisar contrato")],
             deposit:[tr("Your deposit is the next payment.","Tu depósito es el próximo pago."),tr("Verified amount due: ","Monto verificado pendiente: ")+money(t?.amount), "#productionClient",tr("View payment options","Ver opciones de pago")],
             session:[tr("Your session is confirmed.","Tu sesión está confirmada."),[date(p?.appointment?.date),time(p?.appointment?.time),p?.appointment?.timezone,p?.appointment?.location].filter(Boolean).join(" · ")||tr("Check your confirmed session details.","Consulta los detalles de tu sesión confirmada."),detailAccess?detailLink(p):"#upcoming",tr("View session","Ver sesión")],
-            balance:[tr("A balance remains on your project.","Tu proyecto tiene un saldo pendiente."),tr("Verified remaining balance: ","Saldo restante verificado: ")+money(t?.remaining),"#productionClient",tr("View payments","Ver pagos")],
-            gallery:[tr("Explore your gallery.","Explora tu galería."),tr("Open the collections released to your account to view or download your work.","Abre las colecciones disponibles en tu cuenta para ver o descargar tu trabajo."),"#deliveredGalleries",tr("View gallery","Ver galería")],
+            balance:[tr("A balance remains on your project.","Tu proyecto tiene un saldo pendiente."),tr("Verified remaining balance: ","Saldo restante verificado: ")+money(t?.remaining),"#productionClient",tr("View balance","Ver saldo")],
+            gallery:[tr("Explore your gallery.","Explora tu galería."),tr("Open the collections released to your account to view or download your work.","Abre las colecciones disponibles en tu cuenta para ver o descargar tu trabajo."),"#deliveredGalleries",tr("Open gallery","Abrir galería")],
             progress:[tr("Your project is in progress.","Tu proyecto está en curso."),tr("Check your latest project information and next steps.","Consulta los detalles y los siguientes pasos de tu proyecto."),"#upcoming",tr("View project","Ver proyecto")]
         }[s.next];
         set("journeyNextKicker",tr("Next up","Siguiente paso"));
@@ -79,13 +94,13 @@
         selected=projects.length?String(projects[0].id):"";mounted=true;
         const selector=$("journeyProjectSelect");
         selector.replaceChildren(...projects.map((p,i)=>{const o=doc.createElement("option");o.value=String(p.id);o.textContent=label(p)+(p.event_date?" · "+(date(p.event_date)||""):"");o.selected=i===0;return o;}));
-        show("journeyProjectPicker",projects.length>1);show("journeyOverview",true);render();
+        show("journeyProjectPicker",projects.length>1);show("journeyOverview",true);positionPriority();render();
     }
     function clear(){
         mounted=false;projects=[];selected="";tracking.clear();trackingState="loading";detailAccess=false;
         $("journeyProjectSelect")?.replaceChildren();$("journeySteps")?.replaceChildren();
         for(const id of ["journeyNextHeading","journeyNextDetail","journeyProjectTitle","journeyStageNote","journeyContractValue","journeyContractNote","journeyBalanceValue","journeyBalanceNote","journeyGalleryValue","journeyGalleryNote"])set(id,"");
-        link("journeyNextLink","booking.html","");link("journeyContractLink","#agreements");show("journeyOverview",false);
+        link("journeyNextLink","booking.html","");link("journeyContractLink","#agreements");show("journeyOverview",false);positionPriority();
     }
     function setTracking(rows,state){
         if(!mounted||$("dashboardWorkspace")?.hidden)return;
@@ -111,6 +126,8 @@
             if(host&&!host.hidden&&launch)launch.click();else root.location.hash="clientMessages";
         });
         root.addEventListener("hashchange",()=>route(true));
+        if(compact?.addEventListener)compact.addEventListener("change",positionPriority);
+        else compact?.addListener?.(positionPriority);
         root.addEventListener("monse-language-change",()=>{translate();if(mounted){
             const selector=$("journeyProjectSelect");projects.forEach((p,i)=>{if(selector.options[i])selector.options[i].textContent=label(p)+(p.event_date?" · "+(date(p.event_date)||""):"");});render();
         }});

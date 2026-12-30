@@ -563,7 +563,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(objectURL), 60000);
-                message("galleryDownloadStatus", "ZIP prepared. Check your browser's downloads.");
+                message("galleryDownloadStatus", "ZIP ready. On iPhone, open Files and look in Downloads.");
             } finally {
                 zipController = null;
             }
@@ -1488,7 +1488,8 @@ document.addEventListener("DOMContentLoaded", () => {
         /* ENABLE COLLECTION DOWNLOAD */
 
         $("downloadCollection").disabled = files.length === 0;
-        $("downloadCollection").hidden = false;
+        $("downloadCollection").hidden = files.length === 0;
+        if (!files.length) message("galleryDownloadStatus", "No files are available to download yet.");
 
 
         renderFiles();

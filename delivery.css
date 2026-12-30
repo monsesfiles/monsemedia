@@ -377,3 +377,26 @@ body.delivery-page:has(#guestPhotos) #guestPhotos .delivery-photo .gallery-retry
   padding:12px;text-align:center;width:min(84%,360px);color:var(--muted);pointer-events:none;
 }
 @media(max-width:700px){.gallery-more-panel{margin:26px auto 32px;}}
+
+/* Keep the cinematic cover while making the authorized download visible. */
+body.delivery-page:has(#guestPhotos) .gallery-intro .gallery-cover-download{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  max-width:100%;min-height:46px;margin:6px auto 4px;padding:10px 18px;
+  background:#f0eae2;color:#181416!important;border:1px solid #f0eae2;border-radius:3px;
+  font-weight:600;letter-spacing:.035em;
+}
+body.delivery-page:has(#guestPhotos) .gallery-intro .gallery-cover-download svg{width:18px;height:18px}
+body.delivery-page:has(#guestPhotos) .gallery-intro .gallery-cover-deadline{
+  margin:7px 0;color:#fff;font-size:13px;letter-spacing:normal;text-shadow:0 1px 4px #000;
+}
+body.delivery-page:has(#guestPhotos) #guestActions #zipButtons{width:auto;flex:0 1 auto;margin:0}
+body.delivery-page:has(#guestPhotos) #guestActions #zipButtons button{
+  min-height:44px;background:#f0eae2;color:#181416!important;border:1px solid #f0eae2;padding:6px 12px;
+}
+#guestActions #zipButtons:empty{display:none}
+#guestActions #zipButtons p{font-size:12px;max-width:260px}
+#guestActions + #deliveryStatus,.gallery-save-tip,.guest-recovery{
+  width:min(780px,calc(100% - 28px));margin:8px auto;text-align:center;
+}
+.gallery-save-tip{font-size:12px;color:var(--muted)}
+.gallery-download-menu[open] #guestPrintSlot,.gallery-download-menu[open] #galleryEditRequests{margin:12px auto}
