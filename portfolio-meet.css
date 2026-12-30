@@ -62,3 +62,39 @@
 .mm-portrait-next{position:absolute;left:clamp(15px,5vw,70px);bottom:clamp(16px,4vw,36px);z-index:4;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:5px 14px;border:1px solid #b28c87;border-radius:999px;background:#f4ebe3;color:#532d39;font:700 .72rem/1.2 Raleway,sans-serif;cursor:pointer}
 .mm-portrait-next:hover{background:#e5d4ca}
 @media(max-width:380px){.mm-chapter-tabs{gap:3px}.mm-chapter-tabs button{font-size:.65rem}}
+
+/* Quiet, editorial story: one photograph and a readable introduction. */
+.mm-meet-chapters .mm-story-editorial{background:#332321;color:#f6ede3;padding:clamp(23px,5vw,70px) max(19px,6vw) clamp(26px,6vw,75px)}
+.mm-story-feature{max-width:1120px;margin:auto;display:grid;gap:clamp(22px,4vw,68px)}
+.mm-story-photo{width:100%;min-width:0;margin:0}
+.mm-story-photo img{display:block;width:100%;height:auto;aspect-ratio:1.27;object-fit:cover;object-position:50% 39%;border:1px solid #d2b39438;background:#513a34}
+.mm-story-photo figcaption,.mm-story-kicker{color:#d9bf9e;font:700 .73rem/1.55 Raleway,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+.mm-story-photo figcaption{margin-top:.65rem}
+.mm-story-intro{min-width:0;align-self:center}
+.mm-story-kicker{margin:0 0 .65rem}
+.mm-story-intro h2{margin:0 0 .65em;color:#f7eee3;font:400 clamp(32px,5.85vw,69px)/1.02 "Playfair Display",Georgia,serif;letter-spacing:-.051em;text-transform:none;overflow-wrap:normal}
+.mm-story-intro h2 em{font:inherit;font-style:italic;color:#dfc09b}
+.mm-story-lede{max-width:40ch;color:#f2e5d7;font:400 clamp(1rem,2.02vw,1.22rem)/1.65 Georgia,serif;margin:0}
+.mm-story-intro .mm-story-signature{display:block;opacity:1;visibility:visible;animation:none;position:static;transform:none;max-width:38%;width:120px;height:44px;object-fit:contain;object-position:left center;margin:.8rem 0 .9rem;filter:brightness(0) saturate(100%) invert(90%) sepia(19%) saturate(377%) hue-rotate(337deg) brightness(95%);pointer-events:none}
+.mm-story-links{display:flex;flex-wrap:wrap;gap:0 1.15rem;align-items:center}
+.mm-story-links a,.mm-story-full>summary{display:inline-flex;align-items:center;gap:.7rem;text-decoration:none;color:#ead2b4;font:700 clamp(.76rem,2.1vw,.90rem)/1.35 Raleway,sans-serif;min-height:44px}
+.mm-story-links a span{pointer-events:none}
+.mm-story-links a:hover,.mm-story-full>summary:hover{color:#fff5e8;text-decoration:underline;text-underline-offset:.27em}
+.mm-story-full{max-width:1120px;margin:clamp(16px,3vw,34px) auto 0;border-top:1px solid #b79a7865}
+.mm-story-full>summary{padding:.46rem 0;cursor:pointer;list-style:none}
+.mm-story-full>summary::-webkit-details-marker{display:none}
+.mm-story-expand:before{content:"+"}
+.mm-story-full[open] .mm-story-expand:before{content:"−"}
+.mm-story-full-content{max-width:850px;margin:0 auto}
+.mm-story-extra-copy{max-width:65ch;padding:.55rem 0;color:#f2e5d7}
+.mm-story-extra-copy h3{margin:.45em 0 .7em;font:400 clamp(24px,3.8vw,37px)/1.14 "Playfair Display",Georgia,serif;color:#f6ede3}
+.mm-story-extra-copy p{font:400 1rem/1.65 Georgia,serif;margin:0 0 1em}
+.mm-story-full-content .about-philosophy-band{margin-top:1rem}
+@media(min-width:780px){.mm-story-feature{grid-template-columns:minmax(0,1fr) minmax(0,.84fr);align-items:center}}
+
+/* Start the original title reveal when its new second section is reached. */
+@media(prefers-reduced-motion:no-preference){
+    body.portfolio-page .portfolio-hero.mm-hero-await h1{animation:none;opacity:0}
+}
+.mm-story-personal-photos{border-top:1px solid #b79a7855;margin-top:.5rem;padding-top:.25rem}
+.mm-story-personal-photos>summary{cursor:pointer;color:#ead2b4;font:600 .85rem/1.45 Raleway,sans-serif;padding:.8rem 0;min-height:44px}

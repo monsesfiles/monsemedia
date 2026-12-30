@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261230-portrait-swipe" defer></script>
+<script src="site-language.js?v=20261230-story-editorial" defer></script>
 <style>
 #portfolio-intro{position:fixed;inset:0;z-index:99999;background:#080608;color:#fff;overflow:hidden;isolation:isolate;font-family:Raleway,sans-serif}
 #portfolio-intro[hidden]{display:none!important}
@@ -238,11 +238,10 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 </style>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 <link rel="stylesheet" href="portfolio-editorial.css?v=2">
-<script defer src="portfolio-editorial.js?v=3"></script>
+<script defer src="portfolio-editorial.js?v=4"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
-<link rel="stylesheet" href="portfolio-meet.css?v=2">
+<link rel="stylesheet" href="portfolio-meet.css?v=3">
 <script defer src="portfolio-meet.js?v=2"></script>
-<script defer src="about-story-carousel.js?v=20261230-story-link"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
 </head>
 
@@ -274,74 +273,6 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
     <main>
 
 
-        <!-- ==========================================
-             02 | CINEMATIC PORTFOLIO HERO
-
-             Background:
-             images/portfolio-banner.jpg
-             ========================================== -->
-
-        <section class="portfolio-hero">
-
-            <p class="portfolio-hero-eyebrow">
-
-                VISUAL STORIES
-
-                <br>
-
-                FOR A MORE BEAUTIFUL WORLD
-
-            </p>
-
-
-            <h1>PORTFOLIO</h1>
-
-
-            <!-- CREATIVE DISCIPLINES -->
-
-            <div class="portfolio-hero-categories">
-
-                <span>PHOTOGRAPHY</span>
-
-                <span>/</span>
-
-                <span>DESIGN</span>
-
-                <span>/</span>
-
-                <span>CREATIVE DIRECTION</span>
-
-            </div>
-
-
-            <!-- INTRODUCTION -->
-
-            <p class="portfolio-hero-description">
-
-                Bold visuals. Meaningful stories.
-                A curated collection of work,
-                ideas, and creative experiences
-                by Monse Media.
-
-            </p>
-
-
-            <a href="#selected-work"
-               class="portfolio-explore">
-
-                EXPLORE THE WORK ↗
-
-            </a>
-
-        </section>
-        <section class="mm-selected" id="selected-work" aria-labelledby="mm-selected-title">
-          <div class="mm-editorial-width">
-            <p class="mm-editorial-kicker"><span aria-hidden="true">01 /</span> <span>Selected work</span></p>
-            <h2 id="mm-selected-title">Explore the work.</h2>
-            <div class="mm-work-rail" tabindex="0" aria-label="Portfolio categories"><a data-mm-collection="photography" href="portfolio.html?category=photography#my-work"><span class="mm-card-art mm-card-art--portrait" aria-hidden="true"><img src="images/mm-hall-portrait.webp" width="360" height="267" alt="" decoding="async"></span><span>Photography</span></a><a data-mm-collection="videography" href="portfolio.html?category=videography#my-work"><span class="mm-card-art mm-card-art--film" aria-hidden="true"><img src="images/mm-hall-film.webp" width="360" height="267" alt="" decoding="async"></span><span>Videography</span></a><a data-mm-collection="graphic-design" href="portfolio.html?category=graphic-design#my-work"><span class="mm-card-art mm-card-art--graphic" aria-hidden="true"><img src="images/mm-hall-graphic.webp" width="360" height="267" alt="" decoding="async"></span><span>Graphic design</span></a><a data-mm-collection="web-design" href="portfolio.html?category=web-design#my-work"><span class="mm-card-art mm-card-art--web" aria-hidden="true"><img src="images/mm-hall-web.webp" width="360" height="267" alt="" decoding="async"></span><span>Web design</span></a></div>
-            <div class="mm-hall-controls"><button type="button" data-hall-step="-1" aria-label="Previous category">‹</button><span>Swipe to explore</span><button type="button" data-hall-step="1" aria-label="Next category">›</button></div>
-          </div>
-        </section>
         <div class="mm-meet-block" id="meet-monse">
 <div class="mm-meet-chapters" data-meet-chapters>
   <div class="mm-chapter-navigation" hidden>
@@ -357,7 +288,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 <section class="mm-meet about-editorial-hero mm-meet-panel mm-portrait-panel" id="meet-portrait" aria-labelledby="mm-meet-title">
           <div class="about-hero-grid" aria-hidden="true"></div>
           <div class="mm-meet-heading">
-            <p class="mm-editorial-kicker"><span aria-hidden="true">02 /</span> <span>Meet Monsé</span></p>
+            <p class="mm-editorial-kicker"><span aria-hidden="true">01 /</span> <span>Meet Monsé</span></p>
             <h2 id="mm-meet-title"><span>The woman</span><br><em>behind the vision.</em></h2>
           </div>
           <div class="about-portrait">
@@ -563,188 +494,31 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </a>
           <button type="button" class="mm-portrait-next" data-next-meet hidden><span>Swipe to explore</span><span aria-hidden="true">→</span></button>
         </section>
-<section class="mm-about-chapters mm-about-glass mm-meet-panel" id="read-my-story" aria-labelledby="meet-tab-story">
-  <div class="mm-story-body"><section class="about-story-section story-carousel"
-         id="about-story" aria-labelledby="story-section-label" aria-roledescription="carousel">
-
-    <div class="story-carousel-toolbar">
-        <p class="editorial-eyebrow" id="story-section-label">02 / THE STORY</p>
-        <div class="story-carousel-controls" role="group" aria-label="Story slides">
-            <button class="story-carousel-arrow" type="button" data-story-prev aria-label="Previous slide: cover" title="Back to cover" aria-controls="about-story-track" disabled><span aria-hidden="true">←</span></button>
-            <span class="story-carousel-count" data-story-count aria-live="polite" aria-atomic="true">1 / 2</span>
-            <button class="story-carousel-arrow" type="button" data-story-next aria-label="Next slide: read my story" title="Read my story" aria-controls="about-story-track"><span aria-hidden="true">→</span></button>
-        </div>
+<section class="mm-about-chapters mm-about-glass mm-meet-panel mm-story-editorial" id="read-my-story" aria-labelledby="meet-tab-story">
+  <article class="mm-story-feature" id="about-story" aria-labelledby="mm-story-title">
+    <figure class="mm-story-photo">
+      <img src="images/Monse_montes6.jpg" alt="Monsé Montes looking through her camera" loading="lazy" decoding="async">
+      <figcaption>Monsé Montes / Behind the lens</figcaption>
+    </figure>
+    <div class="mm-story-intro">
+      <p class="mm-story-kicker">About Monsé</p>
+      <h2 id="mm-story-title"><span>The woman</span><br><em>behind the vision.</em></h2>
+      <p class="mm-story-lede">I’m Monsé, the photographer and designer behind Monse Media. I’m drawn to expressive portraits, cinematic light, and the small details that make an image feel personal.</p>
+      <img id="animated-signature" class="mm-story-signature" src="images/signiature.png" alt="Monsé’s signature" loading="lazy" decoding="async">
+      <nav class="mm-story-links" aria-label="Explore more about Monsé">
+        <a href="#meet-toolkit">Creative toolkit</a>
+        <a href="#behind-the-scenes">Behind the scenes</a>
+      </nav>
     </div>
-
-    <div class="story-carousel-track" id="about-story-track" tabindex="0" aria-label="Swipe or use the arrow keys to explore the story">
-        <div class="story-carousel-slide story-carousel-cover" role="group" aria-roledescription="slide" aria-label="1 of 2: The Art of Seeing Differently">
-            <div class="about-story-collage">
-                <div class="collage-frame">
-                    <img src="images/Monse_montes6.jpg" alt="Black-and-white portrait of Monse holding her camera" loading="lazy" draggable="false">
-                </div>
-                <div class="collage-graphic">
-                    <span>THE</span>
-                    <strong>ART OF<br>SEEING</strong>
-                    <span>DIFFERENTLY.</span>
-                </div>
-                <div class="collage-outline" aria-hidden="true"></div>
-            </div>
-            <p class="story-carousel-swipe-hint">SWIPE TO READ MY STORY <span aria-hidden="true">→</span></p>
-        </div>
-
-        <div class="story-carousel-slide story-carousel-copy" role="group" aria-roledescription="slide" aria-label="2 of 2: My creative journey">
-            <div class="about-story-heading">
-                <div class="story-carousel-title">
-                    <h2>
-                        ART IS MORE<br>
-                        THAN WHAT<br>
-                        <em>YOU SEE.</em>
-                    </h2>
-                    <div class="about-story-divider"></div>
-                </div>
-                <div class="story-carousel-prose">
-                <p>
-                    My creative journey has been shaped
-                    by a fascination with how visuals
-                    communicate stories, emotions,
-                    and identities.
-                </p>
-
-                <p>
-                    Through photography, videography,
-                    and design, I've developed a
-                    multidisciplinary approach to
-                    creating work that feels both
-                    intentional and expressive.
-                </p>
-
-                <p>
-                    As a graphic design student with
-                    a focus on web design, I continue
-                    exploring how different creative
-                    disciplines can work together
-                    to build something meaningful.
-                </p>
-
-                <a href="#portfolio-collection"
-                   class="about-editorial-button">
-
-                    EXPLORE MY WORK ↗
-
-                </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</section>
-
-
-<!-- ==========================================
-     SECTION 04 | MONSES.FILES ARCHIVE
-     ========================================== -->
-
-    <div class="about-hero-right">
-
-        <h2>BORN TO CREATE</h2>
-
-        <p>
-            I have always believed that humans
-            are far too complex to be defined
-            by one thing. I am a photographer,
-            filmmaker, graphic designer,
-            writer, and musician. But above
-            all, I am a creator.
-        </p>
-
-        <p>
-            My creativity extends beyond the camera.
-            I work with Adobe Photoshop, Lightroom,
-            Illustrator, Adobe XD, Premiere Pro,
-            InDesign, and CapCut to develop and
-            bring visual ideas to life. I also have
-            experience using Visual Studio Code,
-            HTML, and Python, allowing me to explore
-            the intersection of design, technology,
-            and storytelling.
-        </p>
-
-        <p>
-            Somewhere along the way, I
-            discovered the art of noticing.
-            The beauty in ordinary moments,
-            the emotions that go unspoken,
-            and the stories waiting to
-            be told.
-        </p>
-
-        <p class="about-personal-quote">
-
-            "I genuinely believe my purpose
-            is to create."
-
-        </p>
-
-    </div>
-
-
-<section class="about-philosophy-band">
-<div class="mobile-story-track" aria-label="Personal story chapters" tabindex="0">
-
-
-    <!-- MY ROOTS -->
-
-    <div class="philosophy-item">
-
-        <span>01 / MY ROOTS</span>
-
-        <h3>
-            CALIFORNIA<br>
-            TO TEXAS.
-        </h3>
-
-        <p>
-            Originally from California,
-            I now reside in Texas.
-            Both places are part of my story,
-            and the experiences I've gathered
-            along the way continue to shape
-            the way I see the world.
-        </p>
-
-    </div>
-
-
-    <!-- DISCOVERING PHOTOGRAPHY -->
-
-    <div class="philosophy-item">
-
-        <span>02 / 2012</span>
-
-        <h3>
-            THROUGH<br>
-            THE LENS.
-        </h3>
-
-        <p>
-            I began taking photographs
-            in church in 2012, when I was
-            just seven years old. What
-            started as something so simple
-            became another way for me to
-            express myself and notice
-            the beauty in the moments
-            happening around me.
-        </p>
-
-    </div>
-
-
-    <!-- ==========================================
-         INTERACTIVE POLAROID COLLAGE
-         ========================================== -->
-
-    </div><div class="mobile-story-controls" aria-label="Story navigation"><button type="button" data-story="0" aria-label="My roots" aria-current="true">01</button><span>SWIPE TO EXPLORE</span><button type="button" data-story="1" aria-label="Through the lens">02 →</button></div>
+  </article>
+  <details class="mm-story-full">
+    <summary><span>More about me</span><span class="mm-story-expand" aria-hidden="true"></span></summary>
+    <div class="mm-story-full-content">
+      <div class="mm-story-extra-copy"><h3>California to Texas.</h3><p>I’m from California and now call Texas home. Both places shape how I see the world.</p></div>
+      <div class="mm-story-extra-copy"><h3>Through the lens.</h3><p>I started taking photos at church in 2012, when I was seven. Photography taught me to notice what’s easy to miss.</p></div>
+      <div class="mm-story-extra-copy"><h3>Born to create.</h3><p>I work across photography, film, graphic design, and web design. I’m drawn to the places where those disciplines meet.</p></div>
+      <details class="mm-story-personal-photos">
+        <summary>See four personal photos</summary>
 <div class="about-polaroid-collage">
 
         <button class="monse-photo-stack"
@@ -806,25 +580,9 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </p>
 
     </div>
-
-</section>
-
-
-<!-- ==========================================
-     SECTION 03 | MY STORY
-     ========================================== -->
-
-<div class="experience-signature"
-     id="animated-signature">
-
-    <img src="images/signiature.png"
-         alt="Personal signature"
-         class="signature-image">
-
-</div>
-
-
-</div>
+      </details>
+    </div>
+  </details>
 </section>
 <section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel" id="meet-toolkit" aria-labelledby="meet-tab-toolkit"><div class="about-toolkit" id="creative-toolkit">
 
@@ -1472,6 +1230,74 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 </div>
 </div>
 
+        <!-- ==========================================
+             02 | CINEMATIC PORTFOLIO HERO
+
+             Background:
+             images/portfolio-banner.jpg
+             ========================================== -->
+
+        <section class="portfolio-hero">
+
+            <p class="portfolio-hero-eyebrow">
+
+                VISUAL STORIES
+
+                <br>
+
+                FOR A MORE BEAUTIFUL WORLD
+
+            </p>
+
+
+            <h1>PORTFOLIO</h1>
+
+
+            <!-- CREATIVE DISCIPLINES -->
+
+            <div class="portfolio-hero-categories">
+
+                <span>PHOTOGRAPHY</span>
+
+                <span>/</span>
+
+                <span>DESIGN</span>
+
+                <span>/</span>
+
+                <span>CREATIVE DIRECTION</span>
+
+            </div>
+
+
+            <!-- INTRODUCTION -->
+
+            <p class="portfolio-hero-description">
+
+                Bold visuals. Meaningful stories.
+                A curated collection of work,
+                ideas, and creative experiences
+                by Monse Media.
+
+            </p>
+
+
+            <a href="#selected-work"
+               class="portfolio-explore">
+
+                EXPLORE THE WORK ↗
+
+            </a>
+
+        </section>
+        <section class="mm-selected" id="selected-work" aria-labelledby="mm-selected-title">
+          <div class="mm-editorial-width">
+            <p class="mm-editorial-kicker"><span aria-hidden="true">02 /</span> <span>Selected work</span></p>
+            <h2 id="mm-selected-title">Explore the work.</h2>
+            <div class="mm-work-rail" tabindex="0" aria-label="Portfolio categories"><a data-mm-collection="photography" href="portfolio.html?category=photography#my-work"><span class="mm-card-art mm-card-art--portrait" aria-hidden="true"><img src="images/mm-hall-portrait.webp" width="360" height="267" alt="" decoding="async"></span><span>Photography</span></a><a data-mm-collection="videography" href="portfolio.html?category=videography#my-work"><span class="mm-card-art mm-card-art--film" aria-hidden="true"><img src="images/mm-hall-film.webp" width="360" height="267" alt="" decoding="async"></span><span>Videography</span></a><a data-mm-collection="graphic-design" href="portfolio.html?category=graphic-design#my-work"><span class="mm-card-art mm-card-art--graphic" aria-hidden="true"><img src="images/mm-hall-graphic.webp" width="360" height="267" alt="" decoding="async"></span><span>Graphic design</span></a><a data-mm-collection="web-design" href="portfolio.html?category=web-design#my-work"><span class="mm-card-art mm-card-art--web" aria-hidden="true"><img src="images/mm-hall-web.webp" width="360" height="267" alt="" decoding="async"></span><span>Web design</span></a></div>
+            <div class="mm-hall-controls"><button type="button" data-hall-step="-1" aria-label="Previous category">‹</button><span>Swipe to explore</span><button type="button" data-hall-step="1" aria-label="Next category">›</button></div>
+          </div>
+        </section>
         <!-- ==========================================
              03 | PORTFOLIO COLLECTIONS
 
@@ -2826,7 +2652,13 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
 <script>
 (()=>{const hero=document.querySelector('.portfolio-hero'),dialog=document.getElementById('portfolio-lightbox'),gallery=document.getElementById('my-work');if(!hero||!dialog||!gallery)return;
-const photos=['images/portfolio-banner.jpg','images/portfolio-01.jpg','images/portfolio-04.jpg','images/portfolio-08.jpg'];let i=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');setInterval(()=>{if(document.hidden||reduce.matches||hero.getBoundingClientRect().bottom<0)return;const src=photos[++i%photos.length];const img=new Image();img.onload=()=>hero.style.setProperty('--featured-image','url("'+src+'")');img.src=src;},6000);
+const photos=['images/portfolio-banner.jpg','images/portfolio-01.jpg','images/portfolio-04.jpg','images/portfolio-08.jpg'];let i=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+if(!reduce.matches&&'IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){hero.classList.remove('mm-hero-await');observer.disconnect();}},{threshold:.12});
+ hero.classList.add('mm-hero-await');observer.observe(hero);
+ reduce.addEventListener?.('change',()=>{if(reduce.matches){hero.classList.remove('mm-hero-await');observer.disconnect();}},{once:true});
+}
+setInterval(()=>{const box=hero.getBoundingClientRect();if(document.hidden||reduce.matches||box.bottom<0||box.top>=innerHeight)return;const src=photos[++i%photos.length];const img=new Image();img.onload=()=>hero.style.setProperty('--featured-image','url("'+src+'")');img.src=src;},6000);
 const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.innerHTML='<button type="button" aria-label="Previous project">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next project">›</button>';dialog.append(nav);const [prev,next]=nav.querySelectorAll('button'),count=nav.querySelector('span');let current=null,pending=null;const links=()=>Array.from(gallery.querySelectorAll('.portfolio-card:not([hidden]):not(.mm-preview-overflow) > a[href]:not([aria-disabled="true"])'));gallery.addEventListener('click',e=>{const a=e.target.closest('.portfolio-card > a');if(a){current=a;update();}},true);function update(){const list=links();let n=list.indexOf(current);count.textContent=n>=0?(n+1)+' / '+list.length:'';prev.disabled=n<=0;next.disabled=n<0||n>=list.length-1;}function move(d){const list=links(),target=list[list.indexOf(current)+d];if(!target)return;pending=target;dialog.close();}dialog.addEventListener('close',()=>{if(pending){const target=pending;pending=null;target.click();}});prev.onclick=()=>move(-1);next.onclick=()=>move(1);dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}});let x=0,y=0;dialog.addEventListener('touchstart',e=>{x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;},{passive:true});dialog.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);},{passive:true});
 })();
 </script>

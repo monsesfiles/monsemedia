@@ -489,50 +489,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-
-    const signature = document.getElementById("animated-signature");
-
-    if (!signature) return;
-
-    const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    if (reducedMotion) return;
-
-    if (!("IntersectionObserver" in window)) return;
-
-    signature.classList.add("signature-pending");
-
-    const observer = new IntersectionObserver(
-
-        function (entries) {
-
-            entries.forEach(function (entry) {
-
-                if (entry.isIntersecting) {
-
-                    signature.classList.add("is-writing");
-
-                    observer.unobserve(signature);
-
-                }
-
-            });
-
-        },
-
-        {
-            threshold: 0.25
-        }
-
-    );
-
-    observer.observe(signature);
-
-});
-
 (()=>{const t=document.querySelector('.mobile-story-track'),b=[...document.querySelectorAll('[data-story]')];if(!t)return;b.forEach((el,i)=>el.addEventListener('click',()=>t.scrollTo({left:i*t.clientWidth,behavior:'smooth'})));t.addEventListener('scroll',()=>{if(!t.clientWidth)return;const i=Math.round(t.scrollLeft/t.clientWidth);b.forEach((el,j)=>el.setAttribute('aria-current',String(i===j)));},{passive:true});})();
 (() => {
     const rail = document.querySelector(".mm-work-rail");
