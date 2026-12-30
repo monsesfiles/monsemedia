@@ -161,6 +161,9 @@ async function owner(e,r,b,d){
  }
  if(d.action!=='owner-publish')fail(400,'Unknown Studio gallery action.');
  if(d.confirm!==true)fail(400,'Confirm manual publication.');
+ const recent=Date.now();
+ if(!await one(e,"SELECT name FROM sqlite_master WHERE type='trigger' AND name='mm_b2_queue_retention_on_publish'")||
+  !await one(e,"SELECT id FROM mm_b2_retention_worker_status WHERE id=1 AND checked_at BETWEEN ? AND ?",recent-20*60000,recent))fail(503,'Automatic gallery media retention is not set up or has stopped checking in.');
  if(!await release(e,g))fail(403,'Full confirmed payment is required.');
  const locked=await run(e,"UPDATE mm_b2_galleries SET state='checking' WHERE id=? AND state='draft'",g.id);if(locked.meta.changes!==1)fail(409,'Gallery is no longer editable.');
  try{

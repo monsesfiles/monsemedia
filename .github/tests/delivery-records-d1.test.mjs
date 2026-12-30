@@ -21,7 +21,7 @@ test('private gallery handles native links and only trusts same-origin signed me
 const id=n=>'dddddddd-0000-0000-0000-'+String(n).padStart(12,'0');
 const origin='https://monsemedia.pages.dev',api=origin+'/api/delivery-records';
 function setup(){
- const sq=new DatabaseSync(':memory:');sq.exec(source('cloudflare/d1/005-client-records.sql'));sq.exec(source('cloudflare/d1/006-b2-delivery.sql'));
+ const sq=new DatabaseSync(':memory:');sq.exec(source('cloudflare/d1/005-client-records.sql'));sq.exec(source('cloudflare/d1/006-b2-delivery.sql'));sq.exec(source('cloudflare/d1/007-b2-retention.sql'));sq.prepare('INSERT INTO mm_b2_retention_worker_status VALUES(1,?)').run(Date.now());
  const sql=(s,...args)=>sq.prepare(s).run(...args);
  const record=(kind,k,owner,value)=>sql('INSERT INTO mm_records VALUES (?,?,?,?)',kind,k,owner,JSON.stringify(value));
  const db={prepare(s){return{bind(...a){return{first:()=>sq.prepare(s).get(...a)||null,all:()=>({results:sq.prepare(s).all(...a)}),run:()=>({meta:{changes:Number(sql(s,...a).changes)}})};}};}};
@@ -132,4 +132,12 @@ test('paused writes distinguish verified Studio read-only and cannot reveal link
  const all=await (await s.post({action:'owner-list'},s.owner)).json();assert.equal(all.writable,false);
  assert.equal(all.galleries[0].id,g.id);assert.equal(Object.hasOwn(all.galleries[0],'guest_hash'),false);
  assert.equal((await s.post({action:'owner-rotate-link',gallery:g.id},s.owner)).status,503);
+});
+
+test('owner cannot publish without a recent scheduled retention heartbeat',async()=>{
+ const s=setup(),g=await s.create();await s.stage(g.id,Buffer.from('sample'));
+ s.sql('UPDATE mm_b2_retention_worker_status SET checked_at=?',Date.now()-21*60000);
+ const p=await s.publish(g.id);assert.equal(p.status,503);assert.match((await p.json()).error,/retention/);
+ s.sql('UPDATE mm_b2_retention_worker_status SET checked_at=?',Date.now());
+ assert.equal((await s.publish(g.id)).status,200);
 });
