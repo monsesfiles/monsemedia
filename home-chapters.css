@@ -1,0 +1,14 @@
+/* A single homepage area for the existing introduction, services and process. */
+.mm-home-deck{background:#f0eae2;color:#432731;scroll-margin-top:90px}
+.mm-home-deck [hidden]{display:none!important}
+.mm-home-deck-controls{max-width:800px;margin:auto;padding:clamp(14px,3vw,27px) clamp(16px,5vw,40px) 12px}
+.mm-home-deck-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border:1px solid #b18b89;border-radius:999px;background:#e9dacf}
+.mm-home-deck-tabs button{min-height:44px;padding:4px 7px;border:1px solid transparent;border-radius:999px;background:transparent;color:#55333b;font:700 clamp(.71rem,2.55vw,.92rem)/1.25 Raleway,sans-serif;cursor:pointer}
+.mm-home-deck-tabs button[aria-selected=true]{background:#4e2839;color:#fff2e8;box-shadow:0 2px 6px #5a363939}
+.mm-home-deck-pager{display:flex;align-items:center;justify-content:center;gap:9px;color:#79595d;font:700 .68rem/1.2 Raleway,sans-serif;letter-spacing:.075em;margin-top:5px}
+.mm-home-deck-pager button{min-width:44px;min-height:44px;background:transparent;color:#5d3745;border:0;font:700 1.05rem/1 Arial;cursor:pointer}
+.mm-home-deck-pager button[aria-disabled=true]{opacity:.38;cursor:default}
+.mm-home-deck-stage{overflow-x:clip;touch-action:pan-y pinch-zoom}
+.mm-home-deck-stage>section{scroll-margin-top:95px;transform:translateX(var(--mm-home-drag,0px));min-width:0}
+.mm-home-deck-controls :is(a,button):focus-visible,.mm-home-deck-stage>section:focus-visible{outline:2px solid #9a4f67;outline-offset:3px}
+@media(min-width:761px){.mm-home-deck-pager span{display:none}}

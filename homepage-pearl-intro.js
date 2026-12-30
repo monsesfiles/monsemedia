@@ -355,6 +355,6 @@
   try{seen=sessionStorage.getItem(key)==="1";}catch{}
   if(seen)player.textContent="Replay intro";
   const navigation=performance.getEntriesByType?.("navigation")?.[0]?.type;
-  if(navigation!=="back_forward"&&!reduce.matches&&!navigator.connection?.saveData&&!location.hash&&scrollY<=180&&!document.hidden&&!boot?.cancelled)start();
+  if(!seen&&!window.monsePearlSkipAuto&&navigation!=="back_forward"&&!reduce.matches&&!navigator.connection?.saveData&&!location.hash&&scrollY<=180&&!document.hidden&&!boot?.cancelled)start();
   else boot?.finish(false);
 })();

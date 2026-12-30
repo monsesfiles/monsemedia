@@ -26,6 +26,12 @@
     <script>
     (() => {
       const nav=performance.getEntriesByType?.("navigation")?.[0]?.type;
+      let alreadyPlayed=false,fromThisSite=false;
+      try{alreadyPlayed=sessionStorage.getItem("mm-pearl-live-intro-v7")==="1";}catch{}
+      try{fromThisSite=new URL(document.referrer).origin===location.origin;}catch{}
+      // Check before creating the boot cover or fetching mobile frames.
+      window.monsePearlSkipAuto=alreadyPlayed||fromThisSite;
+      if(window.monsePearlSkipAuto)return;
       if(nav==="back_forward"||location.hash||document.hidden||navigator.connection?.saveData||
          matchMedia("(prefers-reduced-motion: reduce)").matches||!("inert" in HTMLElement.prototype))return;
       const node=document.documentElement,theme=document.createElement("meta");
@@ -39,7 +45,11 @@
       theme.name="theme-color";theme.content="#000000";document.head.prepend(theme);
       node.classList.add("pearl-intro-boot");
       const timeout=setTimeout(()=>finish(false),3400);
-      function dismiss(e){if(e.target?.id==="pearl-boot-skip"||e.key==="Escape")finish(false);}
+      function dismiss(e){
+        if(e.target?.id!=="pearl-boot-skip"&&e.key!=="Escape")return;
+        try{sessionStorage.setItem("mm-pearl-live-intro-v7","1");}catch{}
+        finish(false);
+      }
       document.addEventListener("click",dismiss,true);document.addEventListener("keydown",dismiss,true);
       addEventListener("pagehide",abort,{once:true});
       function abort(){finish(false);}
@@ -115,7 +125,7 @@
 }
 </style><link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261223-1" defer></script>
+<script src="site-language.js?v=20261230-home-chapters" defer></script>
 <style>
 /* Cinematic homepage refinement — existing brand fonts retained. */
 .home-page .hero{background:#08070a;--hero-scroll:0;--hero-x:0px;--hero-y:0px}
@@ -258,6 +268,8 @@
 <style>.home-page .hero .pi-replay{position:absolute;right:5%;bottom:65px;z-index:6;color:white;background:#09090980;margin:0}</style>
 <link rel="stylesheet" href="homepage-pearl-intro.css?v=7">
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
+<link rel="stylesheet" href="home-chapters.css?v=1">
+<script defer src="home-chapters.js?v=1"></script>
 </head>
 
 <body class="home-page">
@@ -391,7 +403,21 @@
          SECTION 2: ABOUT MONSE
          ===================================== -->
 
-    <section id="about" class="about-section">
+    <section class="mm-home-deck" id="studio-overview" data-home-deck aria-label="Meet Monse Media">
+    <div class="mm-home-deck-controls" hidden>
+        <div class="mm-home-deck-tabs" role="tablist" aria-label="Monse Media overview">
+            <button type="button" role="tab" id="mm-home-intro" aria-controls="about">Introduction</button>
+            <button type="button" role="tab" id="mm-home-offer" aria-controls="creative-services">Services</button>
+            <button type="button" role="tab" id="mm-home-process" aria-controls="services">How it works</button>
+        </div>
+        <div class="mm-home-deck-pager">
+            <button type="button" data-home-prev aria-label="Previous section">←</button>
+            <span>Swipe to explore</span>
+            <button type="button" data-home-next aria-label="Next section">→</button>
+        </div>
+    </div>
+    <div class="mm-home-deck-stage">
+<section id="about" class="about-section">
 
         <div class="section-heading">
 
@@ -461,14 +487,7 @@
         </div>
 
     </section>
-
-
-
-    <!-- =====================================
-         SECTION 3: EDITORIAL STATEMENT
-         ===================================== -->
-
-    <section class="statement-section statement-split"><div class="statement-copy">
+<section id="creative-services" class="statement-section statement-split"><div class="statement-copy">
 
         <p>AN INDEPENDENT CREATIVE VISION</p>
 
@@ -485,6 +504,17 @@
         </p>
 
     </div><div class="statement-services"><p>WHAT I OFFER</p><h3>CREATIVE SERVICES.</h3><a href="portfolio.html?category=photography#my-work"><span>01</span> Photography <b>↗</b></a><a href="portfolio.html?category=videography#my-work"><span>02</span> Videography <b>↗</b></a><a href="portfolio.html?category=graphic-design#my-work"><span>03</span> Graphic Design <b>↗</b></a><a href="webdesign.html"><span>04</span> Web Design <b>↗</b></a><a href="contact.html"><span>05</span> Creative Direction <b>↗</b></a></div></section>
+<section id="services" class="home-process"><div class="process-left"><p class="process-kicker">03 / THE PROCESS</p><h2>HOW IT WORKS.</h2><div class="process-step"><span>01</span><div><h3>THE INQUIRY</h3><p>Submit an inquiry through my contact page. Tell me about your project, your ideas, and the creative experience you are looking for.</p></div></div><div class="process-step"><span>02</span><div><h3>THE VISION</h3><p>We discuss your creative direction, inspiration, expectations, project requirements, and personalized pricing.</p></div></div><div class="process-step"><span>03</span><div><h3>THE CREATION</h3><p>Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.</p></div></div><div class="process-step"><span>04</span><div><h3>THE DELIVERY</h3><p>Receive your completed creative work according to the deliverables and timeline established for your project.</p></div></div></div><div class="process-right"><p class="process-kicker">READY TO BRING YOUR VISION TO LIFE?</p><h2>GOOD IDEAS<br>DESERVE GREAT<br>EXECUTION.</h2><p>Whether you're a brand, a business, or a fellow creative, I'm here to turn your vision into something meaningful, beautiful, and unforgettable.</p><a class="red-creative-button" href="contact.html">LET'S CREATE ↗</a></div></section>
+    </div>
+</section>
+
+
+
+    <!-- =====================================
+         SECTION 3: EDITORIAL STATEMENT
+         ===================================== -->
+
+
 
 
 
@@ -594,7 +624,7 @@
          SECTION 5: SERVICES
          ===================================== -->
 
-    <section id="services" class="home-process"><div class="process-left"><p class="process-kicker">03 / THE PROCESS</p><h2>HOW IT WORKS.</h2><div class="process-step"><span>01</span><div><h3>THE INQUIRY</h3><p>Submit an inquiry through my contact page. Tell me about your project, your ideas, and the creative experience you are looking for.</p></div></div><div class="process-step"><span>02</span><div><h3>THE VISION</h3><p>We discuss your creative direction, inspiration, expectations, project requirements, and personalized pricing.</p></div></div><div class="process-step"><span>03</span><div><h3>THE CREATION</h3><p>Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.</p></div></div><div class="process-step"><span>04</span><div><h3>THE DELIVERY</h3><p>Receive your completed creative work according to the deliverables and timeline established for your project.</p></div></div></div><div class="process-right"><p class="process-kicker">READY TO BRING YOUR VISION TO LIFE?</p><h2>GOOD IDEAS<br>DESERVE GREAT<br>EXECUTION.</h2><p>Whether you're a brand, a business, or a fellow creative, I'm here to turn your vision into something meaningful, beautiful, and unforgettable.</p><a class="red-creative-button" href="contact.html">LET'S CREATE ↗</a></div></section>
+
 
 
 
@@ -757,6 +787,6 @@ skip.addEventListener('click',close);replay.addEventListener('click',start);docu
 try{if(!location.hash&&!reduce.matches&&!sessionStorage.getItem('monse-home-intro-seen')){sessionStorage.setItem('monse-home-intro-seen','1');start();}}catch{}
 })();
 </script>
-<script src="homepage-pearl-intro.js?v=7" defer></script>
+<script src="homepage-pearl-intro.js?v=8" defer></script>
 </body>
 </html>
