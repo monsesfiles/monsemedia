@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Project ledger | Monse Media Studio</title><link rel="stylesheet" href="client-records.css?v=1"></head>
+<body class="studio-records"><main class="records-shell">
+<a class="records-back" href="client-records.html">← Client accounts &amp; records</a>
+<header><p class="eyebrow">MONSE MEDIA · PRIVATE STUDIO</p><h1>Project ledger</h1><p>Record confirmed payments and refunds here. This page does not move money or send emails.</p></header>
+<p id="ledgerStatus" role="status">Verifying your Studio session…</p>
+<section class="records-panel" id="ledgerWorkspace" hidden><label>Project<select id="ledgerProject" disabled><option value="">Choose a project</option></select></label>
+<div id="ledgerDetails" hidden>
+<section class="records-panel"><h2>Production and quote</h2><form id="ledgerPlan">
+<label>Stage<select name="stage"><option>inquiry</option><option>quoted</option><option>deposit_pending</option><option>booked</option><option>captured</option><option>editing</option><option>review</option><option>ready</option><option>delivered</option><option>cancelled</option></select></label>
+<label>Total (USD)<input name="total" inputmode="decimal" maxlength="10"></label>
+<label>Deposit (USD)<input name="deposit" inputmode="decimal" maxlength="10"></label>
+<label>Delivery due<input name="due" type="date"></label>
+<label class="ack"><input type="checkbox" name="visible"> Show project tracking to the linked client</label>
+<button type="submit">Save project plan</button>
+</form></section>
+<section class="records-panel" id="ledgerPaymentSection" hidden><h2>Confirmed transactions</h2><p id="ledgerBalance"></p>
+<form id="ledgerPayment"><label>Type<select name="kind"><option value="payment">Payment received</option><option value="refund">Refund issued</option></select></label>
+<label>Amount (USD)<input name="amount" inputmode="decimal" maxlength="10" required></label>
+<label>Method<select name="method"><option value="cash">Cash</option><option value="check">Check</option><option value="cash_app">Cash App</option><option value="paypal">PayPal</option><option value="zelle">Zelle</option><option value="chime">Chime</option><option value="onepay">OnePay</option><option value="card">Card</option><option value="other">Other</option></select></label>
+<label>Transaction date<input name="received" type="date" required></label>
+<label class="ack"><input type="checkbox" name="verified" required> I verified this transaction already happened.</label>
+<button type="submit">Record transaction</button></form><div id="ledgerEntries" class="records-grid"></div>
+</section></div></section></main><script src="studio-ledger.js?v=1" defer></script></body></html>
