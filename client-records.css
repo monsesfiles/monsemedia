@@ -12,3 +12,11 @@
 .client-access .access-help summary{min-height:44px;line-height:1.5;padding:.65rem 0;box-sizing:border-box}
 .client-access #accessStatus:empty{display:none}
 @media(max-width:370px){.client-access .access-steps{grid-template-columns:1fr}.client-access .access-key-actions button{flex:1 1 7rem}}
+
+/* Owner contract creation uses the existing Studio palette. */
+.records-card textarea,.records-panel textarea{width:100%;border:1px solid var(--line);background:#0d0c0c;color:var(--ink);padding:12px;border-radius:6px;font:inherit;resize:vertical;min-height:90px}
+.records-card textarea:focus-visible,.records-panel textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#newProjectPanel{margin:20px 0}
+.records-card .agreement-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.records-card .agreement-actions button{flex:1 1 150px}
+.records-card .agreement-editor{border-top:1px solid var(--line);padding-top:12px}

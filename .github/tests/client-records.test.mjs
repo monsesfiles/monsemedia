@@ -111,3 +111,56 @@ test('Studio recovered summary is read-only, owner-only and limited to visible f
  assert.deepEqual(await response.json(),{ok:true,projects:[{name:'Example client',service:'Portraits',event_type:'Session',event_date:'2026-12-30',location:'Example venue',status:'approved',signed:true}]});
  assert.equal(db.prepare("SELECT record_json FROM mm_records WHERE kind='projects' AND id=?").get(P).record_json,saved);
 });
+
+test('native Studio projects support private unsigned approval and permanent signature export data without recording payments',async()=>{
+ const env=init(),db=env.CLIENT_RECORDS_DB.s;
+ const owner=cookieFrom(await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})}));
+ const native='44444444-4444-4444-8444-444444444444';
+ const create={action:'owner-create-project',account:ID1,project:native,service:'Photography',event_type:'Portrait',message:'Private session',event_date:'2027-01-10',confirm:true};
+ assert.equal((await call(env,create)).status,401);
+ assert.equal((await call(env,create,owner,'https://example.test')).status,403);
+ assert.equal((await call(env,{...create,confirm:false},owner)).status,400);
+ assert.equal((await call(env,{...create,event_date:'2027-02-30'},owner)).status,400);
+ assert.equal((await call(env,create,owner)).status,200);
+ assert.equal((await call(env,create,owner)).status,409);
+ const records=async()=> (await (await call(env,{action:'owner-list'},owner)).json()).projects;
+ const get=async()=> (await records()).find(r=>r.id===native);
+ const draft=await get();
+ assert.equal(draft.owner_id,ID1);assert.equal(draft.record.status,'pending');assert.equal(draft.contractEditable,true);assert.match(draft.contractRevision,/^[a-f0-9]{64}$/);
+ assert.equal(draft.production,null);assert.deepEqual(draft.payments,[]);
+ const terms={quote:'$150 paid separately',duration:'One hour',deliverables:'Edited photographs',turnaround:'Two weeks',cancellation:'Test terms',usage_rights:'Private project'};
+ const approve={action:'owner-contract-approve',project:native,revision:draft.contractRevision,terms,ownerName:"Test Owner",ownerSign:true,confirm:true};
+ assert.equal((await call(env,approve)).status,401);
+ assert.equal((await call(env,{...approve,terms:{...terms,quote:''}},owner)).status,400);
+ assert.equal((await call(env,{...approve,ownerSign:false},owner)).status,400);
+ assert.equal((await call(env,{...approve,project:P},owner)).status,409);
+ const response=await call(env,approve,owner);
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).link,'/client.html?project='+native+'#contractSection');
+ assert.equal((await call(env,approve,owner)).status,409);
+ const approved=await get();assert.equal(approved.record.status,'approved');assert.match(approved.record.contract_text,/CLIENT: Test Client/);assert.match(approved.record.contract_text,/OWNER ELECTRONIC SIGNATURE: Test Owner/);assert.equal(approved.record.owner_signature_consent,true);
+ assert.equal(approved.record.contract_sha256,Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(approved.record.contract_text))).toString('hex'));
+ assert.equal(approved.production,null);assert.deepEqual(approved.payments,[]);
+ async function client(id,email){
+  const {code}=await (await call(env,{action:'owner-invite',id},owner)).json();
+  const {accessKey}=await (await call(env,{action:'activate',email,code})).json();
+  return cookieFrom(await account(env,'/login','POST',{email,password:accessKey}));
+ }
+ const a=await client(ID1,'one@example.test'),b=await client(ID2,'two@example.test');
+ assert.equal((await account(env,'/project','GET',{},'',native)).status,401);
+ assert.equal((await account(env,'/project','GET',{},b,native)).status,404);
+ assert.equal((await account(env,'/sign','POST',{signedName:'Other Client',agree:true,contractText:approved.record.contract_text},b,native)).status,404);
+ assert.equal((await call(env,{...approve,revision:approved.contractRevision},a)).status,401);
+ const read=(await (await account(env,'/project','GET',{},a,native)).json()).project;
+ assert.equal(read.contract_text,approved.record.contract_text);
+ assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:false,contractText:read.contract_text},a,native)).status,409);
+ assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:true,contractText:read.contract_text+' altered'},a,native)).status,409);
+ assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:true,contractText:read.contract_text},a,native)).status,200);
+ const signed=await get();assert.equal(signed.contractEditable,false);assert.equal(signed.record.signature_contract_text,read.contract_text);assert.equal(signed.record.signature_sha256,read.contract_sha256);
+ assert.equal(signed.record.signature_consent,true);assert.equal(signed.record.signature_account_id,ID1);assert.ok(signed.record.signed_at);
+ assert.equal((await call(env,{...approve,revision:approved.contractRevision,terms:{...terms,quote:'Changed'}},owner)).status,409);
+ assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:true,contractText:read.contract_text},a,native)).status,409);
+ assert.equal((await get()).record.signature_contract_text,read.contract_text);
+ assert.equal(db.prepare("SELECT count(*) n FROM mm_records WHERE kind='project_payment_records'").get().n,0);
+ assert.equal(db.prepare("SELECT count(*) n FROM mm_records WHERE kind='project_production'").get().n,1);
+});

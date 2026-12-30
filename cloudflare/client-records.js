@@ -20,6 +20,14 @@ const emailOK=v=>/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(v);
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const nowISO=()=>new Date().toISOString();
+const nativeOrigin='cloudflare-agreement-v1';
+const termsFields=['quote','duration','deliverables','turnaround','cancellation','usage_rights'];
+const agreementEditable=p=>p.native_contract_origin===nativeOrigin&&!p.signed_at&&!p.signature_contract_text&&['pending','more_info','approved'].includes(p.status);
+function checkedText(v,max,label,required=true){
+ if(typeof v!=='string'||v.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)||required&&!v.trim())fail(400,'Check '+label+'.');
+ return v.trim();
+}
+const contractLink=id=>'/client.html?project='+encodeURIComponent(id)+'#contractSection';
 const parse=x=>x?JSON.parse(x.record_json):null;
 const profile=a=>({id:a.id,account_id:a.id,email:a.email,first_name:a.first_name,last_name:a.last_name,preferred_language:a.preferred_language,emailVerified:!!a.verified_at,emailChangePending:false});
 // Credentials are generated 256-bit random access keys, never human-chosen passwords.
@@ -127,8 +135,9 @@ async function clientRequest(e,r,a,d){
  if(path==='/sign'&&method==='POST'){
   const p=await owned(e,d.project,a),name=clean(data.signedName,120);
   if(p.status!=='approved'||p.signed_at||data.agree!==true||name.length<3||typeof p.contract_text!=='string'||!p.contract_text||p.contract_text!==data.contractText)fail(409,'The contract is not ready or has changed. Reload the project.');
-  const next={...p,signed_name:name,signed_at:nowISO(),signature_contract_text:p.contract_text,status:'signed'};
-  const result=await run(e,"UPDATE mm_records SET record_json=? WHERE kind='projects' AND id=? AND owner_id=? AND json_extract(record_json,'$.signed_at') IS NULL AND json_extract(record_json,'$.status')='approved' AND json_extract(record_json,'$.contract_text')=?",JSON.stringify(next),p.id,a.id,p.contract_text);
+  // Only update signature fields; never overwrite a concurrent owner change to other fields.
+  const signed=nowISO(),documentHash=await sha(p.contract_text);
+  const result=await run(e,"UPDATE mm_records SET record_json=json_set(record_json,'$.signed_name',?,'$.signed_at',?,'$.signature_contract_text',?,'$.signature_sha256',?,'$.signature_account_id',?,'$.signature_consent',json('true'),'$.status','signed') WHERE kind='projects' AND id=? AND owner_id=? AND json_extract(record_json,'$.signed_at') IS NULL AND json_extract(record_json,'$.signature_contract_text') IS NULL AND json_extract(record_json,'$.status')='approved' AND json_extract(record_json,'$.contract_text')=? AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND auth_version=? AND disabled=0 AND verified_at IS NOT NULL)",name,signed,p.contract_text,documentHash,a.id,p.id,a.id,p.contract_text,a.id,a.auth_version);
   if(result.meta.changes!==1)fail(409,'The contract changed. Reload the project.');return {ok:true};
  }
  if(path==='/inquiries'&&method==='POST'){
@@ -137,7 +146,7 @@ async function clientRequest(e,r,a,d){
   if(data.pinterest){let u;try{u=new URL(data.pinterest);}catch{fail(400,'Invalid Pinterest link.');}if(u.protocol!=='https:'||u.username||u.password||data.pinterest.length>2048||!['pin.it','pinterest.com','pinterest.co.uk'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))fail(400,'Invalid Pinterest link.');}
   const service=clean(data.service,80),message=clean(data.message,5000);if(!service||!message)fail(400,'Complete the service and message.');
   const date=v=>{if(!v)return null;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))fail(400,'Check your requested date.');return v;};
-  const p={id:crypto.randomUUID(),account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,message,event_type:clean(data.event_type,100)||'Custom project',event_date:date(data.event_date),event_date_end:date(data.event_date_end),event_time:clean(data.event_time,20)||null,timezone:clean(data.timezone,100)||'America/Chicago',event_location:clean(data.event_location,200)||null,event_address:clean(data.event_address,300)||null,pinterest:clean(data.pinterest,2048)||null,status:'pending',published:false,inquiry_origin:'client',created_at:nowISO()};
+  const p={id:crypto.randomUUID(),account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,message,event_type:clean(data.event_type,100)||'Custom project',event_date:date(data.event_date),event_date_end:date(data.event_date_end),event_time:clean(data.event_time,20)||null,timezone:clean(data.timezone,100)||'America/Chicago',event_location:clean(data.event_location,200)||null,event_address:clean(data.event_address,300)||null,pinterest:clean(data.pinterest,2048)||null,status:'pending',published:false,inquiry_origin:'client',native_contract_origin:nativeOrigin,created_at:nowISO()};
   await put(e,'projects',p.id,a.id,p);return {ok:true,id:p.id,emailPreferencesSaved:false,referenceUploads:{uploaded:0,failed:0}};
  }
  fail(501,'This feature is still being restored. Please contact Monse.');
@@ -151,10 +160,40 @@ async function ownerRequest(e,r,d){
    return {name:clean(r.name,160),service:clean(r.service,160),event_type:clean(r.event_type,160),event_date:clean(r.event_date,80),location:clean(r.event_location||r.location,240),status:clean(r.status,40),signed:Boolean(r.signed_at)};
   })};
  }
+ if(d.action==='owner-create-project'){
+  // This is a new, Cloudflare-only agreement/project. No legacy rows or payments are changed.
+  if(d.confirm!==true||!uuid(d.account)||!uuid(d.project))fail(400,'Confirm the intended client and project.');
+  const a=await one(e,'SELECT id,email,first_name,last_name FROM mm_accounts WHERE id=? AND disabled=0',d.account);
+  if(!a)fail(404,'Client account unavailable.');
+  const service=checkedText(d.service,80,'service'),eventType=checkedText(d.event_type,100,'service category');
+  const scope=checkedText(d.message,5000,'service scope',false);
+  const date=d.event_date||null;
+  if(date!==null&&(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))fail(400,'Check the event date.');
+  const p={id:d.project,account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,event_type:eventType,event_date:date,message:scope,status:'pending',published:false,inquiry_origin:'studio',native_contract_origin:nativeOrigin,created_at:nowISO()};
+  const x=await run(e,"INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT 'projects',?,?,? FROM mm_accounts WHERE id=? AND disabled=0 ON CONFLICT(kind,id) DO NOTHING",p.id,a.id,JSON.stringify(p),a.id);
+  if(x.meta.changes!==1)fail(409,'Project already exists or account changed. Refresh your records before trying again.');
+  return {ok:true,project:p.id};
+ }
+ if(d.action==='owner-contract-approve'){
+  if(d.confirm!==true||!uuid(d.project)||typeof d.revision!=='string'||!d.terms||Array.isArray(d.terms)||typeof d.terms!=='object')fail(400,'Confirm the reviewed agreement.');
+  const row=await one(e,"SELECT p.record_json,p.owner_id FROM mm_records p JOIN mm_accounts a ON a.id=p.owner_id WHERE p.kind='projects' AND p.id=? AND a.disabled=0",d.project);
+  const p=parse(row);
+  if(!p||!agreementEditable(p))fail(409,'Only new Cloudflare projects with unsigned agreements can be edited here. Recovered contracts are read-only until reconciliation.');
+  if(await sha(row.record_json)!==d.revision)fail(409,'This project changed. Refresh before editing.');
+  const terms=Object.fromEntries(termsFields.map(k=>[k,checkedText(d.terms[k],2000,k.replaceAll('_',' '))]));
+  const ownerName=checkedText(d.ownerName,120,'owner signature');
+  if(ownerName.length<3||/[\r\n\t]/.test(ownerName)||d.ownerSign!==true)fail(400,'Type your full name and affirm your owner signature.');
+  const approvedAt=nowISO();
+  const contractText=['MONSE MEDIA — PROJECT AGREEMENT','CLIENT: '+p.name,'SERVICE: '+p.service+' / '+p.event_type,...termsFields.map(k=>k.replaceAll('_',' ').toUpperCase()+': '+terms[k]),'OWNER ELECTRONIC SIGNATURE: '+ownerName+'\nSigned at: '+approvedAt].join('\n\n');
+  const next={...p,...terms,contract_text:contractText,status:'approved',contract_approved_at:approvedAt,owner_signed_name:ownerName,owner_signed_at:approvedAt,owner_signature_consent:true,contract_sha256:await sha(contractText)};
+  const x=await run(e,"UPDATE mm_records SET record_json=? WHERE kind='projects' AND id=? AND owner_id=? AND record_json=? AND json_extract(record_json,'$.signed_at') IS NULL AND json_extract(record_json,'$.signature_contract_text') IS NULL AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND disabled=0)",JSON.stringify(next),d.project,row.owner_id,row.record_json,row.owner_id);
+  if(x.meta.changes!==1)fail(409,'The agreement changed. Refresh before editing.');
+  return {ok:true,link:contractLink(d.project)};
+ }
  if(d.action==='owner-list'){
   const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
-  const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row)}));
-  for(const p of projects){p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);}
+  const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row),contractRevision:row.owner_id&&agreementEditable(parse(row))?row.record_json:null}));
+  for(const p of projects){p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);}
   const galleries=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_galleries'")).map(parse);
   const deliveryClients=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_clients'")).map(parse);
   const counts=await all(e,'SELECT kind,count(*) AS total FROM mm_records GROUP BY kind');

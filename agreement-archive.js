@@ -4,7 +4,7 @@
  function source(row){
   if(!row?.contract_text&&!row?.signature_contract_text)return "";
   const text=row.signed_at?(row.signature_contract_text||row.contract_text):row.contract_text;
-  return text+"\n\n"+(row.signed_at?"SIGNATURE RECORD\nSigned by: "+(row.signed_name||"Client")+"\nSigned at: "+row.signed_at+"\nProject: "+(row.id||""):"Signature status: Awaiting signature");
+  return text+"\n\n"+(row.signed_at?"SIGNATURE RECORD\nSigned by: "+(row.signed_name||"Client")+"\nSigned at: "+row.signed_at+"\nProject: "+(row.id||"")+(row.signature_sha256?"\nAgreement SHA-256: "+row.signature_sha256:""):"Signature status: Awaiting signature");
  }
  function encode(s){let out="";for(const c of s){const n=c.codePointAt(0),b=extra.get(c)??(n>=32&&n<=126||n>=160&&n<=255?n:null);if(b===null)throw Error("Use Print / Save as PDF for this agreement’s characters.");out+=b<32||b>126||[40,41,92].includes(b)?"\\"+b.toString(8).padStart(3,"0"):c;}return out;}
  function wrap(text,measure){const lines=[];for(const original of text.replace(/\r\n?/g,"\n").split("\n")){let line="";for(const word of original.replace(/\t/g,"    ").split(" ")){const joined=line?line+" "+word:word;if(measure(joined)<=490){line=joined;continue;}if(line){lines.push(line);line="";}for(const ch of word){if(measure(line+ch)>490&&line){lines.push(line);line="";}line+=ch;}}lines.push(line);}return lines;}
