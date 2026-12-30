@@ -4,6 +4,12 @@ import {ownerSession} from '../../cloudflare/studio-auth.js';
 const origin='https://monsemedia.pages.dev';
 const stages=['inquiry','quoted','deposit_pending','booked','captured','editing','review','ready','delivered','cancelled'];
 const methods=['cash','check','cash_app','paypal','zelle','chime','onepay','card','other'];
+const allowedMethods=new Set(methods.filter(m=>m!=='card'));
+const officialLinks={
+ cash_app:/^https:\/\/cash[.]app\/[$][A-Za-z0-9_]+\/?$/,
+ paypal:/^https:\/\/(?:paypal[.]me|www[.]paypal[.]com|paypal[.]com)\/[A-Za-z0-9/_-]+\/?$/,
+ zelle:/^https:\/\/enroll[.]zellepay[.]com\/qr-codes\/?[?]data=[A-Za-z0-9%+_~.=-]+$/
+};
 const idOK=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x);
 const dateOK=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const amountOK=x=>Number.isSafeInteger(x)&&x>=0&&x<=100000000;
@@ -15,6 +21,42 @@ const central=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'
 const changed=x=>x.meta?.changes===1;
 const planVer="COALESCE(json_extract(record_json,'$.ledger_revision'),json_extract(record_json,'$.updated_at'),'legacy')";
 const record=e=>({one:(sql,...a)=>e.prepare(sql).bind(...a).first(),all:async(sql,...a)=>(await e.prepare(sql).bind(...a).all()).results,run:(sql,...a)=>e.prepare(sql).bind(...a).run()});
+function paymentMessage(v){
+ if(v===null)return null;
+ if(typeof v!=='string'||v.length>500||v.includes('\u0000'))throw Error('Keep each set of payment instructions under 500 characters.');
+ return v.trim()||null;
+}
+function paymentLink(m,v){
+ if(v===null)return null;
+ if(typeof v!=='string'||v.length>500||/[\s\u0000-\u001f\u007f]/.test(v)||!Object.hasOwn(officialLinks,m)||!officialLinks[m].test(v))throw Error('Only an official link for the selected Cash App, PayPal or Zelle method is allowed.');
+ return v;
+}
+function paymentConfigChanges(input,previous,confirmed){
+ if(!plain(input)||!Object.keys(input).length||Object.keys(input).some(key=>!['deposit_due','balance_due','recipient'].includes(key)))throw Error('Invalid payment settings.');
+ const changes={};
+ for(const key of ['deposit_due','balance_due'])if(Object.hasOwn(input,key)){
+  if(input[key]!==null&&!dateOK(input[key]))throw Error('Enter a valid payment deadline.');
+  changes[key]=input[key];
+ }
+ const dd=Object.hasOwn(changes,'deposit_due')?changes.deposit_due:previous.deposit_due;
+ const bd=Object.hasOwn(changes,'balance_due')?changes.balance_due:previous.balance_due;
+ if(Object.keys(changes).length&&dd&&bd&&bd<dd)throw Error('The balance deadline must be on or after the deposit deadline.');
+ if(Object.hasOwn(input,'recipient')){
+  if(confirmed!==true)throw Error('Confirm these are approved business payment details.');
+  const a=input.recipient;
+  if(!plain(a)||Object.keys(a).some(k=>!['method','url','note','alternates'].includes(k))||!(a.method===null||allowedMethods.has(a.method))||!Array.isArray(a.alternates)||a.alternates.length>7)throw Error('Choose a supported preferred method and up to seven alternatives.');
+  const seen=new Set(a.method===null?[]:[a.method]);
+  const alternates=a.alternates.map(x=>{
+   if(!plain(x)||Object.keys(x).some(k=>!['method','url','note'].includes(k))||!allowedMethods.has(x.method)||seen.has(x.method))throw Error('Choose a different supported method for each option.');
+   seen.add(x.method);
+   const url=paymentLink(x.method,x.url??null),note=paymentMessage(x.note??null);
+   if(!url&&!note)throw Error('Each additional method needs a provider link or recipient instructions.');
+   return {method:x.method,url,note};
+  });
+  Object.assign(changes,{payment_method:a.method,payment_url:paymentLink(a.method,a.url??null),payment_note:paymentMessage(a.note??null),payment_options:alternates});
+ }
+ return changes;
+}
 async function body(r){
  if(!r.headers.get('Content-Type')?.startsWith('application/json'))return null;
  const q=r.body?.getReader();if(!q)return null;
@@ -50,7 +92,15 @@ export async function onRequest({request:r,env:e}){
    if(rows.length>1000)return error(409,'This project needs a manual ledger review.');
    return reply({ok:true,plan:plan?JSON.parse(plan.record_json):null,revision:plan?.revision??null,writable,payments:rows.map(x=>JSON.parse(x.record_json))});
   }
-  if(['plan','payment','void'].includes(d.action)&&!writable)return error(503,'Payments are read-only until the old ledger is frozen and verified.');
+  if(['plan','payment-config','payment','void'].includes(d.action)&&!writable)return error(503,'Payments are read-only until the old ledger is frozen and verified.');
+  if(d.action==='payment-config'){
+   if(!plan||d.revision!==plan.revision)return error(409,'Reload and save the project plan before editing payment settings.');
+   const previous=JSON.parse(plan.record_json);
+   let patch;try{patch=paymentConfigChanges(d.config,previous,d.confirm_recipient);}catch(e){return error(400,e.message);}
+   const revision=crypto.randomUUID();
+   const result=await run(`UPDATE mm_records SET record_json=? WHERE kind='project_production' AND id=? AND ${planVer}=?`,JSON.stringify({...previous,...patch,updated_at:now(),ledger_revision:revision}),p.id,d.revision);
+   return changed(result)?reply({ok:true,revision}):error(409,'Project changed elsewhere. Reload before saving.');
+  }
   if(d.action==='plan'){
    const b=d.plan;
    if(!plain(b)||d.revision!==(plan?.revision??null)||!stages.includes(b.stage)||
