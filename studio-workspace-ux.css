@@ -119,6 +119,18 @@ body.studio-connected .studio-connected-main .palette-tools button{min-height:44
   #workspace #studioCreativeTools>.ops-website-links{padding-inline:12px}
   #workspace #studioFiles #projectList{max-height:43vh}
   #workspace #financePlan .finance-save button{width:100%}
+  #workspace #financePlan .finance-save.finance-save-dock{
+    display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;
+    justify-content:stretch;align-items:start;padding:.75rem;
+    max-width:100%;box-sizing:border-box
+  }
+  #workspace #financePlan .finance-save-dock>span{
+    display:block;width:auto;min-width:0;overflow-wrap:normal;word-break:normal;line-height:1.35
+  }
+  #workspace #financePlan .finance-save.finance-save-dock button{
+    width:100%;min-width:0;max-width:none;min-height:46px;margin:0;box-sizing:border-box
+  }
+
   body.studio-client-admin .sc-layout{grid-template-columns:minmax(0,1fr);gap:12px}
   body.studio-client-admin #scDirectory{position:static}
   body.studio-client-admin .sc-list{max-height:42vh}
