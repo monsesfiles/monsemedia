@@ -215,22 +215,12 @@
 }
 </style>
 <style>.home-page .hero .pi-replay{position:absolute;right:5%;bottom:65px;z-index:6;color:white;background:#09090980;margin:0}</style>
-<style>
-#monse-logo-intro[hidden]{display:none!important}
-body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
-#monse-logo-intro{position:fixed;inset:0;z-index:100000;background:#000;display:grid;place-items:center;perspective:1000px;transition:opacity .45s ease}
-#monse-logo-intro.is-leaving{opacity:0;pointer-events:none}
-#monse-logo-intro img{width:min(58vw,320px);height:auto;max-height:45dvh;object-fit:contain;animation:monse-logo-turn 2.4s cubic-bezier(.45,0,.25,1) both}
-#monse-logo-intro button{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:24px;min-height:44px;min-width:44px;padding:10px 18px;background:#000;color:#fff;border:1px solid #777;font:12px Raleway,sans-serif;letter-spacing:.12em;cursor:pointer}
-#monse-logo-intro button:focus-visible{outline:2px solid white;outline-offset:4px}
-@keyframes monse-logo-turn{0%{opacity:0;transform:rotateY(0deg)}15%{opacity:1;transform:rotateY(0deg)}85%,100%{opacity:1;transform:rotateY(360deg)}}
-@media(prefers-reduced-motion:reduce){#monse-logo-intro{display:none!important}}
-</style>
+<link rel="stylesheet" href="homepage-optical-intro.css?v=1">
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 </head>
 
 <body class="home-page">
-<div id="monse-logo-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><img src="images/monse-logo.jpg.gif" alt="Monse Media"><button type="button">SKIP</button></div>
+<div id="monse-logo-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><img src="images/monse-logo.jpg.gif" alt="" hidden><canvas class="monse-optical-film" aria-hidden="true"></canvas><button type="button">SKIP INTRO</button></div>
 
 <div id="portfolio-intro" hidden role="dialog" aria-modal="true" aria-label="Monse Media introduction"><img class="pi-image" alt=""><video class="pi-bts-video" muted playsinline preload="none" hidden aria-hidden="true"></video><div class="pi-shade"></div><div class="pi-scan"></div><div class="pi-grid" aria-hidden="true"></div><div class="pi-cross" aria-hidden="true">+</div><div class="pi-file" aria-hidden="true"></div><div class="pi-strip" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div><div class="pi-sweep" aria-hidden="true"></div><div class="pi-meta">MONSE MEDIA / SELECTED WORK</div><div class="pi-copy"><div class="pi-kicker"></div><div class="pi-title"></div></div><button class="pi-skip" type="button">SKIP INTRO</button><div class="pi-progress"><span></span></div></div>
 
@@ -725,21 +715,6 @@ skip.addEventListener('click',close);replay.addEventListener('click',start);docu
 try{if(!location.hash&&!reduce.matches&&!sessionStorage.getItem('monse-home-intro-seen')){sessionStorage.setItem('monse-home-intro-seen','1');start();}}catch{}
 })();
 </script>
-<script>
-(() => {
- const intro=document.getElementById('monse-logo-intro');
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- if(!intro||reduced.matches||location.hash)return;
- try{if(sessionStorage.getItem('monse-logo-intro-seen'))return;}catch{}
- const img=intro.querySelector('img'),skip=intro.querySelector('button');
- let active=false, timer, fallback, priorFocus, priorOverflow, blocked=[];
- function close(){if(!active)return;active=false;clearTimeout(timer);intro.classList.add('is-leaving');setTimeout(()=>{intro.hidden=true;blocked.forEach(el=>el.inert=false);document.body.style.overflow=priorOverflow;if(priorFocus&&priorFocus!==document.body)priorFocus.focus({preventScroll:true});},450);}
- function start(){clearTimeout(fallback);if(active||reduced.matches||!img.naturalWidth)return;active=true;priorFocus=document.activeElement;priorOverflow=document.body.style.overflow;blocked=[...document.body.children].filter(el=>el!==intro&&!el.inert&&!['SCRIPT','STYLE','LINK'].includes(el.tagName));blocked.forEach(el=>el.inert=true);document.body.style.overflow='hidden';intro.hidden=false;skip.focus({preventScroll:true});try{sessionStorage.setItem('monse-logo-intro-seen','1');}catch{}timer=setTimeout(close,2600);}
- skip.addEventListener('click',close);
- document.addEventListener('keydown',e=>{if(!active)return;if(e.key==='Escape')close();if(e.key==='Tab'){e.preventDefault();skip.focus();}});
- reduced.addEventListener?.('change',()=>{if(reduced.matches)close();});
- if(img.complete){start();}else{fallback=setTimeout(()=>img.removeEventListener('load',start),1200);img.addEventListener('load',start,{once:true});}
-})();
-</script>
+<script src="homepage-optical-intro.js?v=1" defer></script>
 </body>
 </html>

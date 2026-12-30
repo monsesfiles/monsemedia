@@ -1,0 +1,7 @@
+#monse-logo-intro[hidden]{display:none!important}
+#monse-logo-intro{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;isolation:isolate;overflow:hidden;overscroll-behavior:none}
+#monse-logo-intro .monse-optical-film{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#monse-logo-intro button{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:44px;min-height:44px;padding:10px 17px;color:#eff1fa;background:#0a1026ee;border:1px solid #697591;border-radius:999px;font:600 .7rem Raleway,system-ui,sans-serif;letter-spacing:.11em;cursor:pointer}
+#monse-logo-intro button:focus-visible{outline:2px solid #eff1fa;outline-offset:4px}
+body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){#monse-logo-intro{display:none!important}}
