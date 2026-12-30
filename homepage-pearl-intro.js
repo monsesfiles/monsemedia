@@ -11,7 +11,7 @@
   const packed=document.createElement("canvas"),layer=document.createElement("canvas");
   const scratch=packed.getContext("2d",{willReadFrequently:true}),color=layer.getContext("2d");
   if(!onscreen||!scratch||!color)return;
-  const key="mm-pearl-live-intro-v3";
+  const key="mm-pearl-live-intro-v4";
   const player=document.createElement("button");
   player.type="button";player.className="pearl-play-intro";player.textContent="Play intro";
   const status=document.createElement("span");
@@ -104,7 +104,10 @@
     if(a.videoFrame)video.cancelVideoFrameCallback?.(a.frame);
     else cancelAnimationFrame(a.frame);
     const focusInside=box.contains(document.activeElement);
-    box.hidden=true;root.classList.remove("pearl-has-intro","pearl-intro-opening");chrome?.remove();chrome=null;video.pause();video.removeAttribute("src");video.load();
+    box.hidden=true;box.classList.remove("pearl-image-playback");
+    if(a.still){a.still.removeAttribute("src");a.still.remove();}
+    root.classList.remove("pearl-has-intro","pearl-intro-opening");chrome?.remove();chrome=null;
+    video.pause();video.removeAttribute("src");video.load();
     onscreen.clearRect(0,0,width,height);
     player.disabled=false;
     if(a.active){
@@ -122,16 +125,46 @@
     if(reduce.matches||document.hidden||(!a.manual&&scrollY>180)){finish(a);return;}
     clearTimeout(a.start);
     try{
-      resize();a.focus=document.activeElement;a.overflow=document.body.style.overflow;
+      if(a.mode==="video"){
+        resize();
+        if(!paint(a)||run!==a)return;
+      }else{
+        box.classList.add("pearl-image-playback");
+      }
+      a.focus=document.activeElement;a.overflow=document.body.style.overflow;
       a.blocked=[...document.body.children].filter(n=>n!==box&&n!==video&&!n.inert&&!["SCRIPT","STYLE","LINK"].includes(n.tagName));
-      if(!paint(a)||run!==a)return;
       a.active=true;darkenChrome();root.classList.add("pearl-has-intro");box.hidden=false;
       a.blocked.forEach(n=>n.inert=true);document.body.style.overflow="hidden";
       skip.focus({preventScroll:true});
       try{sessionStorage.setItem(key,"1");}catch{}
-      a.guard=setTimeout(()=>finish(a),8100);
-      next(a);
+      if(a.mode==="video"){
+        a.guard=setTimeout(()=>finish(a),8100);
+        next(a);
+      }else{
+        const startAt=performance.now();
+        const clock=now=>{
+          if(run!==a)return;
+          const sec=(now-startAt)/1000;
+          if(sec>=7.44){finish(a);return;}
+          root.classList.toggle("pearl-intro-opening",sec>=5.14);
+          a.frame=requestAnimationFrame(clock);
+        };
+        a.guard=setTimeout(()=>finish(a),7750);
+        a.frame=requestAnimationFrame(clock);
+      }
     }catch{finish(a,true);}
+  }
+  function tryAnimation(a){
+    if(run!==a||a.mode!=="video")return;
+    if(a.active||!smallPortrait.matches||reduce.matches||document.hidden){finish(a,true);return;}
+    a.mode="image";clearTimeout(a.start);video.pause();video.removeAttribute("src");video.load();
+    const still=new Image();
+    still.alt="";still.className="pearl-intro-fallback";still.setAttribute("aria-hidden","true");still.draggable=false;
+    a.still=still;box.prepend(still);
+    a.start=setTimeout(()=>finish(a,true),a.manual?5500:3600);
+    still.addEventListener("load",()=>show(a),{once:true,signal:a.events.signal});
+    still.addEventListener("error",()=>finish(a,true),{once:true,signal:a.events.signal});
+    still.src="images/monse-pearl-portrait.webp?v=1";
   }
   function getLocalMedia(){
     if(mediaObject)return Promise.resolve(mediaObject);
@@ -157,30 +190,30 @@
     return job;
   }
   function playLocal(a,url){
-    if(run!==a)return;
+    if(run!==a||a.mode!=="video")return;
     video.src=url;
-    try{video.play()?.catch(()=>finish(a,true));}catch{finish(a,true);}
+    try{video.play()?.catch(()=>tryAnimation(a));}catch{tryAnimation(a);}
   }
   function start(manual=false){
     if(reduce.matches||document.hidden)return;
     if(run)finish(run);
-    const a={manual,active:false,last:-1,events:new AbortController()};
+    const a={manual,active:false,mode:"video",last:-1,events:new AbortController()};
     run=a;
     const opt={signal:a.events.signal};
     status.textContent=manual?"Loading intro…":"";
     player.disabled=manual;
-    a.start=setTimeout(()=>finish(a,true),manual?7500:3400);
-    video.addEventListener("playing",()=>show(a),opt);
-    video.addEventListener("ended",()=>finish(a),opt);
-    video.addEventListener("error",()=>finish(a,true),opt);
+    a.start=setTimeout(()=>tryAnimation(a),manual?5200:2650);
+    video.addEventListener("playing",()=>{if(a.mode==="video")show(a);},opt);
+    video.addEventListener("ended",()=>{if(a.mode==="video")finish(a);},opt);
+    video.addEventListener("error",()=>tryAnimation(a),opt);
     if(mediaObject)playLocal(a,mediaObject);
-    else getLocalMedia().then(url=>playLocal(a,url),()=>finish(a,true));
+    else getLocalMedia().then(url=>playLocal(a,url),()=>tryAnimation(a));
   }
   skip.addEventListener("click",()=>finish(run));
   player.addEventListener("click",()=>start(true));
   addEventListener("pointerdown",e=>{if(run&&!run.active&&!run.manual&&!player.contains(e.target))finish(run);},true);
   addEventListener("scroll",()=>{if(run&&!run.active&&!run.manual&&scrollY>180)finish(run);},{passive:true});
-  addEventListener("resize",resize,{passive:true});
+  addEventListener("resize",()=>{if(run?.mode==="image"){if(!smallPortrait.matches)finish(run);return;}resize();},{passive:true});
   addEventListener("pagehide",()=>{finish(run);mediaEpoch++;mediaPending=null;if(mediaObject){URL.revokeObjectURL(mediaObject);mediaObject="";}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(run);});
   document.addEventListener("keydown",e=>{
@@ -194,5 +227,6 @@
   let seen=false;
   try{seen=sessionStorage.getItem(key)==="1";}catch{}
   if(seen)player.textContent="Replay intro";
-  if(!seen&&!reduce.matches&&!navigator.connection?.saveData&&!location.hash&&scrollY<=180&&!document.hidden)start();
+  const navigation=performance.getEntriesByType?.("navigation")?.[0]?.type;
+  if(navigation!=="back_forward"&&!reduce.matches&&!navigator.connection?.saveData&&!location.hash&&scrollY<=180&&!document.hidden)start();
 })();
