@@ -791,7 +791,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                 function play() {
                     try {
                         if (!sample || !ctx || ctx.state !== "running" || document.hidden || reduced() ||
-                            performance.now() - requested > 180 || sources.size >= 4) return;
+                            performance.now() - requested > 180 || sources.size >= 6) return;
                         const source = ctx.createBufferSource(), gain = ctx.createGain();
                         source.buffer = sample;
                         source.playbackRate.value = .91 + Math.random() * .17;
