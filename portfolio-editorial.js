@@ -348,7 +348,6 @@ document.addEventListener("DOMContentLoaded", function () {
     syncMotion();
     const gallery = document.querySelector("#my-work");
     const more = document.querySelector(".mm-view-all");
-    const menu = document.querySelector(".mm-editorial-menu");
     if (!gallery || !more) return;
     let expanded = !!new URLSearchParams(location.search).get("category") || location.hash === "#my-work";
     const update = () => {
@@ -382,12 +381,6 @@ document.addEventListener("DOMContentLoaded", function () {
         filter.click();
         document.getElementById("portfolio-collection")?.scrollIntoView({behavior:motion.matches ? "instant" : "smooth"});
         filter.focus({preventScroll:true});
-    });
-    menu?.addEventListener("keydown", event => {
-        if (event.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary")?.focus(); }
-    });
-    document.addEventListener("click", event => {
-        if (menu?.open && !menu.contains(event.target)) menu.open = false;
     });
     update();
 })();
@@ -547,7 +540,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function openChapter(scroll) {
         const key = location.hash.slice(1);
         const dest = ["read-my-story","about-story","animated-signature"].includes(key) ? stories :
-            ["behind-the-scenes","mm-files","creative-toolkit"].includes(key) ? scenes : null;
+            ["behind-the-scenes","mm-files"].includes(key) ? scenes : null;
         if (!dest) return;
         dest.open = true;
         if (scroll) requestAnimationFrame(() => document.getElementById(key)?.scrollIntoView({block:"start",behavior:"instant"}));

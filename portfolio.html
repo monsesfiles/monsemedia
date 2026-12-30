@@ -237,8 +237,8 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 }
 </style>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
-<link rel="stylesheet" href="portfolio-editorial.css?v=1">
-<script defer src="portfolio-editorial.js?v=1"></script>
+<link rel="stylesheet" href="portfolio-editorial.css?v=2">
+<script defer src="portfolio-editorial.js?v=2"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
 <script defer src="about-story-carousel.js?v=20261230-story-link"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
@@ -252,21 +252,21 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
          01 | WEBSITE HEADER
          ========================================== -->
 
-    <header class="site-header monse-site-header mm-editorial-header">
-      <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
+    <header class="site-header monse-site-header">
+    <a class="header-logo monse-header-brand" href="index.html" aria-label="Monse Media home">
         <img class="header-logo-image" src="images/monse-logo.jpg.gif" alt="" width="64" height="48">
-        <span class="monse-header-wordmark" aria-hidden="true">MONSE MEDIA</span>
-      </a>
-      <nav class="mm-editorial-nav" aria-label="Main navigation">
-        <a href="portfolio.html" aria-current="page">Work</a>
-        <a href="#meet-monse">About</a>
-        <details class="mm-editorial-menu">
-          <summary>Menu</summary>
-          <div><a href="index.html">Home</a><a href="contact.html">Contact</a><a href="client.html">Client portal</a></div>
-        </details>
-      </nav>
-      <a class="header-booking monse-header-action" href="contact.html#contact">Book</a>
-    </header>
+        <span class="monse-header-wordmark" aria-hidden="true">MONSE <span>MEDIA</span></span>
+    </a>
+    <nav class="main-navigation" aria-label="Main navigation">
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="portfolio.html" aria-current="page">Portfolio</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="client.html">Client portal</a></li>
+        </ul>
+    </nav>
+    <a class="header-booking monse-header-action" href="contact.html#contact"><span>Book a session</span><span class="monse-header-arrow" aria-hidden="true">→</span></a>
+</header>
 
 
     <main>
@@ -336,7 +336,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
           <div class="mm-editorial-width">
             <p class="mm-editorial-kicker"><span aria-hidden="true">01 /</span> <span>Selected work</span></p>
             <h2 id="mm-selected-title">Explore the work.</h2>
-            <div class="mm-work-rail" tabindex="0" aria-label="Portfolio categories"><a data-mm-collection="photography" href="portfolio.html?category=photography#my-work"><span class="mm-card-art mm-card-art--portrait" aria-hidden="true"></span><span>Photography</span></a><a data-mm-collection="videography" href="portfolio.html?category=videography#my-work"><span class="mm-card-art mm-card-art--film" aria-hidden="true"></span><span>Videography</span></a><a data-mm-collection="graphic-design" href="portfolio.html?category=graphic-design#my-work"><span class="mm-card-art mm-card-art--graphic" aria-hidden="true"></span><span>Graphic design</span></a><a data-mm-collection="web-design" href="portfolio.html?category=web-design#my-work"><span class="mm-card-art mm-card-art--web" aria-hidden="true"></span><span>Web design</span></a></div>
+            <div class="mm-work-rail" tabindex="0" aria-label="Portfolio categories"><a data-mm-collection="photography" href="portfolio.html?category=photography#my-work"><span class="mm-card-art mm-card-art--portrait" aria-hidden="true"><img src="images/mm-hall-portrait.webp" width="360" height="267" alt="" decoding="async"></span><span>Photography</span></a><a data-mm-collection="videography" href="portfolio.html?category=videography#my-work"><span class="mm-card-art mm-card-art--film" aria-hidden="true"><img src="images/mm-hall-film.webp" width="360" height="267" alt="" decoding="async"></span><span>Videography</span></a><a data-mm-collection="graphic-design" href="portfolio.html?category=graphic-design#my-work"><span class="mm-card-art mm-card-art--graphic" aria-hidden="true"><img src="images/mm-hall-graphic.webp" width="360" height="267" alt="" decoding="async"></span><span>Graphic design</span></a><a data-mm-collection="web-design" href="portfolio.html?category=web-design#my-work"><span class="mm-card-art mm-card-art--web" aria-hidden="true"><img src="images/mm-hall-web.webp" width="360" height="267" alt="" decoding="async"></span><span>Web design</span></a></div>
             <div class="mm-hall-controls"><button type="button" data-hall-step="-1" aria-label="Previous category">‹</button><span>Swipe to explore</span><button type="button" data-hall-step="1" aria-label="Next category">›</button></div>
           </div>
         </section>
@@ -548,11 +548,11 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </span>
 
     </a>
+        </section>
           <div class="mm-meet-actions">
             <a href="#read-my-story" class="mm-story-link"><span>Read my story</span> <span aria-hidden="true">→</span></a>
             <a href="#behind-the-scenes" class="mm-story-link mm-scenes-link"><span>Behind the scenes</span> <span aria-hidden="true">→</span></a>
           </div>
-        </section>
 <div class="mm-about-chapters mm-about-glass mm-meet-toolkit"><div class="about-toolkit" id="creative-toolkit">
 
         <div class="toolkit-heading">
@@ -1569,20 +1569,6 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
           <h2>Let’s make something.</h2>
           <a href="contact.html#contact"><span>Let’s book</span> <span aria-hidden="true">→</span></a>
         </section>
-
-    <div class="mm-about-chapters mm-about-glass"><section class="monse-bear-strip monse-ash-strip"
-         aria-label="Studio access">
-
-    <a class="monse-bear-mover monse-ash-mover" href="admin.html" aria-label="Open admin page">
-
-        <span class="monse-ash-frame" aria-hidden="true"><img class="monse-ash-art" src="images/ash-about-walk.webp" alt="" decoding="async" loading="lazy"></span>
-
-    </a>
-
-</section>
-
-
-</div>
     </main>
 
 
