@@ -14,7 +14,7 @@
   const supportAny=supportSpeak||supportCloud;
   let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null,deviceStartTimer=0;
   const naturalPref='monse-ash-elevenlabs-voice-consent-v1',groqVoicePref='monse-ash-elevenlabs-female-voice-v1',voiceRejectionPref='monse-ash-elevenlabs-voice-rejected-v1';
-  const rejectionMessages={voice_key_rejected:'ElevenLabs rejected the Studio API key or its speech permissions.',voice_nathaniel_unavailable:'Nathaniel is not available to the connected ElevenLabs account.',voice_model_access:'ElevenLabs did not accept Nathaniel with the current speech settings.',voice_model_rejected:'ElevenLabs rejected its speech model or request.',voice_paid_required:'ElevenLabs speech requires paid access.'};
+  const rejectionMessages={voice_no_credits:'The connected ElevenLabs account is out of speech credits.',voice_account_restricted:'ElevenLabs blocked speech on the connected account. Check the notice in ElevenLabs.',voice_key_rejected:'ElevenLabs rejected the Studio API key or its speech permissions.',voice_nathaniel_unavailable:'Nathaniel is not available to the connected ElevenLabs account.',voice_model_access:'ElevenLabs did not accept Nathaniel with the current speech settings.',voice_model_rejected:'ElevenLabs rejected its speech model or request.',voice_paid_required:'ElevenLabs speech requires paid access.'};
   const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a male English (UK) voice, such as enhanced Daniel or Oliver if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
   const groqVoices={nathaniel:'Nathaniel'};
   const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'nathaniel';
@@ -180,7 +180,9 @@
           let data=null;try{data=await result.json();}catch{}
           const messages={
             voice_binding_missing:'ElevenLabs voice is not configured in this deployment.',
-            voice_provider_unavailable:'ElevenLabs voice could not complete the request.',
+            voice_provider_unavailable:'Studio could not complete its connection to ElevenLabs.',
+            voice_provider_timeout:'ElevenLabs did not respond before the request timed out.',
+            voice_provider_redirect:'ElevenLabs redirected the request. Studio stopped rather than forwarding the API key.',
             voice_model_access:'ElevenLabs did not grant access to its speech model.',
             voice_model_rejected:'ElevenLabs rejected its speech model or request.',
             voice_text_too_long:'This reply is too long for ElevenLabs voice.',
@@ -199,6 +201,8 @@
           }
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('Ash could not verify your administrator session. Sign in again.');
+          const providerStatus=data?.code==='voice_provider_http'&&typeof data.error==='string'&&data.error.match(/\(HTTP ([45]\d{2})\)\.$/)?.[1];
+          if(providerStatus)throw Error('ElevenLabs returned HTTP '+providerStatus+' while generating speech.');
           throw Error(messages[data?.code]||'Ash’s voice endpoint returned an error (HTTP '+result.status+'). Try again or contact your site administrator.');
         }
         if(!result.headers.get('content-type')?.startsWith('audio/'))throw Error('Ash’s voice endpoint did not return audio.');

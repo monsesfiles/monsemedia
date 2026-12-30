@@ -340,17 +340,42 @@ async function speak(env,body){
       body:JSON.stringify({text:body.text,model_id:'eleven_multilingual_v2',voice_settings:{stability:0.55,similarity_boost:0.8,speed:0.95}})
     });
     if(!result.ok){
-      if(result.status===429)fail(429,'ElevenLabs voice usage limit reached.','voice_rate_limit');
+      // Only map known provider codes. Never send provider bodies, headers,
+      // voice samples, workspace identifiers or credentials back to Studio.
+      let code='';
+      const size=Number(result.headers.get('Content-Length')||0);
+      if(result.status>=400&&result.status<500&&size<=8192&&result.headers.get('Content-Type')?.includes('application/json')){
+        const reader=result.body?.getReader();
+        if(reader)try{
+          const decoder=new TextDecoder();let bytes=0,json='';
+          for(;;){
+            const {value,done}=await reader.read();if(done)break;
+            bytes+=value.byteLength;
+            if(bytes>8192){void reader.cancel().catch(()=>{});break;}
+            json+=decoder.decode(value,{stream:true});
+          }
+          if(bytes<=8192){
+            const data=JSON.parse(json+decoder.decode());
+            const value=data?.detail?.code||data?.detail?.status||data?.error?.code||data?.code;
+            if(typeof value==='string'&&/^[a-z0-9_]{1,64}$/.test(value))code=value;
+          }
+        }catch{}finally{reader.releaseLock();}
+      }
+      if(result.status===402||['insufficient_credits','quota_exceeded'].includes(code))fail(503,'The connected ElevenLabs account does not have enough speech credits.','voice_no_credits');
+      if(['subscription_required','feature_not_available','paid_plan_required','can_not_use_instant_voice_clone_on_free_tier'].includes(code))fail(503,'The connected ElevenLabs plan does not include this voice or model.','voice_paid_required');
+      if(['voice_access_denied','voice_not_found','voice_not_in_library','invalid_voice_id'].includes(code)||result.status===404)fail(503,'Nathaniel is not available to the connected ElevenLabs account.','voice_nathaniel_unavailable');
+      if(['unusual_activity','unusual_activity_detected','free_tier_disabled'].includes(code))fail(503,'ElevenLabs blocked speech on the connected account. Check the notice in ElevenLabs.','voice_account_restricted');
       if(result.status===401||result.status===403)fail(503,'ElevenLabs rejected the Studio API key or its speech permissions.','voice_key_rejected');
-      if(result.status===404)fail(503,'Nathaniel is not available to the connected ElevenLabs account.','voice_nathaniel_unavailable');
-      if(result.status===422)fail(503,'ElevenLabs did not accept Nathaniel with the current speech settings.','voice_model_access');
-      fail(503,'ElevenLabs voice unavailable.','voice_provider_unavailable');
+      if(result.status===429)fail(429,'ElevenLabs voice usage limit reached.','voice_rate_limit');
+      if([400,422].includes(result.status))fail(503,'ElevenLabs rejected Nathaniel’s voice request (HTTP '+result.status+').','voice_model_access');
+      if(result.status>=300&&result.status<400)fail(503,'ElevenLabs redirected the speech request. Studio did not forward the API key.','voice_provider_redirect');
+      fail(503,'ElevenLabs did not complete the speech request (HTTP '+result.status+').','voice_provider_http');
     }
     if(!/^audio\/mpeg/i.test(result.headers.get('Content-Type')||''))fail(502,'Invalid ElevenLabs audio.','voice_invalid_response');
     const bytes=await boundedAudio(result);
     if(!bytes.length)fail(502,'Empty ElevenLabs audio.','voice_invalid_response');
     return new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-  }catch(error){if(error instanceof HttpError)throw error;fail(503,'ElevenLabs voice unavailable.','voice_provider_unavailable');}finally{clearTimeout(timer);}
+  }catch(error){if(error instanceof HttpError)throw error;if(controller.signal.aborted)fail(503,'ElevenLabs did not respond before the request timed out.','voice_provider_timeout');fail(503,'Studio could not complete its connection to ElevenLabs.','voice_provider_unavailable');}finally{clearTimeout(timer);}
 }
 async function prepareReview(env,userId,body){
   ready(env,false);
