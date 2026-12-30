@@ -12,3 +12,12 @@ test('All Pages Function JavaScript modules parse before deployment',()=>{
   assert.equal(r.status,0,path.relative(root,file)+' failed to parse\n'+r.stderr);
  }
 });
+
+test('All /api Pages Functions are included in the deployed route manifest',()=>{
+ const routes=JSON.parse(fs.readFileSync(new URL('../../_routes.json',import.meta.url),'utf8'));
+ const matches=(pattern,url)=>pattern.endsWith('*')?url.startsWith(pattern.slice(0,-1)):pattern===url;
+ for(const file of fs.readdirSync(path.join(root,'api')).filter(p=>p.endsWith('.js'))){
+  const url='/api/'+file.slice(0,-3);
+  assert.ok(routes.include.some(p=>matches(p,url))&&!routes.exclude.some(p=>matches(p,url)),url+' is missing from _routes.json');
+ }
+});
