@@ -11,7 +11,7 @@
   const packed=document.createElement("canvas"),layer=document.createElement("canvas");
   const scratch=packed.getContext("2d",{willReadFrequently:true}),color=layer.getContext("2d");
   if(!onscreen||!scratch||!color)return;
-  const key="mm-pearl-live-intro-v4";
+  const key="mm-pearl-live-intro-v5";
   const player=document.createElement("button");
   player.type="button";player.className="pearl-play-intro";player.textContent="Play intro";
   const status=document.createElement("span");
@@ -100,7 +100,7 @@
   }
   function finish(a,failed=false){
     if(run!==a||!a)return;
-    run=null;clearTimeout(a.start);clearTimeout(a.guard);a.events.abort();
+    run=null;clearTimeout(a.start);clearTimeout(a.guard);clearTimeout(a.reveal);a.events.abort();
     if(a.videoFrame)video.cancelVideoFrameCallback?.(a.frame);
     else cancelAnimationFrame(a.frame);
     const focusInside=box.contains(document.activeElement);
@@ -134,37 +134,46 @@
       a.focus=document.activeElement;a.overflow=document.body.style.overflow;
       a.blocked=[...document.body.children].filter(n=>n!==box&&n!==video&&!n.inert&&!["SCRIPT","STYLE","LINK"].includes(n.tagName));
       a.active=true;darkenChrome();root.classList.add("pearl-has-intro");box.hidden=false;
-      a.blocked.forEach(n=>n.inert=true);document.body.style.overflow="hidden";
+      a.blocked.forEach(n=>n.inert=true);
+      if(a.mode==="video")document.body.style.overflow="hidden";
       skip.focus({preventScroll:true});
       try{sessionStorage.setItem(key,"1");}catch{}
       if(a.mode==="video"){
         a.guard=setTimeout(()=>finish(a),8100);
         next(a);
       }else{
-        const startAt=performance.now();
-        const clock=now=>{
-          if(run!==a)return;
-          const sec=(now-startAt)/1000;
-          if(sec>=7.44){finish(a);return;}
-          root.classList.toggle("pearl-intro-opening",sec>=5.14);
-          a.frame=requestAnimationFrame(clock);
-        };
-        a.guard=setTimeout(()=>finish(a),7750);
-        a.frame=requestAnimationFrame(clock);
+        // The browser composites the animated image and its alpha directly.
+        // Only reveal the page when the artwork's traced gap begins opening.
+        a.reveal=setTimeout(()=>{if(run===a)root.classList.add("pearl-intro-opening");},5100);
+        a.guard=setTimeout(()=>finish(a),7450);
       }
     }catch{finish(a,true);}
   }
   function tryAnimation(a){
-    if(run!==a||a.mode!=="video")return;
-    if(a.active||!smallPortrait.matches||reduce.matches||document.hidden){finish(a,true);return;}
-    a.mode="image";clearTimeout(a.start);video.pause();video.removeAttribute("src");video.load();
+    if(run!==a||a.triedImage)return;
+    if(a.active||reduce.matches||document.hidden){finish(a,true);return;}
+    a.triedImage=true;a.mode="image";a.portrait=smallPortrait.matches;
+    clearTimeout(a.start);
     const still=new Image();
     still.alt="";still.className="pearl-intro-fallback";still.setAttribute("aria-hidden","true");still.draggable=false;
     a.still=still;box.prepend(still);
-    a.start=setTimeout(()=>finish(a,true),a.manual?5500:3600);
-    still.addEventListener("load",()=>show(a),{once:true,signal:a.events.signal});
-    still.addEventListener("error",()=>finish(a,true),{once:true,signal:a.events.signal});
-    still.src="images/monse-pearl-portrait.webp?v=1";
+    a.start=setTimeout(()=>finish(a,true),a.manual?6500:4300);
+    still.addEventListener("load",()=>{if(a.mode==="image")show(a);},{once:true,signal:a.events.signal});
+    still.addEventListener("error",()=>{if(a.mode==="image")videoFallback(a);},{once:true,signal:a.events.signal});
+    still.src=a.portrait?"images/monse-pearl-gap.webp?v=1":"images/monse-pearl-gap-wide.webp?v=1";
+  }
+  function videoFallback(a){
+    if(run!==a||a.active||a.triedVideo||reduce.matches||document.hidden){finish(a,true);return;}
+    a.triedVideo=true;a.mode="video";
+    clearTimeout(a.start);
+    if(a.still){a.still.removeAttribute("src");a.still.remove();a.still=null;}
+    const opt={signal:a.events.signal};
+    a.start=setTimeout(()=>finish(a,true),a.manual?5500:2400);
+    video.addEventListener("playing",()=>{if(a.mode==="video")show(a);},opt);
+    video.addEventListener("ended",()=>{if(a.mode==="video")finish(a);},opt);
+    video.addEventListener("error",()=>finish(a,true),opt);
+    if(mediaObject)playLocal(a,mediaObject);
+    else getLocalMedia().then(url=>playLocal(a,url),()=>finish(a,true));
   }
   function getLocalMedia(){
     if(mediaObject)return Promise.resolve(mediaObject);
@@ -192,28 +201,22 @@
   function playLocal(a,url){
     if(run!==a||a.mode!=="video")return;
     video.src=url;
-    try{video.play()?.catch(()=>tryAnimation(a));}catch{tryAnimation(a);}
+    try{video.play()?.catch(()=>finish(a,true));}catch{finish(a,true);}
   }
+  box.addEventListener("touchmove",event=>{if(run?.active)event.preventDefault();},{passive:false});
   function start(manual=false){
     if(reduce.matches||document.hidden)return;
     if(run)finish(run);
     const a={manual,active:false,mode:"video",last:-1,events:new AbortController()};
     run=a;
-    const opt={signal:a.events.signal};
-    status.textContent=manual?"Loading intro…":"";
-    player.disabled=manual;
-    a.start=setTimeout(()=>tryAnimation(a),manual?5200:2650);
-    video.addEventListener("playing",()=>{if(a.mode==="video")show(a);},opt);
-    video.addEventListener("ended",()=>{if(a.mode==="video")finish(a);},opt);
-    video.addEventListener("error",()=>tryAnimation(a),opt);
-    if(mediaObject)playLocal(a,mediaObject);
-    else getLocalMedia().then(url=>playLocal(a,url),()=>tryAnimation(a));
+    // Both layouts use the native alpha animation first; the packed video is only a fallback.
+    tryAnimation(a);
   }
   skip.addEventListener("click",()=>finish(run));
   player.addEventListener("click",()=>start(true));
   addEventListener("pointerdown",e=>{if(run&&!run.active&&!run.manual&&!player.contains(e.target))finish(run);},true);
   addEventListener("scroll",()=>{if(run&&!run.active&&!run.manual&&scrollY>180)finish(run);},{passive:true});
-  addEventListener("resize",()=>{if(run?.mode==="image"){if(!smallPortrait.matches)finish(run);return;}resize();},{passive:true});
+  addEventListener("resize",()=>{if(run?.mode==="image"){if(smallPortrait.matches!==run.portrait)finish(run);return;}resize();},{passive:true});
   addEventListener("pagehide",()=>{finish(run);mediaEpoch++;mediaPending=null;if(mediaObject){URL.revokeObjectURL(mediaObject);mediaObject="";}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(run);});
   document.addEventListener("keydown",e=>{
