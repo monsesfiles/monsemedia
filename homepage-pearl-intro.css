@@ -1,0 +1,8 @@
+#monse-logo-intro[hidden]{display:none!important}
+#monse-logo-intro{position:fixed;inset:0;z-index:100000;isolation:isolate;overflow:hidden;overscroll-behavior:none}
+#monse-logo-intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#monse-logo-intro video{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#monse-logo-intro button{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));min-width:44px;min-height:44px;padding:10px 17px;color:#f3f3f5;background:#0b0d16eb;border:1px solid #7f869a;border-radius:999px;font:600 .7rem Raleway,system-ui,sans-serif;letter-spacing:.11em;cursor:pointer}
+#monse-logo-intro button:focus-visible{outline:2px solid #f3f3f5;outline-offset:4px}
+body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){#monse-logo-intro{display:none!important}}
