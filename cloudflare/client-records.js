@@ -44,6 +44,7 @@ async function session(e,r){
  const t=token(r);if(!t)return null;
  return one(e,'SELECT a.* FROM mm_client_sessions s JOIN mm_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>? AND a.auth_version=s.auth_version AND a.disabled=0 AND a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL',await sha(t),Date.now());
 }
+export {session as clientSession};
 async function issue(e,r,a){
  const t=random(),prev=token(r);
  if(prev)await run(e,'DELETE FROM mm_client_sessions WHERE token_hash=?',await sha(prev));
@@ -57,14 +58,52 @@ async function related(e,kind,key,id){return (await all(e,'SELECT record_json FR
 async function owned(e,id,a){if(!uuid(id))fail(404,'Project unavailable.');const p=parse(await one(e,"SELECT record_json FROM mm_records WHERE kind='projects' AND id=? AND owner_id=?",id,a.id));if(!p)fail(404,'Project unavailable.');return p;}
 async function prefs(e,a){return await rec(e,'email_preferences',a.id)||{week_before:false,day_before:false,morning_of:false};}
 async function put(e,kind,id,owner,x){return run(e,'INSERT INTO mm_records(kind,id,owner_id,record_json) VALUES(?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET record_json=excluded.record_json WHERE mm_records.owner_id=excluded.owner_id',kind,id,owner,JSON.stringify(x));}
+// Existing imported drafts live in mm_records; all writes are scoped by the verified session.
+const draftFields={service:80,event_type:100,event_date:10,event_date_end:10,event_time:20,timezone:100,event_location:200,event_address:300,message:5000,pinterest:2048};
+const draftWhere="kind='client_booking_drafts' AND id=? AND owner_id=?";
+const draftVersion="COALESCE(json_extract(record_json,'$.version'),'legacy:' || COALESCE(json_extract(record_json,'$.revision'),1))";
+async function bookingDraft(e,a,method,data){
+ if(data.account!==a.id)fail(401,'Sign in again to use your saved draft.');
+ if(method==='GET'){
+  const row=await one(e,`SELECT record_json,${draftVersion} AS version FROM mm_records WHERE ${draftWhere}`,a.id,a.id);
+  if(!row)return {draft:null};
+  const record=parse(row),payload={};
+  for(const [k,n] of Object.entries(draftFields))payload[k]=typeof record.payload?.[k]==='string'?record.payload[k].slice(0,n):'';
+  return {draft:{payload,version:row.version,legacyReferences:Array.isArray(record.references_list)&&record.references_list.length>0}};
+ }
+ const expected=data.version;
+ if(!(expected===null||uuid(expected)||typeof expected==='string'&&/^legacy:[0-9]{1,16}$/.test(expected)))fail(400,'Reload the saved draft.');
+ if(method==='DELETE'){
+  if(expected===null)fail(400,'Reload the saved draft.');
+  // Never discard a legacy draft still linked to media this backend cannot clean up.
+  const x=await run(e,`DELETE FROM mm_records WHERE ${draftWhere} AND ${draftVersion}=? AND COALESCE(json_array_length(record_json,'$.references_list'),0)=0`,a.id,a.id,expected);
+  if(x.meta.changes!==1)fail(409,'This draft changed elsewhere or has legacy inspiration photos. Reload before discarding.');
+  return {ok:true};
+ }
+ if(method!=='PUT')fail(405,'Method not allowed.');
+ if(!data.payload||Array.isArray(data.payload)||typeof data.payload!=='object')fail(400,'Check your draft details.');
+ const payload={};
+ for(const [k,n] of Object.entries(draftFields)){
+  const v=data.payload[k]??'';
+  if(typeof v!=='string'||v.length>n)fail(400,'One of your draft fields is too long or invalid.');
+  payload[k]=v;
+ }
+ const version=crypto.randomUUID(),updated=nowISO();
+ const x=expected===null
+   ?await run(e,"INSERT INTO mm_records(kind,id,owner_id,record_json) VALUES('client_booking_drafts',?,?,?) ON CONFLICT(kind,id) DO NOTHING",a.id,a.id,JSON.stringify({account_id:a.id,payload,references_list:[],version,updated_at:updated}))
+   :await run(e,`UPDATE mm_records SET record_json=json_set(record_json,'$.payload',json(?),'$.version',?,'$.updated_at',?) WHERE ${draftWhere} AND ${draftVersion}=?`,JSON.stringify(payload),version,updated,a.id,a.id,expected);
+ if(x.meta.changes!==1)fail(409,'This draft was changed on another device. Refresh before editing.');
+ return {ok:true,version,updated_at:updated};
+}
 async function clientRequest(e,r,a,d){
  const path=d.path, method=d.method, data=d.data||{};
+ if(path==='/booking-draft')return bookingDraft(e,a,method,data);
  if(path==='/session'&&method==='GET')return {ok:true,authenticated:true,profile:profile(a)};
  if(path==='/dashboard'&&method==='GET'){
   const rows=(await all(e,"SELECT record_json FROM mm_records WHERE kind='projects' AND owner_id=? ORDER BY json_extract(record_json,'$.created_at') DESC",a.id)).map(parse);
   const upcoming=[],past=[],requests=[];
   for(const p of rows){const appointment=(await related(e,'appointments','project_id',p.id))[0]||null;const item={...p,published:false,appointment,fileCount:0,coverUrl:null};if(appointment?.status==='confirmed'&&Date.parse(appointment.starts_at)>Date.now())upcoming.push(item);else if(appointment?.status==='completed'||p.status==='delivered')past.push(item);else requests.push(item);}
-  return {ok:true,authenticated:true,profile:profile(a),upcoming,past,requests,bookingDraft:await rec(e,'client_booking_drafts',a.id),email_preferences:await prefs(e,a),capabilities:{emailReminders:false,sessionDetails:true},storageRecovery:true};
+  return {ok:true,authenticated:true,profile:profile(a),upcoming,past,requests,bookingDraft:await one(e,`SELECT json_extract(record_json,'$.updated_at') AS updated_at FROM mm_records WHERE ${draftWhere}`,a.id,a.id),email_preferences:await prefs(e,a),capabilities:{emailReminders:false,sessionDetails:true},storageRecovery:true};
  }
  if(path==='/settings'&&method==='GET')return {authenticated:true,profile:profile(a),email_preferences:await prefs(e,a),deletionPending:!!await rec(e,'account_deletion_requests',a.id),capabilities:{profile:true,email:false,password:false,notifications:false,deletion:true,emailReminders:false}};
  if(path==='/profile'&&method==='POST'){

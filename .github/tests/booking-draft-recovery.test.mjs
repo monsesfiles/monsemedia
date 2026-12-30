@@ -12,7 +12,7 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});retur
 const owner='synthetic-owner';
 const previous={payload:{message:'Saved private note'},revision:7,references_list:[{path:owner+'/aabbccdd-1122-3344-5566-abcdef123456.jpg',name:'synthetic.jpg',mime:'image/jpeg',bytes:1}]};
 
-function fixture({read=async()=>ok(previous),del=async()=>ok({account_id:owner}),update=async()=>ok({revision:8}),download=async()=>ok(new Blob(['x']))}={}){
+function fixture({read=async()=>ok(previous),del=async()=>ok({account_id:owner}),update=async()=>ok({revision:8}),download=async()=>ok(new Blob(['x'])),edge}={}){
  class Node extends EventTarget{
   constructor(){super();this.children=[];this.value='';this.textContent='';this.classList={toggle(){}};}
   replaceChildren(...items){this.children=items;}
@@ -43,7 +43,7 @@ function fixture({read=async()=>ok(previous),del=async()=>ok({account_id:owner})
   },
   storage:{from:()=>({download,remove:async()=>ok([])})}
  };
- const globals={document,Event,CustomEvent,File,Blob,setTimeout:fn=>{timers.set(++nextTimer,fn);return nextTimer;},clearTimeout:id=>timers.delete(id),addEventListener(){},confirm:()=>true,location:{},window:{MonseAPI:{deliveryClient:async()=>client}}};
+ const globals={document,Event,CustomEvent,File,Blob,setTimeout:fn=>{timers.set(++nextTimer,fn);return nextTimer;},clearTimeout:id=>timers.delete(id),addEventListener(){},confirm:()=>true,location:{},window:{MonseAPI:edge?{cloudflareClient:true,account:edge,deliveryClient:async()=>assert.fail("Cloudflare must not access Supabase") }:{deliveryClient:async()=>client}}};
  vm.runInNewContext(run,vm.createContext(globals));
  document.dispatchEvent(new Event('DOMContentLoaded'));
  return {document,form,ids,message,writes,timers,
@@ -123,4 +123,25 @@ test('submit acquires the draft before waiting on an active save, so a later dis
  assert.equal(prepared.length,1);
  assert.equal(f.ids.bookingDiscardDraft.disabled,true);
  assert.equal(f.message.value,'Unsent note while saving');
+});
+
+test('Cloudflare booking view restores and saves text drafts without calling legacy services',async()=>{
+ const writes=[];
+ const f=fixture({edge:async(path,method,data)=>{
+  if(path==='/session')return {authenticated:true,profile:{id:owner}};
+  assert.equal(path,'/booking-draft');assert.equal(data.account,owner);
+  if(method==='GET')return {draft:{version:'legacy:7',payload:{message:'Restored privately'}}};
+  writes.push({method,data});
+  if(method==='PUT')return {ok:true,version:'cloud-version-2'};
+  return {ok:true};
+ }});
+ assert.equal(await f.draft.initialize({id:owner}),true);
+ assert.equal(f.message.value,'Restored privately');
+ assert.equal(f.ids.bookingReferences.disabled,true);
+ f.edit('Updated privately');await f.ids.bookingSaveDraft.onclick();
+ assert.equal(writes[0].method,'PUT');assert.equal(writes[0].data.version,'legacy:7');assert.equal(writes[0].data.payload.message,'Updated privately');
+ assert.equal((await f.draft.beforeSubmit({})).length,0);
+ await f.draft.finishSubmit();
+ assert.equal(writes[1].method,'DELETE');assert.equal(writes[1].data.version,'cloud-version-2');
+ assert.equal(f.ids.bookingReferences.disabled,true);
 });

@@ -58,3 +58,35 @@ test('every migrated page includes its intended client account script',()=>{
   for(const script of scripts)assert.ok(html.includes('src="'+script+'?')||html.includes('src="'+script+'"'),file+' is missing '+script);
  }
 });
+
+test('Cloudflare booking text drafts preserve isolation and reject stale writes and deletes',async()=>{
+ const env=init(), db=env.CLIENT_RECORDS_DB.s;
+ const sr=await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})});
+ async function createClient(id,email){
+  const {code}=await (await call(env,{action:'owner-invite',id},cookieFrom(sr))).json();
+  const {accessKey}=await (await call(env,{action:'activate',email,code})).json();
+  return cookieFrom(await account(env,'/login','POST',{email,password:accessKey}));
+ }
+ const c=await createClient(ID1,'one@example.test'), other=await createClient(ID2,'two@example.test');
+ const draft=(method,patch={},who=c)=>account(env,'/booking-draft',method,{account:ID1,...patch},who);
+ assert.equal((await draft('GET',{},'')).status,401);
+ assert.equal((await draft('GET',{},other)).status,401);
+ assert.equal((await draft('PUT',{version:null,payload:{service:'Photography'}},other)).status,401);
+ assert.deepEqual(await (await draft('GET')).json(),{draft:null});
+ assert.equal((await draft('PUT',{version:null,payload:{message:'x'.repeat(5001)}})).status,400);
+ const first=await (await draft('PUT',{version:null,payload:{service:'Photography',message:'Private request',injected:'no'}})).json();assert.match(first.version,/^[a-f0-9-]{36}$/);
+ const {draft:saved}=await (await draft('GET')).json();assert.equal(saved.payload.message,'Private request');assert.equal(saved.payload.injected,undefined);
+ const dash=await (await account(env,'/dashboard','GET',{},c)).json();assert.deepEqual(dash.bookingDraft,{updated_at:first.updated_at});
+ assert.equal((await draft('PUT',{version:null,payload:{service:'stale'}})).status,409);
+ const second=await (await draft('PUT',{version:first.version,payload:{service:'Video'}})).json();
+ assert.equal((await draft('DELETE',{version:first.version})).status,409);
+ assert.equal((await draft('DELETE',{version:second.version})).status,200);
+ const third=await (await draft('PUT',{version:null,payload:{service:'New draft'}})).json();assert.notEqual(third.version,second.version);
+ assert.equal((await draft('PUT',{version:second.version,payload:{service:'stale'}})).status,409);
+ db.prepare("UPDATE mm_records SET record_json=? WHERE kind='client_booking_drafts' AND id=?").run(JSON.stringify({account_id:ID1,revision:2,payload:{service:'Archival text'},references_list:[{path:'legacy-object'}]}),ID1);
+ const {draft:legacy}=await (await draft('GET')).json();assert.equal(legacy.version,'legacy:2');assert.equal(legacy.legacyReferences,true);assert.equal(JSON.stringify(legacy).includes('legacy-object'),false);
+ const edited=await (await draft('PUT',{version:legacy.version,payload:{service:'Updated text'}})).json();
+ assert.equal((await draft('DELETE',{version:edited.version})).status,409);
+ const persisted=db.prepare("SELECT record_json FROM mm_records WHERE kind='client_booking_drafts' AND id=?").get(ID1);
+ assert.deepEqual(JSON.parse(persisted.record_json).references_list,[{path:'legacy-object'}]);
+});
