@@ -31,7 +31,7 @@
     <!-- STYLESHEETS -->
 
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="about.css?v=20261227-ash-1">
+    <link rel="stylesheet" href="about.css?v=20261230-archive-browser">
 
     <link rel="canonical" href="https://monsemedia.pages.dev/about">
 <link rel="stylesheet" href="footer-video.css?v=20261216-mobile-2">
@@ -900,7 +900,8 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
 
                 <span>PERSONAL ARCHIVE / 01—10</span>
 
-                <span>SCROLL TO OPEN THE FOLDER ↘</span>
+                <button type="button" class="mm-archive-open" data-archive-open aria-haspopup="dialog" aria-controls="mm-archive-viewer">Open folder <span aria-hidden="true">↗</span></button>
+                <span data-archive-hint>Or scroll for the animated tour</span>
 
             </div>
 
@@ -965,6 +966,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 </div>
 
                 <div class="mm-folder-spine"></div>
+                <button type="button" class="mm-archive-hit" data-archive-open aria-label="Open the Monse Media photo archive" aria-haspopup="dialog" aria-controls="mm-archive-viewer"></button>
 
             </div>
 
@@ -979,7 +981,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 01 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:-7deg">
 
                     <img src="images/IMG_2683.jpeg"
@@ -994,7 +996,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 02 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:5deg">
 
                     <img src="images/portfolio-27.jpg"
@@ -1009,7 +1011,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 03 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:-4deg">
 
                     <img src="images/A824AC83-B7B8-41C6-8FC8-0B4514EED495.JPG"
@@ -1024,7 +1026,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 04 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:6deg">
 
                     <img src="images/_DSC3503-Edit.JPG"
@@ -1039,7 +1041,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 05 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:-5deg">
 
                     <img src="images/IMG_1048.jpg"
@@ -1054,7 +1056,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 06 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:3deg">
 
                     <img src="images/meeeeeeefinal.jpg"
@@ -1069,7 +1071,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 07 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:-6deg">
 
                     <img src="images/flowers.jpg"
@@ -1084,7 +1086,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 08 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:5deg">
 
                     <img src="images/Monse_montes6.jpg"
@@ -1099,7 +1101,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 09 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:-3deg">
 
                     <img src="images/IMG_1842.jpeg"
@@ -1114,7 +1116,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
                 <!-- PICTURE 10 -->
 
                 <button type="button"
-                        class="mm-files-photo"
+                        class="mm-files-photo" tabindex="-1" aria-haspopup="dialog" aria-controls="mm-archive-viewer"
                         style="--photo-rotate:6deg">
 
                     <img src="images/DSC00993-Edit-2.jpg"
@@ -1297,7 +1299,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
             <button type="button"
                     class="mm-files-continue">
 
-                CLICK TO SKIP ANIMATION
+                SKIP ANIMATION
 
                 <span>↓</span>
 
@@ -1308,6 +1310,28 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </div>
 
 </section>
+
+
+<dialog id="mm-archive-viewer" class="mm-archive-viewer" aria-labelledby="mm-archive-title" aria-describedby="mm-archive-help">
+    <div class="mm-archive-inner">
+        <header class="mm-archive-viewer-head">
+            <div><p>MONSE MEDIA / VOL. 01</p><h2 id="mm-archive-title">Personal archive</h2></div>
+            <button type="button" class="mm-archive-close" data-archive-close autofocus>Close <span aria-hidden="true">×</span></button>
+        </header>
+        <div class="mm-archive-print" data-archive-print>
+            <img data-archive-image alt="" draggable="false">
+            <p data-archive-error hidden>That print couldn’t load. You can still browse the other photos.</p>
+        </div>
+        <footer class="mm-archive-viewer-footer">
+            <nav aria-label="Archive photos">
+                <button type="button" data-archive-prev aria-label="Previous photo"><span aria-hidden="true">←</span> Previous</button>
+                <span data-archive-count role="status" aria-atomic="true"></span>
+                <button type="button" data-archive-next aria-label="Next photo">Next <span aria-hidden="true">→</span></button>
+            </nav>
+            <p id="mm-archive-help">Swipe or drag the print, or use the arrows.</p>
+        </footer>
+    </div>
+</dialog>
 
 
 <!-- ==========================================
@@ -1599,7 +1623,7 @@ document.addEventListener("DOMContentLoaded", function () {
      JAVASCRIPT | MONSES.FILES ARCHIVE
      ========================================== -->
 
-<script src="js/archive.js" defer></script>
+<script src="js/archive.js?v=20261230-browser" defer></script>
 
 
 <!-- ==========================================

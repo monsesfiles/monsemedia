@@ -22,7 +22,7 @@
   const progressBar = section.querySelector('.mm-files-progress-bar');
   const progressLabel = section.querySelector('.mm-files-progress-label');
   const continueButton = section.querySelector('.mm-files-continue');
-  const hint = section.querySelector('.mm-files-caption span:last-child');
+  const hint = section.querySelector('[data-archive-hint]');
   if (!pin || !scene || !folder || !story || !paper || !visual || pieces.length !== 3 || cards.length !== 10) return;
 
   // If the demo SVG pictures are absent, look for JPG/PNG images with
@@ -160,7 +160,7 @@
       }
     }
     if(progressBar) progressBar.style.width=`${(progress*100).toFixed(1)}%`;
-    if(hint) hint.textContent=progress<.58?'SCROLL TO OPEN THE FOLDER ↘': 'FROM THE ARCHIVE / THE THREE M’S ↗';
+    if(hint) hint.textContent=progress<.58?'Or scroll for the animated tour':'From the archive / The three M’s';
   }
 
   function requestUpdate(){
@@ -171,7 +171,68 @@
     const end=section.getBoundingClientRect().top+window.scrollY+section.offsetHeight;
     window.scrollTo({top:end+2,behavior:'auto'});
   }
-  cards.forEach(c=>c.addEventListener('click',continueNormally));
+  const viewer=document.querySelector('#mm-archive-viewer');
+  const print=viewer?.querySelector('[data-archive-print]');
+  const image=viewer?.querySelector('[data-archive-image]');
+  const imageError=viewer?.querySelector('[data-archive-error]');
+  const counter=viewer?.querySelector('[data-archive-count]');
+  const close=viewer?.querySelector('[data-archive-close]');
+  const openers=[...section.querySelectorAll('[data-archive-open]')];
+  if(viewer&&print&&image&&imageError&&counter&&close&&typeof viewer.showModal==='function'){
+    let current=0,opener=null,drag=null;
+    const clearDrag=()=>{drag=null;print.classList.remove('is-dragging');print.style.removeProperty('--archive-drag');};
+    const show=index=>{
+      current=(index+cards.length)%cards.length;
+      const source=cards[current].querySelector('img');
+      imageError.hidden=true;image.hidden=false;
+      image.alt=source?.alt||'Archive photo '+(current+1);
+      image.src=source?.currentSrc||source?.src||'';
+      counter.textContent='Photo '+(current+1)+' of '+cards.length;
+      clearDrag();
+    };
+    const openAt=(index,button)=>{
+      if(viewer.open)return;
+      opener=button;show(index);viewer.showModal();close.focus({preventScroll:true});
+    };
+    image.addEventListener('error',()=>{if(viewer.open){image.hidden=true;imageError.hidden=false;}});
+    openers.forEach(b=>b.addEventListener('click',()=>openAt(0,b)));
+    cards.forEach((b,index)=>b.addEventListener('click',()=>openAt(index,b)));
+    viewer.querySelector('[data-archive-prev]')?.addEventListener('click',()=>show(current-1));
+    viewer.querySelector('[data-archive-next]')?.addEventListener('click',()=>show(current+1));
+    close.addEventListener('click',()=>viewer.close());
+    viewer.addEventListener('close',()=>{
+      clearDrag();image.removeAttribute('src');
+      (opener?.isConnected&&opener.tabIndex>=0?opener:openers[0])?.focus({preventScroll:true});opener=null;
+    });
+    viewer.addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      const byKey={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:cards.length-1};
+      if(Object.hasOwn(byKey,e.key)){e.preventDefault();show(byKey[e.key]);}
+    });
+    print.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||drag)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+      print.setPointerCapture(e.pointerId);
+    });
+    print.addEventListener('pointermove',e=>{
+      if(drag?.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){
+        print.classList.add('is-dragging');
+        print.style.setProperty('--archive-drag',clamp(dx*.55,-88,88)+'px');
+      }
+    });
+    print.addEventListener('pointerup',e=>{
+      if(drag?.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.25)show(current+(dx<0?1:-1));else clearDrag();
+    });
+    print.addEventListener('pointercancel',clearDrag);
+    print.addEventListener('lostpointercapture',clearDrag);
+  }else{
+    openers.forEach(b=>{b.hidden=true;});
+    cards.forEach(c=>c.addEventListener('click',continueNormally));
+  }
   continueButton?.addEventListener('click',continueNormally);
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     section.style.height='100vh';
