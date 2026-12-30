@@ -60,7 +60,7 @@ async function createService(db,d){
  const fingerprint=await sha(JSON.stringify([d.name.trim(),d.phone,d.email.trim().toLowerCase(),d.service,d.category.trim(),d.scope,(d.note??'').trim(),
   d.event_date,d.total_cents,d.deposit_cents,d.paid_cents,paid?d.method:null,paid?d.received_on:null]));
  const project={create_fingerprint:fingerprint,id:d.project,account_id:null,name:d.name.trim(),email:d.email.trim().toLowerCase(),service:d.service,event_type:d.category.trim(),
-  event_date:d.event_date,message:d.scope,status:'pending',published:false,portfolio_permission:'pending',inquiry_origin:'studio',created_at:at,create_revision:revision};
+  event_date:d.event_date,message:d.scope,status:'pending',published:false,portfolio_permission:'pending',inquiry_origin:'studio',native_contract_origin:'cloudflare-agreement-v1',created_at:at,create_revision:revision};
  // Every later row is inserted only if this request created the project, so a retry adds nothing.
  const child=(kind,id,value)=>q(`INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT ?,?,NULL,?
   WHERE EXISTS(SELECT 1 FROM mm_records WHERE kind='projects' AND id=? AND json_extract(record_json,'$.create_revision')=?)`,

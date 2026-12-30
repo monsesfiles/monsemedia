@@ -5,7 +5,9 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 
 const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
-const {readStudioServiceInvite:read}=await import('data:text/javascript;base64,'+Buffer.from(source('cloudflare/studio-service-invite.js')).toString('base64'));
+const inline=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const clientCode=source('cloudflare/client-records.js').replace('./studio-auth.js',inline("export const ownerSession=async()=>null;"));
+const {readStudioServiceInvite:read}=await import(inline(source('cloudflare/studio-service-invite.js').replace('./client-records.js',inline(clientCode))));
 const origin='https://staging.invalid',live='https://monsemedia.pages.dev',api='/api/studio-service-invite',valid='a'.repeat(64),wrong='b'.repeat(64);
 const digest=async t=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))).toString('hex');
 async function fixture(){
@@ -16,11 +18,11 @@ async function fixture(){
  const project={inquiry_origin:'studio',service:'Photography',event_type:'Graduation',event_date:'2030-05-20',status:'pending',id:'project-a',name:'PRIVATE NAME',email:'private@invalid.test',contract:'PRIVATE SIGNATURE AGREEMENT'};
  const contact={project_id:'project-a',token_hash:await digest(valid),expires_at:new Date(Date.now()+3600000).toISOString(),phone:'+15555550123',private_note:'PRIVATE NOTE'};
  store('projects','project-a',project);store('studio_service_contacts','project-a',contact);
- const params=[];
- const db={prepare(s){return{first:()=>sqlite.prepare(s).get(),bind(...args){params.push(...args);return{all:()=>({results:sqlite.prepare(s).all(...args)})}}};}};
+ const params=[];let beforeWrite;
+ const db={prepare(s){return{first:()=>sqlite.prepare(s).get(),bind(...args){params.push(...args);return{first:()=>{if(s.includes('UPDATE mm_records'))beforeWrite?.();return sqlite.prepare(s).get(...args);},all:()=>({results:sqlite.prepare(s).all(...args)})}}};}};
  const env={CLIENT_RECORDS_DB:db,STUDIO_D1_GUEST_SERVICE_READ:'true',STUDIO_D1_GUEST_SERVICE_ORIGIN:origin};
  const request=(options={})=>new Request((options.host||origin)+api+(options.query||''),{method:options.method||'POST',headers:{'Content-Type':'application/json','Origin':options.from||origin,...options.headers},...(options.method==='GET'?{}:{body:JSON.stringify(options.body||{token:options.token||valid})})});
- return {sqlite,env,request,contact,project,params,store,ask:(options)=>read({request:request(options),env})};
+ return {sqlite,env,request,contact,project,params,store,onWrite:fn=>{beforeWrite=fn;},ask:(options)=>read({request:request(options),env})};
 }
 
 test('native invite reads only public service facts, with token hashed before D1 and no mutation',async()=>{
@@ -98,4 +100,61 @@ test('explicit native failure never falls back; legacy URLs keep their existing 
 test('navigation before native request completes does not repopulate the page',async()=>{
  const p=await portal(true,{hold:true});p.listener.get('pagehide')();p.resolve();await p.run;
  assert.equal(p.node('svNativeContent').hidden,true);assert.equal(p.node('svNativeService').textContent,'');
+});
+
+const aId='11111111-1111-4111-8111-111111111111', bId='22222222-2222-4222-8222-222222222222', aCookie='e'.repeat(64),bCookie='f'.repeat(64);
+async function agreementFixture(){
+ const s=await fixture(),text='Owner-approved fictional terms. Downloads are available for three days after delivery.';
+ const approved={...s.project,account_id:aId,native_contract_origin:'cloudflare-agreement-v1',status:'approved',contract_text:text,owner_signature_consent:true,owner_signed_at:'2026-12-30T00:00:00.000Z',contract_sha256:await digest(text)};
+ const update=(p=approved)=>s.sqlite.prepare("UPDATE mm_records SET owner_id=?,record_json=? WHERE kind='projects' AND id='project-a'").run(aId,JSON.stringify(p));
+ update();
+ for(const [id,key,email] of [[aId,aCookie,'a@invalid.test'],[bId,bCookie,'b@invalid.test']]){
+  s.sqlite.prepare("INSERT INTO mm_accounts(id,email,verified_at,password_hash) VALUES (?,?,?,?)").run(id,email,'verified','test-hash');
+  s.sqlite.prepare("INSERT INTO mm_client_sessions VALUES (?,?,?,?)").run(await digest(key),id,0,Date.now()+60000);
+ }
+ s.env.STUDIO_D1_GUEST_AGREEMENTS='true';
+ const request=(action,data={},cookie=aCookie)=>s.ask({body:{token:valid,action,...data},headers:cookie?{Cookie:'__Host-monse_client='+cookie}:{}});
+ const record=()=>JSON.parse(s.sqlite.prepare("SELECT record_json FROM mm_records WHERE kind='projects' AND id='project-a'").get().record_json);
+ return {...s,text,approved,update,record,agreement:()=>request('agreement'),request,sign:(revision,fields={},cookie=aCookie)=>request('sign',{revision,consent:true,signed_name:'Fictional Client',...fields},cookie)};
+}
+
+test('the invitation alone never reveals an agreement, and imported or unapproved contracts stay unavailable',async()=>{
+ const s=await agreementFixture();
+ for(const cookie of [null,bCookie]){
+  const r=await s.request('agreement',{},cookie);assert.deepEqual(await r.json(),{state:'account-required'});
+ }
+ const basic=await s.ask();assert.equal((await basic.json()).text,undefined);
+ s.update({...s.approved,native_contract_origin:null});
+ assert.deepEqual(await (await s.agreement()).json(),{state:'not-ready'});
+ s.update({...s.approved,contract_sha256:'0'.repeat(64)});
+ assert.deepEqual(await (await s.agreement()).json(),{state:'not-ready'});
+ s.env.STUDIO_D1_GUEST_AGREEMENTS='false';
+ assert.equal((await s.agreement()).status,503);
+});
+
+test('verified linked client signs the reviewed revision once with explicit consent and exact immutable snapshot',async()=>{
+ const s=await agreementFixture(),draft=await (await s.agreement()).json();
+ assert.equal(draft.text,s.text);assert.equal(draft.state,'review');
+ assert.equal((await s.sign(draft.revision,{consent:false})).status,404);
+ assert.equal((await s.sign(draft.revision,{},bCookie)).status,401);
+ const [first,second]=await Promise.all([s.sign(draft.revision),s.sign(draft.revision)]);
+ assert.deepEqual([first.status,second.status].sort(),[200,409]);
+ const p=s.record();
+ assert.equal(p.signature_account_id,aId);assert.equal(p.signature_sha256,await digest(s.text));
+ assert.equal(p.signature_contract_text,s.text);assert.equal(p.signature_consent,true);
+ assert.equal(p.signed_name,'Fictional Client');
+ assert.deepEqual(await (await s.agreement()).json(),{state:'signed',text:s.text,signed_at:p.signed_at});
+ assert.equal((await s.sign(draft.revision,{signed_name:'Someone Else'})).status,409);
+ assert.equal(s.record().signed_name,'Fictional Client');
+});
+
+test('stale terms and concurrent token revocation or session invalidation cannot record consent',async()=>{
+ for(const race of ['terms','invite','session']){
+  const s=await agreementFixture(),draft=await (await s.agreement()).json();
+  if(race==='terms')s.update({...s.approved,contract_text:'New terms',contract_sha256:await digest('New terms')});
+  if(race==='invite')s.onWrite(()=>s.sqlite.exec("UPDATE mm_records SET record_json=json_set(record_json,'$.token_hash',NULL) WHERE kind='studio_service_contacts'"));
+  if(race==='session')s.onWrite(()=>s.sqlite.exec("DELETE FROM mm_client_sessions"));
+  assert.equal((await s.sign(draft.revision)).status,409);
+  assert(!s.record().signed_at);
+ }
 });

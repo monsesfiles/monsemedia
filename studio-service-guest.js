@@ -19,10 +19,62 @@
   const fail=text=>{if(currentToken()===token){nativeContent.hidden=true;$("svStatus").textContent=text;}};
   if(!/^[0-9a-f]{64}$/.test(token||"")){fail("This service invitation is invalid, expired or revoked. Please contact Monse Media for a new link.");return;}
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
-  window.addEventListener("pagehide",()=>{controller.abort();nativeContent.hidden=true;$("svNativeService").textContent="";$("svNativeDate").textContent="";$("svNativeStage").textContent="";});
+  const agreementPanel=$("svNativeAgreement"),signature=$("svNativeSign"),documentText=$("svNativeContract");
+  let currentRevision=null,signing=false;
+  const stillHere=()=>!controller.signal.aborted&&currentToken()===token;
+  const post=(data,credentials,signal)=>fetch("/api/studio-service-invite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),credentials,cache:"no-store",referrerPolicy:"no-referrer",redirect:"error",signal});
+  const clearDocument=()=>{
+   currentRevision=null;signature.hidden=true;signature.reset?.();
+   documentText.hidden=true;documentText.textContent="";
+  };
+  function renderAgreement(data){
+   if(!stillHere()||!agreementPanel)return;
+   clearDocument();
+   agreementPanel.hidden=false;
+   const banner=$("svNativeAgreementStatus");
+   if(data.state==="account-required"){
+    banner.textContent="Sign in to the verified Client Space account linked to your service, then reopen this invitation to review your agreement.";
+    return;
+   }
+   if(data.state==="not-ready"){banner.textContent="Your agreement is not ready to review here.";return;}
+   if(!["review","signed"].includes(data.state)||typeof data.text!=="string"||!data.text.trim()){banner.textContent="Couldn’t open this agreement. Contact Monse Media.";return;}
+   documentText.textContent=data.text;documentText.hidden=false;
+   if(data.state==="signed"){banner.textContent="Your agreement is signed. This copy cannot be changed here.";return;}
+   if(typeof data.revision!=="string"||!/^[a-f0-9]{64}$/.test(data.revision)){banner.textContent="This agreement cannot be signed here.";return;}
+   currentRevision=data.revision;banner.textContent="Review the agreement below before signing.";signature.hidden=false;
+  }
+  async function loadAgreement(){
+   if(!agreementPanel)return;
+   try{
+    const request=controller.signal;
+    const r=await post({token,action:"agreement"},"same-origin",request);
+    if(r.ok)renderAgreement(await r.json());
+   }catch{}
+  }
+  if(signature)signature.onsubmit=async event=>{
+   event.preventDefault();
+   if(signing||!stillHere()||!currentRevision||!$("svNativeConsent").checked)return;
+   signing=true;$("svNativeSignButton").disabled=true;
+   const banner=$("svNativeAgreementStatus");banner.textContent="Saving your signature…";
+   const signRequest=new AbortController();
+   const cancel=()=>signRequest.abort();controller.signal.addEventListener("abort",cancel,{once:true});
+   const signTimeout=setTimeout(cancel,10000);
+   try{
+    const request=signRequest.signal;
+    const r=await post({token,action:"sign",revision:currentRevision,signed_name:$("svNativeSignedName").value.trim(),consent:true},"same-origin",request);
+    if(!stillHere())return;
+    if(r.ok){renderAgreement(await r.json());return;}
+    clearDocument();
+    banner.textContent=r.status===409?"The agreement changed or has already been signed. Reload to review the current copy.":"Couldn’t confirm your signature. Reload to check it before trying again.";
+   }catch{
+    if(!stillHere())return;
+    clearDocument();banner.textContent="Couldn’t confirm your signature. Reload to check it before trying again.";
+   }finally{clearTimeout(signTimeout);controller.signal.removeEventListener("abort",cancel);signing=false;$("svNativeSignButton").disabled=false;}
+  };
+  window.addEventListener("pagehide",()=>{controller.abort();nativeContent.hidden=true;if(agreementPanel)clearDocument();$("svNativeService").textContent="";$("svNativeDate").textContent="";$("svNativeStage").textContent="";});
   window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
   try{
-   const reply=await fetch("/api/studio-service-invite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error",signal:controller.signal});
+   const reply=await post({token},"omit",controller.signal);
    if(controller.signal.aborted||currentToken()!==token)return;
    if(reply.status===404){fail("This service invitation is invalid, expired or revoked. Please contact Monse Media for a new link.");return;}
    if(!reply.ok){fail("This service invitation is temporarily unavailable. Please contact Monse Media.");return;}
@@ -40,6 +92,7 @@
     }
    }
    $("svStatus").hidden=true;nativeContent.hidden=false;
+   clearTimeout(timer);void loadAgreement();
   }catch{fail("This service invitation is temporarily unavailable. Please contact Monse Media.");}
   finally{clearTimeout(timer);}
   return;

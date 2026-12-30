@@ -1,0 +1,6 @@
+# Staged native guest agreements
+
+- Keep `STUDIO_D1_GUEST_AGREEMENTS` unset by default. The reader still requires the exact configured HTTPS preview origin, `STUDIO_D1_GUEST_SERVICE_READ=true`, a verified migration, and does not run on the production host.
+- The private service URL uses `service.html?source=cloudflare#token=…`. An invitation by itself displays service facts only. Agreement actions also require the current verified Client Space session explicitly linked to the project in Studio. Native invitations never fall back to Supabase.
+- The owner first approves and electronically signs an eligible, newly created native agreement. Existing recovered/legacy contracts are not eligible for this route or rewritten. The client reviews the unchanged text, types their full name and affirms electronic consent. Review revision, current active invitation, account, and session must all still match when the single update records the exact snapshot. Payment, booking, gallery access, reminders and delivery are not changed by signing.
+- Preview tests use synthetic fixtures; no preview login rollout or production migration is included. Native guest change requests and payment controls remain outside this capability.
