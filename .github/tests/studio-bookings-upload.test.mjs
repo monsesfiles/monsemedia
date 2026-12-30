@@ -2,12 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-const read=p=>readFileSync(new URL('../../cloudflare/'+p,import.meta.url),'utf8');
-const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const authURL=url(read('studio-auth.js'));
-const {studioAuth}=await import(authURL);
-const guestURL=url(read('studio-service-invite.js'));
-const {studioBookings}=await import(url(read('studio-bookings.js').replace('./studio-auth.js',authURL).replace('./payment-cutover.js',url(read('payment-cutover.js'))).replace('./studio-service-invite.js',guestURL)));
+import {studioAuth} from '../../cloudflare/studio-auth.js';
+import {studioBookings} from '../../cloudflare/studio-bookings.js';
 
 const origin='https://bookings-upload-rehearsal.example.test';
 const project='33333333-3333-4333-8333-333333333333';
