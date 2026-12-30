@@ -113,9 +113,11 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
   if(!u.authorizationToken||!u.uploadUrl)fail(502,'Backblaze upload endpoint is unavailable.');
   const target=trustedUpload(u.uploadUrl).href,stamp=new Date().toISOString();
   let reserved;
-  try{reserved=await run("INSERT INTO monse_b2_objects(object_key,bytes,sha1,sha256,state,created_at,updated_at) VALUES(?,?,?,?,'reserved',?,?) ON CONFLICT(object_key) DO NOTHING",key,bytes,sha1,sha256,stamp,stamp);}
+  // D1 meta.changes may include the scope update made by the quota
+  // trigger. RETURNING identifies this request's atomic insert instead.
+  try{reserved=await first("INSERT INTO monse_b2_objects(object_key,bytes,sha1,sha256,state,created_at,updated_at) VALUES(?,?,?,?,'reserved',?,?) ON CONFLICT(object_key) DO NOTHING RETURNING object_key",key,bytes,sha1,sha256,stamp,stamp);}
   catch(error){if(String(error?.message).includes('B2_STORAGE_CAP'))fail(413,'8 GB free-tier upload budget reached. Download and remove expired, backed-up media before adding files.');throw error;}
-  if(reserved.meta?.changes!==1){const row=await getRecord(key);if(row)return existing(row);fail(503,'Could not reserve storage capacity. Nothing was uploaded.');}
+  if(reserved?.object_key!==key){const row=await getRecord(key);if(row)return existing(row);fail(503,'Could not reserve storage capacity. Nothing was uploaded.');}
   // Do not retry provider writes automatically: an ambiguous outcome can create a second billed version.
   const r=await request(target,{method:'POST',headers:{Authorization:u.authorizationToken,'X-Bz-File-Name':encodeURIComponent(key),'X-Bz-Content-Sha1':sha1,'X-Bz-Info-monse_sha256':sha256,'Content-Type':options.httpMetadata?.contentType||'application/octet-stream','Content-Length':String(bytes)},body:payload});
   if(!r.ok){
