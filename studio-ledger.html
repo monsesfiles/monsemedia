@@ -14,6 +14,22 @@
 <label class="ack"><input type="checkbox" name="visible"> Show project tracking to the linked client</label>
 <button type="submit">Save project plan</button>
 </form></section>
+<section class="records-panel" id="ledgerPaymentConfigSection" hidden><h2>Payment instructions and deadlines</h2>
+<p>Use only your verified business payment details. Project tracking can share these details with the linked client. Guest invitation sharing isn’t available in this ledger.</p>
+<form id="ledgerPaymentConfig">
+<fieldset id="ledgerPaymentConfigFields" disabled>
+ <legend>Payment setup</legend>
+ <label>Deposit deadline<input name="depositDue" type="date"></label>
+ <label>Final balance deadline<input name="balanceDue" type="date"></label>
+ <label>Preferred method<select name="preferred"></select></label>
+ <label>Official payment link<input name="preferredLink" type="text" inputmode="url" maxlength="500"></label>
+ <label>Payment instructions<textarea name="preferredNote" maxlength="500" rows="2"></textarea></label>
+ <p>Cash App, PayPal or bank-issued Zelle QR links only. Use text instructions for other methods. Never enter passwords or private banking details.</p>
+ <div id="ledgerAlternatePayments"></div>
+ <button id="ledgerAddAlternate" class="secondary" type="button">Add another payment option</button>
+ <button type="submit">Save payment setup</button>
+</fieldset>
+</form></section>
 <section class="records-panel" id="ledgerPaymentSection" hidden><h2>Confirmed transactions</h2><p id="ledgerBalance"></p>
 <form id="ledgerPayment"><label>Type<select name="kind"><option value="payment">Payment received</option><option value="refund">Refund issued</option></select></label>
 <label>Amount (USD)<input name="amount" inputmode="decimal" maxlength="10" required></label>
@@ -21,4 +37,4 @@
 <label>Transaction date<input name="received" type="date" required></label>
 <label class="ack"><input type="checkbox" name="verified" required> I verified this transaction already happened.</label>
 <button type="submit">Record transaction</button></form><div id="ledgerEntries" class="records-grid"></div>
-</section></div></section></main><script src="studio-ledger.js?v=payment-cutover-1" defer></script></body></html>
+</section></div></section></main><script src="studio-ledger.js?v=payment-setup-1" defer></script></body></html>

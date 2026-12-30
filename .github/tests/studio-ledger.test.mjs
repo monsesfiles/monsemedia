@@ -73,3 +73,36 @@ test('environment flag and verified import alone do not enable any D1 payment wr
  f.db.exec('DROP TABLE mm_payment_cutover');
  assert.equal((await f.call({action:'void',id:crypto.randomUUID(),confirm:true},cookie)).status,503);
 });
+
+test('owner edits payment setup with allowed recipients, deadline ordering, and compare-and-swap',async()=>{
+ const f=fixture(),cookie=await f.login();
+ const initial={...plan,project_id:f.project,updated_at:'2026-01-01T00:00:00Z',guest_payments_visible:true,payment_method:'cash',payment_note:'Existing note',payment_options:[],deposit_due:'2026-01-02',balance_due:'2026-01-10'};
+ f.db.prepare("INSERT INTO mm_records VALUES ('project_production',?, NULL,?)").run(f.project,JSON.stringify(initial));
+ const patch=(config,opts={})=>f.call({action:'payment-config',revision:initial.updated_at,confirm_recipient:true,config,...opts},cookie);
+ const recipient={method:'cash_app',url:'https://cash.app/$ExampleStudio',note:'Include invoice reference',alternates:[{method:'zelle',url:'https://enroll.zellepay.com/qr-codes/?data=abc123'},{method:'check',note:'Pay to Monse Media'}]};
+ for(const bad of [
+  {balance_due:'2026-01-01'}, {deposit_due:'2026-02-30'},
+  {guest_payments_visible:false},
+  {recipient:{...recipient,url:'https://cash.app.evil.test/$ExampleStudio'}},
+  {recipient:{...recipient,url:'https://cash.app/$ExampleStudio\n'}},
+  {recipient:{...recipient,method:'card'}},
+  {recipient:{...recipient,note:'a'.repeat(501)}},
+  {recipient:{...recipient,alternates:[{method:'cash_app',note:'Repeated'}]}},
+  {recipient:{...recipient,alternates:[{method:'onepay',url:'https://example.test'}]}},
+  {recipient:{...recipient,alternates:[{method:'check',note:'   '}]}},
+ ])assert.equal((await patch(bad)).status,400,JSON.stringify(bad));
+ assert.equal((await patch({recipient},{confirm_recipient:false})).status,400);
+ assert.equal((await patch({deposit_due:'2026-01-04'},{revision:'stale'})).status,409);
+ assert.equal((await patch({deposit_due:'2026-01-04'})).status,200);
+ let saved=await (await f.call({action:'read'},cookie)).json();
+ assert.equal(saved.plan.payment_note,'Existing note');
+ assert.equal(saved.plan.balance_due,initial.balance_due);
+ assert.equal(saved.plan.guest_payments_visible,true);
+ assert.equal((await patch({recipient},{revision:saved.revision})).status,200);
+ saved=await (await f.call({action:'read'},cookie)).json();
+ assert.equal(saved.plan.payment_url,recipient.url);
+ assert.equal(saved.plan.payment_options[1].note,'Pay to Monse Media');
+ assert.equal(saved.plan.guest_payments_visible,true);
+ assert.equal(saved.plan.deposit_due,'2026-01-04');
+ assert.deepEqual(saved.payments,[]);
+});

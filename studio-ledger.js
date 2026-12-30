@@ -10,7 +10,34 @@
   const [a,b='']=v.split('.'),n=Number(a)*100+Number(b.padEnd(2,'0'));
   if(n>100000000)throw Error('Enter an amount of $1,000,000 or less.');return n;
  };
- let epoch=0,alive=true,revision=null,writes=false,writable=false,pending=null;
+ const config=$('ledgerPaymentConfig'),configFields=$('ledgerPaymentConfigFields'),configSection=$('ledgerPaymentConfigSection'),alternates=$('ledgerAlternatePayments');
+ const paymentNames={cash:'Cash',check:'Check',cash_app:'Cash App',paypal:'PayPal',zelle:'Zelle',chime:'Chime',onepay:'OnePay',other:'Other'};
+ const values=(select,allowNone)=>{select.append(el('option',allowNone?'No preferred method':'Choose a method'));select.options[0].value='';for(const [value,name] of Object.entries(paymentNames)){const opt=el('option',name);opt.value=value;select.append(opt);}};
+ const text=v=>typeof v==='string'?v:'';
+ const nullable=v=>v.trim()||null;
+ const label=(name,input)=>{const l=el('label',name);l.append(input);return l;};
+ const refs=new Map();
+ values(config.elements.preferred,true);
+ function alternate(data={}){
+  const row=el('fieldset'),select=el('select'),url=el('input'),note=el('textarea'),remove=el('button','Remove payment option');
+  row.append(el('legend','Additional payment option'));
+  values(select,false);select.value=text(data.method);url.type='text';url.inputMode='url';url.maxLength=500;url.value=text(data.url);note.maxLength=500;note.rows=2;note.value=text(data.note);
+  remove.type='button';remove.className='secondary';remove.onclick=()=>{refs.delete(row);row.remove();$('ledgerAddAlternate').focus();};
+  row.append(label('Method',select),label('Official payment link',url),label('Payment instructions',note),remove);
+  refs.set(row,{select,url,note});alternates.append(row);return select;
+ }
+ function configValues(){
+  const e=config.elements;
+  return {deposit_due:e.depositDue.value||null,balance_due:e.balanceDue.value||null,recipient:{method:e.preferred.value||null,url:nullable(e.preferredLink.value),note:nullable(e.preferredNote.value),alternates:[...refs.values()].map(x=>({method:x.select.value,url:nullable(x.url.value),note:nullable(x.note.value)}))}};
+ }
+ function fillConfig(p){
+  const e=config.elements;
+  e.depositDue.value=text(p.deposit_due);e.balanceDue.value=text(p.balance_due);e.preferred.value=text(p.payment_method);
+  e.preferredLink.value=text(p.payment_url);e.preferredNote.value=text(p.payment_note);
+  for(const row of Array.isArray(p.payment_options)?p.payment_options:[])alternate(row||{});
+  initialConfig=configValues();configSection.hidden=false;configFields.disabled=!writable;
+ }
+ let initialConfig=null,epoch=0,alive=true,revision=null,writes=false,writable=false,pending=null;
  function report(message,failed=false){const t=$('ledgerStatus');t.textContent=message;t.classList.toggle('error',failed);}
  async function send(body){
   const r=await fetch('/api/studio-ledger',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -19,7 +46,7 @@
   return d;
  }
  const visible=(at,id)=>alive&&at===epoch&&id===select.value;
- function clear(){epoch++;details.hidden=true;section.hidden=true;entries.replaceChildren();plan.reset();payment.reset();$('ledgerBalance').textContent='';revision=null;writable=false;}
+ function clear(){initialConfig=null;configFields.disabled=true;configSection.hidden=true;config.reset();alternates.replaceChildren();refs.clear();epoch++;details.hidden=true;section.hidden=true;entries.replaceChildren();plan.reset();payment.reset();$('ledgerBalance').textContent='';revision=null;writable=false;}
  function fail(e){if(e.status===401){clear();select.replaceChildren(el('option','Sign in to Studio'));workspace.hidden=true;}report(e.message,true);}
  async function load(project){
   clear();if(!project)return;
@@ -47,7 +74,7 @@
       entries.append(card);
     }
     $('ledgerBalance').textContent='Verified net payments: '+money(net)+(p.total_cents==null?' · No quote set':' · Remaining: '+money(Math.max(0,p.total_cents-net)));
-    section.hidden=false;
+    section.hidden=false;fillConfig(p);
    }
    for(const b of details.querySelectorAll('button'))b.disabled=!writable;
    details.hidden=false;report(writable?'Project loaded.':'Read-only review. Payment changes are paused until the old ledger is verified.');
@@ -55,7 +82,7 @@
  }
  async function mutate(project,data,success){
   if(writes||!writable||!alive||!project||select.value!==project)return;
-  writes=true;select.disabled=true;
+  writes=true;select.disabled=true;configFields.disabled=true;
   for(const b of details.querySelectorAll('button'))b.disabled=true;
   const at=epoch;
   try{
@@ -63,8 +90,21 @@
    if(data.action==='payment')pending=null;
    await load(project);if(alive&&select.value===project&&!details.hidden)report(success);
   }catch(e){if(visible(at,project))fail(e);}
-  finally{writes=false;if(alive){select.disabled=false;for(const b of details.querySelectorAll('button'))b.disabled=!writable;}}
+  finally{writes=false;if(alive){select.disabled=false;configFields.disabled=!writable;for(const b of details.querySelectorAll('button'))b.disabled=!writable;}}
  }
+ $('ledgerAddAlternate').onclick=()=>{if(!writable||writes)return;if(refs.size>=7){report('Choose up to seven additional methods.',true);return;}alternate().focus();};
+ config.onsubmit=e=>{
+  e.preventDefault();if(!writable||writes||!initialConfig)return;
+  const values=configValues(),configPatch={};
+  for(const k of ['deposit_due','balance_due'])if(values[k]!==initialConfig[k])configPatch[k]=values[k];
+  const recipientChanged=JSON.stringify(values.recipient)!==JSON.stringify(initialConfig.recipient);
+  if(recipientChanged){
+   if(!confirm('Confirm these recipient details belong to your business and are safe to share with the linked client when project tracking is enabled.'))return;
+   configPatch.recipient=values.recipient;
+  }
+  if(!Object.keys(configPatch).length){report('No payment settings changed.');return;}
+  void mutate(select.value,{action:'payment-config',revision,config:configPatch,confirm_recipient:recipientChanged},'Payment settings saved. No money moved.');
+ };
  select.onchange=()=>void load(select.value);
  plan.onsubmit=e=>{
   e.preventDefault();if(!writable)return;
