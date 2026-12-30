@@ -12,7 +12,7 @@ async function json(r){
  const stream=r.body?.getReader();if(!stream)return null;
  try{
   let bytes=0;const parts=[];
-  while(true){const {done,value}=await stream.read();if(done)break;bytes+=value.length;if(bytes>5000){await stream.cancel();return null;}parts.push(value);}
+  while(true){const {done,value}=await stream.read();if(done)break;bytes+=value.length;if(bytes>20000){await stream.cancel();return null;}parts.push(value);}
   return JSON.parse(await new Blob(parts).text());
  }catch{return null;}finally{stream.releaseLock();}
 }
@@ -31,6 +31,84 @@ function validSlot(d){
   // Reject nonexistent local times and an instant that doesn't match the owner's selected time zone.
   return d.date===p.year+'-'+p.month+'-'+p.day && d.time===p.hour+':'+p.minute;
  }catch{return false;}
+}
+
+const SERVICES=['Photography','Videography','Graphic Design','Website'];
+const METHODS=['cash','check','cash_app','paypal','zelle','chime','onepay','other'];
+const cents=n=>Number.isInteger(n)&&n>=0&&n<=100000000;
+const text=(v,min,max)=>typeof v==='string'&&v.trim().length>=min&&v.length<=max;
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+const INVITE_TTL=7*86400000;
+
+// Mirrors public.studio_start_service. Records money already received; never charges.
+async function createService(db,d){
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date());
+ const realDay=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().startsWith(v);
+ if(!text(d.name,1,120)||!/^\+[1-9]\d{7,14}$/.test(d.phone)||
+   typeof d.email!=='string'||d.email.length>254||(d.email!==''&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))||
+   !SERVICES.includes(d.service)||!text(d.category,1,100)||!text(d.scope,0,5000)||!text(d.note??'',0,1000)||
+   !(d.event_date===null||realDay(d.event_date))||
+   !cents(d.total_cents)||!cents(d.deposit_cents)||!cents(d.paid_cents)||d.deposit_cents>d.total_cents||d.paid_cents>d.total_cents)
+  return error(400,'Check service details and payment amounts.');
+ if(d.paid_cents>0&&(d.payment_confirmed!==true||!METHODS.includes(d.method)||!realDay(d.received_on)||d.received_on>today))
+  return error(400,'Confirm the payment method and received date.');
+ const q=(sql,...a)=>db.prepare(sql).bind(...a);
+ const at=new Date().toISOString(),revision=crypto.randomUUID();
+ // A retry counts as the same save only if every detail matches, money included.
+ const paid=d.paid_cents>0;
+ const fingerprint=await sha(JSON.stringify([d.name.trim(),d.phone,d.email.trim().toLowerCase(),d.service,d.category.trim(),d.scope,(d.note??'').trim(),
+  d.event_date,d.total_cents,d.deposit_cents,d.paid_cents,paid?d.method:null,paid?d.received_on:null]));
+ const project={create_fingerprint:fingerprint,id:d.project,account_id:null,name:d.name.trim(),email:d.email.trim().toLowerCase(),service:d.service,event_type:d.category.trim(),
+  event_date:d.event_date,message:d.scope,status:'pending',published:false,portfolio_permission:'pending',inquiry_origin:'studio',created_at:at,create_revision:revision};
+ // Every later row is inserted only if this request created the project, so a retry adds nothing.
+ const child=(kind,id,value)=>q(`INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT ?,?,NULL,?
+  WHERE EXISTS(SELECT 1 FROM mm_records WHERE kind='projects' AND id=? AND json_extract(record_json,'$.create_revision')=?)`,
+  kind,id,JSON.stringify(value),d.project,revision);
+ const writes=[
+  q("INSERT INTO mm_records(kind,id,owner_id,record_json) VALUES('projects',?,NULL,?) ON CONFLICT(kind,id) DO NOTHING",d.project,JSON.stringify(project)),
+  child('project_production',d.project,{project_id:d.project,stage:'quoted',total_cents:d.total_cents,deposit_cents:d.deposit_cents,client_visible:false,ledger_revision:revision,updated_at:at}),
+  child('studio_service_contacts',d.project,{project_id:d.project,phone:d.phone,private_note:(d.note??'').trim()||null,token_hash:null,expires_at:null})];
+ if(d.paid_cents>0){const id=crypto.randomUUID();writes.push(child('project_payment_records',id,
+  {id,project_id:d.project,kind:'payment',amount_cents:d.paid_cents,method:d.method,received_on:d.received_on,voided_at:null,created_at:at}));}
+ const [created]=await db.batch(writes);
+ if(created.meta?.changes===1)return reply({ok:true,id:d.project},201);
+ const old=await q("SELECT json_extract(record_json,'$.create_fingerprint') AS fingerprint FROM mm_records WHERE kind='projects' AND id=?",d.project).first();
+ return old?.fingerprint===fingerprint?reply({ok:true,id:d.project,already_saved:true})
+  :error(409,'This service was already saved with different details. Reload and check it before changing payments.');
+}
+
+// Mirrors public.studio_cancel_booking in 'inquiry' mode. Payment history is kept.
+async function cancelInquiry(db,d){
+ const q=(sql,...a)=>db.prepare(sql).bind(...a);
+ const at=new Date().toISOString(),revision=crypto.randomUUID();
+ const project=q(`UPDATE mm_records SET record_json=json_set(record_json,'$.status','cancelled','$.cancel_revision',?,'$.updated_at',?)
+  WHERE kind='projects' AND id=? AND json_extract(record_json,'$.status') IN ('pending','more_info','approved')
+  AND json_extract(record_json,'$.signed_at') IS NULL AND json_extract(record_json,'$.signature_contract_text') IS NULL
+  AND COALESCE(json_extract(record_json,'$.published'),0)=0
+  AND NOT EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments' AND json_extract(a.record_json,'$.project_id')=?
+   AND json_extract(a.record_json,'$.status')<>'cancelled')`,revision,at,d.project,d.project);
+ const mine=`EXISTS(SELECT 1 FROM mm_records p WHERE p.kind='projects' AND p.id=? AND json_extract(p.record_json,'$.cancel_revision')=?)`;
+ const plan=q(`UPDATE mm_records SET record_json=json_set(record_json,'$.stage','cancelled','$.updated_at',?)
+  WHERE kind='project_production' AND id=? AND ${mine}`,at,d.project,d.project,revision);
+ const invite=q(`UPDATE mm_records SET record_json=json_set(record_json,'$.token_hash',json('null'),'$.expires_at',json('null'))
+  WHERE kind='studio_service_contacts' AND id=? AND ${mine}`,d.project,d.project,revision);
+ const [result]=await db.batch([project,plan,invite]);
+ if(result.meta?.changes===1)return reply({ok:true,status:'inquiry_cancelled'});
+ const now=await q("SELECT json_extract(record_json,'$.status') AS status FROM mm_records WHERE kind='projects' AND id=?",d.project).first();
+ return now?.status==='cancelled'?reply({ok:true,status:'inquiry_cancelled'}):error(409,'Only open unsigned inquiries without a confirmed session can be cancelled here.');
+}
+
+// Creates or revokes a 7-day guest link. Returns the token once; sends nothing.
+async function invitation(db,d,revoke){
+ const token=revoke?null:hex(crypto.getRandomValues(new Uint8Array(32)));
+ const expires=revoke?null:new Date(Date.now()+INVITE_TTL).toISOString();
+ const result=await db.prepare(`UPDATE mm_records SET record_json=json_set(record_json,'$.token_hash',?,'$.expires_at',?)
+  WHERE kind='studio_service_contacts' AND id=? AND (?=1 OR EXISTS(SELECT 1 FROM mm_records p WHERE p.kind='projects' AND p.id=?
+   AND json_extract(p.record_json,'$.status')<>'cancelled'))`)
+  .bind(token&&await sha(token),expires,d.project,revoke?1:0,d.project).run();
+ if(result.meta?.changes!==1)return error(409,'That service cannot be invited. Reload and check it.');
+ return reply(revoke?{ok:true}:{ok:true,token,expires_at:expires});
 }
 
 async function cancelSession(db,d){
@@ -79,6 +157,10 @@ export async function studioBookings({request:r,env:e}){
    return error(503,'Appointment records have not been reconciled.');
   const d=await json(r);
   if(!d||!idOK(d.project)||d.confirm!==true)return error(400,'Confirm the intended project and action.');
+  if(d.action==='create-service')return await createService(db,d);
+  if(d.action==='cancel-inquiry')return await cancelInquiry(db,d);
+  if(d.action==='invite')return await invitation(db,d,false);
+  if(d.action==='revoke-invite')return await invitation(db,d,true);
   if(d.action==='cancel-session')return await cancelSession(db,d);
   if(d.action!=='schedule'||
      !(d.expected_revision===null||typeof d.expected_revision==='string'&&d.expected_revision.length>0&&d.expected_revision.length<=80)||
