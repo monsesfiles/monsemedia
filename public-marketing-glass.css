@@ -1,0 +1,137 @@
+/* Monse Media public marketing only: smoked burgundy glass, champagne edges.
+   Explicit page links keep private and legacy client surfaces untouched. */
+body:is(.home-page,.portfolio-page,.contact-page),main.webdesign-page{
+  --mm-glass-cream:#fff1e7;
+  --mm-glass-muted:#e8cfc7;
+  --mm-glass-line:#c2867473;
+  --mm-glass-edge:#ffd8b82e;
+  --mm-glass-fill:linear-gradient(152deg,#543139e8 0%,#26161deF 43%,#130e13f7 100%);
+  --mm-glass-quiet:linear-gradient(158deg,#3d252ded,#190f15f7 75%);
+  --mm-glass-shadow:inset 0 1px 0 var(--mm-glass-edge),0 3px 0 #0006,0 14px 30px #0005;
+}
+/* Size the actual panels, not the photography or the cinematic introductions. */
+body.home-page main :is(.about-text,.statement-services,.home-process .process-left),
+body.contact-page main :is(.contact-form-column,.mq-estimate-card,.contact-info-item),
+main.webdesign-page .webdesign-title{
+  border:1px solid var(--mm-glass-line);
+  border-radius:16px;
+  background:var(--mm-glass-fill);
+  box-shadow:var(--mm-glass-shadow);
+}
+body.home-page main :is(.about-text,.statement-services,.home-process .process-left),
+body.contact-page main .contact-form-column{
+  min-width:0;
+  padding:clamp(16px,3vw,34px);
+}
+body.home-page main .home-process .process-left{
+  align-self:start;
+}
+body.home-page main :is(.booking-section,.statement-section.statement-split){
+  background-image:radial-gradient(ellipse at 82% 10%,#9a4d4b50,transparent 63%),
+    linear-gradient(135deg,#32151f,#1a0d15 70%);
+}
+body.home-page .hero-bottom .hero-booking-link,
+body.home-page main :is(.outline-button,.red-creative-button),
+body.portfolio-page main .portfolio-explore,
+body.contact-page main .mq-hero-link{
+  background:linear-gradient(165deg,#743338,#421722);
+  border:1px solid #e3a491a1;
+  border-radius:8px;
+  box-shadow:inset 0 1px 0 #ffdec54d,0 3px 0 #240a13,0 8px 18px #0005;
+  color:var(--mm-glass-cream);
+}
+body.home-page main .portfolio-image,
+body.portfolio-page main .portfolio-card{
+  border-radius:12px;
+  box-shadow:0 0 0 1px #cf9b8566,0 4px 0 #130b10,0 11px 20px #0007;
+}
+body.portfolio-page main .portfolio-filters{
+  gap:8px clamp(8px,2vw,22px);
+}
+body.portfolio-page main .portfolio-filter{
+  background:var(--mm-glass-quiet);
+  border:1px solid #ad756765;
+  border-radius:7px;
+  color:var(--mm-glass-muted);
+  padding-inline:clamp(10px,1.65vw,17px);
+  min-height:44px;
+}
+body.portfolio-page main .portfolio-filter:is(.active,[aria-pressed="true"],:hover){
+  background:linear-gradient(160deg,#71323a,#35151d);
+  border-color:#e5ae95bb;
+  color:var(--mm-glass-cream);
+  box-shadow:inset 0 1px 0 #ffdac048;
+}
+body.portfolio-page main .portfolio-outro{
+  background-image:radial-gradient(ellipse at 20% 5%,#6c343e65,transparent 65%),linear-gradient(155deg,#211218,#100b10);
+}
+body.portfolio-page .portfolio-view-nav,
+body.contact-page .contact-story-controls:not([hidden]){
+  border:1px solid var(--mm-glass-line);
+  border-radius:10px;
+  background-color:#21141dec;
+  box-shadow:var(--mm-glass-shadow);
+}
+body.contact-page main .mq-estimate-card{
+  background:var(--mm-glass-quiet);
+}
+body.contact-page main .mq-estimate-card :is(h2,h3,strong){
+  color:var(--mm-glass-cream);
+}
+body.contact-page main .contact-info-item{
+  background:var(--mm-glass-quiet);
+}
+body.contact-page main :is(.mq-estimate-card,.contact-info-item):focus-within{
+  border-color:#ffc7ab;
+}
+main.webdesign-page .webdesign-title{
+  box-sizing:border-box;
+  max-width:100%;
+  padding:clamp(12px,3vw,28px);
+  color:var(--mm-glass-cream);
+  text-shadow:0 4px 12px #0008;
+}
+body.home-page main :is(.hero-booking-link,.outline-button,.red-creative-button):focus-visible,
+body.portfolio-page main :is(.portfolio-filter,.portfolio-explore,.portfolio-card a):focus-visible,
+body.contact-page main :is(.contact-info-clickable,.mq-hero-link):focus-visible{
+  outline:2px solid #ffe1bc;
+  outline-offset:3px;
+}
+/* Real blur is confined to small floating controls and not used on mobile. */
+@supports (backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px)){
+  @media (min-width:900px) and (hover:hover) and (pointer:fine){
+    body.portfolio-page .portfolio-view-nav,
+    body.contact-page .contact-story-controls:not([hidden]){
+      background-color:#251720b5;
+      -webkit-backdrop-filter:blur(10px) saturate(112%);
+      backdrop-filter:blur(10px) saturate(112%);
+    }
+  }
+}
+/* Depth means a small, reversible lift on desktop, not independent card motion on touch. */
+@media (min-width:900px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  body.home-page main :is(.hero-booking-link,.outline-button,.red-creative-button),
+  body.portfolio-page main .portfolio-card,
+  body.contact-page main .contact-info-clickable{
+    transition:transform .2s ease-out,box-shadow .2s ease-out,border-color .2s ease-out;
+  }
+  body.home-page main :is(.hero-booking-link,.outline-button,.red-creative-button):hover,
+  body.portfolio-page main .portfolio-card:hover,
+  body.contact-page main .contact-info-clickable:hover{
+    border-color:#e6ae97;
+    box-shadow:inset 0 1px 0 #ffe1c542,0 5px 0 #10070e,0 14px 24px #0007;
+    transform:translateY(-2px);
+  }
+}
+@media(max-width:760px){
+  body.home-page main :is(.about-text,.statement-services,.home-process .process-left),
+  body.contact-page main :is(.contact-form-column,.mq-estimate-card,.contact-info-item){
+    border-radius:12px;
+    box-shadow:inset 0 1px 0 var(--mm-glass-edge),0 5px 13px #0005;
+  }
+  body.portfolio-page main .portfolio-card{border-radius:5px;box-shadow:inset 0 0 0 1px #cf9b8566}
+  body.portfolio-page main .portfolio-filters{gap:6px 10px}
+}
+@media(forced-colors:active){
+  body.portfolio-page main .portfolio-filter:is(.active,[aria-pressed="true"]){outline:2px solid Highlight}
+}

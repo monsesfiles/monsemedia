@@ -1,0 +1,134 @@
+/* About only. Depth belongs to the photographed objects, not the reading flow. */
+.mm-about-glass{
+  --about-glass-line:rgba(255,239,213,.56);
+  --about-glass-inset:inset 0 1px 0 rgba(255,248,232,.67),inset 0 -1px 0 rgba(83,43,34,.13);
+  --about-glass-shadow:0 15px 32px rgba(69,33,35,.17),0 3px 8px rgba(80,38,29,.13);
+}
+.mm-about-glass .mm-files-pin{
+  background:
+    radial-gradient(ellipse at 25% 55%,rgba(255,244,211,.92),transparent 55%),
+    radial-gradient(ellipse at 91% 20%,rgba(140,77,91,.30),transparent 54%),
+    linear-gradient(146deg,#f5eee7 0%,#ded0c1 45%,#bda3a5 100%);
+}
+.mm-about-glass .mm-files-scene::before{color:rgba(80,32,46,.075);text-shadow:0 1px 0 rgba(255,246,226,.48)}
+.mm-about-glass .mm-files-caption{color:#5a2937}
+.mm-about-glass .mm-archive-open{
+  background:linear-gradient(145deg,#783e4d,#4d172b 80%);
+  color:#fff8ed;border:1px solid #9b6471;
+  box-shadow:inset 0 1px 1px #fbcfd65c,0 5px 13px #55273635;
+}
+.mm-about-glass .mm-archive-open span{font-family:Arial,sans-serif;font-variant-emoji:text;font-size:1.06em}
+
+.mm-about-glass .mm-folder-tab,
+.mm-about-glass .mm-folder-back,
+.mm-about-glass .mm-folder-front-cover,
+.mm-about-glass .mm-folder-back-of-cover{
+  border-color:#a3825f;border-radius:.45rem;
+  box-shadow:var(--about-glass-inset),var(--about-glass-shadow);
+}
+.mm-about-glass .mm-folder-tab{
+  background:linear-gradient(135deg,rgba(255,246,218,.92),rgba(178,129,76,.83));
+  border-radius:.45rem .8rem 0 0;
+}
+.mm-about-glass .mm-folder-back{
+  background:linear-gradient(144deg,rgba(255,241,202,.84),rgba(158,107,71,.86) 85%),
+    linear-gradient(90deg,rgba(106,54,67,.20),transparent 70%);
+}
+.mm-about-glass .mm-folder-back::after{border:1px solid rgba(255,242,213,.53);border-radius:.3rem}
+.mm-about-glass .mm-folder-front-cover{
+  background:
+    linear-gradient(125deg,rgba(255,255,240,.46),transparent 34%,transparent 67%,rgba(255,238,197,.22)),
+    linear-gradient(150deg,rgba(255,230,177,.95),rgba(213,168,112,.82) 51%,rgba(166,109,79,.87));
+  border-color:#f4ddbd #b28b66 #a87953;
+  box-shadow:inset 0 0 0 1px rgba(255,245,217,.50),inset -3px -3px 0 rgba(117,64,47,.20),var(--about-glass-shadow);
+}
+.mm-about-glass .mm-folder-front-cover::after{
+  content:"";position:absolute;inset:4px;pointer-events:none;
+  border-top:1px solid rgba(255,251,234,.76);border-left:1px solid rgba(255,248,224,.38);
+  border-radius:.32rem;
+}
+.mm-about-glass .mm-folder-back-of-cover{
+  background:linear-gradient(140deg,rgba(255,243,220,.86),rgba(202,165,132,.89) 66%,rgba(142,86,73,.85));
+}
+.mm-about-glass .mm-folder-spine{
+  background:linear-gradient(90deg,#976441,#e1be88 47%,#b6875e);
+  box-shadow:2px 0 6px #73442340;border-radius:2px;
+}
+.mm-about-glass .mm-folder-inner-sheet{
+  background:linear-gradient(142deg,#fff8e5,#e7d8c6);border-color:rgba(255,246,211,.85);
+}
+
+.mm-about-glass .mm-files-photo,
+.mm-about-glass .mm-archive-loose-print{
+  background:linear-gradient(138deg,rgba(255,251,244,.95),rgba(241,225,210,.87));
+  border-color:#f2e3d1 #c79e91 #c79e91;
+  box-shadow:var(--about-glass-inset),0 7px 15px #4c20263c;
+  border-radius:.35rem;
+}
+.mm-about-glass .mm-archive-tray:not([hidden]){
+  background:linear-gradient(140deg,rgba(255,250,239,.77),rgba(242,224,219,.72));
+  border:1px solid var(--about-glass-line);border-radius:.75rem;
+  box-shadow:var(--about-glass-inset),0 7px 20px rgba(76,32,38,.12);
+}
+.mm-about-glass .mm-archive-viewer{
+  background:linear-gradient(137deg,#fbf2e6,#e3ccca);
+  border:1px solid #fff1dc;box-shadow:var(--about-glass-inset),0 24px 80px #25101b91;
+}
+.mm-about-glass .mm-archive-viewer::backdrop{background:#261523bd}
+.mm-about-glass .mm-archive-print{
+  background:linear-gradient(143deg,rgba(252,243,222,.93),rgba(185,142,146,.61));
+  border-color:#bf9b94;box-shadow:inset 0 1px 1px #fffaebaf;
+}
+.mm-about-glass :is(.mm-archive-viewer button,.mm-archive-tray-controls button){
+  background:linear-gradient(140deg,#fff8ed,#ecd9d2);
+  border-color:#997079;color:#4b1d2c;box-shadow:inset 0 1px 0 #fff8ed,0 3px 6px #52303c20;
+}
+.mm-about-glass .mm-mark-story-copy{background-color:#f0e4d4}
+
+.mm-about-glass .about-editorial-hero .toolkit-item{
+  background:linear-gradient(145deg,rgba(248,232,208,.17),rgba(98,46,67,.16) 60%,rgba(28,15,28,.62));
+  border-color:rgba(230,202,177,.40);
+  box-shadow:inset 0 1px 0 rgba(239,214,190,.30),0 9px 22px rgba(20,8,22,.28);
+}
+.mm-about-glass .about-story-section .about-editorial-button{
+  box-shadow:inset 0 1px 0 rgba(255,237,219,.4),0 8px 20px rgba(23,8,24,.3);
+}
+@supports ((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+  .mm-about-glass .mm-archive-viewer{
+    background:linear-gradient(140deg,rgba(253,244,231,.92),rgba(233,208,207,.88));
+    -webkit-backdrop-filter:blur(12px) saturate(1.12);backdrop-filter:blur(12px) saturate(1.12);
+  }
+  .mm-about-glass .mm-archive-tray:not([hidden]){
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .mm-about-glass .mm-archive-open{transition:transform .18s ease,box-shadow .18s ease}
+  .mm-about-glass .mm-archive-open:hover{
+    transform:translateY(-2px);box-shadow:inset 0 1px 1px #fbcfd675,0 9px 19px #5527364b;
+  }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .mm-about-glass :is(.mm-archive-tray:not([hidden]),.mm-archive-viewer){
+    background:#fff7ed;backdrop-filter:none;-webkit-backdrop-filter:none;border-color:#6b4250;
+  }
+  .mm-about-glass .about-editorial-hero .toolkit-item{background:#301d2e;border-color:#ceb49d}
+  .mm-about-glass .mm-folder-front-cover{background:#e0b584}
+}
+
+.mm-about-glass .site-header.monse-site-header{
+  border-bottom-color:rgba(222,191,153,.36);
+  box-shadow:inset 0 1px 0 rgba(255,235,208,.12),0 7px 24px rgba(21,12,21,.26);
+}
+.mm-about-glass .monse-photo-stack .monse-photo{
+  box-shadow:inset 0 1px 0 rgba(255,248,229,.82),0 9px 22px rgba(54,24,33,.25);
+}
+.mm-about-glass .about-story-section .story-carousel-arrow:not(:disabled){
+  background-image:linear-gradient(145deg,rgba(247,210,188,.20),rgba(110,55,78,.32));
+  border-color:rgba(237,200,178,.58);
+  box-shadow:inset 0 1px 0 rgba(255,231,210,.23),0 3px 10px rgba(34,12,29,.37);
+}
+
+.mm-about-glass :is(.mm-folder-cover-id,.mm-folder-cover-foot){color:#351a22}
+.mm-about-glass .mm-folder-cover-name{color:#321321}
+.mm-about-glass .mm-folder-cover-name>span{color:#5f232e}

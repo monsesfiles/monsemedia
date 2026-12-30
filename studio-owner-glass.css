@@ -1,0 +1,86 @@
+/* Owner Studio only. The opt-in class and stylesheet are not used in Client Space. */
+body.monse-owner-glass {
+  --owner-glass-bg:#100c0f;
+  --owner-glass-shell:radial-gradient(ellipse at 78% -10%,#49202db0,transparent 58%),
+    radial-gradient(ellipse at 7% 40%,#50303b3d,transparent 62%),#100c0f;
+  --owner-glass-solid:linear-gradient(147deg,#2b1c23 0%,#1b151a 57%,#140f14 100%);
+  --owner-glass-frost:linear-gradient(147deg,#302129e8 0%,#21171ce8 51%,#1a1319eb 100%);
+  --owner-glass-rim:#957b71;
+  --owner-glass-rim-lit:#d1b799;
+  --owner-glass-shadow:inset 0 1px 0 #f6dfc026,inset 0 -1px 0 #0d080c70,
+    0 2px 0 #0d080c75,0 13px 30px -16px #000d;
+  --owner-glass-raised:inset 0 1px 0 #f6dfc03d,inset 0 -1px 0 #0d080c70,
+    0 3px 0 #0d080c95,0 18px 33px -16px #000e;
+  background:var(--owner-glass-shell);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) {
+  background:var(--owner-glass-shell)!important;
+}
+
+/* Accent the Studio shell and gateways, not table rows, editors or input fields. */
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview {
+  border-color:var(--owner-glass-rim)!important;
+  box-shadow:var(--owner-glass-shadow);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-sidebar,
+body.monse-owner-glass.studio-connected .studio-connected-header {
+  background:var(--owner-glass-solid);
+  border-color:var(--owner-glass-rim);
+  box-shadow:inset 0 1px 0 #f6dfc026,0 8px 22px -12px #000b;
+}
+body.monse-owner-glass.admin-page #workspace :is(#desktopToolbar,#studioAttention,#studioBusiness),
+body.monse-owner-glass.admin-page #workspace #studioDesktop > :is([data-desktop-widget="folders"],[data-desktop-widget="vision"],[data-desktop-widget="ash"]),
+body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio > .noir-quick),
+body.monse-owner-glass.studio-connected .studio-connected-main :is(#studioGalleryHistory,.palette-board),
+body.monse-owner-glass.studio-client-admin .sc-shell #scDirectory,
+body.monse-owner-glass.studio-native-delivery main > #workspace > .card:first-child {
+  background:var(--owner-glass-solid);
+  border-color:var(--owner-glass-rim);
+  box-shadow:var(--owner-glass-shadow);
+}
+body.monse-owner-glass.admin-page #workspace #studioDesktop > #aceBriefing:not([hidden]) {
+  /* Its existing burgundy artwork and ACE red are unchanged. */
+  border-color:var(--owner-glass-rim);
+  box-shadow:var(--owner-glass-shadow);
+}
+body.monse-owner-glass.admin-page :is(#studioSettingsDialog,#studioToolsDialog) {
+  background:var(--owner-glass-solid);
+  border-color:var(--owner-glass-rim);
+  box-shadow:var(--owner-glass-raised);
+}
+/* A few bounded surfaces get real frost when supported; not the viewport or long lists. */
+@media(min-width:761px) and (prefers-reduced-transparency:no-preference) {
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    body.monse-owner-glass.admin-page #workspace :is(#desktopToolbar,#studioAttention),
+    body.monse-owner-glass.admin-page :is(#studioSettingsDialog,#studioToolsDialog),
+    body.monse-owner-glass.studio-connected .studio-connected-header {
+      background:var(--owner-glass-frost);
+      -webkit-backdrop-filter:blur(10px);
+      backdrop-filter:blur(10px);
+    }
+  }
+}
+
+/* Only card links move, never forms, selected rows, status cards or disclosure buttons. */
+@media(min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio > .noir-quick) {
+    transition:translate .16s ease-out,transform .16s ease-out,box-shadow .16s ease-out,border-color .16s ease-out;
+  }
+  body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio > .noir-quick):hover:not(:focus-visible) {
+    translate:0 -2px;
+    transform:perspective(880px) rotateX(2deg);
+    border-color:var(--owner-glass-rim-lit);
+    box-shadow:var(--owner-glass-raised);
+  }
+}
+@media(forced-colors:active) {
+  body.monse-owner-glass {
+    --owner-glass-shell:Canvas;
+    --owner-glass-solid:Canvas;
+    --owner-glass-frost:Canvas;
+    --owner-glass-rim:CanvasText;
+    --owner-glass-rim-lit:Highlight;
+    --owner-glass-shadow:none;
+    --owner-glass-raised:none;
+  }
+}
