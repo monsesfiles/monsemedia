@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let appointmentRecord = null;
     const inquiryOrigin = row => row?.inquiry_origin === 'studio' ? 'Started by you' : row?.inquiry_origin === 'customer' ? 'Started by customer' : 'Origin not recorded';
     const cancelMode = () => !project || project.status === 'cancelled' ? null : appointmentRecord?.status === 'confirmed' ? 'session' : (!appointmentRecord || appointmentRecord.status === 'cancelled') && !project.signed_at && !project.published && ['pending','more_info','approved'].includes(project.status) ? 'inquiry' : null;
-    let overviewRows=[], overviewStatus="checking", upcomingRequest=0;
+    let overviewRows=[], overviewStatus="checking", upcomingRequest=0, projectRefresh=0;
     let ashRecordIndex={};
     const ashList=(status,rows)=>Object.freeze({status,rows:Object.freeze(rows.map(row=>Object.freeze({...row,types:Object.freeze(row.types)})))});
     window.MonseStudioRecords=Object.freeze({snapshot(){
@@ -646,22 +646,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const countLabel=n=>Number.isInteger(n)?String(n).padStart(2,"0"):"—";
     const stageLabel={pending:"Inquiry",more_info:"More info",approved:"Approved",signed:"Signed",delivered:"Delivered",declined:"Declined",cancelled:"Cancelled"};
     function renderStudioOverview(){
-        const box=$("studioProjectOverview");if(!box||overviewStatus!=="ready")return;
+        const box=$("studioProjectOverview"),recovered=overviewStatus==="recovered";if(!box||(!recovered&&overviewStatus!=="ready"))return;
         const q=($("studioProjectSearch")?.value||"").trim().toLowerCase(),filter=$("studioProjectFilter")?.value||"all";
-        const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="active"&&["approved","signed"].includes(stage)||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date,inquiryOrigin(r)].some(v=>String(v||"").toLowerCase().includes(q)));});
+        const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="active"&&["approved","signed"].includes(stage)||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date,recovered?r.location:inquiryOrigin(r)].some(v=>String(v||"").toLowerCase().includes(q)));});
         box.replaceChildren();const frag=document.createDocumentFragment();
         for(const r of rows){
-            const b=document.createElement("button");b.type="button";b.className="noir-project-row";
+            const b=document.createElement(recovered?"div":"button");if(!recovered)b.type="button";b.className="noir-project-row";
             const name=document.createElement("span"),initial=document.createElement("span"),info=document.createElement("span"),title=document.createElement("strong"),service=document.createElement("small");
             name.className="noir-project-name";initial.className="noir-initials";initial.setAttribute("aria-hidden","true");initial.textContent=String(r.name||"Client").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
-            title.textContent=r.name||"Unnamed client";service.textContent=[r.service,r.event_type,inquiryOrigin(r)].filter(Boolean).join(" · ")||"Project";info.append(title,service);name.append(initial,info);
+            title.textContent=r.name||"Unnamed client";service.textContent=[r.service,r.event_type,recovered?r.location:inquiryOrigin(r)].filter(Boolean).join(" · ")||"Project";info.append(title,service);name.append(initial,info);
             const date=document.createElement("span");date.className="noir-project-date";date.textContent=r.event_date||"No date";
             const badge=document.createElement("span");const stage=overviewStage(r);badge.className="noir-project-status";badge.dataset.stage=stage;badge.textContent=stageLabel[stage]||folderLabel(stage,"Project");
-            b.append(name,date,badge);b.setAttribute("aria-label","Review "+title.textContent+" — "+badge.textContent);
+            b.append(name,date,badge);if(recovered){frag.append(b);continue;}b.setAttribute("aria-label","Review "+title.textContent+" — "+badge.textContent);
             b.addEventListener("click",()=>{if(!signedIn||busy||leaving)return;closeArchiveDialog();void selectProject(r.id);$("studioProjectReview")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});});frag.append(b);
         }
-        if(!rows.length){const p=document.createElement("p");p.className="noir-empty";p.textContent=overviewRows.length?"No matching projects. Try another search or status.":"No project requests yet.";frag.append(p);}
-        box.append(frag);text("studioOverviewResult",rows.length+" of "+overviewRows.length+" projects");
+        if(!rows.length){const p=document.createElement("p");p.className="noir-empty";p.textContent=overviewRows.length?"No matching projects. Try another search or status.":recovered?"No recovered project records yet.":"No project requests yet.";frag.append(p);}
+        if(recovered){
+            const hint=document.createElement("p"),link=document.createElement("a");
+            hint.className="command-empty studio-ux-state";hint.textContent="Recovered from Cloudflare · View only. ";
+            link.href="client-records.html#projectCards";link.textContent="Open agreements and service details";hint.append(link);box.append(hint);
+        }
+        box.append(frag);text("studioOverviewResult",rows.length+" of "+overviewRows.length+(recovered?" recovered projects":" projects"));
     }
     $("studioProjectSearch")?.addEventListener("input",renderStudioOverview);
     $("studioProjectFilter")?.addEventListener("change",renderStudioOverview);
@@ -2798,7 +2803,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     "REFRESHING...",
 
-                    () => loadProjects()
+                    () => nativeMode ? refreshStudioRecords() : loadProjects()
 
                 );
 
@@ -2812,14 +2817,15 @@ document.addEventListener("DOMContentLoaded", () => {
     /* Independent owner identity never depends on project requests. Existing
        Supabase data login remains a separate, optional migration bridge. */
     async function refreshStudioRecords() {
-        const generation=loginGeneration;
+        const generation=loginGeneration, attempt=++projectRefresh;
+        const current=()=>signedIn&&!leaving&&generation===loginGeneration&&attempt===projectRefresh;
         try {
             const rows=await getProjects();
-            if(!signedIn||leaving||generation!==loginGeneration)return;
+            if(!current())return;
             await loadProjects(rows);
-            if(signedIn&&generation===loginGeneration){show("studioDataConnection",false);message("studioDataStatus","");}
+            if(current()){show("studioDataConnection",false);message("studioDataStatus","");}
         } catch {
-            if(!signedIn||leaving||generation!==loginGeneration)return;
+            if(!current())return;
             version++;selectedId=null;resetProject();closeArchiveDialog();list?.replaceChildren();
             overviewRows=[];overviewStatus="unavailable";ashRecordIndex={};upcomingRequest++;
             text("projectCount","RECORDS UNAVAILABLE");
@@ -2827,8 +2833,29 @@ document.addEventListener("DOMContentLoaded", () => {
             commandEmpty("studioProjectOverview","Existing project records aren’t available.",{href:"#studioDataConnection",label:"Check existing records connection"});text("studioOverviewResult","");
             for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Existing records aren’t available.",{href:"#studioDataConnection",label:"Check connection"});
             show("listEmpty",false);show("studioDataConnection",true);
-            message("studioDataStatus","You are signed in to Studio. Existing records are not connected or the legacy storage service is unavailable.");
-            message("adminMessage","Existing records are unavailable; no data has been changed.",true);
+            message("studioDataStatus","Your Studio login works. Checking Cloudflare for recovered projects…");
+            try{
+                const response=await fetch("/api/client-records",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",
+                    headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"owner-project-summary"}),signal:controller.signal});
+                const data=await response.json();
+                if(!response.ok||data?.ok!==true||!Array.isArray(data.projects))throw Error("Recovered projects unavailable.");
+                if(!current())return;
+                overviewRows=data.projects.map(r=>({...r,signed_at:r.signed?"recorded":null}));
+                overviewStatus="recovered";
+                renderStudioOverview();
+                text("projectCount",overviewRows.length+" RECOVERED");
+                const recoveredLink={href:"admin.html?section=business#studioProjects",label:"View recovered projects"};
+                commandEmpty("commandInquiryRecords","Live inquiry status couldn’t be checked.",recoveredLink);
+                commandEmpty("commandActiveRecords","Live project status couldn’t be checked.",recoveredLink);
+                commandEmpty("commandUpcomingRecords","The old schedule couldn’t be checked.",{href:"admin.html?section=calendar#studioPlanner",label:"Open calendar"});
+                commandEmpty("commandGalleryRecords","Old gallery downloads couldn’t be checked.",{href:"client-records.html",label:"Open recovered records"});
+                message("studioDataStatus","Recovered projects are in Projects. Some older editing tools still use the original connection.");
+                message("adminMessage","Recovered projects are view only here. No data was changed.");
+            }catch{
+                if(!current())return;
+                message("studioDataStatus","Studio is signed in, but neither project list could be loaded. Try Retry records.");
+                message("adminMessage","Project records could not be loaded. No data was changed.",true);
+            }
         }
     }
     $("studioDataLogin")?.addEventListener("submit",event=>{

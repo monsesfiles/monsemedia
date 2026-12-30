@@ -90,3 +90,24 @@ test('Cloudflare booking text drafts preserve isolation and reject stale writes 
  const persisted=db.prepare("SELECT record_json FROM mm_records WHERE kind='client_booking_drafts' AND id=?").get(ID1);
  assert.deepEqual(JSON.parse(persisted.record_json).references_list,[{path:'legacy-object'}]);
 });
+
+test('Studio recovered summary is read-only, owner-only and limited to visible fields', async()=>{
+ const env=init(), db=env.CLIENT_RECORDS_DB.s;
+ const saved=JSON.stringify({id:P,name:'Example client',email:'hidden@example.test',event_location:'Example venue',service:'Portraits',event_type:'Session',event_date:'2026-12-30',status:'approved',signed_at:'2026-12-29',contract_text:'Not in summary'});
+ db.prepare("UPDATE mm_records SET record_json=? WHERE kind='projects' AND id=?").run(saved,P);
+ const action={action:'owner-project-summary'};
+ assert.equal((await call(env,action)).status,401);
+ const signIn=await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})});
+ const owner=cookieFrom(signIn);
+ assert.equal((await call(env,action,owner,'https://example.test')).status,403);
+ const {code}=await (await call(env,{action:'owner-invite',id:ID1},owner)).json();
+ const activation=await call(env,{action:'activate',email:'one@example.test',code});
+ const {accessKey}=await activation.json();
+ const client=cookieFrom(await account(env,'/login','POST',{email:'one@example.test',password:accessKey}));
+ assert.equal((await call(env,action,client)).status,401);
+ const response=await call(env,action,owner);
+ assert.equal(response.status,200);
+ assert.match(response.headers.get('Cache-Control'),/no-store/);
+ assert.deepEqual(await response.json(),{ok:true,projects:[{name:'Example client',service:'Portraits',event_type:'Session',event_date:'2026-12-30',location:'Example venue',status:'approved',signed:true}]});
+ assert.equal(db.prepare("SELECT record_json FROM mm_records WHERE kind='projects' AND id=?").get(P).record_json,saved);
+});

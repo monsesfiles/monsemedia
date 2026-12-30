@@ -144,6 +144,13 @@ async function clientRequest(e,r,a,d){
 }
 async function ownerRequest(e,r,d){
  if(!await ownerSession(e,r))fail(401,'Sign in to your Studio first.');
+ if(d.action==='owner-project-summary'){
+  const rows=await all(e,"SELECT record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC,id");
+  return {ok:true,projects:rows.map(row=>{
+   const r=parse(row);
+   return {name:clean(r.name,160),service:clean(r.service,160),event_type:clean(r.event_type,160),event_date:clean(r.event_date,80),location:clean(r.event_location||r.location,240),status:clean(r.status,40),signed:Boolean(r.signed_at)};
+  })};
+ }
  if(d.action==='owner-list'){
   const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
   const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row)}));
