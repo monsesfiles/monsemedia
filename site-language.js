@@ -165,6 +165,8 @@ const ES = {
   "Programs I use": "Programas que uso",
   "Portrait": "Retrato",
   "Monsé Montes / Behind the lens": "Monsé Montes / Detrás del lente",
+  "Art isn’t just what you see.": "El arte no es solo lo que ves.",
+  "It’s what you feel.": "Es lo que sientes.",
   "About Monsé": "Sobre Monsé",
   "I’m Monsé, the photographer and designer behind Monse Media. I’m drawn to expressive portraits, cinematic light, and the small details that make an image feel personal.": "Soy Monsé, la fotógrafa y diseñadora detrás de Monse Media. Me atraen los retratos expresivos, la luz cinematográfica y los pequeños detalles que hacen que una imagen se sienta personal.",
   "Read the full story": "Lee la historia completa",

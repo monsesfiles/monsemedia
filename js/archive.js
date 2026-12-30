@@ -26,7 +26,8 @@
   const tourButton = section.querySelector('[data-archive-tour]');
   const mobile = window.matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 980px)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const compact = () => mobile.matches && !section.classList.contains('is-archive-tour');
+  const prefersCompact = () => section.hasAttribute('data-archive-compact') || mobile.matches;
+  const compact = () => prefersCompact() && !section.classList.contains('is-archive-tour');
   if (!pin || !scene || !folder || !story || !paper || !visual || pieces.length !== 3 || cards.length !== 10) return;
 
   // If the demo SVG pictures are absent, look for JPG/PNG images with
@@ -61,7 +62,7 @@
       for(const card of cards){card.tabIndex=-1;card.setAttribute('aria-hidden','true');}
       return;
     }
-    if(continueButton)continueButton.firstChild.textContent=mobile.matches?'Exit scroll tour':'Skip animation';
+    if(continueButton)continueButton.firstChild.textContent=prefersCompact()?'Exit scroll tour':'Skip animation';
     // Clear transforms to measure destinations rather than animated positions.
     paper.style.transform = 'none';
     pieces.forEach(piece => {piece.style.transform='none';});
@@ -175,7 +176,7 @@
       }
     }
     if(progressBar) progressBar.style.width=`${(progress*100).toFixed(1)}%`;
-    if(hint) hint.textContent=progress<.58?(mobile.matches?'Scroll to play the tour':'Or scroll for the animated tour'):'From the archive / The three M’s';
+    if(hint) hint.textContent=progress<.58?(prefersCompact()?'Scroll to play the tour':'Or scroll for the animated tour'):'From the archive / The three M’s';
   }
 
   function requestUpdate(){
@@ -183,7 +184,7 @@
     rafId=requestAnimationFrame(()=>{rafId=0;update();});
   }
   function continueNormally(){
-    if(mobile.matches&&section.classList.contains('is-archive-tour')){
+    if(prefersCompact()&&section.classList.contains('is-archive-tour')){
       section.classList.remove('is-archive-tour');
       measure();
       section.scrollIntoView({block:'start',behavior:'instant'});

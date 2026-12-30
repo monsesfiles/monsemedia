@@ -49,14 +49,14 @@
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261230-story-editorial" defer></script>
+<script src="site-language.js?v=20261230-about-heading" defer></script>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 <link rel="stylesheet" href="portfolio-editorial.css?v=3">
 <script defer src="portfolio-editorial.js?v=5"></script>
-<link rel="stylesheet" href="portfolio-chapters.css?v=1">
+<link rel="stylesheet" href="portfolio-chapters.css?v=2">
 <link rel="stylesheet" href="portfolio-meet.css?v=9">
 <script defer src="portfolio-meet.js?v=5"></script>
-<script defer src="js/archive.js?v=20261230-print-tray"></script>
+<script defer src="js/archive.js?v=20261230-opt-in-tour"></script>
 <style>
   .about-standalone.portfolio-opening .mm-meet-block {border-top:0}
   .about-standalone .mm-chapter-navigation {width:100%;box-sizing:border-box}
@@ -77,6 +77,17 @@
   .about-standalone #mm-meet-title em {font:inherit;font-style:italic}
   @media(max-width:760px) {
     .about-standalone #mm-meet-title {font-size:clamp(31px,8vw,58px)}
+  }
+  .about-standalone .mm-chapter-thread {
+    display:grid;position:relative;place-items:center;min-height:54px;
+    color:#792b3c;background:#f0eae2;overflow:hidden;
+  }
+  .mm-chapter-thread svg {position:absolute;inset:0;width:100%;height:100%;opacity:.62}
+  .mm-chapter-thread path {stroke-width:1.25px}
+  .mm-chapter-thread span {
+    position:relative;display:grid;place-items:center;min-width:36px;min-height:27px;
+    background:#f0eae2;border:1px solid #b28c87;border-radius:999px;
+    font:700 .7rem/1 Raleway,sans-serif;letter-spacing:.13em
   }
 </style>
 </head>
@@ -319,6 +330,12 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </a>
           <a href="#read-my-story" class="mm-portrait-next"><span>My story</span><span aria-hidden="true">↓</span></a>
         </section>
+<div class="mm-chapter-thread" aria-hidden="true">
+  <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
+    <path d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span>02</span>
+</div>
 <section class="mm-about-chapters mm-about-glass mm-meet-panel mm-story-editorial" id="read-my-story" aria-labelledby="mm-story-title">
   <article class="mm-story-feature" id="about-story" aria-labelledby="mm-story-title">
     <figure class="mm-story-photo">
@@ -327,7 +344,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </figure>
     <div class="mm-story-intro">
       <p class="mm-story-kicker">About Monsé</p>
-      <h2 id="mm-story-title"><span>The woman</span><br><em>behind the vision.</em></h2>
+      <h2 id="mm-story-title"><span>Art isn’t just what you see.</span><br><em>It’s what you feel.</em></h2>
       <p class="mm-story-lede">I’m Monsé, the photographer and designer behind Monse Media. I’m drawn to expressive portraits, cinematic light, and the small details that make an image feel personal.</p>
       <span class="mm-story-signature-frame" id="animated-signature">
         <svg class="mm-story-signature" viewBox="0 161 307 135" role="img" aria-labelledby="mm-signature-title">
@@ -426,6 +443,12 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
     </div>
   </details>
 </section>
+<div class="mm-chapter-thread" aria-hidden="true">
+  <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
+    <path d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span>03</span>
+</div>
 <section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel" id="meet-toolkit" aria-labelledby="mm-toolkit-title"><div class="about-toolkit" id="creative-toolkit">
 
         <div class="toolkit-heading">
@@ -588,9 +611,15 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </div>
 
     </div></section>
+<div class="mm-chapter-thread" aria-hidden="true">
+  <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
+    <path d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span>04</span>
+</div>
 <section class="mm-about-chapters mm-about-glass mm-meet-panel" id="behind-the-scenes" aria-labelledby="mm-about-archive-title">
   <div class="mm-scenes-body"><section id="mm-files"
-         class="mm-files">
+         class="mm-files" data-archive-compact>
 
     <div class="mm-files-pin">
 
@@ -600,7 +629,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         <header class="mm-files-meta">
 
             <span id="mm-about-archive-title">
-                03 / MONSE MEDIA ARCHIVE
+                MONSE MEDIA ARCHIVE
             </span>
 
             <span class="mm-files-meta-right">

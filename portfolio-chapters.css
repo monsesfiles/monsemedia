@@ -1953,7 +1953,7 @@
 :where(.mm-about-chapters) .mm-archive-viewer-footer p{text-align:center;margin-top:.35rem}
 @media(prefers-reduced-motion:reduce){:where(.mm-about-chapters) .mm-archive-print img{transition:none}}
 :where(.mm-about-chapters) .mm-archive-tour{display:none}
-@media (max-width:760px),(hover:none) and (pointer:coarse) and (max-width:980px){:where(.mm-about-chapters) .mm-files:not(.is-archive-tour){height:auto!important;min-height:0}
+:where(.mm-about-chapters) .mm-files:not(.is-archive-tour){height:auto!important;min-height:0}
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-files-pin{position:static;height:auto;min-height:0;padding-bottom:1.45rem}
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-files-meta{padding:1.35rem 1.25rem 0;justify-content:center;text-align:center}
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-files-scene{
@@ -1986,10 +1986,10 @@
     padding:5px 5px 19px;opacity:1!important;pointer-events:none
   }
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-files-photo:nth-of-type(1){transform:translate(-96%,-39%) rotate(-13deg)!important}
-:where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-files-photo:nth-of-type(2){transform:translate(-3%,-54%) rotate(12deg)!important}}
+:where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-files-photo:nth-of-type(2){transform:translate(-3%,-54%) rotate(12deg)!important}
 @media(prefers-reduced-motion:reduce){:where(.mm-about-chapters) .mm-files .mm-archive-tour{display:none!important}}
 :where(.mm-about-chapters) .mm-archive-tray[hidden]{display:none}
-@media (max-width:760px),(hover:none) and (pointer:coarse) and (max-width:980px){:where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-folder-opening-leaf{transition:transform .38s cubic-bezier(.22,.7,.22,1)}
+:where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-folder-opening-leaf{transition:transform .38s cubic-bezier(.22,.7,.22,1)}
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour).is-archive-unfolded{--mf-open:1!important}
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour).is-archive-unfolded .mm-folder-opening-leaf{transform:rotateY(-123deg)}
 :where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-archive-tray:not([hidden]){
@@ -2007,7 +2007,7 @@
 :where(.mm-about-chapters) .mm-archive-tray-controls{display:flex;align-items:center;justify-content:center;gap:.8rem;color:#735640;font-size:.78rem;font-variant-numeric:tabular-nums}
 :where(.mm-about-chapters) .mm-archive-tray-controls button{width:44px;height:44px;border:1px solid #ad865875;background:#fffaf3;color:#57242d;border-radius:.25rem;cursor:pointer;font-size:1.15rem}
 :where(.mm-about-chapters) .mm-archive-tray-controls button[aria-disabled=true]{opacity:.55;cursor:default}
-:where(.mm-about-chapters) .mm-archive-tray button:focus-visible{outline:2px solid #8e4754;outline-offset:2px}}
+:where(.mm-about-chapters) .mm-archive-tray button:focus-visible{outline:2px solid #8e4754;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){:where(.mm-about-chapters) .mm-files:not(.is-archive-tour) .mm-folder-opening-leaf{transition:none}}
 :where(.mm-about-chapters) .about-story-section.story-carousel{
     display:block;
