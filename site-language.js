@@ -165,6 +165,7 @@ const ES = {
   "Programs I use": "Programas que uso",
   "Portrait": "Retrato",
   "Monsé Montes / Behind the lens": "Monsé Montes / Detrás del lente",
+  "Open toolkit": "Abrir herramientas",
   "Art isn’t just what you see.": "El arte no es solo lo que ves.",
   "It’s what you feel.": "Es lo que sientes.",
   "About Monsé": "Sobre Monsé",

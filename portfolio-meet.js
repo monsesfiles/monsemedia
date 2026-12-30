@@ -26,25 +26,18 @@
         });
         motion.addEventListener?.("change",()=>{if(motion.matches)finishInk();});
     }
-    const links = [...area.querySelectorAll(".mm-chapter-tabs a")];
-    const syncChapter = () => {
-        const hash = location.hash;
-        const aliases = {"#about-story":"#read-my-story","#animated-signature":"#read-my-story","#monse-photo-stack":"#read-my-story","#creative-toolkit":"#meet-toolkit","#mm-files":"#behind-the-scenes","#mm-archive-tray":"#behind-the-scenes"};
-        const active = aliases[hash] || hash || "#meet-portrait";
-        const matched = links.find(a=>a.hash===active)||links[0];
-        links.forEach(a=>a===matched?a.setAttribute("aria-current","location"):a.removeAttribute("aria-current"));
-    };
-    syncChapter();
-    window.addEventListener("hashchange",syncChapter);
-    const toolkit=area.querySelector("#meet-toolkit"), scene=toolkit?.querySelector(".mm-toolbox-scene"), trigger=scene?.querySelector("button");
+    const toolkit=area.querySelector("#meet-toolkit"), scene=area.querySelector(".mm-portrait-toolbox"), trigger=scene?.querySelector("button");
     const grid=toolkit?.querySelector("#meet-program-grid"),hint=toolkit?.querySelector(".mm-program-hint");
     if(!trigger||!grid||!hint)return;
     const launch=scene.querySelector(".mm-case-launch"),openText=trigger.querySelector("[data-meet-open]"),closeText=trigger.querySelector("[data-meet-close]");
     const shell=toolkit.querySelector(".about-toolkit");
+    const close=toolkit.querySelector("[data-close-portrait-toolkit]");
     const flights=new Set();
     let open=false, serial=0;
     toolkit.classList.add("mm-toolbox-enabled");
     scene.hidden=false;
+    toolkit.hidden=true;
+    if(close)close.hidden=false;
     grid.hidden=true;
     grid.tabIndex=0;
     function clearFlights(){
@@ -82,11 +75,33 @@
     function setOpen(value,{animate=false}={}) {
         open=value;serial++;clearFlights();
         trigger.setAttribute("aria-expanded",String(open));
-        grid.hidden=hint.hidden=!open;openText.hidden=open;closeText.hidden=!open;
+        if(!open&&["#creative-toolkit","#meet-toolkit"].includes(location.hash))history.replaceState(history.state,"","#meet-portrait");
+        toolkit.hidden=grid.hidden=hint.hidden=!open;openText.hidden=open;closeText.hidden=!open;
         if(open&&animate)launchIcons(serial);
     }
-    trigger.addEventListener("click",()=>setOpen(!open,{animate:true}));
+    trigger.addEventListener("click",event=>{
+        setOpen(!open,{animate:true});
+        if (!open) return;
+        const version=serial;
+        const showTray=()=>{
+            if(!open||version!==serial)return;
+            if(event.detail===0)grid.focus({preventScroll:true});
+            toolkit.scrollIntoView({block:"nearest",behavior:motion.matches?"instant":"smooth"});
+        };
+        if(motion.matches)showTray();else setTimeout(showTray,180);
+    });
+    close?.addEventListener("click",()=>{
+        setOpen(false);
+        trigger.focus({preventScroll:true});
+        trigger.scrollIntoView({block:"nearest",behavior:motion.matches?"instant":"smooth"});
+    });
     motion.addEventListener?.("change",()=>{if(motion.matches)clearFlights();});
-    if(location.hash==="#creative-toolkit")setOpen(true);
-    window.addEventListener("hashchange",()=>{if(location.hash==="#creative-toolkit")setOpen(true);});
+    function linkedToolkit() {
+        if(!["#creative-toolkit","#meet-toolkit"].includes(location.hash))return;
+        if(!open)setOpen(true);
+        const target=document.getElementById(location.hash.slice(1));
+        target?.scrollIntoView({block:"start",behavior:"instant"});
+    }
+    linkedToolkit();
+    window.addEventListener("hashchange",linkedToolkit);
 })();

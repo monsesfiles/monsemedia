@@ -49,13 +49,13 @@
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261230-about-heading" defer></script>
+<script src="site-language.js?v=20261230-portrait-toolbox" defer></script>
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 <link rel="stylesheet" href="portfolio-editorial.css?v=3">
 <script defer src="portfolio-editorial.js?v=5"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=2">
 <link rel="stylesheet" href="portfolio-meet.css?v=9">
-<script defer src="portfolio-meet.js?v=5"></script>
+<script defer src="portfolio-meet.js?v=6"></script>
 <script defer src="js/archive.js?v=20261230-opt-in-tour"></script>
 <style>
   .about-standalone.portfolio-opening .mm-meet-block {border-top:0}
@@ -85,6 +85,44 @@
     position:relative;display:grid;place-items:center;min-width:36px;min-height:27px;
     background:#f0eae2;border:1px solid #b28c87;border-radius:999px;
     font:700 .7rem/1 Raleway,sans-serif;letter-spacing:.13em
+  }
+  /* The existing animated case sits beside the portrait; programs open below it. */
+  .about-standalone .mm-portrait-toolbox {
+    position:absolute;z-index:3;left:clamp(32px,12vw,190px);bottom:calc(92px + 9%);
+    width:clamp(99px,17vw,220px);margin:0;
+  }
+  .mm-portrait-toolbox .mm-toolbox-trigger {width:100%;padding:0}
+  .mm-portrait-toolbox .mm-case {width:100%;height:clamp(62px,10vw,126px);transform:rotateY(-13deg)}
+  .mm-portrait-toolbox .mm-case-face img {width:32%;height:64%}
+  .mm-portrait-toolbox .mm-case-front i {width:clamp(8px,1.25vw,13px);height:clamp(12px,1.65vw,18px);top:-5px}
+  .mm-portrait-toolbox .mm-case-front i::after {display:none}
+  .mm-portrait-toolbox .mm-case-front b {border-width:2px;border-top:0}
+  .mm-portrait-toolbox .mm-case-handle {
+    position:absolute;z-index:4;left:35%;width:30%;height:27%;top:6%;
+    border:clamp(2px,.45vw,5px) solid #4d232a;border-bottom:0;border-radius:70% 70% 0 0;
+    box-shadow:inset 0 1px #c09374,0 -1px #be9273;
+    transform:rotate(-5deg);transform-origin:center bottom;transition:opacity .2s ease;
+  }
+  .mm-portrait-toolbox [aria-expanded=true] .mm-case-handle {opacity:0}
+  .mm-portrait-toolbox .mm-toolbox-label {
+    justify-content:center;gap:3px;min-height:44px;margin:0;padding:2px 5px;
+    border-color:#b28c87;background:#f4ebe3;color:#532d39;white-space:normal;
+    text-align:center;font-size:clamp(.64rem,1.45vw,.8rem)
+  }
+  .about-standalone .mm-portrait-tooltray {position:relative;z-index:5;padding-block:0 24px}
+  .about-standalone .mm-portrait-tooltray:not([hidden]) {overflow:visible}
+  .mm-portrait-tooltray .about-toolkit {position:relative;overflow:visible}
+  .mm-portrait-tooltray .mm-tooltray-close {
+    display:block;margin:.65rem auto;min-height:44px;padding:4px 15px;border:1px solid #b28c87;
+    border-radius:999px;background:#f4ebe3;color:#532d39;cursor:pointer;
+    font:700 .75rem/1.25 Raleway,sans-serif
+  }
+  @media(max-width:760px) {
+    .about-standalone .mm-portrait-toolbox {left:clamp(11px,4vw,26px);width:clamp(80px,24vw,125px);bottom:calc(78px + 7%)}
+    .mm-portrait-toolbox .mm-case {height:clamp(57px,16vw,80px)}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .mm-portrait-toolbox .mm-case-handle {transition:none}
   }
 </style>
 </head>
@@ -317,130 +355,24 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </span>
 
     </a>
+        <div class="mm-toolbox-scene mm-portrait-toolbox" hidden>
+          <button type="button" class="mm-toolbox-trigger" aria-expanded="false" aria-controls="meet-program-grid">
+            <span class="mm-case" aria-hidden="true">
+              <span class="mm-case-handle"></span><span class="mm-case-shadow"></span><span class="mm-case-base"></span>
+              <span class="mm-case-well"></span>
+              <span class="mm-case-lid">
+                <span class="mm-case-face mm-case-face--outer"><img src="images/monse-logo.jpg.gif" width="64" height="36" alt=""></span>
+                <span class="mm-case-face mm-case-face--inner"><img src="images/monse-logo.jpg.gif" width="64" height="36" alt=""></span>
+              </span>
+              <span class="mm-case-front"><i></i><i></i><b></b></span>
+              <span class="mm-case-launch"></span>
+            </span>
+            <span class="mm-toolbox-label"><span data-meet-open>Open toolkit</span><span data-meet-close hidden>Close toolbox</span> <span aria-hidden="true">↓</span></span>
+          </button>
+        </div>
           <a href="#read-my-story" class="mm-portrait-next"><span>My story</span><span aria-hidden="true">↓</span></a>
         </section>
-<div class="mm-chapter-thread mm-chapter-thread--into-story" aria-hidden="true">
-  <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
-    <path class="mm-thread-fill" d="M0 1C122 1 120 34 300 22S497 6 600 21V36H0Z"/>
-    <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
-  </svg>
-  <span>02</span>
-</div>
-<section class="mm-about-chapters mm-about-glass mm-meet-panel mm-story-editorial" id="read-my-story" aria-labelledby="mm-story-title">
-  <article class="mm-story-feature" id="about-story" aria-labelledby="mm-story-title">
-    <figure class="mm-story-photo">
-      <img src="images/Monse_montes6.jpg" alt="Monsé Montes looking through her camera" loading="lazy" decoding="async">
-      <figcaption>Monsé Montes / Behind the lens</figcaption>
-    </figure>
-    <div class="mm-story-intro">
-      <p class="mm-story-kicker">About Monsé</p>
-      <h2 id="mm-story-title"><span>Art isn’t just what you see.</span><br><em>It’s what you feel.</em></h2>
-      <p class="mm-story-lede">I’m Monsé, the photographer and designer behind Monse Media. I’m drawn to expressive portraits, cinematic light, and the small details that make an image feel personal.</p>
-      <span class="mm-story-signature-frame" id="animated-signature">
-        <svg class="mm-story-signature" viewBox="0 161 307 135" role="img" aria-labelledby="mm-signature-title">
-          <title id="mm-signature-title">Monsé’s signature</title>
-          <defs>
-            <mask id="mm-signature-ink" maskUnits="userSpaceOnUse" x="0" y="161" width="307" height="135">
-              <rect class="mm-signature-complete" x="0" y="161" width="307" height="135" fill="white"/>
-              <g class="mm-signature-strokes" fill="none" stroke="white" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-                <path pathLength="1" style="--ink-time:870ms;--ink-delay:0ms" d="M0 287 C56 270 117 254 156 239 C180 229 187 217 169 213 C149 205 100 210 69 221"/>
-                <path pathLength="1" style="--ink-time:365ms;--ink-delay:940ms" d="M188 190 C205 194 222 191 218 202 C213 209 183 206 180 200 C178 192 199 191 210 193"/>
-                <path pathLength="1" style="--ink-time:420ms;--ink-delay:1390ms" d="M183 223 Q186 227 191 222 Q195 228 200 223 Q204 227 208 222 Q212 229 217 222 Q221 224 231 223 C244 224 256 223 271 221"/>
-                <path pathLength="1" style="--ink-time:475ms;--ink-delay:1845ms" d="M233 223 C248 211 262 191 258 176 C255 163 244 166 243 178 C242 203 245 252 248 277"/>
-                <path pathLength="1" style="--ink-time:220ms;--ink-delay:2390ms" d="M221 242 C241 234 252 249 283 238"/>
-              </g>
-            </mask>
-          </defs>
-          <image href="images/signiature.png" width="307" height="461" mask="url(#mm-signature-ink)"/>
-        </svg>
-      </span>
-      <nav class="mm-story-links" aria-label="Explore more about Monsé">
-        <a href="#meet-toolkit">Creative toolkit</a>
-        <a href="#behind-the-scenes">Behind the scenes</a>
-      </nav>
-    </div>
-  </article>
-  <details class="mm-story-full">
-    <summary><span>More about me</span><span class="mm-story-expand" aria-hidden="true"></span></summary>
-    <div class="mm-story-full-content">
-      <div class="mm-story-extra-copy"><h3>California to Texas.</h3><p>I’m from California and now call Texas home. Both places shape how I see the world.</p></div>
-      <div class="mm-story-extra-copy"><h3>Through the lens.</h3><p>I started taking photos at church in 2012, when I was seven. Photography taught me to notice what’s easy to miss.</p></div>
-      <div class="mm-story-extra-copy"><h3>Born to create.</h3><p>I work across photography, film, graphic design, and web design. I’m drawn to the places where those disciplines meet.</p></div>
-      <details class="mm-story-personal-photos">
-        <summary>See four personal photos</summary>
-<div class="about-polaroid-collage">
-
-        <button class="monse-photo-stack"
-                id="monse-photo-stack"
-                type="button"
-                aria-label="Spread the four Polaroid photographs"
-                aria-pressed="false">
-
-
-            <!-- POLAROID 01 -->
-
-            <span class="monse-photo monse-photo-1">
-
-                <img src="images/poloroid1.png"
-                     alt="Behind the scenes photography"
-                     loading="lazy">
-
-            </span>
-
-
-            <!-- POLAROID 02 -->
-
-            <span class="monse-photo monse-photo-2">
-
-                <img src="images/poloroid2.png"
-                     alt="Camera and creative work"
-                     loading="lazy">
-
-            </span>
-
-
-            <!-- POLAROID 03 -->
-
-            <span class="monse-photo monse-photo-3">
-
-                <img src="images/poloroid3.png"
-                     alt="Black and white portrait"
-                     loading="lazy">
-
-            </span>
-
-
-            <!-- POLAROID 04 -->
-
-            <span class="monse-photo monse-photo-4">
-
-                <img src="images/poloroid4.png"
-                     alt="Personal lifestyle photograph"
-                     loading="lazy">
-
-            </span>
-
-        </button>
-
-        <p class="monse-stack-caption">
-
-            CLICK TO SPREAD THE PHOTOGRAPHS ↗
-
-        </p>
-
-    </div>
-      </details>
-    </div>
-  </details>
-</section>
-<div class="mm-chapter-thread mm-chapter-thread--out-of-story" aria-hidden="true">
-  <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
-    <path class="mm-thread-fill" d="M0 1C122 1 120 34 300 22S497 6 600 21V36H0Z"/>
-    <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
-  </svg>
-  <span>03</span>
-</div>
-<section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel" id="meet-toolkit" aria-labelledby="mm-toolkit-title"><div class="about-toolkit" id="creative-toolkit">
+<section class="mm-about-chapters mm-about-glass mm-meet-toolkit mm-meet-panel mm-portrait-tooltray" id="meet-toolkit" aria-labelledby="mm-toolkit-title"><div class="about-toolkit" id="creative-toolkit">
 
         <div class="toolkit-heading">
 
@@ -451,21 +383,7 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </div>
 
 
-        <div class="mm-toolbox-scene" hidden>
-          <button type="button" class="mm-toolbox-trigger" aria-expanded="false" aria-controls="meet-program-grid">
-            <span class="mm-case" aria-hidden="true">
-              <span class="mm-case-shadow"></span><span class="mm-case-base"></span>
-              <span class="mm-case-well"></span>
-              <span class="mm-case-lid">
-                <span class="mm-case-face mm-case-face--outer"><img src="images/monse-logo.jpg.gif" width="64" height="36" alt=""></span>
-                <span class="mm-case-face mm-case-face--inner"><img src="images/monse-logo.jpg.gif" width="64" height="36" alt=""></span>
-              </span>
-              <span class="mm-case-front"><i></i><i></i><b></b></span>
-              <span class="mm-case-launch"></span>
-            </span>
-            <span class="mm-toolbox-label"><span data-meet-open>View programs</span><span data-meet-close hidden>Close toolbox</span> <span aria-hidden="true">↗</span></span>
-          </button>
-        </div>
+        <button class="mm-tooltray-close" type="button" data-close-portrait-toolkit hidden>Close toolbox</button>
         <p class="mm-program-hint" hidden>Swipe to explore the programs.</p>
         <div class="toolkit-grid" id="meet-program-grid" aria-label="Programs I use">
 
@@ -602,11 +520,126 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </div>
 
     </div></section>
-<div class="mm-chapter-thread" aria-hidden="true">
+<div class="mm-chapter-thread mm-chapter-thread--into-story" aria-hidden="true">
   <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
+    <path class="mm-thread-fill" d="M0 1C122 1 120 34 300 22S497 6 600 21V36H0Z"/>
     <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
   </svg>
-  <span>04</span>
+  <span>02</span>
+</div>
+<section class="mm-about-chapters mm-about-glass mm-meet-panel mm-story-editorial" id="read-my-story" aria-labelledby="mm-story-title">
+  <article class="mm-story-feature" id="about-story" aria-labelledby="mm-story-title">
+    <figure class="mm-story-photo">
+      <img src="images/Monse_montes6.jpg" alt="Monsé Montes looking through her camera" loading="lazy" decoding="async">
+      <figcaption>Monsé Montes / Behind the lens</figcaption>
+    </figure>
+    <div class="mm-story-intro">
+      <p class="mm-story-kicker">About Monsé</p>
+      <h2 id="mm-story-title"><span>Art isn’t just what you see.</span><br><em>It’s what you feel.</em></h2>
+      <p class="mm-story-lede">I’m Monsé, the photographer and designer behind Monse Media. I’m drawn to expressive portraits, cinematic light, and the small details that make an image feel personal.</p>
+      <span class="mm-story-signature-frame" id="animated-signature">
+        <svg class="mm-story-signature" viewBox="0 161 307 135" role="img" aria-labelledby="mm-signature-title">
+          <title id="mm-signature-title">Monsé’s signature</title>
+          <defs>
+            <mask id="mm-signature-ink" maskUnits="userSpaceOnUse" x="0" y="161" width="307" height="135">
+              <rect class="mm-signature-complete" x="0" y="161" width="307" height="135" fill="white"/>
+              <g class="mm-signature-strokes" fill="none" stroke="white" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+                <path pathLength="1" style="--ink-time:870ms;--ink-delay:0ms" d="M0 287 C56 270 117 254 156 239 C180 229 187 217 169 213 C149 205 100 210 69 221"/>
+                <path pathLength="1" style="--ink-time:365ms;--ink-delay:940ms" d="M188 190 C205 194 222 191 218 202 C213 209 183 206 180 200 C178 192 199 191 210 193"/>
+                <path pathLength="1" style="--ink-time:420ms;--ink-delay:1390ms" d="M183 223 Q186 227 191 222 Q195 228 200 223 Q204 227 208 222 Q212 229 217 222 Q221 224 231 223 C244 224 256 223 271 221"/>
+                <path pathLength="1" style="--ink-time:475ms;--ink-delay:1845ms" d="M233 223 C248 211 262 191 258 176 C255 163 244 166 243 178 C242 203 245 252 248 277"/>
+                <path pathLength="1" style="--ink-time:220ms;--ink-delay:2390ms" d="M221 242 C241 234 252 249 283 238"/>
+              </g>
+            </mask>
+          </defs>
+          <image href="images/signiature.png" width="307" height="461" mask="url(#mm-signature-ink)"/>
+        </svg>
+      </span>
+      <nav class="mm-story-links" aria-label="Explore more about Monsé">
+        <a href="#meet-toolkit">Creative toolkit</a>
+        <a href="#behind-the-scenes">Behind the scenes</a>
+      </nav>
+    </div>
+  </article>
+  <details class="mm-story-full">
+    <summary><span>More about me</span><span class="mm-story-expand" aria-hidden="true"></span></summary>
+    <div class="mm-story-full-content">
+      <div class="mm-story-extra-copy"><h3>California to Texas.</h3><p>I’m from California and now call Texas home. Both places shape how I see the world.</p></div>
+      <div class="mm-story-extra-copy"><h3>Through the lens.</h3><p>I started taking photos at church in 2012, when I was seven. Photography taught me to notice what’s easy to miss.</p></div>
+      <div class="mm-story-extra-copy"><h3>Born to create.</h3><p>I work across photography, film, graphic design, and web design. I’m drawn to the places where those disciplines meet.</p></div>
+      <details class="mm-story-personal-photos">
+        <summary>See four personal photos</summary>
+<div class="about-polaroid-collage">
+
+        <button class="monse-photo-stack"
+                id="monse-photo-stack"
+                type="button"
+                aria-label="Spread the four Polaroid photographs"
+                aria-pressed="false">
+
+
+            <!-- POLAROID 01 -->
+
+            <span class="monse-photo monse-photo-1">
+
+                <img src="images/poloroid1.png"
+                     alt="Behind the scenes photography"
+                     loading="lazy">
+
+            </span>
+
+
+            <!-- POLAROID 02 -->
+
+            <span class="monse-photo monse-photo-2">
+
+                <img src="images/poloroid2.png"
+                     alt="Camera and creative work"
+                     loading="lazy">
+
+            </span>
+
+
+            <!-- POLAROID 03 -->
+
+            <span class="monse-photo monse-photo-3">
+
+                <img src="images/poloroid3.png"
+                     alt="Black and white portrait"
+                     loading="lazy">
+
+            </span>
+
+
+            <!-- POLAROID 04 -->
+
+            <span class="monse-photo monse-photo-4">
+
+                <img src="images/poloroid4.png"
+                     alt="Personal lifestyle photograph"
+                     loading="lazy">
+
+            </span>
+
+        </button>
+
+        <p class="monse-stack-caption">
+
+            CLICK TO SPREAD THE PHOTOGRAPHS ↗
+
+        </p>
+
+    </div>
+      </details>
+    </div>
+  </details>
+</section>
+<div class="mm-chapter-thread mm-chapter-thread--out-of-story" aria-hidden="true">
+  <svg viewBox="0 0 600 36" preserveAspectRatio="none" focusable="false">
+    <path class="mm-thread-fill" d="M0 1C122 1 120 34 300 22S497 6 600 21V36H0Z"/>
+    <path class="mm-thread-line" d="M0 1C122 1 120 34 300 22S497 6 600 21" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <span>03</span>
 </div>
 <section class="mm-about-chapters mm-about-glass mm-meet-panel" id="behind-the-scenes" aria-labelledby="mm-about-archive-title">
   <div class="mm-scenes-body"><section id="mm-files"
