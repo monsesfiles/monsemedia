@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Private gallery delivery · Monse Media Studio</title>
+<link rel="stylesheet" href="studio-delivery-b2.css?v=1">
+<script src="studio-delivery-b2.js?v=1" defer></script>
+</head>
+<body>
+<main>
+<a href="admin.html">Back to Studio</a>
+<p class="eyebrow">Monse Media Studio</p>
+<h1>Private gallery delivery</h1>
+<p>Choose a verified client project, add the gallery photos, then publish a private 72-hour download link. Nothing is sent automatically.</p>
+<p id="notice" role="status" aria-live="polite">Checking Studio access…</p>
+<p id="signIn" hidden><a href="admin.html">Sign in to Studio to continue</a></p>
+<section id="workspace" hidden>
+ <section class="card" aria-labelledby="newTitle">
+  <h2 id="newTitle">New gallery</h2>
+  <form id="newGallery">
+   <label>Verified client project<select id="projectChoice" required></select></label>
+   <label>Gallery title<input id="galleryTitle" maxlength="160" required></label>
+   <label>Session date (optional)<input id="sessionDate" type="date"></label>
+   <button id="createDraft" type="submit">Create draft</button>
+  </form>
+ </section>
+ <section class="card" aria-labelledby="existingTitle">
+  <h2 id="existingTitle">Manage a gallery</h2>
+  <label>Gallery<select id="galleryChoice"></select></label>
+  <p id="galleryMeta"></p>
+  <p id="paymentMeta"></p>
+  <div id="draftTools" hidden>
+   <label>Add photos<input type="file" id="photoFiles" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp"></label>
+   <button id="upload" type="button">Upload selected photos</button>
+   <p>To resume an interrupted upload, select the exact same original again. Published galleries are read-only.</p>
+   <button id="publish" type="button">Publish and create link</button>
+  </div>
+  <div id="publishedTools" hidden><button id="rotate" type="button">Replace private link</button><button id="revoke" type="button">End gallery access</button></div>
+  <div id="linkBox" hidden>
+   <label>Private download link<input id="shareUrl" type="url" readonly></label><button id="copyLink" type="button">Copy private link</button>
+   <p id="deadline"></p><p>Share only with the verified client. Leaving this page clears the displayed link. Replacing the link doesn't extend the deadline.</p>
+  </div>
+  <ul id="uploadList" aria-label="Registered gallery files"></ul>
+ </section>
+</section>
+</main>
+</body>
+</html>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
+import {runInNewContext} from 'node:vm';
 
 const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const data=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
@@ -74,4 +75,61 @@ test('not enabled by default, refuses wrong owner/partial uploads, expired invit
  s.sql("UPDATE mm_b2_galleries SET expires_at=? WHERE id=?",Date.now()-1,g.id);
  assert.equal((await s.post({action:'view',token})).status,410);
  s.env.DELIVERY_B2_D1='false';assert.equal((await s.post({action:'view',token})).status,503);
+});
+
+test('Studio owner page picks a tracked client, uploads exact image bytes and publishes without any Supabase call',async()=>{
+ const s=setup(),html=source('studio-delivery-b2.html');
+ class Element{
+  constructor(id=''){this.id=id;this.value='';this.textContent='';this.disabled=false;this.hidden=/signIn|workspace|draftTools|publishedTools|linkBox/.test(id);this.files=[];this.children=[];}
+  append(child){this.children.push(child);}
+  replaceChildren(...children){this.children=children;}
+  toggleAttribute(){}
+  closest(){return null;}
+  focus(){}
+  reset(){}
+ }
+ const elements=new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>[m[1],new Element(m[1])]));
+ assert.match(html,/studio-delivery-b2\.js\?v=1/);
+ let copied;
+ const calls=[],document={getElementById:id=>elements.get(id),createElement:()=>new Element()};
+ runInNewContext(source('studio-delivery-b2.js'),{
+  document,location:{origin},navigator:{clipboard:{writeText:async v=>{copied=v;} }},
+  window:{addEventListener(){}},confirm:()=>true,URL,URLSearchParams,Intl,Date,
+  fetch:async(url,options)=>{
+   const u=new URL(url,origin);
+   assert.equal(u.origin,origin);assert.equal(u.pathname,'/api/delivery-records');
+   calls.push([options.method,options.body]);
+   return s.doReq(u.href,{...options,headers:{...options.headers,Origin:origin,...s.owner}});
+  }
+ });
+ const get=id=>elements.get(id),event={preventDefault(){}};
+ for(let i=0;i<50&&(get('workspace').hidden||get('galleryChoice').disabled);i++)await new Promise(resolve=>setTimeout(resolve,2));
+ assert.equal(get('workspace').hidden,false);
+ assert.equal(get('projectChoice').children[1].value,s.project);
+ get('projectChoice').value=s.project;get('projectChoice').onchange();
+ get('galleryTitle').value='Synthetic from owner UI';
+ await get('newGallery').onsubmit(event);
+ assert.match(get('notice').textContent,/Created MM-0002/);
+ const image=new Blob([Uint8Array.of(1,2,3,4)],{type:'image/jpeg'});Object.defineProperty(image,'name',{value:'test.jpg'});
+ get('photoFiles').files=[image];get('photoFiles').onchange();
+ await get('upload').onclick(event);assert.equal(get('notice').textContent,'Photo uploaded.');
+ await get('publish').onclick(event);assert.equal(get('linkBox').hidden,false);assert.match(get('shareUrl').value,/\?delivery=b2#token=/);
+ await get('copyLink').onclick(event);assert.equal(copied,get('shareUrl').value);
+ const guest=u=>new URLSearchParams(new URL(u).hash.slice(1)).get('token');
+ const first=guest(copied),firstView=await s.post({action:'view',token:first});assert.equal(firstView.status,200);const deadline=(await firstView.json()).gallery.delivery_expires_at;
+ await get('rotate').onclick(event);assert.notEqual(get('shareUrl').value,copied);
+ const token=guest(get('shareUrl').value);assert.equal((await s.post({action:'view',token:first})).status,404);
+ const view=await s.post({action:'view',token});const r=await view.json();assert.equal(r.gallery.delivery_expires_at,deadline);
+ const file=await s.post({action:'download',token,file:r.files[0].id});
+ const bytes=await s.doReq((await file.json()).url);assert.deepEqual(new Uint8Array(await bytes.arrayBuffer()),Uint8Array.of(1,2,3,4));
+ await get('revoke').onclick(event);assert.equal(get('linkBox').hidden,true);assert.equal((await s.post({action:'view',token})).status,404);
+ assert.equal(calls.filter(([method])=>method==='PUT').length,1);
+});
+test('paused writes distinguish verified Studio read-only and cannot reveal link secrets',async()=>{
+ const s=setup();const g=await s.create();await s.stage(g.id,Buffer.from('one'));assert.equal((await s.publish(g.id)).status,200);
+ s.env.DELIVERY_B2_D1_WRITES='false';
+ assert.equal((await s.post({action:'owner-list'})).status,401);
+ const all=await (await s.post({action:'owner-list'},s.owner)).json();assert.equal(all.writable,false);
+ assert.equal(all.galleries[0].id,g.id);assert.equal(Object.hasOwn(all.galleries[0],'guest_hash'),false);
+ assert.equal((await s.post({action:'owner-rotate-link',gallery:g.id},s.owner)).status,503);
 });

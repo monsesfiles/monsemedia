@@ -109,8 +109,26 @@ async function client(e,r,d){
  if(f.parts===1)return reply({url:await signed(e,r,g,who,f,1)});
  return reply({urls:await Promise.all(Array.from({length:f.parts},(_,i)=>signed(e,r,g,who,f,i+1)))});
 }
+const shareUrl=(r,token)=>new URL('/private-gallery.html?delivery=b2#token='+token,r.url).href;
 async function owner(e,r,b,d){
  if(!await ownerSession(e,r))fail(401,'Sign in to Studio.');
+ if(d.action==='owner-list'){
+  const projects=await all(e,`SELECT p.id,p.owner_id AS account_id,
+    json_extract(p.record_json,'$.service') AS service,
+    json_extract(p.record_json,'$.event_date') AS event_date,
+    a.first_name,a.last_name,a.email
+    FROM mm_records p JOIN mm_records w ON w.kind='project_production' AND w.id=p.id
+    JOIN mm_accounts a ON a.id=p.owner_id AND a.disabled=0 AND a.verified_at IS NOT NULL
+    WHERE p.kind='projects' AND lower(trim(json_extract(p.record_json,'$.email')))=a.email COLLATE NOCASE
+    ORDER BY p.rowid DESC LIMIT 250`);
+  const galleries=await all(e,'SELECT id,sequence,account_id,project_id,title,session_date,state,expires_at FROM mm_b2_galleries ORDER BY sequence DESC LIMIT 250');
+  return reply({projects,galleries,writable:writable(e),ledgerAuthoritative:e.DELIVERY_B2_D1_LEDGER_AUTHORITATIVE==='true'});
+ }
+ if(d.action==='owner-files'){
+  const g=await gallery(e,required(idOK(d.gallery)&&d.gallery));if(!g)fail(404,'Gallery unavailable.');
+  const rows=await files(e,g.id);
+  return reply({files:rows.map(({id,filename,mime,bytes,parts})=>({id,filename,mime,bytes,parts})),partBytes:MAX_PART,releaseReady:await release(e,g)});
+ }
  if(!writable(e))fail(503,'Private gallery writes are paused.');
  if(d.action==='owner-create'){
   const title=required(clean(d.title,160)),account=required(idOK(d.account)&&d.account),id=required(idOK(d.project)&&d.project);
@@ -120,6 +138,14 @@ async function owner(e,r,b,d){
   return reply({id:next.id,number:'MM-'+String(next.sequence).padStart(4,'0')},201);
  }
  const g=await gallery(e,required(idOK(d.gallery)&&d.gallery));if(!g)fail(404,'Gallery unavailable.');
+ if(d.action==='owner-rotate-link'){
+  if(g.state!=='published'||g.expires_at<=Date.now())fail(409,'The gallery no longer has an active download window.');
+  if(!await release(e,g))fail(403,'Full confirmed payment is required.');
+  const token=nonce();
+  const result=await run(e,"UPDATE mm_b2_galleries SET guest_hash=? WHERE id=? AND state='published' AND guest_hash=? AND expires_at>?",await hash(token),g.id,g.guest_hash,Date.now());
+  if(result.meta.changes!==1)fail(409,'Gallery changed. Refresh and try again.');
+  return reply({url:shareUrl(r,token),gallery:safeGallery(g)});
+ }
  if(d.action==='owner-revoke'){
   const out=await run(e,"UPDATE mm_b2_galleries SET state='revoked',guest_hash=NULL,expires_at=NULL WHERE id=? AND state='published'",g.id);
   if(out.meta.changes!==1)fail(409,'Gallery is not published.');
@@ -129,8 +155,8 @@ async function owner(e,r,b,d){
  if(d.action==='owner-add-file'){
   const filename=required(clean(d.filename,160)),bytes=required(Number.isSafeInteger(d.bytes)&&d.bytes>0&&d.bytes<=8000000000&&d.bytes),id=crypto.randomUUID();
   const mime=raster(d.mime)?d.mime:'application/octet-stream',parts=Math.ceil(bytes/MAX_PART);
-  const out=await run(e,"INSERT INTO mm_b2_files(id,gallery_id,filename,mime,bytes,parts) SELECT ?,id,?,?,?,? FROM mm_b2_galleries WHERE id=? AND state='draft' AND (SELECT count(*) FROM mm_b2_files WHERE gallery_id=?)<250",id,filename,mime,bytes,parts,g.id,g.id);
-  if(out.meta.changes!==1)fail(409,'Gallery is no longer editable or has reached 250 files.');
+  const out=await run(e,"INSERT INTO mm_b2_files(id,gallery_id,filename,mime,bytes,parts) SELECT ?,id,?,?,?,? FROM mm_b2_galleries WHERE id=? AND state='draft' AND (SELECT count(*) FROM mm_b2_files WHERE gallery_id=?)<250 ON CONFLICT(gallery_id,filename) DO NOTHING",id,filename,mime,bytes,parts,g.id,g.id);
+  if(out.meta.changes!==1)fail(409,'The draft changed, already contains this photo name, or exceeds 250 files.');
   return reply({id,parts,partBytes:MAX_PART},201);
  }
  if(d.action!=='owner-publish')fail(400,'Unknown Studio gallery action.');
@@ -150,7 +176,7 @@ async function owner(e,r,b,d){
   for(const f of rows)for(let p=1;p<=f.parts;p++)if(available.get(key(f,p))!==partBytes(f,p))fail(409,'One or more original files are not fully uploaded.');
   const token=nonce(),expires=Date.now()+3*DAY;
   const out=await run(e,"UPDATE mm_b2_galleries SET state='published',guest_hash=?,expires_at=? WHERE id=? AND state='checking'",await hash(token),expires,g.id);if(out.meta.changes!==1)fail(409,'Gallery state changed.');
-  return reply({gallery:{...safeGallery({...g,expires_at:expires})},url:new URL('/private-gallery.html?delivery=b2#token='+token,r.url).href});
+  return reply({gallery:{...safeGallery({...g,expires_at:expires})},url:shareUrl(r,token)});
  }catch(error){await run(e,"UPDATE mm_b2_galleries SET state='draft' WHERE id=? AND state='checking'",g.id);throw error;}
 }
 export async function deliver({request:r,env:e},makeBucket=createB2){

@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS mm_b2_files (
  mime TEXT NOT NULL,
  bytes INTEGER NOT NULL CHECK(bytes BETWEEN 1 AND 8000000000),
  parts INTEGER NOT NULL CHECK(parts BETWEEN 1 AND 1024),
- favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1))
+ favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),
+ UNIQUE(gallery_id, filename)
 );
 CREATE INDEX IF NOT EXISTS mm_b2_file_gallery ON mm_b2_files(gallery_id);
