@@ -81,3 +81,38 @@ test('owner diagnostic rejects lookalike storage pods before sending upload auth
  const fetcher=async(url,opt)=>{const u=new URL(url);if(u.pathname.endsWith('/b2_get_upload_url'))return new Response(JSON.stringify({authorizationToken:'internal-upload',uploadUrl:'https://pod-000-1007-13.backblaze.com.evil.example/b2api/v4/b2_upload_file/sample123/c001'}));if(u.hostname.endsWith('.evil.example'))leaked=true;return f.fetcher(url,opt);};
  const r=await testB2Connection(f.env,fetcher);assert.equal(r.connected,true);assert.equal(r.uploaded,false);assert.equal(r.deleted,true);assert.equal(r.failedStage,'upload');assert.equal(leaked,false);assert.equal(f.data.uploads,0);
 });
+
+test('native purge refuses extra or mismatched versions; exact tracked version releases quota only if verified absent',async()=>{
+ const f=fixture();await f.store.put(key,buffer,{});
+ const matching={...f.data.files[0]};
+ f.data.files.push({...matching,fileId:'unrecognized-duplicate'});
+ await assert.rejects(()=>f.store.purgeNativePart(key,()=>true),/Too many object versions/);
+ assert.equal(f.data.deleted,0);assert.equal((await f.store.budget()).used,3);
+ f.data.files=[{...matching,contentSha1:'different'}];
+ await assert.rejects(()=>f.store.purgeNativePart(key,()=>true),/Unexpected Backblaze version/);
+ assert.equal(f.data.deleted,0);assert.equal((await f.store.budget()).used,3);
+ f.data.files=[matching];
+ await assert.rejects(()=>f.store.purgeNativePart(key,()=>false),/lease expired/);
+ assert.equal(f.data.deleted,0);
+ await f.store.purgeNativePart(key,()=>true);
+ await f.store.purgeNativePart(key,()=>true);
+ assert.equal(f.data.deleted,1);assert.equal((await f.store.budget()).used,0);
+});
+test('native purge cannot adopt an exact-name untracked object or delete a preview',async()=>{
+ const f=fixture();await f.store.budget();f.data.files.push({fileName:key,fileId:'untracked',action:'upload',contentLength:3});
+ await assert.rejects(()=>f.store.purgeNativePart(key,()=>true),/Untracked/);
+ await assert.rejects(()=>f.store.purgeNativePart(key+'.preview.jpg',()=>true),/Invalid native object key/);
+ assert.equal(f.data.deleted,0);
+});
+test('native purge reconciles ambiguous delete without releasing unverified quota',async()=>{
+ const f=fixture();const proxy=async(url,opt)=>{
+  const res=await f.fetcher(url,opt);
+  if(new URL(url).pathname.endsWith('/b2_delete_file_version'))throw Error('lost deletion response');
+  return res;
+ };
+ const store=createB2(f.env,proxy);await store.put(key,buffer,{});
+ await assert.rejects(()=>store.purgeNativePart(key,()=>true));
+ assert.equal(f.data.deleted,1);assert.equal((await store.budget()).used,3);
+ await store.purgeNativePart(key,()=>true);
+ assert.equal(f.data.deleted,1);assert.equal((await store.budget()).used,0);
+});

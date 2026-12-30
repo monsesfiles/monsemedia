@@ -1,3 +1,4 @@
+import {paymentCutoverVerified} from '../../cloudflare/payment-cutover.js';
 import {ownerSession} from '../../cloudflare/studio-auth.js';
 import {clientSession} from '../../cloudflare/client-records.js';
 import {createB2,b2Configured,MAX_PART} from '../../cloudflare/b2-storage.js';
@@ -161,6 +162,9 @@ async function owner(e,r,b,d){
  }
  if(d.action!=='owner-publish')fail(400,'Unknown Studio gallery action.');
  if(d.confirm!==true)fail(400,'Confirm manual publication.');
+ const recent=Date.now();
+ if(!await one(e,"SELECT name FROM sqlite_master WHERE type='trigger' AND name='mm_b2_queue_retention_on_publish'")||
+  !await one(e,"SELECT id FROM mm_b2_retention_worker_status WHERE id=1 AND checked_at BETWEEN ? AND ?",recent-20*60000,recent))fail(503,'Automatic gallery media retention is not set up or has stopped checking in.');
  if(!await release(e,g))fail(403,'Full confirmed payment is required.');
  const locked=await run(e,"UPDATE mm_b2_galleries SET state='checking' WHERE id=? AND state='draft'",g.id);if(locked.meta.changes!==1)fail(409,'Gallery is no longer editable.');
  try{
@@ -185,6 +189,7 @@ export async function deliver({request:r,env:e},makeBucket=createB2){
   if(u.origin!==ORIGIN||(origin&&origin!==ORIGIN)||r.headers.get('Sec-Fetch-Site')==='cross-site')fail(403,'Invalid origin.');
   if(!ready(e))fail(503,'Cloudflare gallery delivery is off.');
   const verified=await one(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");if(!verified)fail(503,'Client records are being verified.');
+  if(!await paymentCutoverVerified(e.CLIENT_RECORDS_DB))fail(503,'Gallery delivery is paused until payments are verified.');
   const b=makeBucket(e);
   if(r.method==='GET'&&u.searchParams.has('ticket'))return await media(e,r,b,u.searchParams.get('ticket'));
   if(origin!==ORIGIN)fail(403,'Invalid request origin.');

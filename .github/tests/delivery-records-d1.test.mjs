@@ -9,6 +9,7 @@ const data=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const stub=source('functions/api/delivery-records.js')
  .replace('../../cloudflare/studio-auth.js',data("export const ownerSession=async(e,r)=>r.headers.get('x-test-owner')==='1'?{}:null"))
  .replace('../../cloudflare/client-records.js',data("export const clientSession=async(e,r)=>r.headers.has('x-test-account')?{id:r.headers.get('x-test-account')}:null"))
+ .replace('../../cloudflare/payment-cutover.js',data(source('cloudflare/payment-cutover.js')))
  .replace('../../cloudflare/b2-storage.js',data("export const MAX_PART=8;export const b2Configured=()=>true;export const createB2=()=>{throw Error('not live');}"));
 const {deliver}=await import(data(stub));
 test('private gallery handles native links and only trusts same-origin signed media',()=>{
@@ -21,8 +22,11 @@ test('private gallery handles native links and only trusts same-origin signed me
 const id=n=>'dddddddd-0000-0000-0000-'+String(n).padStart(12,'0');
 const origin='https://monsemedia.pages.dev',api=origin+'/api/delivery-records';
 function setup(){
- const sq=new DatabaseSync(':memory:');sq.exec(source('cloudflare/d1/005-client-records.sql'));sq.exec(source('cloudflare/d1/006-b2-delivery.sql'));
+ const sq=new DatabaseSync(':memory:');
+ for(const schema of ['005-client-records','006-b2-delivery','007-payment-cutover','007-b2-retention'])sq.exec(source('cloudflare/d1/'+schema+'.sql'));
+ sq.prepare('INSERT INTO mm_b2_retention_worker_status VALUES(1,?)').run(Date.now());
  const sql=(s,...args)=>sq.prepare(s).run(...args);
+ sql('INSERT INTO mm_payment_cutover VALUES(1,?,?,?)','2026-01-01T00:00:00Z','2026-01-02T00:00:00Z','a'.repeat(64));
  const record=(kind,k,owner,value)=>sql('INSERT INTO mm_records VALUES (?,?,?,?)',kind,k,owner,JSON.stringify(value));
  const db={prepare(s){return{bind(...a){return{first:()=>sq.prepare(s).get(...a)||null,all:()=>({results:sq.prepare(s).all(...a)}),run:()=>({meta:{changes:Number(sql(s,...a).changes)}})};}};}};
  const env={CLIENT_RECORDS_DB:db,DELIVERY_B2_D1:'true',DELIVERY_B2_D1_WRITES:'true',DELIVERY_B2_D1_LEDGER_AUTHORITATIVE:'true',DELIVERY_SIGNING_SECRET:'synthetic signing secret for local test only'};
@@ -132,4 +136,25 @@ test('paused writes distinguish verified Studio read-only and cannot reveal link
  const all=await (await s.post({action:'owner-list'},s.owner)).json();assert.equal(all.writable,false);
  assert.equal(all.galleries[0].id,g.id);assert.equal(Object.hasOwn(all.galleries[0],'guest_hash'),false);
  assert.equal((await s.post({action:'owner-rotate-link',gallery:g.id},s.owner)).status,503);
+});
+
+test('no verified payment cutover pauses even previously issued media tickets',async()=>{
+ const s=setup(),g=await s.create(),f=await s.stage(g.id,Buffer.from('proof'));
+ assert.equal((await s.publish(g.id)).status,200);
+ const tickets=await (await s.post({action:'download',gallery:g.id,file:f},{'x-test-account':s.key})).json();
+ assert.match(tickets.url,/ticket=/);
+ s.sql('DELETE FROM mm_payment_cutover');
+ assert.equal((await s.post({action:'owner-create'},s.owner)).status,503);
+ assert.equal((await s.post({action:'view',gallery:g.id},{'x-test-account':s.key})).status,503);
+ const reads=s.reads();
+ assert.equal((await s.doReq(tickets.url,{headers:{'x-test-account':s.key}})).status,503);
+ assert.equal(s.reads(),reads);
+});
+
+test('owner cannot publish without a recent scheduled retention heartbeat',async()=>{
+ const s=setup(),g=await s.create();await s.stage(g.id,Buffer.from('sample'));
+ s.sql('UPDATE mm_b2_retention_worker_status SET checked_at=?',Date.now()-21*60000);
+ const p=await s.publish(g.id);assert.equal(p.status,503);assert.match((await p.json()).error,/retention/);
+ s.sql('UPDATE mm_b2_retention_worker_status SET checked_at=?',Date.now());
+ assert.equal((await s.publish(g.id)).status,200);
 });

@@ -73,14 +73,16 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
   row=await first('SELECT bucket_id,bucket_name,reserved_bytes FROM monse_b2_scope WHERE id=1');
   if(!row||row.bucket_id!==bucketId||row.bucket_name!==e.B2_BUCKET_NAME)fail(503,'Backblaze quota setup failed.');return row;
  }
- async function versions(key){
+ async function versions(key,{native=false}={}){
   if(!safeKey(key))fail(400,'Invalid private object key.');
   await auth();
-  let startFileName=key,startFileId,rows=[];
+  let startFileName=key,startFileId,rows=[],pages=0;
   do{
+   if(native&&++pages>3)fail(409,'Unexpected Backblaze versions; manual review required.');
    const r=await api('b2_list_file_versions',{bucketId,prefix:key,startFileName,...(startFileId?{startFileId}:{}),maxFileCount:1000});
+   if(native&&(!Array.isArray(r.files)||r.files.some(x=>!x||typeof x.fileName!=='string')||(r.nextFileName!=null&&(typeof r.nextFileName!=='string'||typeof r.nextFileId!=='string'))))fail(502,'Backblaze version listing could not be verified.');
    rows.push(...(r.files||[]).filter(x=>x.fileName===key));
-   if(rows.length>1000)fail(409,'Too many object versions; manual review required.');
+   if(rows.length>(native?1:1000))fail(409,'Too many object versions; manual review required.');
    startFileName=r.nextFileName;startFileId=r.nextFileId;
    if(startFileName&&!startFileName.startsWith(key))break;
   }while(startFileName);
@@ -168,10 +170,42 @@ export function createB2(e,fetcher=fetch,{diagnostic=false}={}){
    await run("DELETE FROM monse_b2_objects WHERE object_key=? AND state='deleting'",key);
   }
  }
+ // Native retention is stricter than manual removal. It deletes only a single
+ // matching and tracked immutable upload, never an unexpected extra version.
+ async function purgeNativePart(key,lease){
+  if(typeof lease!=='function'||!safeKey(key)||key.endsWith('.preview.jpg'))fail(400,'Invalid native object key.');
+  const leased=()=>{if(!lease())fail(503,'Native cleanup lease expired.');};
+  leased();
+  await ensureScope();
+  let row=await getRecord(key),observed=await versions(key,{native:true});
+  if(!row){
+   if(observed.length)fail(409,'Untracked Backblaze object; manual review required.');
+   return;
+  }
+  const matching=v=>v?.action==='upload'&&v.contentLength===row.bytes&&v.contentSha1===row.sha1&&v.fileInfo?.monse_sha256===row.sha256;
+  if(row.state==='reserved'){
+   if(observed.length!==1||!matching(observed[0])||!observed[0].fileId)fail(409,'Unresolved upload reservation; manual review required.');
+   leased();
+   await run("UPDATE monse_b2_objects SET state='stored',version_id=?,updated_at=? WHERE object_key=? AND state='reserved'",observed[0].fileId,new Date().toISOString(),key);
+   row=await getRecord(key);
+   if(!row)fail(503,'Object ledger changed. Try again.');
+  }
+  if(!['stored','deleting'].includes(row.state)||!row.version_id||observed.length&&(!matching(observed[0])||observed[0].fileId!==row.version_id))fail(409,'Unexpected Backblaze version; manual review required.');
+  leased();
+  await run("UPDATE monse_b2_objects SET state='deleting',updated_at=? WHERE object_key=? AND state IN ('stored','deleting') AND version_id=?",new Date().toISOString(),key,row.version_id);
+  if(observed.length){
+   leased();
+   await api('b2_delete_file_version',{fileName:key,fileId:row.version_id});
+   observed=await versions(key,{native:true});
+  }
+  if(observed.length)fail(502,'Object deletion could not be verified; quota is retained.');
+  leased();
+  await run("DELETE FROM monse_b2_objects WHERE object_key=? AND state='deleting' AND version_id=?",key,row.version_id);
+ }
  async function budget(){
   const row=await ensureScope(),reserved=Number(row.reserved_bytes);return{used:reserved,limit:CAP,remaining:Math.max(0,CAP-reserved)};
  }
- return{put,get,list,delete:remove,budget,verifyBucket};
+ return{put,get,list,delete:remove,purgeNativePart,budget,verifyBucket};
 }
 
 // An owner-triggered synthetic test; never touches customer objects or enables routing.
