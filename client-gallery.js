@@ -238,7 +238,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /* CLEAR SELECTED GALLERY */
 
+    let mirrorHall = null;
+    let cameraTransfer = null;
+    let accountCamera = null;
+
     function clearGallery() {
+        mirrorHall?.destroy();
+        mirrorHall = null;
+        cameraTransfer?.abort();
+        accountCamera?.clear();
         printDraft?.destroy();
         printDraft = null;
         zipController?.abort();
@@ -625,6 +633,77 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+
+    const photoTypes = new Map(Object.entries({
+        jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
+        gif:"image/gif",avif:"image/avif",heic:"image/heic",heif:"image/heif",bmp:"image/bmp"
+    }));
+    function cameraType(file) {
+        const fallback = photoTypes.get(String(file?.filename || "").split(".").pop().toLowerCase());
+        const type = String(file?.mime || file?.mime_type || "").toLowerCase();
+        return [...photoTypes.values()].includes(type) ? type : fallback;
+    }
+    function cameraUI() {
+        if (accountCamera) return accountCamera;
+        const dialog = document.createElement("dialog");
+        dialog.className = "mm-account-camera";
+        dialog.setAttribute("aria-labelledby","mm-account-camera-heading");
+        const add=(tag,copy)=>{const x=document.createElement(tag);x.textContent=copy||"";dialog.append(x);return x;};
+        add("h2","Save to Camera Roll").id="mm-account-camera-heading";
+        const close=add("button","Close");
+        close.type="button";close.onclick=()=>dialog.close();
+        const image=add("img");
+        image.alt="Photo ready to save";
+        const info=add("p");
+        info.setAttribute("role","status");
+        const share=add("button","Open share menu");share.type="button";
+        const original=add("a","Download original");original.className="secondary";
+        document.body.append(dialog);
+        let objectURL=null,saveFile=null;
+        function reset(){
+            if(objectURL)URL.revokeObjectURL(objectURL);
+            objectURL=null;saveFile=null;image.removeAttribute("src");original.removeAttribute("href");
+        }
+        share.onclick=async()=>{
+            if(!saveFile)return;
+            try { await navigator.share({files:[saveFile]}); }
+            catch(error) {
+                if(error.name!=="AbortError")info.textContent="Touch and hold the photo to save it, or download the original.";
+            }
+        };
+        dialog.addEventListener("close",reset);
+        return accountCamera={
+            clear(){if(dialog.open)dialog.close();reset();},
+            present(file){
+                reset();saveFile=file;objectURL=URL.createObjectURL(file);
+                image.src=objectURL;original.href=objectURL;original.download=file.name;
+                let canShare=false;
+                try {canShare=Boolean(navigator.share&&navigator.canShare?.({files:[file]}));}catch{}
+                share.hidden=!canShare;
+                info.textContent=canShare?"Tap Open share menu, then choose Save Image.":"Touch and hold the photo to save it, or download the original.";
+                if(!dialog.open)dialog.showModal();
+            }
+        };
+    }
+    async function saveToCamera(file) {
+        const row=selected, started=generation, type=cameraType(file);
+        if(!active||!ready(row)||!type||!files.includes(file))return;
+        if(cameraTransfer)throw new Error("A photo is already being prepared.");
+        if(Number(file.bytes)>ZIP_LIMIT)throw new Error("This photo is too large to prepare here. Use Download original.");
+        const controller=new AbortController();
+        cameraTransfer=controller;
+        const stillCurrent=()=>{
+            if(controller.signal.aborted||!active||generation!==started||selected!==row)throw new Error("Gallery access changed.");
+        };
+        try{
+            const signed=await api(projectPath(row.id,"/download-link"),"POST",{fileId:file.id});
+            stillCurrent();
+            const entry=await readZipFile(privateURL(signed.url),ZIP_LIMIT,stillCurrent,controller.signal);
+            stillCurrent();
+            if(Number(file.bytes)>0&&Number(file.bytes)!==entry.size)throw new Error("The original could not be verified. Try downloading it again.");
+            cameraUI().present(new File(entry.chunks,String(file.filename||"Photo"),{type}));
+        }finally{if(cameraTransfer===controller)cameraTransfer=null;}
+    }
 
     /* ==========================================
        11 | PRIVATE IMAGE THUMBNAILS
@@ -1494,6 +1573,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
         renderFiles();
 
+        // Only use picture URLs from this verified, currently selected collection.
+        // Full-size opens and downloads still use the original gallery handlers.
+        const urls = new Map();
+        for (const f of files) {
+            if (fileType(f) !== "image") continue;
+            try { urls.set(f, privateURL(f.thumbnailUrl || f.previewUrl)); } catch {}
+        }
+        const host = document.createElement("div");
+        $("galleryTitle").closest(".gallery-title-row").after(host);
+        const galleryDownload = $("downloadCollection");
+        const downloadProxy = document.createElement("button");
+        downloadProxy.type = "button";
+        downloadProxy.textContent = "Download all as ZIP";
+        downloadProxy.onclick = () => galleryDownload.click();
+        const hall = window.MonseMirrorHall?.mount({
+            host, files: [...urls.keys()], download: downloadProxy, save: saveToCamera, canSave: cameraType,
+            load: (img, file) => new Promise((resolve, reject) => {
+                img.onload = resolve;
+                img.onerror = reject;
+                img.src = urls.get(file);
+            }),
+            open: (file, opener) => {
+                if (!visible.includes(file)) {
+                    filter = "all";
+                    renderFiles();
+                }
+                openPreview(visible.indexOf(file), opener);
+            },
+            grid: () => {
+                const target = $("galleryFiles");
+                target.setAttribute("tabindex", "-1");
+                target.focus({preventScroll: true});
+                target.scrollIntoView({block: "start"});
+            }
+        });
+        if (hall) {
+            const again=document.createElement("button");
+            again.type="button";again.className="secondary mm-mirror-return";
+            again.textContent="‹ Back to Mirror Hall";
+            again.onclick=()=>hall.focus();
+            $("galleryFiles").before(again);
+            mirrorHall = {destroy() { hall.destroy(); host.remove(); again.remove(); }};
+        }
+        else host.remove();
 
         show("collectionsSection", false);
 
@@ -1579,7 +1702,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
         const kind = fileType(file);
-
+        $("galleryLightboxCamera").hidden = !cameraType(file);
 
         try {
 
@@ -1892,6 +2015,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     );
 
+
+    $("galleryLightboxCamera").addEventListener("click", async event=>{
+        const control=event.currentTarget;
+        if(control.disabled)return;
+        control.disabled=true;
+        try{await saveToCamera(visible[previewIndex]);}
+        catch(error){if(active)message("galleryLightboxStatus",error.message,true);}
+        finally{control.disabled=false;}
+    });
 
     /* ==========================================
        24 | GALLERY CATEGORY FILTERS
