@@ -11,7 +11,7 @@ const path=(name)=>new URL('../../cloudflare/d1/'+name,import.meta.url);
 const files=['005-client-records.sql','007-payment-cutover.sql','008-appointment-invariant.sql'];
 class D1 {
  constructor(schema){this.sql=new DatabaseSync(':memory:');this.sql.exec(schema);}
- prepare(s){return {bind:(...args)=>({first:async()=>this.sql.prepare(s).get(...args)??null,run:async()=>({meta:{changes:Number(this.sql.prepare(s).run(...args).changes)}})})};}
+ prepare(s){return {bind:(...args)=>({first:async()=>this.sql.prepare(s).get(...args)??null,all:async()=>({results:this.sql.prepare(s).all(...args)}),run:async()=>({meta:{changes:Number(this.sql.prepare(s).run(...args).changes)}})})};}
  async batch(stmts){this.sql.exec('BEGIN IMMEDIATE');try{const out=[];for(const s of stmts)out.push(await s.run());this.sql.exec('COMMIT');return out;}catch(e){this.sql.exec('ROLLBACK');throw e;}}
 }
 function request(data,cookie='',site=origin){
@@ -19,8 +19,8 @@ function request(data,cookie='',site=origin){
 }
 async function fixture(){
  const db=new D1(files.map(f=>readFileSync(path(f),'utf8')).join('\n'));
- const env={CLIENT_RECORDS_DB:db,STUDIO_AUTH_DB:new D1(readFileSync(path('003-studio-auth.sql'),'utf8')),STUDIO_OWNER_EMAIL:'owner@example.test',STUDIO_OWNER_PASSWORD:'long-fixture-password',STUDIO_AUTH_REQUIRED:'true',STUDIO_D1_BOOKING_WRITES:'true',STUDIO_D1_LEDGER_WRITES:'true'};
- db.sql.exec("INSERT INTO mm_client_migration VALUES('test','verified','2020-01-02','{}')");
+ const env={CLIENT_RECORDS_DB:db,STUDIO_AUTH_DB:new D1(readFileSync(path('003-studio-auth.sql'),'utf8')),STUDIO_OWNER_EMAIL:'owner@example.test',STUDIO_OWNER_PASSWORD:'long-fixture-password',STUDIO_AUTH_REQUIRED:'true',STUDIO_D1_BOOKING_WRITES:'true',STUDIO_D1_LEDGER_WRITES:'true',STUDIO_D1_GUEST_INVITES:'true',STUDIO_D1_GUEST_SERVICE_READ:'true'};
+ db.sql.exec("INSERT INTO mm_client_migration VALUES('test','verified','2020-01-02','{}'),('booking-authority-v1','verified','2020-01-02','{}')");
  db.sql.prepare("INSERT INTO mm_payment_cutover VALUES(1,'2020-01-01','2020-01-02',?)").run('a'.repeat(64));
  const put=(kind,id,value)=>db.sql.prepare('INSERT OR REPLACE INTO mm_records VALUES(?,?,NULL,?)').run(kind,id,JSON.stringify(value));
  put('projects',project,{id:project,status:'signed',signed_name:'Fixture',paid_cents:99999999});
@@ -116,4 +116,26 @@ test('session cancellation is revision-bound, cancels only its pending reminders
  assert.equal(rec('projects')[0].status,'signed');
  assert.equal(rec('project_payment_records')[0].amount_cents,5000);
  assert.equal((await call(cancel)).status,409);
+});
+
+test('legacy mode is explicit before authority; pausing after authority never restores the legacy route',async()=>{
+ const {env,db,call}=await fixture();
+ const mode=async()=>(await (await studioBookings({env,request:new Request(origin+'/api/studio-bookings')})).json()).mode;
+ assert.equal(await mode(),'native');
+ env.STUDIO_D1_BOOKING_WRITES='false';assert.equal(await mode(),'paused');
+ assert.equal((await call()).status,503);
+ delete env.STUDIO_D1_BOOKING_WRITES;
+ db.sql.exec("DELETE FROM mm_client_migration WHERE batch='booking-authority-v1'");
+ assert.equal(await mode(),'legacy');
+ env.STUDIO_D1_BOOKING_AUTHORITY='native';assert.equal(await mode(),'paused');
+ assert.equal((await call()).status,503);
+});
+test('owner list strips contract and private contact fields and native guest link requires both flags',async()=>{
+ const {env,call,put}=await fixture();
+ put('studio_service_contacts',project,{project_id:project,phone:'+15005550111',private_note:'not returned',token_hash:'not returned'});
+ const r=await call({action:'owner-list'});assert.equal(r.status,200);
+ const d=await r.json();
+ assert.equal(d.projects[0].id,project);assert.equal(d.projects[0].signed_name,undefined);
+ assert.equal(d.contacts[0].phone,'+15005550111');assert.equal(d.contacts[0].token_hash,undefined);assert.equal(d.contacts[0].private_note,undefined);
+ env.STUDIO_D1_GUEST_SERVICE_READ='false';assert.equal((await call({action:'invite'})).status,503);
 });

@@ -1,8 +1,7 @@
 import {ownerSession} from './studio-auth.js';
 import {paymentCutoverVerified} from './payment-cutover.js';
 
-// Staging core. Do not wire the legacy Studio controls to this handler until
-// appointments and notification/reminder ownership have been reconciled.
+// Owner booking authority is independent of the legacy browser session.
 const origin='https://monsemedia.pages.dev';
 const idOK=s=>typeof s==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
@@ -89,8 +88,8 @@ async function cancelInquiry(db,d){
   AND NOT EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments' AND json_extract(a.record_json,'$.project_id')=?
    AND json_extract(a.record_json,'$.status')<>'cancelled')`,revision,at,d.project,d.project);
  const mine=`EXISTS(SELECT 1 FROM mm_records p WHERE p.kind='projects' AND p.id=? AND json_extract(p.record_json,'$.cancel_revision')=?)`;
- const plan=q(`UPDATE mm_records SET record_json=json_set(record_json,'$.stage','cancelled','$.updated_at',?)
-  WHERE kind='project_production' AND id=? AND ${mine}`,at,d.project,d.project,revision);
+ const plan=q(`UPDATE mm_records SET record_json=json_set(record_json,'$.stage','cancelled','$.updated_at',?,'$.ledger_revision',?)
+  WHERE kind='project_production' AND id=? AND ${mine}`,at,revision,d.project,d.project,revision);
  const invite=q(`UPDATE mm_records SET record_json=json_set(record_json,'$.token_hash',json('null'),'$.expires_at',json('null'))
   WHERE kind='studio_service_contacts' AND id=? AND ${mine}`,d.project,d.project,revision);
  const [result]=await db.batch([project,plan,invite]);
@@ -141,25 +140,63 @@ async function cancelSession(db,d){
  return reply({ok:true,status:'session_cancelled',revision});
 }
 
+export async function bookingAuthority(e){
+ const db=e.CLIENT_RECORDS_DB, configured=e.STUDIO_D1_BOOKING_AUTHORITY;
+ if(configured!==undefined&&!['legacy','native','paused'].includes(configured))return 'paused';
+ if(!db?.prepare)return 'paused';
+ try{
+  const marker=await db.prepare("SELECT batch FROM mm_client_migration WHERE batch='booking-authority-v1' AND state='verified'").bind().first();
+  const requested=Boolean(marker)||configured==='native'||configured==='paused'||e.STUDIO_D1_BOOKING_WRITES==='true';
+  if(!requested)return 'legacy';
+  if(!marker||configured==='legacy'||configured==='paused'||e.STUDIO_D1_BOOKING_WRITES!=='true'||e.STUDIO_D1_LEDGER_WRITES!=='true'||!db.batch||
+    !await paymentCutoverVerified(db)||
+    !await db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='mm_one_appointment_per_project'").bind().first())return 'paused';
+  return 'native';
+ }catch{return 'paused';}
+}
+function publicProject(p){
+ return {id:p.id,name:p.name||'',email:p.email||'',service:p.service||'',event_type:p.event_type||'',event_date:p.event_date||null,status:p.status||'',created_at:p.created_at||'',inquiry_origin:p.inquiry_origin||''};
+}
+async function ownerList(db){
+ const rows=(await db.prepare(`SELECT p.id,p.record_json,c.record_json AS contact,a.record_json AS appointment
+ FROM mm_records p
+ LEFT JOIN mm_records c ON c.kind='studio_service_contacts' AND c.id=p.id
+ LEFT JOIN mm_records a ON a.kind='appointments' AND json_extract(a.record_json,'$.project_id')=p.id
+ WHERE p.kind='projects' ORDER BY json_extract(p.record_json,'$.created_at') DESC,p.id LIMIT 251`).bind().all()).results;
+ if(rows.length>250)return error(409,'More than 250 projects need an owner migration review.');
+ const projects=[],contacts=[];
+ for(const row of rows){
+  const p=publicProject({...JSON.parse(row.record_json),id:row.id});
+  if(row.appointment){
+   const a=JSON.parse(row.appointment);
+   p.appointment={date:a.date,time:a.time,timezone:a.timezone,location:a.location,status:a.status,revision:String(a.revision??'legacy')};
+  }
+  projects.push(p);
+  if(row.contact){
+   const c=JSON.parse(row.contact);
+   contacts.push({project_id:row.id,phone:c.phone,expires_at:c.expires_at??null});
+  }
+ }
+ return reply({ok:true,projects,contacts});
+}
+
 export async function studioBookings({request:r,env:e}){
  const u=new URL(r.url);
- if(u.origin!==origin||r.headers.get('Origin')!==origin||r.headers.get('Sec-Fetch-Site')==='cross-site')return error(403,'Invalid request origin.');
+ if(u.origin!==origin||r.headers.get('Sec-Fetch-Site')==='cross-site')return error(403,'Invalid request origin.');
+ if(r.method==='GET')return reply({ok:true,mode:await bookingAuthority(e)});
  if(r.method!=='POST')return error(405,'Method not allowed.');
+ if(r.headers.get('Origin')!==origin)return error(403,'Invalid request origin.');
  try{
   if(!await ownerSession(e,r))return error(401,'Sign in to Studio first.');
   const db=e.CLIENT_RECORDS_DB;
-  if(e.STUDIO_D1_BOOKING_WRITES!=='true'||e.STUDIO_D1_LEDGER_WRITES!=='true'||!db?.batch)
-   return error(503,'Cloudflare booking writes are off.');
+  if(await bookingAuthority(e)!=='native')return error(503,'Cloudflare booking writes are off or paused pending verification.');
   const prepare=(s,...a)=>db.prepare(s).bind(...a);
-  if(!await prepare("SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1").first()||
-     !await paymentCutoverVerified(db))return error(503,'Client records and the payment ledger are not verified.');
-  if(!await prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='mm_one_appointment_per_project'").first())
-   return error(503,'Appointment records have not been reconciled.');
   const d=await json(r);
+  if(d?.action==='owner-list')return ownerList(db);
   if(!d||!idOK(d.project)||d.confirm!==true)return error(400,'Confirm the intended project and action.');
   if(d.action==='create-service')return await createService(db,d);
   if(d.action==='cancel-inquiry')return await cancelInquiry(db,d);
-  if(d.action==='invite')return await invitation(db,d,false);
+  if(d.action==='invite')return e.STUDIO_D1_GUEST_INVITES==='true'&&e.STUDIO_D1_GUEST_SERVICE_READ==='true'?await invitation(db,d,false):error(503,'Native service invitations are paused pending guest-path verification.');
   if(d.action==='revoke-invite')return await invitation(db,d,true);
   if(d.action==='cancel-session')return await cancelSession(db,d);
   if(d.action!=='schedule'||
@@ -181,6 +218,9 @@ export async function studioBookings({request:r,env:e}){
      AND ((a.id IS NULL AND ? IS NULL) OR
           (a.id IS NOT NULL AND COALESCE(CAST(json_extract(a.record_json,'$.revision') AS TEXT),'legacy')=?
            AND json_extract(a.record_json,'$.status') IN ('confirmed','cancelled')))
+     AND NOT EXISTS (SELECT 1 FROM mm_records other
+      WHERE other.kind='appointments' AND json_extract(other.record_json,'$.project_id')<>p.id AND json_extract(other.record_json,'$.status')='confirmed'
+        AND julianday(json_extract(other.record_json,'$.starts_at'))=julianday(json_extract(?, '$.starts_at')))
      AND json_extract(plan.record_json,'$.stage') IN ('inquiry','quoted','deposit_pending','booked')
      AND json_type(plan.record_json,'$.deposit_cents')='integer'
      AND json_extract(plan.record_json,'$.deposit_cents') BETWEEN 0 AND 100000000
@@ -195,7 +235,7 @@ export async function studioBookings({request:r,env:e}){
          AND json_extract(r.record_json,'$.voided_at') IS NULL),0)>=json_extract(plan.record_json,'$.deposit_cents')
    ON CONFLICT(kind,id) DO UPDATE SET record_json=excluded.record_json
    WHERE mm_records.owner_id IS excluded.owner_id
-   `,id,JSON.stringify(value),id,d.project,d.expected_revision,d.expected_revision);
+   `,id,JSON.stringify(value),id,d.project,d.expected_revision,d.expected_revision,JSON.stringify(value));
   const plan=prepare(`
    UPDATE mm_records SET record_json=json_set(record_json,'$.stage','booked','$.updated_at',?,'$.ledger_revision',?)
    WHERE kind='project_production' AND id=?

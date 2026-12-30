@@ -156,6 +156,11 @@
  }
  async function requireAdmin(s){const u=await current(s);const row=take(await s.from("studio_admins").select("user_id").eq("user_id",u.id).maybeSingle());if(!row)throw new ApiError("Administrator access denied.",403);return u;}
  async function admin(path,method,data={}){
+  if(method==='POST'&&/^\/api\/admin\/projects\/[0-9a-f-]{36}\/appointment(?:\/cancel)?$/.test(path)){
+   if(!window.MonseStudioBookings)throw new ApiError('Studio booking authority could not be verified. No changes were made.',503);
+   const mode=await window.MonseStudioBookings.mode();
+   if(mode!=='legacy')throw new ApiError(mode==='native'?'Use Studio Sessions to change this booking.':'Booking changes are paused. No changes were made.',409);
+  }
   const s=await db();
   if(path==="/api/admin/login"&&method==="POST"){take(await s.auth.signInWithPassword({email:data.email,password:data.password}));try{await requireAdmin(s);}catch(e){await s.auth.signOut();throw e;}return {ok:true};}
   if(path==="/api/admin/logout"&&method==="POST"){take(await s.auth.signOut());return {ok:true};}

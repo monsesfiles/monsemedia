@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Studio Sessions | Monse Media</title><link rel="stylesheet" href="client-records.css?v=1"></head>
+<body class="studio-records"><main class="records-shell"><a class="records-back" href="admin.html?section=business#studioProjects">← Studio projects</a>
+<header><p class="eyebrow">MONSE MEDIA · PRIVATE STUDIO</p><h1>Studio Sessions</h1><p>Confirm, move, or cancel a session. This does not charge a payment, issue a refund, or send a notice.</p></header>
+<p id="bookingStatus" role="status">Verifying booking access…</p>
+<section class="records-panel" id="bookingArea" hidden>
+<label>Project<select id="bookingProject"><option value="">Choose a project</option></select></label>
+<div id="bookingFields" hidden><p id="bookingSummary"></p>
+<form id="bookingForm"><fieldset id="bookingFieldset"><legend>Confirmed session details</legend>
+<label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time" required></label>
+<label>Time zone<input name="timezone" value="America/Chicago" maxlength="80" required></label><label>Location<input name="location" maxlength="500" required></label>
+<button type="submit" id="bookingSchedule">Save confirmed session</button>
+</fieldset></form>
+<button type="button" id="bookingCancelSession" hidden>Cancel the session only</button>
+<button type="button" id="bookingCancelInquiry" hidden>Cancel unsigned inquiry</button>
+</div></section></main>
+<script src="studio-booking-authority.js?v=1" defer></script><script src="studio-booking-controls.js?v=1" defer></script></body></html>
