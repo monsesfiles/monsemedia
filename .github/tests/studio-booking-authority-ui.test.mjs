@@ -42,3 +42,45 @@ test('Studio Clients loads the real existing form script in order and native cre
  assert.match(el('scFormStatus').textContent,/Service created/);
  mode='legacy';await assert.rejects(window.MonseStudioBookings.route(()=>{},()=>assert.fail('sticky native mode cannot fall back')),/paused/);
 });
+
+test('Studio Sessions page dispatches scheduling and cancellation only through native authority',async()=>{
+ const html=source('studio-booking-controls.html');
+ assert.match(html,/studio-booking-authority\.js[^<]+defer><\/script><script src="studio-booking-controls\.js[^<]+defer/);
+ class El{
+  constructor(){this.value='';this.options=[];this.classList={toggle(){}};this.hidden=true;}
+  append(x){this.options.push(x);}
+  replaceChildren(...x){this.options=x;this.value='';}
+ }
+ const m=new Map(),el=id=>{if(!m.has(id))m.set(id,new El());return m.get(id);};
+ const form=el('bookingForm');form.elements=Object.fromEntries(['date','time','timezone','location'].map(k=>[k,new El()]));form.reset=()=>{for(const x of Object.values(form.elements))x.value='';};
+ const id='abcd1234-0000-0000-0000-111111111111';
+ let record={id,name:'Fixture',service:'Photography',status:'approved'},mode='native';
+ const writes=[];
+ const fetch=async(url,cfg)=>{
+  assert.equal(url,'/api/studio-bookings');
+  if(cfg.method==='GET')return new Response(JSON.stringify({ok:true,mode}));
+  const d=JSON.parse(cfg.body);
+  if(d.action==='owner-list')return new Response(JSON.stringify({ok:true,projects:[record]}));
+  writes.push(d);
+  if(d.action==='schedule')record.appointment={...d,status:'confirmed',revision:'revision-1'};
+  if(d.action==='cancel-session')record.appointment.status='cancelled';
+  return new Response(JSON.stringify({ok:true}));
+ };
+ const ctx={window:{},document:{getElementById:el,createElement:()=>new El()},fetch,Response,Intl,Date,Set,URLSearchParams,location:{search:'?project='+id},addEventListener(){},confirm:()=>true};
+ vm.runInNewContext(source('studio-booking-authority.js'),ctx);
+ vm.runInNewContext(source('studio-booking-controls.js'),ctx);
+ const wait=async predicate=>{for(let i=0;i<50&&!predicate();i++)await new Promise(r=>setTimeout(r,1));assert.equal(predicate(),true);};
+ await wait(()=>el('bookingProject').value===id);
+ for(const [k,v] of Object.entries({date:'2035-06-05',time:'13:30',timezone:'America/Chicago',location:'Fixture studio'}))form.elements[k].value=v;
+ form.onsubmit({preventDefault(){}});
+ await wait(()=>el('bookingStatus').textContent==='Session confirmed. No notice was sent.');
+ assert.equal(writes[0].starts_at,'2035-06-05T18:30:00.000Z');assert.equal(writes[0].expected_revision,null);
+ mode='paused';
+ el('bookingCancelSession').onclick();
+ await wait(()=>/paused/.test(el('bookingStatus').textContent));
+ assert.equal(writes.length,1);
+ mode='native';
+ el('bookingCancelSession').onclick();
+ await wait(()=>el('bookingStatus').textContent==='Session cancelled. No notice was sent.');
+ assert.equal(writes[1].expected_revision,'revision-1');
+});
