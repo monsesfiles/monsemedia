@@ -23,6 +23,10 @@
   const progressLabel = section.querySelector('.mm-files-progress-label');
   const continueButton = section.querySelector('.mm-files-continue');
   const hint = section.querySelector('[data-archive-hint]');
+  const tourButton = section.querySelector('[data-archive-tour]');
+  const mobile = window.matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 980px)');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const compact = () => mobile.matches && !section.classList.contains('is-archive-tour');
   if (!pin || !scene || !folder || !story || !paper || !visual || pieces.length !== 3 || cards.length !== 10) return;
 
   // If the demo SVG pictures are absent, look for JPG/PNG images with
@@ -48,6 +52,14 @@
   let rafId = 0;
 
   function measure() {
+    if(compact()){
+      dims=null;
+      section.style.removeProperty('height');
+      section.style.setProperty('--mf-open','0');
+      for(const card of cards){card.tabIndex=-1;card.setAttribute('aria-hidden','true');}
+      return;
+    }
+    if(continueButton)continueButton.firstChild.textContent=mobile.matches?'Exit scroll tour':'Skip animation';
     // Clear transforms to measure destinations rather than animated positions.
     paper.style.transform = 'none';
     pieces.forEach(piece => {piece.style.transform='none';});
@@ -118,6 +130,7 @@
       const clickable=appeared && photoFade>.35 && x<dims.stageWidth+dims.photoWidth;
       card.classList.toggle('is-visible',clickable);
       card.tabIndex=clickable?0:-1;
+      if(clickable)card.removeAttribute('aria-hidden');else card.setAttribute('aria-hidden','true');
     });
 
     // 61% onwards: NOTHING cuts to a new screen.
@@ -160,7 +173,7 @@
       }
     }
     if(progressBar) progressBar.style.width=`${(progress*100).toFixed(1)}%`;
-    if(hint) hint.textContent=progress<.58?'Or scroll for the animated tour':'From the archive / The three M’s';
+    if(hint) hint.textContent=progress<.58?(mobile.matches?'Scroll to play the tour':'Or scroll for the animated tour'):'From the archive / The three M’s';
   }
 
   function requestUpdate(){
@@ -168,6 +181,13 @@
     rafId=requestAnimationFrame(()=>{rafId=0;update();});
   }
   function continueNormally(){
+    if(mobile.matches&&section.classList.contains('is-archive-tour')){
+      section.classList.remove('is-archive-tour');
+      measure();
+      section.scrollIntoView({block:'start',behavior:'instant'});
+      tourButton?.focus({preventScroll:true});
+      return;
+    }
     const end=section.getBoundingClientRect().top+window.scrollY+section.offsetHeight;
     window.scrollTo({top:end+2,behavior:'auto'});
   }
@@ -234,7 +254,15 @@
     cards.forEach(c=>c.addEventListener('click',continueNormally));
   }
   continueButton?.addEventListener('click',continueNormally);
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  tourButton?.addEventListener('click',()=>{
+    if(!compact()||reduced.matches)return;
+    section.classList.add('is-archive-tour');
+    measure();
+    section.scrollIntoView({block:'start',behavior:'instant'});
+    continueButton?.focus({preventScroll:true});
+    requestUpdate();
+  });
+  if(reduced.matches){
     section.style.height='100vh';
     section.style.setProperty('--mf-open','1');
     cards.forEach(c=>{c.style.opacity='0'; c.tabIndex=-1;});
@@ -242,6 +270,7 @@
     paper.style.transform='none';paper.style.opacity='1';
     pieces.forEach(p=>{p.style.transform='none';p.style.opacity='1';});
     guides.forEach(g=>g.style.opacity='.35');
+    if(compact())measure();
     return;
   }
   window.addEventListener('scroll',requestUpdate,{passive:true});
