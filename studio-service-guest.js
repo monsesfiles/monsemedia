@@ -3,13 +3,47 @@
  const $=id=>document.getElementById(id);
  const currentToken=()=>new URLSearchParams(location.hash.slice(1)).get("token");
  const token=currentToken();
+ const native=new URLSearchParams(location.search).get("source")==="cloudflare";
+ const nativeContent=$("svNativeContent");
+ if(native&&!nativeContent)return;
  window.addEventListener("hashchange",()=>{
   if(currentToken()===token)return;
   $("svContent").hidden=true;
+  if(native)nativeContent.hidden=true;
   $("svStatus").hidden=false;
   $("svStatus").textContent="Checking your invitation…";
   location.reload();
  });
+ if(native){
+  // This link format belongs only to the native reader. Never fall back to Supabase.
+  const fail=text=>{if(currentToken()===token){nativeContent.hidden=true;$("svStatus").textContent=text;}};
+  if(!/^[0-9a-f]{64}$/.test(token||"")){fail("This service invitation is invalid, expired or revoked. Please contact Monse Media for a new link.");return;}
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  window.addEventListener("pagehide",()=>{controller.abort();nativeContent.hidden=true;$("svNativeService").textContent="";$("svNativeDate").textContent="";$("svNativeStage").textContent="";});
+  window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
+  try{
+   const reply=await fetch("/api/studio-service-invite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error",signal:controller.signal});
+   if(controller.signal.aborted||currentToken()!==token)return;
+   if(reply.status===404){fail("This service invitation is invalid, expired or revoked. Please contact Monse Media for a new link.");return;}
+   if(!reply.ok){fail("This service invitation is temporarily unavailable. Please contact Monse Media.");return;}
+   const x=await reply.json();
+   if(controller.signal.aborted||currentToken()!==token)return;
+   const labels={pending:"In review",more_info:"More details needed",approved:"Approved for planning",signed:"Agreement signed"};
+   if(!x||typeof x.service!=="string"||!Object.hasOwn(labels,x.status))throw Error("Invalid service response");
+   $("svNativeService").textContent=[x.category,x.service].filter(Boolean).join(" · ");
+   $("svNativeStage").textContent=labels[x.status];
+   if(typeof x.requested_date==="string"&&/^\d{4}-\d\d-\d\d$/.test(x.requested_date)){
+    const date=new Date(x.requested_date+"T00:00:00Z");
+    if(Number.isFinite(date.valueOf())){
+     $("svNativeDate").textContent="Requested date: "+new Intl.DateTimeFormat("en-US",{dateStyle:"long",timeZone:"UTC"}).format(date);
+     $("svNativeDate").hidden=false;
+    }
+   }
+   $("svStatus").hidden=true;nativeContent.hidden=false;
+  }catch{fail("This service invitation is temporarily unavailable. Please contact Monse Media.");}
+  finally{clearTimeout(timer);}
+  return;
+ }
  try{
   if(!token||! /^[0-9a-f]{64}$/.test(token))throw Error("Invalid invitation");
   const x=await window.MonseAPI.guestService(token);
