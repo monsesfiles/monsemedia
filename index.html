@@ -270,6 +270,19 @@
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
 <link rel="stylesheet" href="home-chapters.css?v=1">
 <script defer src="home-chapters.js?v=1"></script>
+<style>
+/* Desktop homepage introduction: editorial spread, not a dark glass card. */
+@media (min-width: 901px) {
+  body.home-page main #about {background:#f0eae2;padding-inline:clamp(48px,7vw,120px);}
+  body.home-page main #about .about-container {max-width:1320px;margin-inline:auto;grid-template-columns:minmax(0,1fr) minmax(0,.88fr);gap:clamp(36px,5vw,88px);align-items:center;}
+  body.home-page main #about .about-text {background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;max-width:none;backdrop-filter:none;}
+  body.home-page main #about .about-text h2 {font-size:clamp(36px,3.65vw,62px);line-height:1.1;margin-bottom:28px;text-wrap:balance;}
+  body.home-page main #about .about-text > p:not(.small-heading) {color:#292323;line-height:1.8;}
+  body.home-page main #about .about-image {height:auto;max-width:540px;width:100%;background:transparent;justify-self:center;}
+  body.home-page main #about .about-image img {display:block;width:100%;height:auto;max-height:650px;aspect-ratio:4/5;object-fit:cover;}
+  body.home-page main #about .image-caption {position:static;margin-top:12px;}
+}
+</style>
 </head>
 
 <body class="home-page">
