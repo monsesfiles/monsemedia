@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="mobile-brand.css?v=20261216-mobile-2">
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<script src="site-language.js?v=20261230-chapters" defer></script>
+<script src="site-language.js?v=20261230-portrait-swipe" defer></script>
 <style>
 #portfolio-intro{position:fixed;inset:0;z-index:99999;background:#080608;color:#fff;overflow:hidden;isolation:isolate;font-family:Raleway,sans-serif}
 #portfolio-intro[hidden]{display:none!important}
@@ -240,8 +240,8 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 <link rel="stylesheet" href="portfolio-editorial.css?v=2">
 <script defer src="portfolio-editorial.js?v=3"></script>
 <link rel="stylesheet" href="portfolio-chapters.css?v=1">
-<link rel="stylesheet" href="portfolio-meet.css?v=1">
-<script defer src="portfolio-meet.js?v=1"></script>
+<link rel="stylesheet" href="portfolio-meet.css?v=2">
+<script defer src="portfolio-meet.js?v=2"></script>
 <script defer src="about-story-carousel.js?v=20261230-story-link"></script>
 <script defer src="js/archive.js?v=20261230-print-tray"></script>
 </head>
@@ -342,8 +342,19 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
             <div class="mm-hall-controls"><button type="button" data-hall-step="-1" aria-label="Previous category">‹</button><span>Swipe to explore</span><button type="button" data-hall-step="1" aria-label="Next category">›</button></div>
           </div>
         </section>
-        <div class="mm-meet-block">
-<section class="mm-meet about-editorial-hero" id="meet-monse" aria-labelledby="mm-meet-title">
+        <div class="mm-meet-block" id="meet-monse">
+<div class="mm-meet-chapters" data-meet-chapters>
+  <div class="mm-chapter-navigation" hidden>
+    <div class="mm-chapter-tabs" role="tablist" aria-label="Meet Monsé chapters">
+      <button type="button" id="meet-tab-portrait" role="tab" aria-controls="meet-portrait"><span>Portrait</span></button>
+      <button type="button" id="meet-tab-story" role="tab" aria-controls="read-my-story"><span>My story</span></button>
+      <button type="button" id="meet-tab-toolkit" role="tab" aria-controls="meet-toolkit"><span>Toolkit</span></button>
+      <button type="button" id="meet-tab-archive" role="tab" aria-controls="behind-the-scenes"><span>Archive</span></button>
+    </div>
+    <p class="mm-chapter-swipe" aria-hidden="true">Swipe between chapters</p>
+  </div>
+  <div class="mm-chapter-stage">
+<section class="mm-meet about-editorial-hero mm-meet-panel mm-portrait-panel" id="meet-portrait" aria-labelledby="mm-meet-title">
           <div class="about-hero-grid" aria-hidden="true"></div>
           <div class="mm-meet-heading">
             <p class="mm-editorial-kicker"><span aria-hidden="true">02 /</span> <span>Meet Monsé</span></p>
@@ -550,17 +561,8 @@ M630 -80 C750 120,365 90,650 225 S825 360,585 385 S745 515,495 575 S245 595,395 
         </span>
 
     </a>
+          <button type="button" class="mm-portrait-next" data-next-meet hidden><span>Swipe to explore</span><span aria-hidden="true">→</span></button>
         </section>
-<div class="mm-meet-chapters" data-meet-chapters>
-  <div class="mm-chapter-navigation" hidden>
-    <div class="mm-chapter-tabs" role="tablist" aria-label="Meet Monsé chapters">
-      <button type="button" id="meet-tab-story" role="tab" aria-controls="read-my-story"><span>My story</span></button>
-      <button type="button" id="meet-tab-toolkit" role="tab" aria-controls="meet-toolkit"><span>Toolkit</span></button>
-      <button type="button" id="meet-tab-archive" role="tab" aria-controls="behind-the-scenes"><span>Archive</span></button>
-    </div>
-    <p class="mm-chapter-swipe" aria-hidden="true">Swipe between chapters</p>
-  </div>
-  <div class="mm-chapter-stage">
 <section class="mm-about-chapters mm-about-glass mm-meet-panel" id="read-my-story" aria-labelledby="meet-tab-story">
   <div class="mm-story-body"><section class="about-story-section story-carousel"
          id="about-story" aria-labelledby="story-section-label" aria-roledescription="carousel">

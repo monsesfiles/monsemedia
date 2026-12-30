@@ -52,3 +52,13 @@
  .mm-meet .about-portrait img{transform:scale(1.13);transform-origin:center 83%}
 }
 @media(prefers-reduced-motion:reduce){.mm-case,.mm-case-lid,.mm-case-front{transition:none}}
+
+/* The full ivory portrait is slide 1, not a separate section above the interaction. */
+#meet-monse{scroll-margin-top:8px}
+.mm-chapter-navigation{padding-top:clamp(13px,3vw,30px);padding-bottom:8px}
+.mm-chapter-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mm-chapter-stage{overflow-x:clip}
+.mm-portrait-panel{transform:translateX(var(--portrait-drag,0px));touch-action:pan-y pinch-zoom}
+.mm-portrait-next{position:absolute;left:clamp(15px,5vw,70px);bottom:clamp(16px,4vw,36px);z-index:4;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:5px 14px;border:1px solid #b28c87;border-radius:999px;background:#f4ebe3;color:#532d39;font:700 .72rem/1.2 Raleway,sans-serif;cursor:pointer}
+.mm-portrait-next:hover{background:#e5d4ca}
+@media(max-width:380px){.mm-chapter-tabs{gap:3px}.mm-chapter-tabs button{font-size:.65rem}}

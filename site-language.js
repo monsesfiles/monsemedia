@@ -160,6 +160,7 @@ const ES = {
   "Close toolbox": "Cerrar el estuche",
   "Swipe to explore the programs.": "Desliza para explorar los programas.",
   "Programs I use": "Programas que uso",
+  "Portrait": "Retrato",
   "Read my story": "Lee mi historia",
   "Swipe or use the arrow keys to explore the story": "Desliza o usa las teclas de flecha para explorar la historia",
   "1 of 2: The Art of Seeing Differently": "1 de 2: El arte de ver diferente",
