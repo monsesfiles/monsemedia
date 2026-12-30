@@ -49,7 +49,7 @@
   }
   function paint(a){
     const t=video.currentTime;
-    if(t>=7.37||video.ended){finish(a);return false;}
+    if(video.ended){finish(a);return false;}
     if(video.readyState<2||!video.videoHeight)return true;
     const ratio=(video.videoWidth*.5)/video.videoHeight,desired=Math.min(video.videoWidth/2,width<640?(ratio<1?612:644):768);
     if(a.active)root.classList.toggle("pearl-intro-opening",t>=5.18);
@@ -149,7 +149,10 @@
       skip.focus({preventScroll:true});
       try{sessionStorage.setItem(key,"1");}catch{}
       if(a.mode==="video"){
-        a.guard=setTimeout(()=>finish(a),8100);
+        // Allow the decoder to finish the actual clip; only abort a stalled clock.
+        let lastTime=video.currentTime,lastAdvance=performance.now();
+        const watch=()=>{if(run!==a)return;if(video.currentTime>lastTime+.01){lastTime=video.currentTime;lastAdvance=performance.now();}if(performance.now()-lastAdvance>8000){finish(a,true);return;}a.guard=setTimeout(watch,500);};
+        a.guard=setTimeout(watch,500);
         next(a);
       }else if(a.mode==="sprites"){
         a.cursor=1;a.nextAt=performance.now()+1000/a.story.fps;
@@ -288,7 +291,7 @@
     if(a.still){a.still.removeAttribute("src");a.still.remove();a.still=null;}
     if(a.stillURL){URL.revokeObjectURL(a.stillURL);a.stillURL="";}
     const opt={signal:a.events.signal};
-    a.start=setTimeout(()=>finish(a,true),a.manual?5500:2400);
+    a.start=setTimeout(()=>finish(a,true),matchMedia("(min-width: 901px)").matches?12000:(a.manual?5500:2400));
     video.addEventListener("playing",()=>{if(a.mode==="video")show(a);},opt);
     video.addEventListener("ended",()=>{if(a.mode==="video")finish(a);},opt);
     video.addEventListener("error",()=>finish(a,true),opt);
@@ -330,6 +333,7 @@
     const a={manual,active:false,mode:"video",last:-1,events:new AbortController()};
     run=a;
     if(smallPortrait.matches)startStoryboard(a);
+    else if(matchMedia("(min-width: 901px)").matches)videoFallback(a);
     else tryAnimation(a);
   }
   skip.addEventListener("click",()=>finish(run));
