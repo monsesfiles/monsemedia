@@ -179,7 +179,10 @@ async function owner(e,r,b,d){
   }while(cursor);
   for(const f of rows)for(let p=1;p<=f.parts;p++)if(available.get(key(f,p))!==partBytes(f,p))fail(409,'One or more original files are not fully uploaded.');
   const token=nonce(),expires=Date.now()+3*DAY;
-  const out=await run(e,"UPDATE mm_b2_galleries SET state='published',guest_hash=?,expires_at=? WHERE id=? AND state='checking'",await hash(token),expires,g.id);if(out.meta.changes!==1)fail(409,'Gallery state changed.');
+  // The same atomic transition also queues retention via a trigger. D1 can
+  // include the trigger's insert in metadata, so use the changed row itself.
+  const published=await one(e,"UPDATE mm_b2_galleries SET state='published',guest_hash=?,expires_at=? WHERE id=? AND state='checking' RETURNING id",await hash(token),expires,g.id);
+  if(!published)fail(409,'Gallery state changed.');
   return reply({gallery:{...safeGallery({...g,expires_at:expires})},url:shareUrl(r,token)});
  }catch(error){await run(e,"UPDATE mm_b2_galleries SET state='draft' WHERE id=? AND state='checking'",g.id);throw error;}
 }

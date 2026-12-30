@@ -16,11 +16,14 @@ const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=
 const take=r=>{if(r.error)throw Object.assign(new Error(r.error.message||"Request failed."),{status:r.error.status||r.error.statusCode});return r.data;};
 const guard=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){status(err.message||"Request failed.",true);}};
 const legacyEndpoint="https://shbecujbizdpikbdgqgb.supabase.co/functions/v1/private-gallery";
-async function call(action,body={},token="",signal){
- if(new URLSearchParams(location.search).get("delivery")==="b2"){
-  const r=await fetch("/api/delivery-records",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...body,...(token?{token}:{})}),cache:"no-store",signal});
-  const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||"Gallery unavailable."),{status:r.status,locked:data.locked===true});return data;
- }
+async function callNative(action,body={},token="",signal){
+ const r=await fetch("/api/delivery-records",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...body,...(token?{token}:{})}),cache:"no-store",signal});
+ const data=await r.json();if(!r.ok)throw Object.assign(new Error(data.error||"Gallery unavailable."),{status:r.status,locked:data.locked===true});return data;
+}
+function call(action,body={},token="",signal){
+ return (new URLSearchParams(location.search).get("delivery")==="b2"?callNative:callLegacy)(action,body,token,signal);
+}
+async function callLegacy(action,body={},token="",signal){
  const headers={"Content-Type":"application/json","apikey":"sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc"};
  if(!token){const s=await getDeliveryClient();const session=take(await s.auth.getSession()).session;if(!session)throw new Error("Please sign in.");headers.Authorization="Bearer "+session.access_token;}
  const endpoint=window.MonseDeliveryStorage?await window.MonseDeliveryStorage.clientEndpoint(legacyEndpoint):legacyEndpoint;
@@ -627,19 +630,38 @@ if($("directDeliveryList")){
   const id=++epoch,controller=new AbortController();
   pending=controller;
   const current=()=>id===epoch&&!closed()&&!controller.signal.aborted;
-  try{
-   const data=await call("list",{},"",controller.signal);
+  const sources=[{name:"native",request:()=>callNative("list",{},"",controller.signal)},{name:"legacy",request:()=>callLegacy("list",{},"",controller.signal)}];
+  function renderSources(){
    if(!current())return;
    const items=[];
-   for(const g of data.galleries){
-    const a=el("a");a.href="private-gallery.html?gallery="+encodeURIComponent(g.id);
-    if(g.cover){const img=el("img");img.alt="";img.src=safeURL(g.cover);img.loading="lazy";a.append(img);}
-    a.append(el("strong",g.title),el("small",(g.session_date?g.session_date+" · ":"")+(g.locked?"Awaiting confirmed payment · Gallery locked":"Delivered · View gallery")));
-    items.push(a);
+   for(const source of sources){
+    for(const g of source.rows||[]){
+     if(typeof g?.id!=="string"||typeof g.title!=="string")continue;
+     const a=el("a");
+     a.href="private-gallery.html?"+(source.name==="native"?"delivery=b2&":"")+"gallery="+encodeURIComponent(g.id);
+     if(g.cover){try{const img=el("img");img.alt="";img.src=safeURL(g.cover);img.loading="lazy";a.append(img);}catch{}}
+     a.append(el("strong",g.title),el("small",(g.session_date?g.session_date+" · ":"")+(g.locked?"Awaiting confirmed payment · Gallery locked":"Delivered · View gallery")));
+     items.push(a);
+    }
    }
-   list.replaceChildren(...(items.length?items:[el("p","No directly delivered galleries yet.")]));
-  }catch{
-   if(current())list.textContent="Your directly delivered galleries could not be loaded. Refresh to try again.";
+   if(items.length){list.replaceChildren(...items);return;}
+   if(sources.some(s=>!s.done)){list.textContent="Checking your delivered galleries…";return;}
+   if(sources.some(s=>s.rows)&&!sources[0].problem){list.replaceChildren(el("p","No directly delivered galleries yet."));return;}
+   list.textContent="Your directly delivered galleries could not be loaded. Refresh to try again.";
+  }
+  renderSources();
+  try{
+   await Promise.all(sources.map(async source=>{
+    try{
+     const data=await source.request();
+     if(!Array.isArray(data?.galleries))throw Error("Gallery list is unavailable.");
+     source.rows=data.galleries;
+    }catch(error){
+     // Native galleries are intentionally optional for legacy-only accounts or
+     // while routing is off. A real native failure must not hide legacy cards.
+     source.problem=source.name==="native"&&error?.status!==401&&!(error?.status===503&&error.message==="Cloudflare gallery delivery is off.");
+    }finally{source.done=true;renderSources();}
+   }));
   }finally{
    if(pending===controller)pending=null;
   }
