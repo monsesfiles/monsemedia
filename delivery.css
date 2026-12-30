@@ -400,3 +400,7 @@ body.delivery-page:has(#guestPhotos) #guestActions #zipButtons button{
 }
 .gallery-save-tip{font-size:12px;color:var(--muted)}
 .gallery-download-menu[open] #guestPrintSlot,.gallery-download-menu[open] #galleryEditRequests{margin:12px auto}
+
+/* Keep project navigation and the verified download deadline separate from media. */
+.gallery-download-deadline{width:min(780px,calc(100% - 28px));margin:4px auto 8px;text-align:center;font-size:13px;color:var(--ink)}
+#guestAccount .delivery-actions a,#guestErrorActions a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
