@@ -235,3 +235,52 @@ test('voice settings opening and voiceschanged detect newly installed UK male sp
  f.voices.length=0;f.el.aceVoiceSettings.dispatchEvent({type:'toggle'});assert.equal(f.el.aceVoiceSelect.hidden,true);
 });
 
+
+const elevenConsent='monse-ash-elevenlabs-voice-consent-v1';
+const elevenRejected='monse-ash-elevenlabs-voice-rejected-v1';
+const settle=()=>new Promise(resolve=>setTimeout(resolve,20));
+test('Nathaniel preview sends only the approved sample and never plays the device fallback',async()=>{
+ const f=fixture({cloud:true,stored:new Map([[elevenConsent,'on']])});
+ assert.equal(f.el.aceVoiceTest.textContent,'Preview Nathaniel');
+ assert.match(f.el.aceVoiceAvailability.textContent,/Nathaniel selected.*Device fallback: Daniel/);
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await settle();
+ assert.equal(f.requests.length,1);
+ assert.deepEqual([f.requests[0].body.action,f.requests[0].body.voice,f.requests[0].body.consent],['speak_elevenlabs','nathaniel',true]);
+ assert.match(f.requests[0].body.text,/Ash, at your service/);
+ assert.equal(f.spoken.length,0);
+ assert.equal(f.audio.length,1);
+});
+test('Nathaniel preview reports rejected voice permissions without playing Daniel',async()=>{
+ const f=fixture({cloud:true,cloudErrorCode:'voice_key_rejected',stored:new Map([[elevenConsent,'on']])});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await settle();
+ assert.equal(f.spoken.length,0);
+ assert.equal(f.audio.length,0);
+ assert.equal(f.store.get(elevenConsent),'off');
+ assert.equal(f.store.get(elevenRejected),'voice_key_rejected');
+ assert.match(f.el.aceVoiceStatus.textContent,/Nathaniel could not play.*API key or its speech permissions/);
+});
+test('Nathaniel opt-in survives a temporarily unavailable configuration without sending speech',async()=>{
+ const f=fixture({cloud:true,serverEnabled:false,stored:new Map([[elevenConsent,'on']])});
+ assert.equal(f.store.get(elevenConsent),'on');
+ assert.equal(f.el.aceVoiceTest.textContent,'Preview device fallback');
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await settle();
+ assert.equal(f.requests.length,0);
+ assert.equal(f.spoken[0].voice.name,'Daniel');
+ f.el.aceDialog.dispatchEvent({type:'ace:speech-config',detail:{enabled:true}});
+ assert.equal(f.el.aceVoiceTest.textContent,'Preview Nathaniel');
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await settle();
+ assert.equal(f.requests.length,1);
+});
+test('Nathaniel connection errors do not erase an existing opt-in or play Daniel in preview',async()=>{
+ const f=fixture({cloud:true,cloudErrorCode:'voice_provider_unavailable',stored:new Map([[elevenConsent,'on']])});
+ f.el.aceVoiceTest.dispatchEvent({type:'click'});
+ await settle();
+ assert.equal(f.store.get(elevenConsent),'on');
+ assert.equal(f.el.aceVoiceTest.textContent,'Preview Nathaniel');
+ assert.equal(f.spoken.length,0);
+ assert.match(f.el.aceVoiceStatus.textContent,/Nathaniel could not play/);
+});

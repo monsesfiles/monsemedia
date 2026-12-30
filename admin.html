@@ -1750,13 +1750,13 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
         <button id="aceStopSpeech" type="button" class="ace-secondary" disabled>Stop audio</button>
       </div>
       <p id="aceVoiceStatus" class="ace-voice-status" role="status" aria-live="polite">Voice uses your browser's microphone and speech services. Only the recognised text is sent to Ash.</p>
-      <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · British male voice</summary>
-        <p class="ace-note">Ash speaks with an installed British male voice. If none is available, you can keep chatting in text.</p>
-        <label><input type="checkbox" id="aceNaturalVoice"> Use Nathaniel (ElevenLabs) for short cloud replies</label><p class="ace-note">Opt in to send reply text to ElevenLabs for speech. Private local replies and long replies use your device voice. Usage may count toward your ElevenLabs allowance.</p><label id="aceDeviceVoiceLabel" for="aceVoiceSelect" class="ace-label">British device voice</label>
+      <details class="ace-voice-settings" id="aceVoiceSettings"><summary>Voice settings · Nathaniel & device fallback</summary>
+        <p class="ace-note">Nathaniel is Ash’s selected ElevenLabs voice. Daniel or another installed British voice is only the device fallback.</p>
+        <label><input type="checkbox" id="aceNaturalVoice"> Use Nathaniel (ElevenLabs) for short cloud replies</label><p class="ace-note">Opt in to send reply text to ElevenLabs for speech. Private local replies and long replies use your device voice. Usage may count toward your ElevenLabs allowance.</p><label id="aceDeviceVoiceLabel" for="aceVoiceSelect" class="ace-label">Device fallback voice</label>
         <select id="aceVoiceSelect" class="ace-mode" aria-describedby="aceVoiceAvailability"><option value="">Automatic male British English</option></select>
         <p id="aceVoiceAvailability" class="ace-note" role="status" aria-live="polite">Looking for a male British English voice on this device…</p>
         <button id="aceVoiceRefresh" type="button" class="ace-secondary">Refresh device voices</button>
-        <button id="aceVoiceTest" type="button" class="ace-secondary">Hear Ash's voice</button>
+        <button id="aceVoiceTest" type="button" class="ace-secondary">Preview device fallback</button>
       </details>
       <div id="aceEditOptions">
       <div class="ace-examples"><button type="button" class="ace-example" data-ace-example="Make the homepage typography more compact on mobile.">Mobile homepage</button><button type="button" class="ace-example" data-ace-example="Refine the website header with more elegant spacing and a smaller mobile layout.">Header styling</button><button type="button" class="ace-example" data-ace-example="Make the contact form buttons a deeper burgundy.">Contact styling</button></div>
@@ -1832,10 +1832,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="ash-studio-music.js?v=1" defer></script>
 <script src="ash-studio-inquiry.js?v=1" defer></script>
 <script src="studio-ash-finder.js?v=1" defer></script>
-<script src="ace.js?v=20261229-next-actions" defer></script>
+<script src="ace.js?v=20261229-nathaniel-preview" defer></script>
 <script src="studio-gmail.js?v=2" defer></script>
 <script src="ash-device-voice.js?v=1" defer></script>
-<script src="ace-voice.js?v=20261229-studio-auth" defer></script>
+<script src="ace-voice.js?v=20261229-nathaniel-preview" defer></script>
 <script src="ace-briefing.js?v=20261228-ash-1" defer></script>
 <script src="studio-planning-tools.js?v=1" defer></script>
 <script src="studio-weather-data.js?v=20261223-1" defer></script>

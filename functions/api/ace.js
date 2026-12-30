@@ -341,7 +341,9 @@ async function speak(env,body){
     });
     if(!result.ok){
       if(result.status===429)fail(429,'ElevenLabs voice usage limit reached.','voice_rate_limit');
-      if([401,403,404,422].includes(result.status))fail(503,'ElevenLabs rejected the key, voice or model.','voice_model_access');
+      if(result.status===401||result.status===403)fail(503,'ElevenLabs rejected the Studio API key or its speech permissions.','voice_key_rejected');
+      if(result.status===404)fail(503,'Nathaniel is not available to the connected ElevenLabs account.','voice_nathaniel_unavailable');
+      if(result.status===422)fail(503,'ElevenLabs did not accept Nathaniel with the current speech settings.','voice_model_access');
       fail(503,'ElevenLabs voice unavailable.','voice_provider_unavailable');
     }
     if(!/^audio\/mpeg/i.test(result.headers.get('Content-Type')||''))fail(502,'Invalid ElevenLabs audio.','voice_invalid_response');

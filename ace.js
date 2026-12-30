@@ -178,7 +178,7 @@
   async function open(voiceSettings=false){
     if(workspace.hidden)return;
     if(!dialog.open)dialog.showModal();
-    if(voiceSettings){$('aceVoiceSettings').open=true;const select=$('aceVoiceSelect');(select.hidden||select.disabled?$('aceVoiceRefresh')||$('aceVoiceTest'):select)?.focus();}
+    if(voiceSettings){$('aceVoiceSettings').open=true;const natural=$('aceNaturalVoice');(natural&&!natural.disabled?natural:$('aceVoiceTest'))?.focus();}
     if(busy||checking)return;
     const run=++epoch;
     checking=true;ready=false;chatReady=false;groqReady=false;diagnosticsReady=false;setup.hidden=true;providerInfo('Checking AI configuration…');buttons();
@@ -195,7 +195,7 @@
       if(chatReady)inform('Groq is configured for chat, photos and website previews. Local commands and device voice remain available.');
       else {inform(diagnosticsReady?'Setup required: add the encrypted Groq secret.':'Refresh after the Groq-only backend is deployed. Private local commands remain available.',true);setup.hidden=false;}
       if(!data.configured?.github)setup.hidden=false;
-    }catch(error){if(run===epoch){inform(error.message,true);setup.hidden=false;}}
+    }catch(error){if(run===epoch){dialog.dispatchEvent(new CustomEvent('ace:speech-config',{detail:{enabled:false}}));inform(error.message,true);setup.hidden=false;}}
     finally{if(run===epoch){checking=false;buttons();}}
   }
   testGroqButton?.addEventListener('click',async()=>{

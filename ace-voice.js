@@ -14,7 +14,7 @@
   const supportAny=supportSpeak||supportCloud;
   let cloudEnabled=false,voices=[],selected='',recognition=null,reply='',replyLocal=false,speaking=null,busy=false,briefingState=null,cloudOp=null,player=null,cached=null,audioContext=null,sourceNode=null,deviceStartTimer=0;
   const naturalPref='monse-ash-elevenlabs-voice-consent-v1',groqVoicePref='monse-ash-elevenlabs-female-voice-v1',voiceRejectionPref='monse-ash-elevenlabs-voice-rejected-v1';
-  const rejectionMessages={voice_model_access:'ElevenLabs did not grant access to its speech model.',voice_model_rejected:'ElevenLabs rejected its speech model or request.',voice_paid_required:'ElevenLabs speech requires paid access.'};
+  const rejectionMessages={voice_key_rejected:'ElevenLabs rejected the Studio API key or its speech permissions.',voice_nathaniel_unavailable:'Nathaniel is not available to the connected ElevenLabs account.',voice_model_access:'ElevenLabs did not accept Nathaniel with the current speech settings.',voice_model_rejected:'ElevenLabs rejected its speech model or request.',voice_paid_required:'ElevenLabs speech requires paid access.'};
   const deviceHelp='On Mac: System Settings → Accessibility → Read & Speak (or Spoken Content) → System voice → Info. On iPhone: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices. Download a male English (UK) voice, such as enhanced Daniel or Oliver if offered, then reopen Studio. If Chrome still lists no voice, try Safari and refresh device voices.';
   const groqVoices={nathaniel:'Nathaniel'};
   const getGroqVoice=()=>Object.hasOwn(groqVoices,get(groqVoicePref))?get(groqVoicePref):'nathaniel';
@@ -24,14 +24,14 @@
   function inform(message,error=false){status.textContent=message;status.dataset.error=String(error);}
   const voiceId=v=>v.voiceURI||v.name;
   function useNatural(){return cloudEnabled&&supportCloud&&get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));}
-  function rejectionNote(){if(!natural&&!briefNatural)return '';if(!cloudEnabled)return 'ElevenLabs speech is paused until speech-model access is verified. Chat and photo AI are unaffected. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' ElevenLabs speech has been switched off on this browser. Text and photo AI are unaffected. Re-enable only if your speech-model access changes. ':'';}
+  function rejectionNote(){if(!natural&&!briefNatural)return '';if(!cloudEnabled)return 'Nathaniel is unavailable until Studio can verify the ElevenLabs connection. Your voice preference has not changed. ';const reason=rejectionMessages[get(voiceRejectionPref)];return reason?reason+' Nathaniel is off on this browser. Re-enable after the account issue is fixed. ':get(naturalPref)!=='on'?'Turn on Use Nathaniel to preview the selected voice. ':'';}
   function voiceAvailability(message){availability.textContent=message;if(briefAvailability)briefAvailability.textContent=message;}
-  function syncNatural(){const on=useNatural();for(const input of [natural,briefNatural])if(input){input.checked=on;input.disabled=!cloudEnabled||!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
+  function syncNatural(){const on=useNatural();test.textContent=on?'Preview Nathaniel':'Preview device fallback';for(const input of [natural,briefNatural])if(input){input.checked=get(naturalPref)==='on'&&!Object.hasOwn(rejectionMessages,get(voiceRejectionPref));input.disabled=!cloudEnabled||!supportCloud;}if(groqVoice){groqVoice.value=getGroqVoice();groqVoice.disabled=!on;}loadVoices();}
   function changeNatural(e){if(!cloudEnabled){syncNatural();return;}if(e.target.checked)set(voiceRejectionPref,'');set(naturalPref,e.target.checked?'on':'off');cancelSpeech();clearCache();syncNatural();}
   for(const input of [natural,briefNatural])input?.addEventListener('change',changeNatural);
   // Only a verified server configuration can enable optional cloud speech.
   // An old saved opt-in cannot issue a request while the service is paused.
-  dialog.addEventListener('ace:speech-config',e=>{const enabled=e.detail?.enabled===true;if(!enabled){if(cloudOp)cancelSpeech();clearCache();set(naturalPref,'off');}cloudEnabled=enabled;syncNatural();});
+  dialog.addEventListener('ace:speech-config',e=>{const enabled=e.detail?.enabled===true;if(!enabled){if(cloudOp)cancelSpeech();clearCache();}cloudEnabled=enabled;syncNatural();});
   $('aceVoiceRefresh')?.addEventListener('click',()=>{loadVoices();inform(voices.length?'Device voices refreshed. Select a voice and tap Hear Ash’s voice.':'No compatible device voice found. '+deviceHelp,!voices.length);});
   groqVoice?.addEventListener('change',()=>{if(Object.hasOwn(groqVoices,groqVoice.value)){set(groqVoicePref,groqVoice.value);cancelSpeech();clearCache();syncNatural();}});
   function showDeviceSelector(available){
@@ -47,7 +47,7 @@
     voiceSelect.replaceChildren();const automatic=document.createElement('option');automatic.value='';automatic.textContent='Automatic British male voice';voiceSelect.append(automatic);
     for(const voice of voices){const option=document.createElement('option');option.value=voiceId(voice);option.textContent=voice.name;voiceSelect.append(option);}
     voiceSelect.value=selected;showDeviceSelector(voices.length>0);
-    const note=voices.length?'Device voice: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. Ash will never use an unverified voice fallback.':'No recognised British male voice is installed. '+deviceHelp;
+    const note=voices.length?'Device fallback: '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+'. Ash will never use an unverified voice fallback.':'No recognised British male voice is installed. '+deviceHelp;
     voiceAvailability(rejectionNote()+(useNatural()?'ElevenLabs '+groqVoices[getGroqVoice()]+' selected for short English speech (British voice). Long and private local replies use device voice. ':(voices.length?'British device voice selected. No cloud AI usage. ':'Device speech needs setup. No cloud AI usage. '))+note);
   }
   function clearCache(){if(cached){window.URL.revokeObjectURL(cached.url);cached=null;}}
@@ -165,7 +165,7 @@
     // attempt is kept ready in memory for the next genuine tap.
     playNative(op);
   }
-  function speakCloud(text,briefing,manual){
+  function speakCloud(text,briefing,manual,preview){
     const op={controller:new window.AbortController(),report:briefing,text,manual,phase:'fetching',timer:0};cloudOp=op;speaking=op;briefingState=briefing;updateControls();
     // Repeating the same recent line uses the existing in-memory audio, not another AI request.
     if(cached?.text===text){void playCloud(op);return true;}
@@ -195,7 +195,7 @@
             // This model cannot be used with the current account/request. Stop sending
             // speech until an explicit new opt-in; chat and image settings are independent.
             set(voiceRejectionPref,rejectedCode);set(naturalPref,'off');clearCache();syncNatural();
-            throw Error(rejectionMessages[rejectedCode]+' Switched to device voice.');
+            throw Error(rejectionMessages[rejectedCode]);
           }
           if(result.status===401)throw Error('Your studio session expired. Sign in again.');
           if(result.status===403)throw Error('Ash could not verify your administrator session. Sign in again.');
@@ -212,14 +212,19 @@
         if(cloudOp!==op)return;
         clearTimeout(op.timer);cloudOp=null;speaking=null;briefingState=null;updateControls();
         const reason=error instanceof Error&&error.name!=='TypeError'?error.message:'Unable to reach Ash’s voice service. Check your connection and try again.';
-        inform(reason+' Trying a British male device voice.',true);
+        if(preview){
+          inform('Nathaniel could not play. '+reason,true);
+          voiceAvailability(rejectionNote()||reason);
+          return;
+        }
+        inform(reason+' Trying your device fallback.',true);
         speakDevice(text,briefing,reason);
         voiceAvailability((rejectionNote()||reason+' ')+(voices.length?'Using '+(voices.find(v=>voiceId(v)===selected)||voices[0]).name+' instead.':'No compatible device voice is available. '+deviceHelp));
       }
     })();
     return true;
   }
-  function speak(text,briefing=null,manual=false,local=false){
+  function speak(text,briefing=null,manual=false,local=false,preview=false){
     if((!supportAny&&!manual)||(!dialog.open&&!briefing)||workspace.hidden||!String(text).trim()){briefing?.('unavailable');return false;}
     if(briefing&&dialog.open){briefing('blocked');return false;}
     const line=String(text).trim().slice(0,2400);
@@ -239,7 +244,7 @@
     // Never spend more than four ElevenLabs speech requests for a reply. Local
     // protocols always stay on-device; a long reply is not silently truncated.
     if(selectedCloud&&!cloud){const reason='This reply is longer than the ElevenLabs voice limit. Using your British device voice.';inform(reason);return speakDevice(line,briefing,reason,manual);}
-    return cloud?speakCloud(line,briefing,manual):speakDevice(line,briefing,'',manual);
+    return cloud?speakCloud(line,briefing,manual,preview):speakDevice(line,briefing,'',manual);
   }
   document.addEventListener('ace:briefing-read',event=>{
     if(typeof event.detail?.text!=='string'||typeof event.detail?.report!=='function')return;
@@ -262,7 +267,7 @@
   voiceSettings?.addEventListener('toggle',()=>{if(voiceSettings.open)loadVoices();});
   window.addEventListener('focus',loadVoices);
   toggle.addEventListener('change',()=>{set(speakPref,toggle.checked?'on':'off');if(!toggle.checked)cancelSpeech();});
-  test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ash, at your service. Your studio is ready. What shall we work on today?',null,true));
+  test.addEventListener('click',()=>speak('Good afternoon, ma’am. Ash, at your service. Your studio is ready. What shall we work on today?',null,true,false,true));
   replay.addEventListener('click',()=>speak(reply,null,true,replyLocal));stop.addEventListener('click',cancelSpeech);
   mic.addEventListener('click',()=>{
     if(workspace.hidden||!dialog.open||busy||!Recognition)return;
