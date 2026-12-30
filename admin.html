@@ -196,6 +196,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 #studioPasskeyDialog [hidden],#studioPasskeyLoginOptions[hidden],#studioPasskeyLoginOptions [hidden],#studioPasskeyEntry[hidden]{display:none!important}
 #studioPasskeyDialog .passkey-error{color:#ffb5ab}
 </style>
+<link rel="stylesheet" href="studio-finance-paycheck.css?v=1">
 </head>
 
 <body class="admin-page noir-page noir-admin studio-command studio-system">
@@ -679,22 +680,29 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <div class="finance-head"><div><h2>Financial Intelligence</h2><p class="admin-muted">Plan your budget, review what’s left after each paycheck, and track actual payments separately. Figures are entered manually.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
   <p id="financeStatus" role="status" aria-live="polite">Checking studio access…</p>
   <div id="financeContent" hidden>
-    <div class="finance-metrics"><div><span>Planned bills &amp; spending this month</span><strong id="financeMonthly">—</strong></div><div><span>Reported outstanding debt</span><strong id="financeDebtTotal">—</strong></div><div><span>Monthly savings allocation</span><strong id="financeSavingsTotal">—</strong></div></div>
-    <nav class="studio-finance-nav" aria-label="Finance tools"><button type="button" data-studio-finance-tab="budget" aria-pressed="true">Monthly budget</button><button type="button" data-studio-finance-tab="paychecks" aria-pressed="false">Paychecks</button><button type="button" data-studio-finance-tab="debt" aria-pressed="false">Debt &amp; credit</button><button type="button" data-studio-finance-tab="savings" aria-pressed="false">Savings &amp; goals</button><button type="button" data-studio-finance-tab="tax" aria-pressed="false">Tax &amp; documents</button></nav>
-<details class="finance-review"><summary>Ask Ash about finances</summary><ul id="financeRecommendations"></ul><p class="admin-muted admin-small">Local analysis of your entered plan, not a bank connection or credit recommendation. No financial details are sent to cloud AI.</p>
-      <form id="financeAsk"><label>Ask Ash about your budget, debt or savings<input id="financeQuestion" required maxlength="250" placeholder="What does my paycheck cover?"></label><button class="admin-button-outline" type="submit">Ask Ash privately</button></form><p id="financeAnswer" role="status" aria-live="polite"></p>
-    </details>
+    <nav class="studio-finance-nav" aria-label="Finance tools"><button type="button" data-studio-finance-tab="budget" aria-pressed="true">This Paycheck</button><button type="button" data-studio-finance-tab="paychecks" aria-pressed="false">Paycheck planning</button><button type="button" data-studio-finance-tab="debt" aria-pressed="false">Debt &amp; credit</button><button type="button" data-studio-finance-tab="savings" aria-pressed="false">Savings &amp; goals</button><button type="button" data-studio-finance-tab="tax" aria-pressed="false">Tax &amp; documents</button></nav>
     <form id="financePlan">
+      <div class="finance-save finance-save-dock"><span>Private plan <small id="financeSaveState">Saved figures stay in Studio</small></span><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
       <section id="financeLedger" data-studio-finance-panel="budget" class="finance-ledger" aria-labelledby="financeLedgerHeading">
-        <header class="finance-debt-head"><div><h3 id="financeLedgerHeading">Monthly budget &amp; payment checklist</h3><p>Track expected vs. actual income, planned bills, unplanned spending and what remains. Figures are manual, not live bank balances.</p></div><button type="submit" class="finance-action finance-primary">Save private plan</button></header>
+        <header class="finance-debt-head"><div><h3 id="financeLedgerHeading">This Paycheck</h3><p>What came in, what’s due, and what’s left. Nothing here moves money.</p></div></header>
+        <div id="financePaycheckQuick" class="finance-paycheck-quick">
+          <div class="finance-paycheck-picker"><label>Paycheck<select id="financeQuickCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label><label>Saved month<select id="financeQuickMonth"></select></label><button type="button" class="finance-action" id="financeQuickCurrent">Open current month</button></div>
+          <div class="finance-paycheck-metrics" id="financeQuickMetrics"></div>
+          <p class="finance-ledger-muted" id="financeQuickContext"></p>
+          <div class="finance-paycheck-actions"><button type="button" class="finance-action finance-primary" data-finance-quick="bill">Mark a bill paid</button><button type="button" class="finance-action" data-finance-quick="spend">Log unplanned spending</button><button type="button" class="finance-action" data-finance-quick="income">Record a paycheck</button></div>
+          <div id="financeQuickEntry" class="finance-paycheck-entry" hidden></div><p id="financeQuickStatus" role="status" aria-live="polite"></p>
+          <div class="finance-paycheck-lists"><section aria-label="Bills to pay"><h4>Bills to pay</h4><ul id="financeQuickBills"></ul></section><section aria-label="Needs review"><h4>Needs review</h4><ul id="financeQuickReview"></ul></section></div>
+        </div>
+        <details id="financeMonthlyDetails" class="finance-paycheck-monthly"><summary>Full monthly budget &amp; statement tools</summary>
         <div class="finance-ledger-fields"><label>Saved month<select id="financeLedgerMonth"></select></label><label>New month<input id="financeLedgerPicker" type="month"></label><button id="financeLedgerCreate" type="button" class="finance-action">Start / open month</button></div>
         <p id="financeLedgerNotice" role="status" aria-live="polite"></p>
         <div id="financeLedgerBody"></div>
         <details><summary>How amounts are counted</summary><p class="finance-ledger-muted">New months copy the recurring plan once. Change the budget for that month without affecting other months. Enter partial amounts even before marking a bill complete; the checklist only marks the remainder resolved. Savings transfers count as planned outflow, not spending available to you. Do not enter the same debt payment or purchase twice. Recorded balance includes money actually logged and starting cash; projected balance uses expected income where actual receipts are missing. Mark complete only after confirming payment. Free to spend excludes unpaid plans and your reserve.</p></details>
+        </details>
       </section>
-      <section id="ownerVault" data-studio-finance-panel="tax" class="finance-ledger workflow-panel" aria-label="Encrypted owner documents"></section><section class="finance-ledger" id="financeTaxOrganizer" data-studio-finance-panel="tax" aria-labelledby="financeTaxHeading"><header class="finance-debt-head"><div><h3 id="financeTaxHeading">Tax preparation organizer</h3><p>Track document readiness and export your recorded business ledger for professional review. Do not enter SSNs, W-2 details or account numbers. No tax calculation or filing is performed.</p></div></header><div class="finance-ledger-fields"><label>Tax year <select id="financeTaxYear"></select></label><button type="button" class="finance-action" id="financeTaxExport">Export business records for review</button><button type="submit" class="finance-action finance-primary">Save private plan</button></div><p id="financeTaxStatus" role="status"></p><div id="financeTaxChecklist" class="finance-entries"></div></section>
+      <section id="ownerVault" data-studio-finance-panel="tax" class="finance-ledger workflow-panel" aria-label="Encrypted owner documents"></section><section class="finance-ledger" id="financeTaxOrganizer" data-studio-finance-panel="tax" aria-labelledby="financeTaxHeading"><header class="finance-debt-head"><div><h3 id="financeTaxHeading">Tax preparation organizer</h3><p>Track document readiness and export your recorded business ledger for professional review. Do not enter SSNs, W-2 details or account numbers. No tax calculation or filing is performed.</p></div></header><div class="finance-ledger-fields"><label>Tax year <select id="financeTaxYear"></select></label><button type="button" class="finance-action" id="financeTaxExport">Export business records for review</button></div><p id="financeTaxStatus" role="status"></p><div id="financeTaxChecklist" class="finance-entries"></div></section>
       <section data-studio-finance-panel="debt" class="finance-debt-command" aria-labelledby="financeDebtHeading">
-        <header class="finance-debt-head"><div><p class="finance-debt-kicker">Ash / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button><button type="submit" class="finance-action finance-primary" id="financeDebtSave">Save private plan</button></div></header>
+        <header class="finance-debt-head"><div><p class="finance-debt-kicker">Ash / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button></div></header>
         <div class="finance-debt-stats">
           <div class="finance-debt-total"><div class="finance-debt-ring" id="financeDebtRing" aria-hidden="true"><span>DEBT</span></div><div><span>Outstanding balance</span><strong id="financeCommandTotal">—</strong><small id="financeCommandUnknown"></small></div></div>
           <div><span>Payments logged</span><strong id="financePaymentsTotal">—</strong><small>Actual amounts entered</small></div>
@@ -731,7 +739,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
           </div>
           <div id="financeCreditActions"></div>
           <p id="financeCreditNotice" role="status" aria-live="polite"></p>
-          <button type="submit" class="finance-action finance-primary">Save private plan</button>
+
         </section>
       </details>
       <label class="finance-date" data-studio-finance-panel="paychecks">Figures last reviewed <input id="financeAsOf" type="date"></label>
@@ -756,12 +764,18 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
           </div>
           <p id="financeOutlookNotice" role="status" aria-live="polite"></p>
           <div id="financeOutlookHistory"></div>
-          <button type="submit" class="finance-action finance-primary">Save private plan</button>
+
         </section>
       </details>
       <details class="finance-block" data-studio-finance-panel="paychecks"><summary>Planning notes</summary><label>Private notes<textarea id="financeNotes" rows="5" maxlength="4000"></textarea></label></details>
-      <div class="finance-save"><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
+
     </form>
+    <details class="finance-review"><summary>Monthly totals &amp; more tools</summary>
+    <div class="finance-metrics"><div><span>Planned bills &amp; spending this month</span><strong id="financeMonthly">—</strong></div><div><span>Reported outstanding debt</span><strong id="financeDebtTotal">—</strong></div><div><span>Monthly savings allocation</span><strong id="financeSavingsTotal">—</strong></div></div>
+<details class="finance-review"><summary>Ask Ash about finances</summary><ul id="financeRecommendations"></ul><p class="admin-muted admin-small">Local analysis of your entered plan, not a bank connection or credit recommendation. No financial details are sent to cloud AI.</p>
+      <form id="financeAsk"><label>Ask Ash about your budget, debt or savings<input id="financeQuestion" required maxlength="250" placeholder="What does my paycheck cover?"></label><button class="admin-button-outline" type="submit">Ask Ash privately</button></form><p id="financeAnswer" role="status" aria-live="polite"></p>
+    </details>
+    </details>
     <form id="financeCreditDraft" hidden></form>
     <form id="financeOutlookDraft" hidden></form>
     <dialog class="finance-payment-dialog" id="financePaymentDialog"><form id="financePaymentForm"><header><h3>Log a payment</h3><button type="button" class="finance-action" id="financePaymentCancel" aria-label="Cancel payment">Close</button></header><p id="financePaymentAccount"></p><label>Actual amount paid ($)<input id="financePaymentAmount" type="number" min=".01" max="9999999" step=".01" required></label><label>Confirmed remaining balance ($)<input id="financePaymentBalance" type="number" min="0" max="9999999" step=".01" required placeholder="Check your account statement"></label><p>Enter the new balance shown by your lender after the payment. It may differ because of interest or fees.</p><label>Payment date<input id="financePaymentDate" type="date" required></label><label>Optional note<input id="financePaymentNote" maxlength="120"></label><p id="financePaymentError" role="alert"></p><button type="submit" class="finance-action finance-primary">Record payment</button></form></dialog>
@@ -1823,11 +1837,13 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </dialog>
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261228-mapping-1" defer></script>
-<script src="studio-finance-ledger-ui.js?v=20261228-mapping-1" defer></script>
+<script src="finance-paycheck-summary-core.js?v=1" defer></script>
+<script src="studio-finance-paycheck-ui.js?v=1" defer></script>
+<script src="studio-finance-ledger-ui.js?v=paycheck-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261227-1" defer></script>
 <script src="studio-finance-outlook.js?v=1" defer></script>
 <script src="studio-credit-tracker.js?v=1" defer></script>
-<script src="studio-finance-ui.js?v=private-store-1" defer></script>
+<script src="studio-finance-ui.js?v=paycheck-1" defer></script>
 <script src="ace-protocols.js?v=20261229-my-cat" defer></script>
 <script src="ace-local.js?v=20261228-ash-1" defer></script>
 <script src="ash-studio-music.js?v=1" defer></script>

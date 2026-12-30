@@ -1,0 +1,11 @@
+.finance-save-dock{position:sticky;top:var(--studio-finance-sticky-top,0px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .9rem;margin:.4rem 0 1rem;border:1px solid var(--studio-line,#55463e);border-radius:.65rem;background:#211a19;color:#f1ebe2;box-shadow:0 .25rem .8rem #0002}
+.finance-save-dock>span{font-weight:600}.finance-save-dock small{display:block;font-weight:400;color:#dac9bc}.finance-save-dock button{min-height:44px;flex-shrink:0;margin:0}
+.finance-paycheck-quick{display:grid;gap:.85rem}.finance-paycheck-picker,.finance-paycheck-entry,.finance-paycheck-actions{display:flex;align-items:flex-end;flex-wrap:wrap;gap:.65rem}
+.finance-paycheck-picker>label,.finance-paycheck-entry>label{display:grid;gap:.3rem;min-width:8rem;flex:1;max-width:24rem}.finance-paycheck-picker select,.finance-paycheck-entry :is(input,select){width:100%;min-height:44px}
+.finance-paycheck-quick button,.finance-paycheck-monthly summary{min-height:44px}
+.finance-paycheck-metrics,.finance-paycheck-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.7rem}
+.finance-paycheck-lists>section,.finance-paycheck-entry{border:1px solid #87736855;border-radius:.6rem;padding:.8rem}
+.finance-paycheck-lists h4{margin:0 0 .45rem}.finance-paycheck-lists ul{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}.finance-paycheck-lists li{overflow-wrap:anywhere}.finance-paycheck-lists li.is-overdue{font-weight:650}
+.finance-paycheck-entry[hidden]{display:none}.finance-paycheck-monthly{margin-top:1rem}.finance-paycheck-monthly summary{cursor:pointer;display:list-item;padding:.7rem 0}
+#financeQuickStatus:empty{display:none}#financeQuickStatus[data-error=true]{font-weight:700}.finance-paycheck-metrics small{display:block;opacity:.85}
+@media(max-width:520px){.finance-save-dock{margin-inline:0;gap:.55rem;top:0}.finance-save-dock button{padding:.55rem .7rem}.finance-paycheck-actions button{flex:1 1 10rem}.finance-paycheck-lists{grid-template-columns:1fr}}

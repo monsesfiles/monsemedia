@@ -1,4 +1,4 @@
-/* Owner-only finance planning. Personal values live in Supabase, never localStorage or GitHub. */
+/* Owner-only finance planning. Financial records use private Studio storage, never localStorage or GitHub. */
 (() => {
   'use strict';
   const $=id=>document.getElementById(id), workspace=$('workspace'),core=window.MonseFinanceCore;
@@ -6,7 +6,7 @@
   const form=$('financePlan'),status=$('financeStatus'),content=$('financeContent');
   let state=null,client=null,owner=null,stamp=null,epoch=0,saving=false,dirty=false,paymentTarget=null;
   const blank=()=>({asOf:'',income:[null,null],bills:[],debts:[],goals:[],extraDebt:null,extraDebtCheck:'2',creditScore:null,creditDate:'',notes:''});
-  const message=t=>{status.textContent=t;$('financeDebtNotice').textContent=t;};
+  const message=t=>{status.textContent=t;$('financeDebtNotice').textContent=t;const dock=$('financeSaveState');if(dock)dock.textContent=saving?'Saving…':dirty?'Unsaved changes':t==='Saved privately.'?'Saved privately':'Saved figures stay in Studio';};
   function safePlan(p){const b=blank(),v=p&&typeof p==='object'?p:{};return {...b,...v,income:Array.isArray(v.income)?[v.income[0]??null,v.income[1]??null]:b.income,bills:Array.isArray(v.bills)?v.bills:[],debts:Array.isArray(v.debts)?v.debts:[],goals:Array.isArray(v.goals)?v.goals:[]};}
   function number(input){return input.value===''?null:Math.max(0,Number(input.value));}
   function notify(){window.dispatchEvent(new Event('monse:finance-updated'));}
@@ -172,7 +172,7 @@
   }
   async function load(){
     if(workspace.hidden)return;
-    const run=++epoch;closePayment();tax?.clear();outlook?.clear();credit?.clear();content.hidden=true;state=null;owner=null;stamp=null;dirty=false;saving=false;$('financeSave').disabled=false;$('financeDebtSave').disabled=false;message('Opening your private financial plan…');
+    const run=++epoch;closePayment();tax?.clear();outlook?.clear();credit?.clear();content.hidden=true;state=null;owner=null;stamp=null;dirty=false;saving=false;$('financeSave').disabled=false;message('Opening your private financial plan…');
     try{
       const restored=await window.MonseStudioPrivate.load('finance');
       if(run!==epoch||workspace.hidden)return;
@@ -199,7 +199,7 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(!state||!owner||workspace.hidden||saving||!form.reportValidity())return;
     const planBytes=new TextEncoder().encode(JSON.stringify(state)).length;if(planBytes>850000){message('Private plan is near its storage limit. Export or archive older entries before saving. No saved data were changed.');return;}
-    const run=epoch;saving=true;$('financeSave').disabled=true;$('financeDebtSave').disabled=true;const snapshot=JSON.stringify(state),next=new Date().toISOString();
+    const run=epoch;saving=true;$('financeSave').disabled=true;const snapshot=JSON.stringify(state),next=new Date().toISOString();
     try{
       let savedStamp;
       if(!client){
@@ -214,7 +214,7 @@
       if(run!==epoch||workspace.hidden)return;
       stamp=savedStamp;dirty=JSON.stringify(state)!==snapshot;message(dirty?'Previous changes saved; additional edits are unsaved.':'Saved privately.');if(!dirty)renderDebts();renderSummary();
     }catch(e){if(run===epoch)message(e.message);}
-    finally{if(run===epoch){saving=false;$('financeSave').disabled=false;$('financeDebtSave').disabled=false;}}
+    finally{if(run===epoch){saving=false;$('financeSave').disabled=false;}}
   });
   $('financeReload').addEventListener('click',()=>{if(!dirty||window.confirm('Discard unsaved financial edits and reload the saved plan?'))load();});
   $('financeAsk').addEventListener('submit',e=>{e.preventDefault();if(!workspace.hidden)$('financeAnswer').textContent=ask($('financeQuestion').value);});

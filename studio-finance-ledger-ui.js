@@ -17,7 +17,25 @@
       const root=$('financeLedger'),body=$('financeLedgerBody'),select=$('financeLedgerMonth'),picker=$('financeLedgerPicker'),notice=$('financeLedgerNotice');
       if(!root)return null;
       const setNotice=t=>notice.textContent=t;
-      function changed(){onEdit();summary();}
+      const setMonth=value=>{
+        const target=getPlan()?.budgetMonths?.find(x=>x.month===value);
+        if(!target)return;
+        month=value;period=target;renderSelect();render();
+      };
+      const showMonthly=(index,type,kind)=>{
+        $('financeMonthlyDetails').open=true;
+        const card=Number.isInteger(index)?body.querySelector('[data-budget-kind="'+(type||'lines')+'"][data-budget-index="'+index+'"]'):null;
+        const control=kind==='missing-due'?'input[type="date"]':kind==='unknown-amount'?'input[type="number"]':kind==='unassigned'?'select[data-budget-paycheck]':'input:not([type="checkbox"])';
+        const target=card?.querySelector(control)||body.querySelector('[data-budget-group="'+type+'"] button')||$('financeLedgerMonth');
+        target.focus();target.scrollIntoView?.({block:'nearest'});
+      };
+      const quick=window.MonseFinancePaycheckUI?.mount({
+        getPeriod:()=>period,getMonths:()=>getPlan()?.budgetMonths||[],setMonth,today,showMonthly,
+        openCurrent:()=>{picker.value=today().slice(0,7);newMonth();},
+        onChange:()=>{render();changed();},
+      });
+      function changed(){onEdit();summary();quick?.render();}
+      if(!quick&&$('financeMonthlyDetails'))$('financeMonthlyDetails').open=true;
       function button(text,fn,primary=false){const b=el('button','finance-action'+(primary?' finance-primary':''),text);b.type='button';b.addEventListener('click',fn);return b;}
       function field(label,value,type,fn,options){
         const l=el('label','',label),input=el(options?'select':'input');
@@ -65,7 +83,7 @@
       }
       function remove(items,item){if(!window.confirm('Remove this entry from the selected month?'))return;items.splice(items.indexOf(item),1);render();changed();}
       function row(items,item,kind){
-        const card=el('article','finance-ledger-row'),head=el('div','finance-ledger-row-head');
+        const card=el('article','finance-ledger-row'),head=el('div','finance-ledger-row-head');card.dataset.budgetKind=kind;card.dataset.budgetIndex=String(items.indexOf(item));
         const title=el('strong','',item.name||'New entry');head.append(title);
         if(kind==='lines'){
           const l=el('label','finance-ledger-paid'),c=el('input');c.type='checkbox';c.checked=item.paid===true;
@@ -81,10 +99,11 @@
           fields.append(field('Paycheck',item.check||'','text',v=>item.check=v,[['1','First'],['2','Second'],['','Other']]),field('Budgeted ($)',item.planned,'number',v=>item.planned=v),field('Actually paid ($)',item.actual,'number',v=>{item.actual=v;if(v===null)item.paid=false;const check=card.querySelector('input[type=checkbox]');if(check)check.checked=item.paid===true;}),field('Due date',item.due,'date',v=>item.due=v),field('Last payment date',item.date,'date',v=>item.date=v));
         }else if(kind==='income')fields.append(field('Expected ($)',item.planned,'number',v=>item.planned=v),field('Received ($)',item.actual,'number',v=>item.actual=v),field('Received date',item.date,'date',v=>item.date=v));
         else fields.append(field('Amount spent ($)',item.amount,'number',v=>item.amount=v),field('Date',item.date,'date',v=>item.date=v));
+        if(kind==='lines'){const checkSelect=[...fields.querySelectorAll('label')].find(l=>l.firstChild?.textContent==='Paycheck')?.querySelector('select');if(checkSelect)checkSelect.dataset.budgetPaycheck='';}
         card.append(fields,button('Remove entry',()=>remove(items,item)));return card;
       }
       function section(title,kind,items,addFn){
-        const sec=el('section','finance-ledger-group');const header=el('div','finance-ledger-group-head');header.append(el('h4','',title),button('+ Add',()=>{if(items.length>=80)return setNotice('Maximum 80 entries here. Export older months if your plan grows too large.');items.push(addFn());render();changed();}));sec.append(header);
+        const sec=el('section','finance-ledger-group');sec.dataset.budgetGroup=kind;const header=el('div','finance-ledger-group-head');header.append(el('h4','',title),button('+ Add',()=>{if(items.length>=80)return setNotice('Maximum 80 entries here. Export older months if your plan grows too large.');items.push(addFn());render();changed();}));sec.append(header);
         if(!items.length)sec.append(el('p','finance-ledger-muted','No entries yet.'));
         items.forEach(item=>sec.append(row(items,item,kind)));return sec;
       }
@@ -198,7 +217,7 @@
         showLayout();section.append(status,list,apply);return section;
       }
       function render(){
-        body.replaceChildren();
+        body.replaceChildren();quick?.render();
         if(!period){body.append(el('p','finance-ledger-muted','Start a month to copy your expected paychecks and recurring expenses, then record actual payments.'));return;}
         const top=el('div','finance-ledger-fields');top.append(field('Starting cash / rollover ($)',period.carry,'number',v=>period.carry=v),field('Minimum money to keep ($)',period.reserve,'number',v=>period.reserve=v),button('Use previous month balance',previous),button('Download private CSV report',report));body.append(top,statementPanel());
         const metrics=el('div','finance-ledger-metrics');metrics.id='financeLedgerMetrics';body.append(metrics);
@@ -209,7 +228,7 @@
         body.append(section('Unplanned spending','extras',period.extras,()=>({name:'',amount:null,category:'Other',scope:'Personal',date:today()})));
         const review=el('section','finance-ledger-group');review.append(el('h4','','Spending breakdown & Ash review'));const scopes=el('p','finance-ledger-muted');scopes.id='financeLedgerScopes';const breakdown=el('div','finance-ledger-breakdown');breakdown.id='financeLedgerBreakdown';const text=el('p','');text.id='financeLedgerReview';const week=el('p','finance-ledger-muted');week.id='financeLedgerWeek';const business=el('p','finance-ledger-muted');business.id='financeLedgerBusiness';review.append(scopes,business,breakdown,text,week);body.append(review);summary();
       }
-      function clear(){month='';period=null;select.replaceChildren();picker.value='';body.replaceChildren();setNotice('');}
+      function clear(){month='';period=null;quick?.clear();select.replaceChildren();picker.value='';body.replaceChildren();setNotice('');}
       select.addEventListener('change',()=>{month=select.value;period=getPlan()?.budgetMonths.find(x=>x.month===month)||null;render();});$('financeLedgerCreate').addEventListener('click',newMonth);
       return {load,clear,summary};
     }
