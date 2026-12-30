@@ -20,7 +20,7 @@ test('private gallery handles native links and only trusts same-origin signed me
  assert.match(js,/knownExpiry\?"Ask Monsé about another copy"/);
  assert.match(js,/data\.gallery\.delivery_expires_at/);
 
- assert.match(page,/delivery\.js\?v=20261229-gallery-records/);
+ assert.match(page,/<script src="delivery\.js\?v=[\w.-]+" defer><\/script>/);
  assert.match(js,/get\("delivery"\)==="b2"/);
  assert.match(js,/fetch\("\/api\/delivery-records"/);
  assert.match(js,/u\.origin===location\.origin&&\["\/api\/delivery-storage","\/api\/delivery-records"\]/);
