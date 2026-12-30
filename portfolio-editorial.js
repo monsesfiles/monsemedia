@@ -349,6 +349,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const gallery = document.querySelector("#my-work");
     const more = document.querySelector(".mm-view-all");
     if (!gallery || !more) return;
+    const filters=document.querySelector(".portfolio-filters");
+    const activeCategory=()=>filters?.querySelector(".portfolio-filter.active")?.dataset.filter||"all";
     let expanded = !!new URLSearchParams(location.search).get("category") || location.hash === "#my-work";
     const update = () => {
         const cards = [...gallery.querySelectorAll(":scope > .portfolio-card")];
@@ -358,16 +360,23 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!card.hidden) visible += 1;
             card.classList.toggle("mm-preview-overflow", overflow);
         }
-        more.hidden = expanded || visible <= 4;
+        more.hidden = activeCategory()==="all" && (expanded || visible <= 4);
     };
     new MutationObserver(update).observe(gallery,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
     more.addEventListener("click", () => {
-        const first = gallery.querySelector(".mm-preview-overflow > a[href]");
-        expanded = true;
-        update();
-        first?.focus();
+        const showingCategory=activeCategory()!=="all";
+        const first=showingCategory?null:gallery.querySelector(".mm-preview-overflow > a[href]");
+        expanded=true;
+        if (showingCategory) {
+            filters?.querySelector('[data-filter="all"]')?.click();
+            gallery.focus({preventScroll:true});
+            document.getElementById("portfolio-collection")?.scrollIntoView({behavior:motion.matches?"instant":"smooth"});
+        } else {
+            update();
+            first?.focus();
+        }
     });
-    document.querySelector(".portfolio-filters")?.addEventListener("click", event => {
+    filters?.addEventListener("click", event => {
         if (!event.target.closest(".portfolio-filter")) return;
         expanded = true;
         update();
@@ -380,7 +389,7 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
         filter.click();
         document.getElementById("portfolio-collection")?.scrollIntoView({behavior:motion.matches ? "instant" : "smooth"});
-        filter.focus({preventScroll:true});
+        gallery.focus({preventScroll:true});
     });
     update();
 })();

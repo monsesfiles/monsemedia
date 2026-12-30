@@ -113,3 +113,7 @@ body.portfolio-page{--mm-night:#160e13;--mm-gold:#d5bb96;--mm-ivory:#f0eae2;--mm
  .mm-meet .monse-telephone-label{font-size:.53rem;letter-spacing:.033em;padding-inline:9px}
  .mm-meet-actions .mm-story-link{font-size:clamp(.73rem,3.1vw,.85rem);padding-inline:14px}
 }
+
+/* Category choices are the visual cards above; keep the gallery controller private to the page. */
+body.portfolio-page .portfolio-filters[hidden]{display:none!important}
+.mm-collection-anchor{height:0;scroll-margin-top:16px}
