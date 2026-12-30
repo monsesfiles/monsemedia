@@ -49,6 +49,33 @@
     out.setAsidePct=net>0?Math.round(added/net*1000)/1000:0;
     return out;
   }
+  // Record dates, not the envelope's budget month, determine cash-basis YTD.
+  function validDay(s){
+    if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+    const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;
+  }
+  function businessYtd(plan,year,asOf){
+    const key=String(year),start=key+'-01-01',end=key+'-12-31';
+    if(!validDay(asOf)||!validDay(start))throw new Error('Invalid tax year or cutoff');
+    const through=asOf<end?asOf:end,months=new Set();
+    let receipts=0,spending=0,undated=0,future=0,excluded=0,entries=0;
+    for(const p of Array.isArray(plan?.budgetMonths)?plan.budgetMonths:[]){
+      const collections=[['income','actual'],['lines','actual'],['extras','amount']];
+      for(const [kind,field] of collections)for(const r of Array.isArray(p?.[kind])?p[kind]:[]){
+        if(r?.scope!=='Business')continue;
+        const value=r[field],n=Math.round(Number(value)*100);
+        if(!((typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isSafeInteger(n)&&n>=0))continue;
+        if(!validDay(r.date)){if(String(p.month).startsWith(key+'-'))undated++;continue;}
+        if(r.date<start||r.date>end)continue;
+        if(r.date>through){future++;continue;}
+        if(kind!=='income'&&/^(savings|debt|transfer|tax(?:es)?)$/i.test(String(r.category||'').trim())){excluded++;continue;}
+        if(kind==='income')receipts+=n;else spending+=n;
+        entries++;months.add(r.date.slice(0,7));
+      }
+    }
+    return {income:receipts/100,expenses:spending/100,value:(receipts-spending)/100,
+      months:months.size,entries,undated,future,excluded,through};
+  }
   const annualize=(ytd,months)=>months>0&&months<12?ytd/months*12:ytd;
   function shiftWeekend(y,m,d){
     const dt=new Date(Date.UTC(y,m-1,d)),w=dt.getUTCDay();
@@ -60,5 +87,5 @@
     return [['Q1 (Jan–Mar)',y,4,15],['Q2 (Apr–May)',y,6,15],['Q3 (Jun–Aug)',y,9,15],['Q4 (Sep–Dec)',y+1,1,15]].map(([label,yy,m,d])=>({label,date:shiftWeekend(yy,m,d)}));
   }
   // Weekend shift only; federal holidays are not modeled.
-  return Object.freeze({params,estimate,annualize,deadlines,bracketTax:(t,s)=>r2(bracketTax(t,s))});
+  return Object.freeze({params,estimate,businessYtd,annualize,deadlines,bracketTax:(t,s)=>r2(bracketTax(t,s))});
 });
