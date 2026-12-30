@@ -6,3 +6,11 @@
 #monse-logo-intro button:focus-visible{outline:2px solid #f3f3f5;outline-offset:4px}
 body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!important}
 @media(prefers-reduced-motion:reduce){#monse-logo-intro{display:none!important}}
+.pearl-intro-decoder{position:fixed;top:1px;left:1px;width:2px;height:2px;opacity:.005;pointer-events:none;overflow:hidden}
+.home-page .hero .pearl-intro-tools{position:absolute;z-index:6;top:12px;right:5%;display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:56%}
+.home-page .hero .pearl-intro-tools[hidden]{display:none!important}
+.home-page .hero .pearl-play-intro{min-height:44px;padding:6px 13px;border-radius:999px;border:1px solid #8e7e81;background:#08070bc9;color:#f4efea;font:500 .67rem Raleway,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.home-page .hero .pearl-play-intro:focus-visible{outline:2px solid #eee7df;outline-offset:3px}
+.home-page .hero .pearl-play-intro:disabled{opacity:.68}
+.home-page .hero .pearl-play-status{background:#100a10;color:#fff4f1;font:500 .7rem/1.35 Raleway,system-ui,sans-serif;padding:4px 6px;text-align:right;border-radius:4px}
+.home-page .hero .pearl-play-status:empty{display:none}
