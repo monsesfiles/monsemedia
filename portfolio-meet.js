@@ -105,3 +105,16 @@
     linkedToolkit();
     window.addEventListener("hashchange",linkedToolkit);
 })();
+
+/* Load the About depth layer (tilt, scroll depth, closing call to action) on the About page only. */
+(() => {
+    if (!document.querySelector(".about-standalone")) return;
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "about-depth.css?v=1";
+    document.head.append(css);
+    const script = document.createElement("script");
+    script.src = "about-depth.js?v=1";
+    script.defer = true;
+    document.head.append(script);
+})();

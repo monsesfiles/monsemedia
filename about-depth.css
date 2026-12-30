@@ -1,0 +1,46 @@
+/* About page depth layers and closing call to action. Loaded by portfolio-meet.js on the About page only. */
+.about-standalone { --mm-depth-p: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .about-standalone .about-liquid-art { translate: 0 calc(var(--mm-depth-p, 0) * -26px); }
+  .about-standalone .about-portrait { translate: 0 calc(var(--mm-depth-p, 0) * -10px); perspective: 1200px; }
+  .about-standalone .about-portrait img {
+    rotate: var(--mm-tilt-ax, 1) var(--mm-tilt-ay, 0) 0 var(--mm-tilt-deg, 0deg);
+    transition: rotate .25s ease-out;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .about-standalone .toolkit-grid { perspective: 900px; }
+  .about-standalone .toolkit-item {
+    transition: transform .35s ease, background-color .35s ease, border-color .35s ease, rotate .35s ease, box-shadow .35s ease;
+  }
+  .about-standalone .toolkit-item:hover { rotate: 1 0 0 -7deg; box-shadow: 0 18px 30px rgba(0, 0, 0, .35); }
+}
+.mm-about-cta {
+  display: grid; place-items: center; padding: clamp(56px, 9vw, 120px) clamp(20px, 6vw, 80px);
+  background: #332321; color: #f0eae2; perspective: 1100px;
+}
+.mm-about-cta-card {
+  width: min(100%, 760px); padding: clamp(28px, 5vw, 56px); text-align: center;
+  border: 1px solid rgba(229, 182, 190, .35); border-radius: 6px;
+  background: linear-gradient(145deg, rgba(121, 43, 60, .55), rgba(51, 35, 33, .9));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mm-about-cta-card {
+    rotate: var(--mm-tilt-ax, 1) var(--mm-tilt-ay, 0) 0 var(--mm-tilt-deg, 0deg);
+    transition: rotate .25s ease-out;
+  }
+}
+.mm-about-cta-kicker { margin: 0 0 14px; font: 600 .7rem/1.4 Raleway, sans-serif; letter-spacing: .27em; text-transform: uppercase; color: #e5b6be; }
+.mm-about-cta h2 { margin: 0 0 16px; font: 400 clamp(30px, 4.6vw, 62px)/1.08 "Playfair Display", Georgia, serif; letter-spacing: -.04em; color: #fff6f2; }
+.mm-about-cta-copy { max-width: 480px; margin: 0 auto 28px; font: 400 .95rem/1.8 Raleway, sans-serif; color: #f2e5e8; }
+.mm-about-cta-actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.mm-about-cta-actions a {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 26px; border-radius: 999px;
+  font: 700 .72rem/1 Raleway, sans-serif; letter-spacing: .16em; text-transform: uppercase; text-decoration: none;
+  transition: transform .25s ease, background-color .25s ease;
+}
+.mm-about-cta-primary { background: #f0eae2; color: #4b0e1e; }
+.mm-about-cta-secondary { border: 1px solid rgba(240, 234, 226, .55); color: #f0eae2; }
+.mm-about-cta-actions a:hover, .mm-about-cta-actions a:focus-visible { transform: translateY(-3px); }
+.mm-about-cta-actions a:focus-visible { outline: 2px solid #e5b6be; outline-offset: 3px; }
