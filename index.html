@@ -37,14 +37,18 @@
       const node=document.documentElement,theme=document.createElement("meta");
       const controller=new AbortController();
       const state={active:true,cancelled:false,finish,frames:null};
-      if(matchMedia("(max-width: 640px) and (orientation: portrait)").matches){
-        state.frames=fetch("images/monse-pearl-mobile-frames.bin?v=1",{signal:controller.signal})
+      const isDesktop=matchMedia("(min-width: 901px)").matches;
+      const isPhone=matchMedia("(max-width: 640px) and (orientation: portrait)").matches;
+      if(isDesktop||isPhone){
+        const path=isDesktop?"images/monse-pearl-desktop-frames.bin?v=1":"images/monse-pearl-mobile-frames.bin?v=1";
+        state.framePath=path;
+        state.frames=fetch(path,{signal:controller.signal})
           .then(r=>r.ok?r.blob():null).catch(()=>null);
       }
       window.monsePearlBoot=state;
       theme.name="theme-color";theme.content="#000000";document.head.prepend(theme);
       node.classList.add("pearl-intro-boot");
-      const timeout=setTimeout(()=>finish(false),3400);
+      const timeout=setTimeout(()=>finish(false),isDesktop?5100:3400);
       function dismiss(e){
         if(e.target?.id!=="pearl-boot-skip"&&e.key!=="Escape")return;
         try{sessionStorage.setItem("mm-pearl-live-intro-v7","1");}catch{}
@@ -804,6 +808,6 @@ skip.addEventListener('click',close);replay.addEventListener('click',start);docu
 try{if(!location.hash&&!reduce.matches&&!sessionStorage.getItem('monse-home-intro-seen')){sessionStorage.setItem('monse-home-intro-seen','1');start();}}catch{}
 })();
 </script>
-<script src="homepage-pearl-intro.js?v=9" defer></script>
+<script src="homepage-pearl-intro.js?v=10" defer></script>
 </body>
 </html>

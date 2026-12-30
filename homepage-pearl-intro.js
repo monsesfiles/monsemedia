@@ -27,7 +27,7 @@
 
   let run=null,width=1,height=1,w=0,h=0,matte,mediaObject="",mediaPending=null,mediaEpoch=0;
   const imageBytes=new Map();
-  let storyboardBytes=null;
+  const storyboardBytes=new Map();
   const smallPortrait=matchMedia("(max-width: 640px) and (orientation: portrait)");
   const root=document.documentElement;
   const littleEndian=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
@@ -145,7 +145,7 @@
       a.active=true;darkenChrome();root.classList.add("pearl-has-intro");box.hidden=false;
       boot?.finish(true);
       a.blocked.forEach(n=>n.inert=true);
-      if(a.mode==="video")document.body.style.overflow="hidden";
+      if(a.mode==="video"||a.desktop)document.body.style.overflow="hidden";
       skip.focus({preventScroll:true});
       try{sessionStorage.setItem(key,"1");}catch{}
       if(a.mode==="video"){
@@ -156,7 +156,7 @@
         next(a);
       }else if(a.mode==="sprites"){
         a.cursor=1;a.nextAt=performance.now()+1000/a.story.fps;
-        a.guard=setTimeout(()=>finish(a),12500);
+        if(!a.desktop)a.guard=setTimeout(()=>finish(a),12500);
         a.frame=requestAnimationFrame(now=>spriteStep(a,now));
       }else{
         // The browser composites the animated image and its alpha directly.
@@ -167,12 +167,15 @@
       }
     }catch{finish(a,true);}
   }
-  async function parseStoryboard(blob) {
+  async function parseStoryboard(blob,desktop) {
     if(!blob||blob.size<1024||blob.size>3400000)throw new Error("Intro frames unavailable");
     const buf=await blob.arrayBuffer(),d=new DataView(buf);
     if(d.getUint32(0,false)!==0x4d4d4631)throw new Error("Invalid frame header");
     const [w,h,cols,rows,fps,count,tiles,reveal]=Array.from({length:8},(_,i)=>d.getUint16(4+i*2,true));
-    if(w<100||w>1000||h<100||h>1800||cols!==3||rows!==4||fps!==18||count!==134||tiles!==12||reveal>=count)
+    const layoutOk=desktop
+      ? w===768&&h===432&&fps===24&&count===175&&tiles===15&&reveal===124
+      : w>=100&&w<=1000&&h>=100&&h<=1800&&fps===18&&count===134&&tiles===12&&reveal<count;
+    if(!layoutOk||cols!==3||rows!==4)
       throw new Error("Invalid intro layout");
     const parts=[];
     let pos=20;
@@ -206,10 +209,18 @@
     const rec=a.sheets.get(Math.floor(idx/per));
     if(!rec?.ready)return false;
     const tile=idx%per;
-    const scale=Math.max(width/w,height/h),dw=w*scale,dh=h*scale;
+    const scale=a.desktop?Math.min(width/w,height/h):Math.max(width/w,height/h);
+    const dw=w*scale,dh=h*scale,x=(width-dw)/2,y=(height-dh)*(a.desktop ? .5 : .48);
     onscreen.clearRect(0,0,width,height);
+    if(a.desktop){
+      // Preserve the wide composition and fade its black margins with the reveal.
+      onscreen.fillStyle="#000";onscreen.globalAlpha=1-eased((idx/a.story.fps-6.62)/.65);
+      if(x>0){onscreen.fillRect(0,0,x+1,height);onscreen.fillRect(x+dw-1,0,width-x-dw+1,height);}
+      if(y>0){onscreen.fillRect(0,0,width,y+1);onscreen.fillRect(0,y+dh-1,width,height-y-dh+1);}
+      onscreen.globalAlpha=1;
+    }
     onscreen.imageSmoothingQuality="high";
-    onscreen.drawImage(rec.img,(tile%cols)*w,Math.floor(tile/cols)*h,w,h,(width-dw)/2,(height-dh)*.48,dw,dh);
+    onscreen.drawImage(rec.img,(tile%cols)*w,Math.floor(tile/cols)*h,w,h,x,y,dw,dh);
     root.classList.toggle("pearl-intro-opening",idx>=reveal);
     box.dataset.introFrame=String(idx);
     return true;
@@ -225,7 +236,7 @@
       if(drawSprite(a,a.cursor)){
         a.drawn=a.cursor++;a.waited=0;
         a.nextAt=Math.max(a.nextAt+1000/a.story.fps,now+17);
-        if(a.cursor===a.story.count)a.nextAt=Math.max(a.nextAt,now+150);
+        if(a.cursor===a.story.count)a.nextAt=Math.max(a.nextAt,now+(a.desktop?166:150));
         for(const [i,rec] of a.sheets)if(i<n){URL.revokeObjectURL(rec.url);a.sheets.delete(i);}
       }else{
         a.waited ||= now;
@@ -234,27 +245,38 @@
     }
     a.frame=requestAnimationFrame(t=>spriteStep(a,t));
   }
-  async function startStoryboard(a){
-    a.mode="sprites";
-    a.portrait=true;a.sheets=new Map();a.drawn=-1;
-    a.start=setTimeout(()=>finish(a,true),a.manual?6300:3100);
+  async function startStoryboard(a,desktop=false){
+    a.mode="sprites";a.desktop=desktop;
+    a.portrait=!desktop;a.sheets=new Map();a.drawn=-1;
+    const path=desktop?"images/monse-pearl-desktop-frames.bin?v=1":"images/monse-pearl-mobile-frames.bin?v=1";
+    const recover=()=>{
+      if(run!==a||a.mode!=="sprites")return;
+      if(desktop&&!a.active){
+        for(const rec of a.sheets.values())URL.revokeObjectURL(rec.url);
+        a.sheets=null;
+        tryAnimation(a);
+      }else finish(a,true);
+    };
+    a.start=setTimeout(recover,a.manual?6300:(desktop?4600:3100));
     try{
-      if(!storyboardBytes){
-        let data=await (a.manual?null:boot?.frames);
+      if(!storyboardBytes.has(path)){
+        let data=await (!a.manual&&boot?.framePath===path?boot.frames:null);
+        if(run!==a||a.mode!=="sprites")return;
         if(!data){
-          const res=await fetch("images/monse-pearl-mobile-frames.bin?v=1",{signal:a.events.signal,credentials:"same-origin"});
+          const res=await fetch(path,{signal:a.events.signal,credentials:"same-origin"});
           if(!res.ok)throw new Error("Intro unavailable");
           data=await res.blob();
         }
-        storyboardBytes=await parseStoryboard(data);
+        const decoded=await parseStoryboard(data,desktop);
+        storyboardBytes.set(path,decoded);
       }
-      if(run!==a)return;
-      a.story=storyboardBytes;
+      if(run!==a||a.mode!=="sprites")return;
+      a.story=storyboardBytes.get(path);
       const first=loadSheet(a,0),second=loadSheet(a,1);
       loadSheet(a,2);
       const results=await Promise.all([first.promise,second.promise]);
-      if(run===a){if(results.every(Boolean))show(a);else finish(a,true);}
-    }catch{if(run===a)finish(a,true);}
+      if(run===a&&a.mode==="sprites"){if(results.every(Boolean))show(a);else recover();}
+    }catch{recover();}
   }
   function tryAnimation(a){
     if(run!==a||a.triedImage)return;
@@ -333,7 +355,7 @@
     const a={manual,active:false,mode:"video",last:-1,events:new AbortController()};
     run=a;
     if(smallPortrait.matches)startStoryboard(a);
-    else if(matchMedia("(min-width: 901px)").matches)videoFallback(a);
+    else if(matchMedia("(min-width: 901px)").matches)startStoryboard(a,true);
     else tryAnimation(a);
   }
   skip.addEventListener("click",()=>finish(run));
@@ -341,7 +363,7 @@
   player.addEventListener("click",()=>start(true));
   addEventListener("pointerdown",e=>{if(run&&!run.active&&!run.manual&&e.target?.id!=="pearl-boot-skip"&&!player.contains(e.target))finish(run);},true);
   addEventListener("scroll",()=>{if(run&&!run.active&&!run.manual&&scrollY>180)finish(run);},{passive:true});
-  addEventListener("resize",()=>{if(run?.mode==="image"||run?.mode==="sprites"){if(smallPortrait.matches!==run.portrait)finish(run);return;}resize();},{passive:true});
+  addEventListener("resize",()=>{if(run?.mode==="image"||run?.mode==="sprites"){if(smallPortrait.matches!==run.portrait)finish(run);else if(run.desktop&&run.mode==="sprites")resize();return;}resize();},{passive:true});
   addEventListener("pagehide",()=>{finish(run);mediaEpoch++;mediaPending=null;if(mediaObject){URL.revokeObjectURL(mediaObject);mediaObject="";}});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(run);});
   document.addEventListener("keydown",e=>{
