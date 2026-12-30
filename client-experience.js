@@ -60,11 +60,11 @@
             review:[tr("Waiting for Monsé to review your request.","Esperando que Monsé revise tu solicitud."),tr("We’ll share your next steps when the studio has reviewed your request.","Compartiremos los siguientes pasos cuando el estudio revise tu solicitud."),"#requests",tr("View request","Ver solicitud")],
             details:[tr("We need a few more details.","Necesitamos algunos detalles más."),tr("Check your request and share the requested information.","Consulta tu solicitud y comparte la información solicitada."),"#requests",tr("View request","Ver solicitud")],
             contract:[tr("Your agreement is ready to review.","Tu contrato está listo para revisar."),tr("Read and sign your agreement before completing your booking. Signing alone doesn’t reserve a date.","Lee y firma tu contrato antes de completar la reserva. La firma por sí sola no reserva una fecha."),detailLink(p,"#contractSection"),tr("Review agreement","Revisar contrato")],
-            deposit:[tr("Your deposit is the next payment.","Tu depósito es el próximo pago."),tr("Verified amount due: ","Monto verificado pendiente: ")+money(t?.amount), "#productionClient",tr("View payment options","Ver opciones de pago")],
+            deposit:[tr("Your deposit is the next payment.","Tu depósito es el próximo pago."),tr("Verified amount due: ","Monto verificado pendiente: ")+money(t?.amount), detailAccess?detailLink(p,"#projectPayment"):"#productionClient",tr("View payment instructions","Ver instrucciones de pago")],
             session:[tr("Your session is confirmed.","Tu sesión está confirmada."),[date(p?.appointment?.date),time(p?.appointment?.time),p?.appointment?.timezone,p?.appointment?.location].filter(Boolean).join(" · ")||tr("Check your confirmed session details.","Consulta los detalles de tu sesión confirmada."),detailAccess?detailLink(p):"#upcoming",tr("View session","Ver sesión")],
-            balance:[tr("A balance remains on your project.","Tu proyecto tiene un saldo pendiente."),tr("Verified remaining balance: ","Saldo restante verificado: ")+money(t?.remaining),"#productionClient",tr("View balance","Ver saldo")],
-            gallery:[tr("Explore your gallery.","Explora tu galería."),tr("Open the collections released to your account to view or download your work.","Abre las colecciones disponibles en tu cuenta para ver o descargar tu trabajo."),"#deliveredGalleries",tr("Open gallery","Abrir galería")],
-            progress:[tr("Your project is in progress.","Tu proyecto está en curso."),tr("Check your latest project information and next steps.","Consulta los detalles y los siguientes pasos de tu proyecto."),"#upcoming",tr("View project","Ver proyecto")]
+            balance:[tr("A balance remains on your project.","Tu proyecto tiene un saldo pendiente."),tr("Verified remaining balance: ","Saldo restante verificado: ")+money(t?.remaining),detailAccess?detailLink(p,"#projectPayment"):"#productionClient",tr("View payment instructions","Ver instrucciones de pago")],
+            gallery:[tr("Explore your gallery.","Explora tu galería."),tr("Open the collections released to your account to view or download your work.","Abre las colecciones disponibles en tu cuenta para ver o descargar tu trabajo."),detailAccess?detailLink(p,"#gallerySection"):"#deliveredGalleries",tr("Open gallery","Abrir galería")],
+            progress:[tr("Waiting on Monsé","En espera de Monsé"),p?.status==="delivered"?tr("Your project is marked delivered, but there are no confirmed downloads here yet.","El proyecto figura como entregado, pero aún no hay descargas confirmadas aquí."):tr("There’s no confirmed action for you right now.","No tienes ninguna acción confirmada por ahora."),detailAccess?detailLink(p):"#upcoming",tr("View project","Ver proyecto")]
         }[s.next];
         set("journeyNextKicker",tr("Next up","Siguiente paso"));
         set("journeyNextHeading",next[0]);set("journeyNextDetail",next[1]);link("journeyNextLink",next[2],next[3]);
@@ -144,14 +144,14 @@
         if(!p)return {next:"new",contract:"absent",gallery:false,steps:[],closed:false};
         const closed=["cancelled","declined"].includes(p.status)||t?.stage==="cancelled"||p.appointment?.status==="cancelled";
         const signed=Boolean(p.signed_at);
-        const contract=signed?"signed":(p.status==="approved"&&(p.contract_text||p.signature_contract_text)?"review":"absent");
+        const contract=signed?"signed":(p.status==="approved"&&typeof p.contract_text==="string"&&p.contract_text.trim()?"review":"absent");
         const confirmed=p.appointment?.status==="confirmed"&&!closed,complete=p.appointment?.status==="completed"&&!closed;
         // Only owner-verified production data can show deposit and balance completion.
         const deposit=t?.depositStatus==="satisfied"||t?.depositStatus==="waived";
         const balanceKnown=Number.isSafeInteger(t?.remaining);
         const paid=balanceKnown&&t.remaining===0;
-        const gallery=!closed&&p.published===true&&signed&&paid;
-        let next=closed?"cancelled":contract==="review"?"contract":p.status==="more_info"?"details":p.status==="pending"?"review":t?.paymentAvailable===true&&t.kind==="deposit"&&Number.isSafeInteger(t.amount)&&t.amount>0?"deposit":confirmed?"session":t?.paymentAvailable===true&&balanceKnown&&t.remaining>0?"balance":gallery||p.status==="delivered"?"gallery":"progress";
+        const gallery=!closed&&p.published===true&&signed&&paid&&Number.isSafeInteger(p.fileCount)&&p.fileCount>0;
+        let next=closed?"cancelled":contract==="review"?"contract":p.status==="more_info"?"details":p.status==="pending"?"review":t?.paymentAvailable===true&&t.kind==="deposit"&&Number.isSafeInteger(t.amount)&&t.amount>0?"deposit":confirmed?"session":t?.paymentAvailable===true&&balanceKnown&&t.remaining>0?"balance":gallery?"gallery":"progress";
         const steps=[
             {key:"inquiry",state:["review","details"].includes(next)?"current":"done"},
             {key:"contract",state:signed?"done":next==="contract"?"current":"waiting"},

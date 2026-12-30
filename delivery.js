@@ -337,11 +337,13 @@ if($("guestPhotos"))guard(async()=>{
   const locked=error.locked===true||(error.status===403&&error.message==="Gallery pending full confirmed payment.");
   const signIn=!token&&(error.status===401||error.message==="Please sign in.");
   $("guestTitle").textContent=knownExpiry?"Download window ended":locked?"Gallery not ready to download":signIn?"Sign in to open your gallery":unavailable?"This gallery link isn’t available":"Couldn’t load your gallery";
-  status(knownExpiry?"Contact Monsé if you need your photos again.":locked?"Downloads open after full payment is confirmed.":signIn?"Use the account that received your gallery.":unavailable?"This link may have expired or been replaced. Contact Monsé for help.":"Try again. If it still won’t open, contact Monsé.",true);
+  status(knownExpiry?"Photo downloads are no longer available from this link.":locked?"Downloads open after full payment is confirmed.":signIn?"Use the account that received your gallery.":unavailable?"This link may have expired or been replaced. Contact Monsé for help.":"Try again. If it still won’t open, contact Monsé.",true);
   $("guestErrorActions").hidden=false;
   $("guestRetry").hidden=knownExpiry||locked||unavailable||signIn;
   $("guestRetry").onclick=()=>location.reload();
   $("guestSignIn").hidden=!signIn;
+  $("guestGalleryContact").textContent=knownExpiry?"Ask Monsé about another copy":"Contact Monsé";
+  $("guestAccount").hidden=false;
   return;
  }
  data.files=data.files.filter(f=>raster(f.mime)&&!String(f.filename).startsWith("."));
@@ -370,7 +372,7 @@ if($("guestPhotos"))guard(async()=>{
   galleryControl($("showAllPhotos"),"grid","All photos");
   galleryControl($("closePhoto"),"close","Close photo",true);
  const nativeDelivery=new URLSearchParams(location.search).get("delivery")==="b2";
- $("guestAccount").hidden=nativeDelivery||!token;$("guestActions").hidden=false;$("downloadNote").hidden=false;
+ $("guestAccount").hidden=false;$("guestActions").hidden=false;$("downloadNote").hidden=false;
  if(nativeDelivery)$("downloadNote").textContent="Favorites are shared across your private link and verified account.";
  const printDraft=nativeDelivery?null:window.MonseGalleryPrints?.mount({
    container:$("guestPrintSlot"),kind:"gallery",reference:data.gallery.id,files:data.files.filter(f=>raster(f.mime)),
@@ -437,11 +439,18 @@ if($("guestPhotos"))guard(async()=>{
  const coverDownload=galleryControl(el("button"),"download","Download all");
  coverDownload.className+=" gallery-cover-download";coverDownload.hidden=true;
  const deadline=el("p");deadline.className="gallery-cover-deadline";deadline.hidden=true;
- // Do not infer expiry from session date; legacy account access can outlast a guest link.
+ const toolbarDeadline=el("p");toolbarDeadline.id="galleryDownloadDeadline";toolbarDeadline.className="gallery-download-deadline";toolbarDeadline.hidden=true;
+ $("guestActions").after(toolbarDeadline);
+ // Show only a deadline supplied for this authorized view, not a guess from the session date.
+ // An expiring legacy guest link does not imply its verified account access ends.
  const expiry=data.gallery.delivery_expires_at||(token?data.gallery.invite_expires_at:null);
  if(typeof expiry==="string"&&/^\d{4}-\d\d-\d\dT.+(?:Z|[+-]\d\d:\d\d)$/.test(expiry)&&Number.isFinite(Date.parse(expiry))&&Date.parse(expiry)>Date.now()){
-  deadline.textContent="Available until "+new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(expiry));
-  deadline.hidden=false;
+  const formatted=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(expiry));
+  for(const note of [deadline,toolbarDeadline]){
+   const time=el("time",formatted);time.dateTime=expiry;
+   note.append(document.createTextNode("Downloads available until "),time);note.hidden=false;
+  }
+  $("zipButtons").setAttribute("aria-describedby",toolbarDeadline.id);
  }
  const saveTip=el("p","On iPhone: find your ZIP in Files. To save one picture, open it and choose Save to Photos.");
  saveTip.className="gallery-save-tip";

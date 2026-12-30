@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
         declined: "PROJECT NOT ACCEPTED",
         cancelled: "INQUIRY CANCELLED",
 
-        delivered: "YOUR GALLERY IS READY"
+        delivered: "PROJECT MARKED DELIVERED"
 
     };
 
@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "This inquiry has been cancelled. Contact Monse Media if you would like to start a new request.",
 
         delivered:
-            "Your completed collection is ready! You can view and download your finished files below."
+            "Check the next step above to see whether downloads are available for this project."
 
     };
 
@@ -123,7 +123,69 @@ document.addEventListener("DOMContentLoaded", () => {
        03 | PRIVATE CLIENT SECURITY
        ========================================== */
 
+    let paymentEpoch = 0, nextInputs = null;
+    function paintNext() {
+        const inputs = nextInputs, next = window.MonseProjectNext;
+        const lang = document.documentElement.lang;
+        const key = next && inputs && next.describe(project, inputs.files, inputs.payment, inputs.status, inputs.recovery);
+        const view = key && next.message(key, lang);
+        show("projectNext", Boolean(view));
+        const action = $("projectNextLink");
+        const href = view?.href;
+        if (href) action?.setAttribute("href", href);
+        else action?.removeAttribute("href");
+        show("projectNextLink", Boolean(href));
+        text("projectNextLink", view?.label);
+        text("projectNextKicker", lang?.startsWith("es") ? "Siguiente paso" : "Next up");
+        text("projectNextHeading", view?.heading);
+        text("projectNextDetail", view?.detail);
+        const verified = inputs?.payment;
+        const canShowPayment = key === "payment" && verified && window.MonseProduction?.paymentSummary;
+        show("projectPayment", Boolean(canShowPayment));
+        $("projectPaymentContent")?.replaceChildren();
+        text("projectPaymentHeading", lang?.startsWith("es") ? "Instrucciones de pago" : "Payment instructions");
+        if (canShowPayment) {
+            window.MonseProduction.paymentSummary($("projectPaymentContent"), verified.plan, verified.records, project);
+        }
+    }
+    window.addEventListener("monse-language-change", paintNext);
+
+    function prepareNext(result) {
+        const epoch = ++paymentEpoch;
+        const requestedPayment = location.hash === "#projectPayment";
+        const loaded = project;
+        nextInputs = { files: result.files, recovery: result.storageRecovery === true, payment: null, status: "loading" };
+        paintNext();
+        const read = window.MonseProduction?.loadProjectPayment;
+        if (!read) {
+            nextInputs.status = "unavailable";
+            paintNext();
+            return;
+        }
+        void read(loaded).then(payment => {
+            if (epoch !== paymentEpoch || leaving || expired || project !== loaded) return;
+            nextInputs.payment = payment;
+            nextInputs.status = "ready";
+            paintNext();
+            if (requestedPayment && location.hash === "#projectPayment" && !$("projectPayment")?.hidden) {
+                requestAnimationFrame(() => {
+                    if (epoch === paymentEpoch && !leaving && !expired && location.hash === "#projectPayment") {
+                        $("projectPayment")?.scrollIntoView({block:"start",behavior:"auto"});
+                    }
+                });
+            }
+        }).catch(() => {
+            if (epoch !== paymentEpoch || leaving || expired || project !== loaded) return;
+            nextInputs.status = "unavailable";
+            nextInputs.payment = null;
+            paintNext();
+        });
+    }
+
     function clearPrivate() {
+        paymentEpoch++;
+        nextInputs = null;
+        paintNext();
 
         window.MonseWorkflow?.resetClient();
         project = null;
@@ -721,11 +783,15 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         show("dashboard", true);
+        prepareNext(result);
 
         // A link from the account agreement list may open before the private
         // content is visible. Scroll only after the original access checks succeed.
-        if (accountMode && location.hash === "#contractSection") {
-            requestAnimationFrame(() => $("contractSection")?.scrollIntoView({block:"start",behavior:"auto"}));
+        if (accountMode && ["#contractSection", "#gallerySection"].includes(location.hash)) {
+            const id = location.hash.slice(1);
+            requestAnimationFrame(() => {
+                if (!leaving && !expired && location.hash === "#" + id && !$(id)?.hidden) $(id)?.scrollIntoView({block:"start",behavior:"auto"});
+            });
         }
 
         feedback("message");
@@ -736,6 +802,9 @@ document.addEventListener("DOMContentLoaded", () => {
     /* LOAD CLIENT PROJECT FROM DATABASE */
 
     async function loadProject() {
+        paymentEpoch++;
+        nextInputs = null;
+        paintNext();
 
         feedback(
 

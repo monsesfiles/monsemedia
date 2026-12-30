@@ -335,6 +335,28 @@
     window.MonseClientExperience?.setTracking([], 'loading');
     if($('productionClient')){$('productionClientList').replaceChildren();$('productionClientStatus').textContent='';}
   }
+  const hasPaymentInstructions=plan=>C.paymentOptions(plan).some(entry=>Boolean(entry.url||entry.note))||
+    (!plan.payment_method&&typeof plan.payment_note==='string'&&plan.payment_note.trim().length>0);
+  // Called only after the owning project's private details have loaded.
+  async function loadProjectPayment(project){
+    if(!project?.id)return null;
+    const id=String(project.id);
+    let plan,records;
+    if(window.MonseAPI.cloudflareClient===true){
+      const native=await window.MonseAPI.account('/tracking');
+      const match=(Array.isArray(native?.tracking)?native.tracking:[]).find(item=>String(item.id)===id);
+      plan=match?.plan;
+      records=match?.records;
+    }else{
+      const {s,user}=await getDb();
+      if(user.id!==project.account_id)throw Error('Account changed.');
+      plan=take(await s.from('project_production').select('*').eq('project_id',id).eq('client_visible',true).maybeSingle());
+      if(plan?.client_visible===true)records=await readPayments(s,id);
+    }
+    if(plan?.client_visible!==true)return null;
+    if(!Array.isArray(records)||records.some(record=>String(record?.project_id)!==id))throw Error('Payment records unavailable.');
+    return {plan,records,state:C.paymentSchedule(plan,records,project,localDate()),hasInstructions:hasPaymentInstructions(plan)};
+  }
   async function loadClient(data){
     if(!$('productionClient'))return;resetClient();lastData=data;const token=clientEpoch;
     const list=$('productionClientList'),status=$('productionClientStatus');status.textContent='Loading project progress…';
@@ -353,7 +375,7 @@
         if(!plan)continue;
         const records=native?(byId.get(id)?.records||[]):await readPayments(s,id);if(token!==clientEpoch)return;
         const state=C.paymentSchedule(plan,records,p,localDate());
-        tracking.push({id:String(id),stage:plan.stage,total:plan.total_cents,paid:state.totals.paid,remaining:state.totals.remaining,depositStatus:state.depositStatus,kind:state.kind,amount:state.amount,deadline:state.deadline,booking:state.booking,paymentAvailable:state.action.available===true});
+        tracking.push({id:String(id),stage:plan.stage,total:plan.total_cents,paid:state.totals.paid,remaining:state.totals.remaining,depositStatus:state.depositStatus,kind:state.kind,amount:state.amount,deadline:state.deadline,booking:state.booking,paymentAvailable:state.action.available===true&&hasPaymentInstructions(plan)});
         const card=E('article',null,'production-client-card');
         card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',C.stages[plan.stage]||'Project update','production-stage'),E('p',tr('Estimated delivery: ','Entrega estimada: ')+dateLabel(plan.delivery_due),'production-muted'));
         paymentSummary(card,plan,records,p);
@@ -367,6 +389,6 @@
     }catch(e){if(token===clientEpoch){list.replaceChildren();status.textContent='Project tracking is temporarily unavailable. Your existing sessions and galleries are unaffected.';window.MonseClientExperience?.setTracking([],'unavailable');}}
   }
   if($('productionClientReload'))$('productionClientReload').onclick=()=>{if(lastData)loadClient(lastData);};
-  window.MonseProduction=Object.freeze({loadAdmin,resetAdmin,loadClient,resetClient,paymentSummary,history});
+  window.MonseProduction=Object.freeze({loadAdmin,resetAdmin,loadClient,resetClient,paymentSummary,history,loadProjectPayment});
 })();
 

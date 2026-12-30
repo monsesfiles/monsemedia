@@ -6,11 +6,48 @@
  async function send(data){const r=await fetch("/api/client-records",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const x=await r.json().catch(()=>null);if(!r.ok||!x?.ok)throw Object.assign(new Error(x?.error||"Service unavailable. Please try again."),{status:r.status});return x;}
  const active=$("activateClient");
  if(active){
-  const issued=$("issuedAccessKey"),key=$("newAccessKey");let live=true;
-  window.addEventListener("pagehide",()=>{live=false;key.value="";issued.hidden=true;active.reset();});
-  $("revealAccessKey").onclick=()=>{key.type=key.type==="password"?"text":"password";$("revealAccessKey").textContent=key.type==="password"?"Show key":"Hide key";};
-  $("copyAccessKey").onclick=async()=>{try{await navigator.clipboard.writeText(key.value);status("accessStatus","Copied. Save it in your password manager.");}catch{status("accessStatus","Show the key and copy it manually.",true);}};
-  active.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(active),b=active.querySelector("button");b.disabled=true;status("accessStatus","Verifying activation code…");try{const result=await send({action:"activate",email:f.get("email"),code:String(f.get("code")).trim().toLowerCase()});if(!live)return;active.reset();active.hidden=true;key.value=result.accessKey;issued.hidden=false;status("accessStatus","Account activated. Save your access key before leaving.");}catch(err){status("accessStatus",err.message,true);}finally{active.elements.code.value="";b.disabled=false;}});return;
+  const issued=$("issuedAccessKey"),key=$("newAccessKey"),reveal=$("revealAccessKey"),copy=$("copyAccessKey");
+  const codeStep=$("accessStepCode"),keyStep=$("accessStepKey"),help=$("activationHelp");
+  let live=true,busy=false;
+  if(location.hash==="#activationHelp")help.open=true;
+  const showKey=value=>{
+   key.type=value?"text":"password";
+   reveal.textContent=value?"Hide key":"Show key";
+   reveal.setAttribute("aria-pressed",String(value));
+  };
+  window.addEventListener("pagehide",()=>{
+   live=false;key.value="";showKey(false);issued.hidden=true;active.reset();status("accessStatus","");
+  });
+  window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
+  reveal.onclick=()=>{if(live&&key.value&&!issued.hidden)showKey(key.type==="password");};
+  copy.onclick=async()=>{
+   if(!live||!key.value||issued.hidden)return;
+   try{
+    await navigator.clipboard.writeText(key.value);
+    if(live)status("accessStatus","Copied. Save it in your password manager before you leave.");
+   }catch{if(live)status("accessStatus","Couldn’t copy automatically. Show the key to copy it yourself.",true);}
+  };
+  active.addEventListener("submit",async e=>{
+   e.preventDefault();if(busy||!live||active.hidden)return;
+   const f=new FormData(active),b=active.querySelector("button[type=submit]"),code=String(f.get("code")).trim().toLowerCase();
+   if(!/^[a-f0-9]{64}$/.test(code)){status("accessStatus","Paste the full one-time code from Monse.",true);active.elements.code.focus();return;}
+   busy=true;b.disabled=true;status("accessStatus","Checking your one-time code…");
+   try{
+    const result=await send({action:"activate",email:f.get("email"),code});
+    if(!live)return;
+    if(typeof result.accessKey!=="string"||!/^[a-f0-9]{64}$/.test(result.accessKey)){
+     help.open=true;status("accessStatus","Your new key couldn’t be displayed. Ask Monse for a fresh activation code.",true);return;
+    }
+    active.reset();active.hidden=true;showKey(false);key.value=result.accessKey;issued.hidden=false;
+    codeStep.removeAttribute("aria-current");keyStep.setAttribute("aria-current","step");
+    status("accessStatus","Access activated. Save your sign-in key before leaving.");$("issuedAccessHeading").focus();
+   }catch(err){
+    if(!live)return;
+    if(err.status===400){help.open=true;status("accessStatus","That code didn’t work. Check your email and code, or ask Monse for a fresh one.",true);}
+    else if(err.status===429)status("accessStatus","Too many attempts. Wait ten minutes before trying again.",true);
+    else status("accessStatus","Activation is temporarily unavailable. Try again before requesting a new code.",true);
+   }finally{if(live){active.elements.code.value="";b.disabled=false;busy=false;}}
+  });return;
  }
  const workspace=$("recordsWorkspace");if(!workspace)return;
  let alive=true,epoch=0;

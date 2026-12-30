@@ -10,12 +10,13 @@ test('Project selection prioritizes upcoming, then requests, then history; de-du
   assert.equal(core.projectList({upcoming:[row],past:[{...row,status:'delivered'}]})[0].status,'signed');
 });
 test('No tracking means no fabricated payment completion or gallery release',()=>{
-  const p={...row,published:true};
+  const p={...row,published:true,fileCount:2};
   assert.equal(core.describe(p,undefined).gallery,false);
   assert.equal(core.describe(p,undefined).steps.find(s=>s.key==='deposit').state,'waiting');
   assert.equal(core.describe(p,{remaining:100,depositStatus:'satisfied'}).gallery,false);
   assert.equal(core.describe(p,{remaining:0,depositStatus:'satisfied'}).gallery,true);
   assert.equal(core.describe({...p,signed_at:null},{remaining:0}).gallery,false);
+  assert.equal(core.describe({...p,fileCount:0,status:"delivered"},{remaining:0}).next,"progress");
 });
 test('Booking is only confirmed by the appointment; payment, contract and cancellation remain distinct',()=>{
   const approved={id:'project',status:'approved',contract_text:'Agreement',event_date:'2027-01-16'};

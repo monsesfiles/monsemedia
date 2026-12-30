@@ -389,13 +389,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     : "SIGN IN ↗";
 
+            const isCloudflare = API?.cloudflareClient === true;
+            const credentialLabel = form.querySelector('label[for="client-password"]');
+            if (credentialLabel) credentialLabel.textContent = isCloudflare ? "SIGN-IN KEY" : "PASSWORD";
+            $("forgotPassword").textContent = isCloudflare ? "NEED A NEW CODE OR KEY?" : "RECOVER ACCESS";
+
             create.textContent =
 
                 register
 
                     ? "BACK TO SIGN IN"
 
-                    : API?.cloudflareClient ? "ACTIVATE ACCOUNT" : "CREATE ACCOUNT";
+                    : isCloudflare ? "USE MY ONE-TIME CODE" : "CREATE ACCOUNT";
 
 
             /* UPDATE ACCOUNT HEADING */
@@ -420,7 +425,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     ? "Choose a password of at least 12 characters and verify your email before signing in."
 
-                    : API?.cloudflareClient ? "Sign in with your email and secure access key. Request an activation code from Monse if you need a new key." : "Sign in to view your sessions and private collections."
+                    : isCloudflare ? "Use your email and the sign-in key you saved after activation. A one-time code is for setting up or replacing that key, not for signing in." : "Sign in to view your sessions and private collections."
             );
 
         }
@@ -455,7 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!busy && ready) {
 
                     location.assign(
-                        API?.cloudflareClient ? "client-access.html" : "reset-password.html"
+                        API?.cloudflareClient ? "client-access.html#activationHelp" : "reset-password.html"
                     );
 
                 }
@@ -749,6 +754,8 @@ document.addEventListener("DOMContentLoaded", () => {
             await checkReady();
 
             if (leaving) return;
+            // The provider is only known after account health resolves.
+            setMode(false);
 
             const params = new URLSearchParams(
                 location.hash.slice(1)

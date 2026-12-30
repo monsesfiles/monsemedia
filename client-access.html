@@ -1,1 +1,53 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Client access | Monse Media</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Raleway:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="client-records.css?v=1"></head><body class="client-access"><main class="records-shell access-shell"><a href="client.html" class="records-back">← Client Portal</a><section class="records-panel"><p class="eyebrow">MONSE MEDIA · PRIVATE CLIENT SPACE</p><h1>Activate your access.</h1><p>Monse can provide a one-time activation code for your account. Use the same code process if you need to replace your access key. Codes expire after 24 hours.</p><form id="activateClient"><label>Email address<input name="email" type="email" autocomplete="username" maxlength="254" required></label><label>Activation code<input name="code" type="password" autocomplete="one-time-code" minlength="64" maxlength="64" required></label><button type="submit">Generate my secure access key</button></form><section id="issuedAccessKey" hidden><h2>Save your access key</h2><p>This unique key is shown only once. Save it in your password manager, then sign in using your email and this key.</p><input id="newAccessKey" aria-label="Your new access key" readonly autocomplete="new-password" type="password"><button id="revealAccessKey" type="button" class="secondary">Show key</button> <button id="copyAccessKey" type="button">Copy key</button><p><a href="client.html">Continue to sign in →</a></p></section><p id="accessStatus" role="status"></p><p>Don't have a code? <a href="contact.html#contact">Contact Monse</a> using your existing contact information.</p></section></main><script src="client-records-ui.js?v=1" defer></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Activate Client Space | Monse Media</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Raleway:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="client-records.css?v=activation-1">
+</head>
+<body class="client-access">
+<main class="records-shell access-shell">
+  <a href="client.html" class="records-back">← Back to sign in</a>
+  <section class="records-panel">
+    <p class="eyebrow">MONSE MEDIA · PRIVATE CLIENT SPACE</p>
+    <h1>Activate your access</h1>
+    <ol class="access-steps" aria-label="Account setup steps">
+      <li id="accessStepCode" aria-current="step"><strong>1. Use your code</strong><span>Monse sends it once. It expires after 24 hours.</span></li>
+      <li id="accessStepKey"><strong>2. Save your sign-in key</strong><span>Use this key with your email each time you sign in.</span></li>
+    </ol>
+    <form id="activateClient">
+      <label>Email address
+        <input name="email" type="email" autocomplete="username" maxlength="254" aria-describedby="accessEmailHint" required>
+      </label>
+      <p id="accessEmailHint" class="access-hint">Use the email address you gave Monse.</p>
+      <label>One-time activation code
+        <input name="code" type="password" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" minlength="64" maxlength="64" aria-describedby="accessCodeHint" required>
+      </label>
+      <p id="accessCodeHint" class="access-hint">Paste the full code Monse gave you. This is not the key you use to sign in.</p>
+      <button type="submit">Activate and get my sign-in key</button>
+    </form>
+    <section id="issuedAccessKey" class="access-issued" aria-labelledby="issuedAccessHeading" hidden>
+      <h2 id="issuedAccessHeading" tabindex="-1">Save your sign-in key</h2>
+      <p>This is the only time you’ll see your new key. Save it somewhere private, such as your password manager. At sign in, use your email and this key, not the activation code.</p>
+      <input id="newAccessKey" aria-label="Your new sign-in key" readonly autocomplete="new-password" type="password" spellcheck="false">
+      <div class="access-key-actions">
+        <button id="revealAccessKey" type="button" class="secondary" aria-controls="newAccessKey" aria-pressed="false">Show key</button>
+        <button id="copyAccessKey" type="button">Copy key</button>
+      </div>
+      <p><a href="client.html">I’ve saved my key. Go to sign in →</a></p>
+    </section>
+    <p id="accessStatus" role="status" aria-live="polite"></p>
+    <details id="activationHelp" class="access-help">
+      <summary>Need a new code?</summary>
+      <p>If your code expired, you never received it, or you lost your sign-in key, ask Monse for a fresh activation code. A replacement sets up a new key.</p>
+      <p>Use the contact information you already have for Monse, or use the <a href="contact.html#contact">contact form</a>. Don’t include a code or key in your message.</p>
+    </details>
+  </section>
+</main>
+<script src="client-records-ui.js?v=activation-1" defer></script>
+</body>
+</html>

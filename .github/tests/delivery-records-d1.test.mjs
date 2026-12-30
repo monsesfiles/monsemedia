@@ -14,7 +14,13 @@ const stub=source('functions/api/delivery-records.js')
 const {deliver}=await import(data(stub));
 test('private gallery handles native links and only trusts same-origin signed media',()=>{
  const page=source('private-gallery.html'),js=source('delivery.js');
- assert.match(page,/delivery\.js\?v=20261229-b2-native-1/);
+ assert.match(page,/name="referrer" content="no-referrer"/);
+ assert.match(page,/href="dashboard\.html#upcoming"/);
+ assert.match(page,/href="dashboard\.html#agreements"/);
+ assert.match(js,/knownExpiry\?"Ask Monsé about another copy"/);
+ assert.match(js,/data\.gallery\.delivery_expires_at/);
+
+ assert.match(page,/delivery\.js\?v=20261229-gallery-records/);
  assert.match(js,/get\("delivery"\)==="b2"/);
  assert.match(js,/fetch\("\/api\/delivery-records"/);
  assert.match(js,/u\.origin===location\.origin&&\["\/api\/delivery-storage","\/api\/delivery-records"\]/);
