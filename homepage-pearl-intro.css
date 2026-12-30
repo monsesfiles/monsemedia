@@ -14,3 +14,9 @@ body:has(#monse-logo-intro:not([hidden])) #music-toggle{visibility:hidden!import
 .home-page .hero .pearl-play-intro:disabled{opacity:.68}
 .home-page .hero .pearl-play-status{background:#100a10;color:#fff4f1;font:500 .7rem/1.35 Raleway,system-ui,sans-serif;padding:4px 6px;text-align:right;border-radius:4px}
 .home-page .hero .pearl-play-status:empty{display:none}
+/* Keep the browser chrome and the page underneath black until the optical opening. */
+html.pearl-has-intro:not(.pearl-intro-opening),
+html.pearl-has-intro:not(.pearl-intro-opening) body{background:#000!important;color-scheme:dark}
+html.pearl-has-intro:not(.pearl-intro-opening) body>:not(#monse-logo-intro):not(.pearl-intro-decoder),
+html.pearl-has-intro:not(.pearl-intro-opening) body>:not(#monse-logo-intro):not(.pearl-intro-decoder) *{visibility:hidden!important}
+html.pearl-has-intro:not(.pearl-intro-opening) #monse-logo-intro{background:#000}

@@ -11,7 +11,7 @@
   const packed=document.createElement("canvas"),layer=document.createElement("canvas");
   const scratch=packed.getContext("2d",{willReadFrequently:true}),color=layer.getContext("2d");
   if(!onscreen||!scratch||!color)return;
-  const key="mm-pearl-live-intro-v2";
+  const key="mm-pearl-live-intro-v3";
   const player=document.createElement("button");
   player.type="button";player.className="pearl-play-intro";player.textContent="Play intro";
   const status=document.createElement("span");
@@ -25,12 +25,21 @@
   document.body.append(video);
 
   let run=null,width=1,height=1,w=0,h=0,matte,mediaObject="",mediaPending=null,mediaEpoch=0;
+  const smallPortrait=matchMedia("(max-width: 640px) and (orientation: portrait)");
+  const root=document.documentElement;
+  const littleEndian=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
+  let chrome=null;
+  function darkenChrome(){
+    chrome=document.createElement("meta");chrome.name="theme-color";chrome.content="#000000";
+    // Safari uses the first matching theme-color definition.
+    document.head.prepend(chrome);
+  }
   const eased=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const lookup=Uint8Array.from({length:256},(_,i)=>Math.round(255*eased((i/255-.026)/.948)));
   function resize(){
     width=window.innerWidth||document.documentElement.clientWidth;
     height=window.innerHeight||document.documentElement.clientHeight;
-    const d=Math.min(devicePixelRatio||1,1.65,1440/Math.max(width,height));
+    const d=Math.min(devicePixelRatio||1,smallPortrait.matches?2.35:1.65,2050/Math.max(width,height));
     stage.width=Math.round(width*d);stage.height=Math.round(height*d);
     onscreen.setTransform(stage.width/width,0,0,stage.height/height,0,0);
     if(run?.active){try{paint(run);}catch{finish(run,true);}}
@@ -39,7 +48,8 @@
     const t=video.currentTime;
     if(t>=7.37||video.ended){finish(a);return false;}
     if(video.readyState<2||!video.videoHeight)return true;
-    const ratio=(video.videoWidth*.5)/video.videoHeight,desired=Math.min(video.videoWidth/2,width<640?512:768);
+    const ratio=(video.videoWidth*.5)/video.videoHeight,desired=Math.min(video.videoWidth/2,width<640?(ratio<1?612:644):768);
+    if(a.active)root.classList.toggle("pearl-intro-opening",t>=5.18);
     if(desired!==w||Math.round(desired/ratio)!==h){
       w=desired;h=Math.round(w/ratio);
       packed.width=w*2;packed.height=h;layer.width=w;layer.height=h;
@@ -49,16 +59,24 @@
     if(a.last!==t){
       scratch.drawImage(video,0,0,w*2,h);
       const raw=scratch.getImageData(0,0,w*2,h).data,out=matte.data;
-      for(let row=0;row<h;row++){
-        const line=row*w*8,alpha=line+4*w;
-        for(let col=0;col<w*4;col+=4){
-          const j=row*w*4+col,p=line+col;
-          out[j]=raw[p];out[j+1]=raw[p+1];out[j+2]=raw[p+2];out[j+3]=lookup[raw[alpha+col+1]];
+      if(littleEndian){
+        const input=new Uint32Array(raw.buffer),result=new Uint32Array(out.buffer);
+        for(let row=0;row<h;row++){
+          const start=row*w*2,alpha=start+w,at=row*w;
+          for(let col=0;col<w;col++)result[at+col]=(input[start+col]&0xffffff)|(lookup[(input[alpha+col]>>>8)&255]<<24);
+        }
+      }else{
+        for(let row=0;row<h;row++){
+          const line=row*w*8,alpha=line+4*w;
+          for(let col=0;col<w*4;col+=4){
+            const j=row*w*4+col,p=line+col;
+            out[j]=raw[p];out[j+1]=raw[p+1];out[j+2]=raw[p+2];out[j+3]=lookup[raw[alpha+col+1]];
+          }
         }
       }
       color.putImageData(matte,0,0);a.last=t;
     }
-    const zoom=1+eased((t-5.64)/1.44)*(width<height?Math.min(1.05,height/width-1):0);
+    const zoom=1+eased((t-5.64)/1.44)*(ratio>1&&width<height?Math.min(1.05,height/width-1):0);
     const fit=Math.min(width/w,height/h)*zoom;
     const pw=w*fit,ph=h*fit,x=(width-pw)/2,y=(height-ph)/2;
     onscreen.clearRect(0,0,width,height);
@@ -66,7 +84,7 @@
     if(x>0){onscreen.fillRect(0,0,x+1,height);onscreen.fillRect(x+pw-1,0,width-x-pw+1,height);}
     if(y>0){onscreen.fillRect(0,0,width,y+1);onscreen.fillRect(0,y+ph-1,width,height-y-ph+1);}
     onscreen.globalAlpha=1;
-    onscreen.drawImage(layer,x,y,pw,ph);
+    onscreen.imageSmoothingQuality="high";onscreen.drawImage(layer,x,y,pw,ph);
     return true;
   }
   function next(a){
@@ -86,7 +104,7 @@
     if(a.videoFrame)video.cancelVideoFrameCallback?.(a.frame);
     else cancelAnimationFrame(a.frame);
     const focusInside=box.contains(document.activeElement);
-    box.hidden=true;video.pause();video.removeAttribute("src");video.load();
+    box.hidden=true;root.classList.remove("pearl-has-intro","pearl-intro-opening");chrome?.remove();chrome=null;video.pause();video.removeAttribute("src");video.load();
     onscreen.clearRect(0,0,width,height);
     player.disabled=false;
     if(a.active){
@@ -107,7 +125,7 @@
       resize();a.focus=document.activeElement;a.overflow=document.body.style.overflow;
       a.blocked=[...document.body.children].filter(n=>n!==box&&n!==video&&!n.inert&&!["SCRIPT","STYLE","LINK"].includes(n.tagName));
       if(!paint(a)||run!==a)return;
-      a.active=true;box.hidden=false;
+      a.active=true;darkenChrome();root.classList.add("pearl-has-intro");box.hidden=false;
       a.blocked.forEach(n=>n.inert=true);document.body.style.overflow="hidden";
       skip.focus({preventScroll:true});
       try{sessionStorage.setItem(key,"1");}catch{}
@@ -121,10 +139,16 @@
     const epoch=mediaEpoch;
     const job=(async()=>{
       // Some hosts return 200 for media range probes; a local Blob still supports seeking.
-      const res=await fetch("images/monse-pearl-aperture.mp4?v=1",{credentials:"same-origin"});
-      if(!res.ok||!res.headers.get("Content-Type")?.toLowerCase().startsWith("video/mp4"))throw new Error("Intro unavailable");
-      const blob=await res.blob();
-      if(blob.size<1024||blob.size>1250000||epoch!==mediaEpoch)throw new Error("Intro unavailable");
+      const pull=async name=>{
+        const res=await fetch("images/"+name+"?v=1",{credentials:"same-origin"});
+        if(!res.ok||!res.headers.get("Content-Type")?.toLowerCase().startsWith("video/mp4"))throw new Error("Intro unavailable");
+        const blob=await res.blob();
+        if(blob.size<1024||blob.size>3000000)throw new Error("Intro unavailable");
+        return blob;
+      };
+      const landscape="monse-pearl-aperture.mp4";
+      const blob=smallPortrait.matches?await pull("monse-pearl-aperture-portrait.mp4").catch(()=>pull(landscape)):await pull(landscape);
+      if(epoch!==mediaEpoch)throw new Error("Intro unavailable");
       mediaObject=URL.createObjectURL(blob);
       return mediaObject;
     })();
@@ -145,7 +169,7 @@
     const opt={signal:a.events.signal};
     status.textContent=manual?"Loading intro…":"";
     player.disabled=manual;
-    a.start=setTimeout(()=>finish(a,true),manual?6500:2650);
+    a.start=setTimeout(()=>finish(a,true),manual?7500:3400);
     video.addEventListener("playing",()=>show(a),opt);
     video.addEventListener("ended",()=>finish(a),opt);
     video.addEventListener("error",()=>finish(a,true),opt);
