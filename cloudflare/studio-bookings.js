@@ -1,3 +1,4 @@
+import {reminderPlanStatements} from './booking-reminder-plan.js';
 import {ownerSession} from './studio-auth.js';
 import {paymentCutoverVerified} from './payment-cutover.js';
 import {guestReaderEnabled} from './studio-service-invite.js';
@@ -111,7 +112,7 @@ async function invitation(db,d,revoke){
  return reply(revoke?{ok:true}:{ok:true,token,expires_at:expires});
 }
 
-async function cancelSession(db,d){
+async function cancelSession(db,d,reminderPlanning){
  if(typeof d.expected_revision!=='string'||!d.expected_revision||d.expected_revision.length>80)
   return error(400,'Reload and explicitly confirm the session to cancel.');
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
@@ -136,7 +137,8 @@ async function cancelSession(db,d){
      AND a.id=json_extract(mm_records.record_json,'$.appointment_id')
      AND json_extract(a.record_json,'$.project_id')=? AND json_extract(a.record_json,'$.revision')=?)
   `,at,d.project,revision);
- const [result]=await db.batch([session,plan,reminders]);
+ const nativePlan=reminderPlanning?reminderPlanStatements(db,d.project,revision,'cancelled',null,at):[];
+ const [result]=await db.batch([session,plan,reminders,...nativePlan]);
  if(result.meta?.changes!==1)return error(409,'That confirmed session changed or is no longer available. Reload before trying again.');
  return reply({ok:true,status:'session_cancelled',revision});
 }
@@ -204,7 +206,8 @@ export async function studioBookings({request:r,env:e}){
   if(d.action==='cancel-inquiry')return await cancelInquiry(db,d);
   if(d.action==='invite')return e.STUDIO_D1_GUEST_INVITES==='true'&&guestReaderEnabled(e,u)&&u.origin===e.STUDIO_D1_GUEST_SERVICE_ORIGIN?await invitation(db,d,false):error(503,'Native service invitations are paused until the guest reader is available on this site.');
   if(d.action==='revoke-invite')return await invitation(db,d,true);
-  if(d.action==='cancel-session')return await cancelSession(db,d);
+  const reminderPlanning=e.STUDIO_D1_BOOKING_REMINDER_PLAN==='true';
+  if(d.action==='cancel-session')return await cancelSession(db,d,reminderPlanning);
   if(d.action!=='schedule'||
      !(d.expected_revision===null||typeof d.expected_revision==='string'&&d.expected_revision.length>0&&d.expected_revision.length<=80)||
      !validSlot(d))return error(400,'Confirm a valid project, date, time zone and location.');
@@ -249,7 +252,16 @@ export async function studioBookings({request:r,env:e}){
      AND EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments'
        AND json_extract(a.record_json,'$.project_id')=? AND json_extract(a.record_json,'$.revision')=?)
    `,updated_at,revision,d.project,d.project,revision);
-  const [result]=await db.batch([write,plan]);
+  const oldReminders=prepare(`
+   UPDATE mm_records SET record_json=json_set(record_json,'$.status','cancelled','$.updated_at',?)
+   WHERE kind='email_reminders' AND json_extract(record_json,'$.status')='pending'
+    AND COALESCE(CAST(json_extract(record_json,'$.appointment_revision') AS TEXT),'')<>?
+    AND EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments'
+     AND a.id=json_extract(mm_records.record_json,'$.appointment_id')
+     AND json_extract(a.record_json,'$.project_id')=? AND json_extract(a.record_json,'$.revision')=?)
+  `,updated_at,revision,d.project,revision);
+  const nativePlan=reminderPlanning?reminderPlanStatements(db,d.project,revision,'confirmed',value,updated_at):[];
+  const [result]=await db.batch([write,plan,oldReminders,...nativePlan]);
   if(result.meta?.changes!==1)return error(409,'The project changed, cannot be scheduled, or does not have a verified deposit. Reload before retrying.');
   const row=await prepare("SELECT id FROM mm_records WHERE kind='appointments' AND json_extract(record_json,'$.project_id')=?",d.project).first();
   return reply({ok:true,id:row?.id??id,revision});

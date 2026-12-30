@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {reminderWindows,dueReminderPlan} from '../../cloudflare/booking-reminder-plan.js';
 import {studioBookings} from '../../cloudflare/studio-bookings.js';
 import {studioAuth} from '../../cloudflare/studio-auth.js';
 import {readStudioServiceInvite} from '../../cloudflare/studio-service-invite.js';
@@ -9,7 +10,7 @@ import {readStudioServiceInvite} from '../../cloudflare/studio-service-invite.js
 const origin='https://monsemedia.pages.dev';
 const project='33333333-3333-4333-8333-333333333333';
 const path=(name)=>new URL('../../cloudflare/d1/'+name,import.meta.url);
-const files=['005-client-records.sql','007-payment-cutover.sql','008-appointment-invariant.sql'];
+const files=['005-client-records.sql','007-payment-cutover.sql','008-appointment-invariant.sql','009-booking-reminder-plan.sql'];
 class D1 {
  constructor(schema){this.sql=new DatabaseSync(':memory:');this.sql.exec(schema);}
  prepare(s){return {first:async()=>this.sql.prepare(s).get()??null,bind:(...args)=>({first:async()=>this.sql.prepare(s).get(...args)??null,all:async()=>({results:this.sql.prepare(s).all(...args)}),run:async()=>({meta:{changes:Number(this.sql.prepare(s).run(...args).changes)}})})};}
@@ -168,4 +169,55 @@ test('isolated preview creates paid service, issues a working guest link, then r
  assert.equal((await guest()).status,404);
  assert.equal(rec('project_payment_records').length,1);
  assert.equal(rec('project_payment_records')[0].amount_cents,2500);
+});
+
+test('native reminder dates use elapsed week/day and a DST-correct local morning; no historical replay',()=>{
+ const appt={starts_at:'2027-03-14T19:00:00Z',timezone:'America/Chicago'};
+ const all=reminderWindows(appt,'2027-03-01T00:00:00Z');
+ assert.deepEqual(all.map(w=>[w.kind,new Date(w.due_at).toISOString()]),[
+  ['week','2027-03-07T19:00:00.000Z'],['day','2027-03-13T19:00:00.000Z'],['morning','2027-03-14T13:00:00.000Z']
+ ]);
+ assert.deepEqual(reminderWindows(appt,'2027-03-13T20:00:00Z').map(w=>w.kind),['morning']);
+ assert.equal(reminderWindows({...appt,starts_at:'2027-03-14T12:00:00Z'},'2027-03-01T00:00:00Z').length,2);
+});
+test('native booking reminder plan is off by default; moving and cancelling invalidate previous revisions',async()=>{
+ const {env,db,call,pay,put,rec}=await fixture();pay('funds','payment',5000);
+ const rows=()=>db.sql.prepare("SELECT * FROM mm_booking_reminder_plan ORDER BY due_at,appointment_revision").all();
+ const first=await (await call()).json();assert.equal(first.ok,true);assert.equal(rows().length,0);
+ put('email_reminders','pending-old',{appointment_id:first.id,appointment_revision:first.revision,status:'pending'});
+ put('email_reminders','sent-old',{appointment_id:first.id,appointment_revision:first.revision,status:'sent'});
+ env.STUDIO_D1_BOOKING_REMINDER_PLAN='true';
+ const moved=await (await call({expected_revision:first.revision})).json();assert.equal(moved.ok,true);
+ assert.deepEqual(rows().map(x=>x.kind),['week','day','morning']);
+ assert.ok(rows().every(x=>x.appointment_revision===moved.revision&&x.state==='planned'));
+ assert.deepEqual(rec('email_reminders').map(x=>x.status).sort(),['cancelled','sent']);
+ const later=await (await call({expected_revision:moved.revision,location:'Updated fixture location'})).json();assert.equal(later.ok,true);
+ assert.ok(rows().filter(x=>x.appointment_revision===moved.revision).every(x=>x.state==='cancelled'));
+ assert.ok(rows().filter(x=>x.appointment_revision===later.revision).every(x=>x.state==='planned'));
+ const stop=await call({action:'cancel-session',expected_revision:later.revision});assert.equal(stop.status,200);
+ assert.ok(rows().every(x=>x.state==='cancelled'));
+});
+test('reminder rehearsal rechecks consent and verified linkage and returns no address; planner failure is atomic',async()=>{
+ const {env,db,call,pay,put,rec}=await fixture();pay('funds','payment',5000);
+ env.STUDIO_D1_BOOKING_REMINDER_PLAN='true';
+ const aid='44444444-4444-4444-8444-444444444444';
+ db.sql.prepare("INSERT INTO mm_accounts(id,email,verified_at) VALUES(?,?,?)").run(aid,'fixture@example.test','2026-01-01');
+ db.sql.prepare("UPDATE mm_records SET owner_id=? WHERE kind='projects' AND id=?").run(aid,project);
+ const insertPrefs=v=>db.sql.prepare("INSERT OR REPLACE INTO mm_records VALUES('email_preferences',?,?,?)").run(aid,aid,JSON.stringify(v));
+ insertPrefs({week_before:false,day_before:false,morning_of:false});
+ db.sql.exec("CREATE TRIGGER plan_failure BEFORE INSERT ON mm_booking_reminder_plan BEGIN SELECT RAISE(ABORT,'planner rollback fixture'); END");
+ assert.equal((await call()).status,503);assert.equal(rec('appointments').length,0);assert.equal(rec('project_production')[0].stage,'deposit_pending');
+ db.sql.exec('DROP TRIGGER plan_failure');
+ const ok=await call();assert.equal(ok.status,200);const live=await ok.json();
+ const week=db.sql.prepare("SELECT due_at,expires_at FROM mm_booking_reminder_plan WHERE kind='week'").get();
+ assert.deepEqual(await dueReminderPlan(db,week.due_at),[]);
+ insertPrefs({week_before:true,day_before:false,morning_of:false});
+ const plan=await dueReminderPlan(db,week.due_at);assert.equal(plan.length,1);
+ assert.deepEqual({...plan[0]},{appointment_id:live.id,appointment_revision:live.revision,kind:'week',due_at:week.due_at,expires_at:week.expires_at});
+ assert.deepEqual(await dueReminderPlan(db,week.expires_at),[]);
+ db.sql.prepare("UPDATE mm_accounts SET disabled=1 WHERE id=?").run(aid);
+ assert.deepEqual(await dueReminderPlan(db,week.due_at),[]);
+ db.sql.prepare("UPDATE mm_accounts SET disabled=0 WHERE id=?").run(aid);
+ db.sql.prepare("UPDATE mm_records SET owner_id=NULL WHERE kind='projects' AND id=?").run(project);
+ assert.deepEqual(await dueReminderPlan(db,week.due_at),[]);
 });
