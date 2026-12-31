@@ -829,13 +829,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
 
-        /* RESTORE PREVIOUSLY SELECTED CLIENT */
+        /* An exact shortcut must never fall back to a different client's file. */
 
-        const next = rows.find(
-
-            row => String(row.id) === String(selectedId || new URLSearchParams(location.search).get("project"))
-
-        ) || current[0] || past[0] || cancelled[0];
+        const shortcut = new URLSearchParams(location.search).getAll("project");
+        const explicit = shortcut.length > 0;
+        const previouslySelected = selectedId === null ? null :
+            rows.find(row => String(row.id) === String(selectedId));
+        const fromShortcut = shortcut.length === 1 && /^[A-Za-z0-9_-]{1,100}$/.test(shortcut[0]) ?
+            rows.find(row => String(row.id) === shortcut[0]) : null;
+        const next = previouslySelected || (explicit ? fromShortcut : current[0] || past[0] || cancelled[0]);
 
         const includesNext = group => group.some(
 
@@ -1096,7 +1098,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             resetProject();
 
-            message("adminMessage");
+            message("adminMessage", explicit ?
+                "That project couldn’t be opened from this shortcut. Choose a project from the list or refresh Studio and try again." : "");
 
         }
 
