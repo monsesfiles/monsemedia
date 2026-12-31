@@ -17,8 +17,13 @@ async function browse(query,selectedId=null){
   await vm.runInNewContext(loadProjectsSource+'; loadProjects();',context);
   return {clicked,messages};
 }
-test('an exact Ash/Business shortcut opens its requested record instead of defaulting to the first one',async()=>{
-  assert.deepEqual((await browse('?section=business&project=fixture-b')).clicked,['fixture-b']);
+test('an exact Ash shortcut opens its requested record instead of defaulting to the first one',async()=>{
+  const finder=require('../studio-ash-finder.js');
+  const snapshot={projects:{status:'ready',rows:[{id:'fixture-b',title:'Blue portrait'}]}};
+  const shortcut=finder.answer('Find projects Blue portrait',{active:true,snapshot}).actions[0];
+  const url=new URL(shortcut.href,'https://example.test/');
+  assert.equal(url.hash,'#studioProjectReview');
+  assert.deepEqual((await browse(url.search)).clicked,['fixture-b']);
 });
 test('missing, invalid, or ambiguous shortcut IDs never open a different record',async()=>{
   for(const query of ['?project=missing','?project=','?project=%2f','?project=fixture-a&project=fixture-b']){
