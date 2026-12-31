@@ -278,3 +278,35 @@ test('changed appointment is authoritative in Client Space; only the cancelled i
  assert.equal(cancelled.token_hash,null);assert.equal(cancelled.expires_at,null);
  assert.equal(rec('project_payment_records').filter(r=>r.project_id===p).length,1);
 });
+
+test('verified project linking reconciles only its single unowned appointment and rolls back on conflict',async()=>{
+ const {env,db,put}=await fixture();
+ const accountId='77777777-7777-4777-8777-777777777777',otherAccount='77777777-7777-4777-8777-888888888888';
+ const p='88888888-8888-4888-8888-888888888888',otherProject='88888888-8888-4888-8888-999999999999';
+ const x='99999999-9999-4999-8999-999999999999',otherAppointment='99999999-9999-4999-8999-888888888888';
+ const login=await studioAuth({env,request:request({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})});
+ assert.equal(login.status,200);const owner=login.headers.get('Set-Cookie').split(';')[0];
+ const link=(project,token=owner,confirm=true)=>accountRoute({env,request:new Request(origin+'/api/client-records',{method:'POST',
+  headers:{Origin:origin,'Content-Type':'application/json',Cookie:token},body:JSON.stringify({action:'owner-link',id:accountId,project,confirm})})});
+ for(const [id,email] of [[accountId,'target@example.test'],[otherAccount,'other@example.test']])db.sql.prepare('INSERT INTO mm_accounts(id,email) VALUES(?,?)').run(id,email);
+ for(const id of [p,otherProject])put('projects',id,{id,account_id:null,status:'approved'});
+ for(const [id,pid] of [[x,p],[otherAppointment,otherProject]])put('appointments',id,{id,project_id:pid,revision:4,status:'confirmed',starts_at:'2028-01-02T18:00:00Z'});
+ const row=(kind,id)=>db.sql.prepare('SELECT owner_id,record_json FROM mm_records WHERE kind=? AND id=?').get(kind,id);
+ const original=row('appointments',x),unrelated=row('appointments',otherAppointment);
+ assert.equal((await link(p,'')).status,401);
+ assert.equal((await link(p,owner,false)).status,400);
+ db.sql.prepare("UPDATE mm_records SET owner_id=? WHERE kind='appointments' AND id=?").run(otherAccount,x);
+ assert.equal((await link(p)).status,409);
+ assert.equal(row('projects',p).owner_id,null);assert.equal(row('appointments',x).owner_id,otherAccount);
+ db.sql.prepare("UPDATE mm_records SET owner_id=NULL WHERE kind='appointments' AND id=?").run(x);
+ db.sql.exec("CREATE TRIGGER fail_linked_appointment BEFORE UPDATE ON mm_records WHEN OLD.kind='appointments' BEGIN SELECT RAISE(ABORT,'synthetic rollback'); END");
+ assert.equal((await link(p)).status,503);
+ assert.equal(row('projects',p).owner_id,null);assert.deepEqual(row('appointments',x),original);
+ db.sql.exec('DROP TRIGGER fail_linked_appointment');
+ assert.equal((await link(p)).status,200);
+ assert.equal(JSON.parse(row('projects',p).record_json).account_id,accountId);
+ assert.deepEqual({...row('appointments',x)},{...original,owner_id:accountId});
+ assert.deepEqual(row('appointments',otherAppointment),unrelated);
+ assert.equal(row('projects',otherProject).owner_id,null);
+ assert.equal((await link(p)).status,409);
+});

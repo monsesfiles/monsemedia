@@ -215,8 +215,21 @@ async function ownerRequest(e,r,d){
   if(d.confirm!==true||!uuid(d.project)||!uuid(d.id))fail(400,'Confirm the verified client and project.');
   const a=await one(e,'SELECT id FROM mm_accounts WHERE id=? AND disabled=0',d.id);if(!a)fail(404,'Account unavailable.');
   const p=await rec(e,'projects',d.project);if(!p)fail(404,'Project unavailable.');
-  const result=await run(e,"UPDATE mm_records SET owner_id=?,record_json=json_set(record_json,'$.account_id',?) WHERE kind='projects' AND id=? AND owner_id IS NULL",a.id,a.id,d.project);
-  if(result.meta.changes!==1)fail(409,'Project is already linked.');return {ok:true};
+  // A recovered appointment may predate the manual account link. Use one ordered
+  // D1 transaction and touch only the unowned appointment for this exact project.
+  // Conflicting or duplicate appointments must be reconciled privately first.
+  const [result]=await e.CLIENT_RECORDS_DB.batch([
+   db(e,`UPDATE mm_records SET owner_id=?,record_json=json_set(record_json,'$.account_id',?)
+    WHERE kind='projects' AND id=? AND owner_id IS NULL
+    AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND disabled=0)
+    AND (SELECT COUNT(*) FROM mm_records a WHERE a.kind='appointments' AND json_extract(a.record_json,'$.project_id')=?)<=1
+    AND NOT EXISTS(SELECT 1 FROM mm_records a WHERE a.kind='appointments' AND json_extract(a.record_json,'$.project_id')=?
+     AND a.owner_id IS NOT NULL AND a.owner_id<>?)`,a.id,a.id,d.project,a.id,d.project,d.project,a.id),
+   db(e,`UPDATE mm_records SET owner_id=? WHERE changes()=1 AND kind='appointments' AND owner_id IS NULL
+    AND json_extract(record_json,'$.project_id')=?
+    AND EXISTS(SELECT 1 FROM mm_records p WHERE p.kind='projects' AND p.id=? AND p.owner_id=?)`,a.id,d.project,d.project,a.id)
+  ]);
+  if(result.meta.changes!==1)fail(409,'Project is already linked or its appointment ownership needs review.');return {ok:true};
  }
  fail(404,'Unknown Studio action.');
 }
