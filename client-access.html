@@ -30,9 +30,18 @@
       <p id="accessCodeHint" class="access-hint">Paste the full code Monse gave you. This code is not your password.</p>
       <button type="submit">Activate and get my password</button>
     </form>
+    <form id="requestClientSetup" hidden>
+      <label>Email address <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+      <p class="access-hint">Use the email address you gave Monse. If it’s already registered, we’ll email you a private link to set up or reset your password.</p>
+      <button type="submit">Email me a setup link</button>
+    </form>
+    <section id="confirmClientSetup" hidden>
+      <p>This updates your password and signs out other sessions. If you didn’t request it, you can close this page.</p>
+      <button id="finishClientSetup" type="button">Continue to my new password</button>
+    </section>
     <section id="issuedAccessKey" class="access-issued" aria-labelledby="issuedAccessHeading" hidden>
       <h2 id="issuedAccessHeading" tabindex="-1">Save your password</h2>
-      <p>This is the only time you’ll see your new password. Save it somewhere private, such as your password manager. Sign in with your email and this password, not the activation code.</p>
+      <p>This is the only time you’ll see your new password. Save it somewhere private, such as your password manager. Sign in with your email and this password.</p>
       <input id="newAccessKey" aria-label="Your new password" readonly autocomplete="new-password" type="password" spellcheck="false">
       <div class="access-key-actions">
         <button id="revealAccessKey" type="button" class="secondary" aria-controls="newAccessKey" aria-pressed="false">Show password</button>
@@ -48,6 +57,6 @@
     </details>
   </section>
 </main>
-<script src="client-records-ui.js?v=20261230-password-copy" defer></script>
+<script src="client-records-ui.js?v=20261230-email-setup-1" defer></script>
 </body>
 </html>

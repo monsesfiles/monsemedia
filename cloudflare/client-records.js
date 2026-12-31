@@ -191,17 +191,30 @@ async function ownerRequest(e,r,d){
   return {ok:true,link:contractLink(d.project)};
  }
  if(d.action==='owner-list'){
-  const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
+  const emailReady=!!await setupEmailReady(e);
+  const accounts=await all(e,emailReady?
+   'SELECT a.id,a.email,a.first_name,a.last_name,a.preferred_language,a.disabled,a.password_hash IS NOT NULL AS active,(a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL) OR v.account_id IS NOT NULL AS emailSetupAllowed FROM mm_accounts a LEFT JOIN mm_client_email_approvals v ON v.account_id=a.id AND v.email_snapshot=a.email ORDER BY a.email':
+   'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
   const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row),contractRevision:row.owner_id&&agreementEditable(parse(row))?row.record_json:null}));
   for(const p of projects){p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);}
   const galleries=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_galleries'")).map(parse);
   const deliveryClients=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_clients'")).map(parse);
   const counts=await all(e,'SELECT kind,count(*) AS total FROM mm_records GROUP BY kind');
-  return {ok:true,accounts,projects,galleries,deliveryClients,counts};
+  return {ok:true,accounts,projects,galleries,deliveryClients,counts,selfSetupEmail:emailReady};
  }
  if(d.action==='owner-add'){
   const email=normEmail(d.email),first=clean(d.first_name,80),last=clean(d.last_name,80);if(!emailOK(email)||!first||!last)fail(400,'Enter the verified client’s email and name.');
-  await run(e,'INSERT INTO mm_accounts(id,email,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',crypto.randomUUID(),email,first,last);
+  const id=crypto.randomUUID(), insert=db(e,'INSERT INTO mm_accounts(id,email,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',id,email,first,last);
+  if(d.confirmVerifiedEmail===true&&await setupEmailReady(e)){
+   await e.CLIENT_RECORDS_DB.batch([insert,db(e,'INSERT INTO mm_client_email_approvals(account_id,email_snapshot,approved_at) SELECT id,email,? FROM mm_accounts WHERE id=? AND disabled=0',Date.now(),id)]);
+  }else await insert.run();
+  return {ok:true};
+ }
+ if(d.action==='owner-enable-email-setup'){
+  if(!await setupEmailReady(e)||d.confirmVerifiedEmail!==true||!uuid(d.id))fail(400,'Confirm this client and their verified email first.');
+  const email=normEmail(d.email);
+  const x=await one(e,'INSERT INTO mm_client_email_approvals(account_id,email_snapshot,approved_at) SELECT id,email,? FROM mm_accounts WHERE id=? AND email=? AND disabled=0 ON CONFLICT(account_id) DO UPDATE SET email_snapshot=excluded.email_snapshot,approved_at=excluded.approved_at RETURNING account_id',Date.now(),d.id,email);
+  if(!x)fail(404,'Client account unavailable.');
   return {ok:true};
  }
  if(d.action==='owner-invite'){
@@ -220,17 +233,94 @@ async function ownerRequest(e,r,d){
  }
  fail(404,'Unknown Studio action.');
 }
-export async function clientRecords({request:r,env:e}){
+/* Transactional email only. Never returns or logs the recipient, credential, message, or token. */
+const senderOK=x=>typeof x==='string'&&x.length<255&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x);
+function clientEmailConfig(e){
+ if(e.STUDIO_CLIENT_EMAIL_LINKS!=='true'||!senderOK(e.STUDIO_CLIENT_EMAIL_FROM)||
+    !/^[a-f0-9]{32}$/.test(e.STUDIO_CLIENT_EMAIL_ACCOUNT_ID||'')||
+    !/^[A-Za-z0-9_-]{20,160}$/.test(e.STUDIO_CLIENT_EMAIL_API_TOKEN||''))return null;
+ return {account:e.STUDIO_CLIENT_EMAIL_ACCOUNT_ID,from:e.STUDIO_CLIENT_EMAIL_FROM,token:e.STUDIO_CLIENT_EMAIL_API_TOKEN};
+}
+async function sendClientSetupLink(config,to,link,lang='en'){
+ // Plain text, no open/click tracking, no client or project details.
+ const es=lang==='es';
+ const result=await fetch('https://api.cloudflare.com/client/v4/accounts/'+config.account+'/email/sending/send',{
+  method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},
+  body:JSON.stringify({from:config.from,to,subject:es?'Configura tu contraseña de Monse Media':'Set your Monse Media password',
+   text:es?'Abre este enlace para configurar o restablecer tu contraseña de Monse Media:\n\n'+link+'\n\nEl enlace es de un solo uso y vence en 15 minutos. Si no lo solicitaste, puedes ignorar este correo.':'Open this link to set up or reset your Monse Media password:\n\n'+link+'\n\nThis link is single-use and expires in 15 minutes. If you didn’t request it, ignore this email.'}),
+  redirect:'error',signal:AbortSignal.timeout(9000)
+ });
+ // The API may return HTTP 200 even when the recipient is suppressed or rejected.
+ if(!result.ok)return false;
+ const data=await result.json().catch(()=>null);
+ return data?.success===true&&[data.result?.queued,data.result?.delivered].some(a=>Array.isArray(a)&&a.includes(to));
+}
+
+const EMAIL_LINK_TTL=15*60_000,EMAIL_LINK_COOLDOWN=5*60_000;
+const emailLinkHash=v=>sha('monse-client-setup-email-v1:'+v);
+async function setupEmailReady(e){
+ const config=clientEmailConfig(e);
+ if(!config)return null;
+ // Refuse to advertise availability until the dedicated migration has been applied.
+ const schema=await one(e,"SELECT COUNT(*) AS ready FROM sqlite_master WHERE type='table' AND name IN ('mm_client_email_links','mm_client_email_attempts','mm_client_email_approvals')");
+ return schema?.ready===3?config:null;
+}
+async function setupRate(e,r,email){
+ const hour=Math.floor(Date.now()/3600000),ip=r.headers.get('CF-Connecting-IP')||'unknown';
+ for(const [scope,limit] of [['ip:'+await sha(ip),8],['email:'+await sha(email),3],['global',35]]){
+  const x=await one(e,'INSERT INTO mm_client_email_attempts(scope,bucket,attempts) VALUES(?,?,1) ON CONFLICT(scope,bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts',scope,hour,limit);
+  if(!x)return false;
+ }
+ await run(e,'DELETE FROM mm_client_email_attempts WHERE (scope,bucket) IN (SELECT scope,bucket FROM mm_client_email_attempts WHERE bucket<? LIMIT 80)',hour-2);
+ return true;
+}
+async function emailSetup(e,config,email,origin){
+ try {
+  const account=await one(e,'SELECT id,email,auth_version,preferred_language FROM mm_accounts a WHERE a.email=? AND a.disabled=0 AND ((a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL) OR EXISTS (SELECT 1 FROM mm_client_email_approvals v WHERE v.account_id=a.id AND v.email_snapshot=a.email))',email);
+  if(!account)return;
+  const raw=random(),hash=await emailLinkHash(raw),now=Date.now();
+  const entry=await one(e,'INSERT INTO mm_client_email_links(account_id,token_hash,email_snapshot,auth_version,issued_at,expires_at) SELECT id,?,email,auth_version,?,? FROM mm_accounts WHERE id=? AND email=? AND auth_version=? AND disabled=0 AND ((verified_at IS NOT NULL AND password_hash IS NOT NULL) OR EXISTS (SELECT 1 FROM mm_client_email_approvals v WHERE v.account_id=mm_accounts.id AND v.email_snapshot=mm_accounts.email)) ON CONFLICT(account_id) DO UPDATE SET token_hash=excluded.token_hash,email_snapshot=excluded.email_snapshot,auth_version=excluded.auth_version,issued_at=excluded.issued_at,expires_at=excluded.expires_at WHERE mm_client_email_links.issued_at<=? RETURNING account_id',hash,now,now+EMAIL_LINK_TTL,account.id,email,account.auth_version,now-EMAIL_LINK_COOLDOWN);
+  if(!entry)return;
+  const url=new URL('/client-access.html',origin);url.hash='setup='+raw;
+  const ok=await sendClientSetupLink(config,account.email,url.href,account.preferred_language);
+  if(!ok)console.warn('Client setup email unavailable.');
+  await run(e,'DELETE FROM mm_client_email_links WHERE account_id IN (SELECT account_id FROM mm_client_email_links WHERE expires_at<=? LIMIT 40)',now);
+ }catch{console.warn('Client setup email unavailable.');}
+}
+async function finishEmailSetup(e,raw){
+ const hash=await emailLinkHash(raw), now=Date.now(), accessKey=random(),salt=random(),credential=await accessKeyHash(accessKey,salt);
+ const result=await e.CLIENT_RECORDS_DB.batch([
+  db(e,'UPDATE mm_accounts SET password_salt=?,password_hash=?,verified_at=COALESCE(verified_at,?),auth_version=auth_version+1 WHERE disabled=0 AND ((verified_at IS NOT NULL AND password_hash IS NOT NULL) OR EXISTS (SELECT 1 FROM mm_client_email_approvals v WHERE v.account_id=mm_accounts.id AND v.email_snapshot=mm_accounts.email)) AND EXISTS (SELECT 1 FROM mm_client_email_links l WHERE l.token_hash=? AND l.account_id=mm_accounts.id AND l.expires_at>? AND l.email_snapshot=mm_accounts.email AND l.auth_version=mm_accounts.auth_version)',salt,credential,nowISO(),hash,now),
+  db(e,'DELETE FROM mm_client_invites WHERE account_id=(SELECT l.account_id FROM mm_client_email_links l JOIN mm_accounts a ON a.id=l.account_id WHERE l.token_hash=? AND a.password_hash=? AND a.auth_version=l.auth_version+1)',hash,credential),
+  db(e,'DELETE FROM mm_client_email_links WHERE token_hash=?',hash)
+ ]);
+ if(result[0].meta.changes!==1)fail(400,'This link is invalid, expired, or already used.');
+ return reply({ok:true,accessKey},200,{'Set-Cookie':cookie()});
+}
+export async function clientRecords({request:r,env:e,waitUntil}){
  try{
   if(new URL(r.url).origin!=='https://monsemedia.pages.dev')return reply({error:'Client accounts are available at the production site only.'},403);
   if(!e.CLIENT_RECORDS_DB?.prepare)return reply({mode:'legacy',ready:false},503);
   const migrated=await one(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");
   if(!migrated)return reply({mode:'cloudflare',ready:false,error:'Client records are being verified.'},503);
-  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false});
+  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false,selfSetupEmail:!!await setupEmailReady(e)});
   if(r.method!=='POST')return reply({error:'Method not allowed.'},405);
   if(r.headers.get('Origin')!==new URL(r.url).origin||r.headers.get('Sec-Fetch-Site')==='cross-site')fail(403,'Invalid request origin.');
   const d=await body(r);if(!d||typeof d!=='object')fail(400,'Invalid request.');
   if(typeof d.action==='string'&&d.action.startsWith('owner-'))return reply(await ownerRequest(e,r,d));
+  if(d.action==='request-setup-email'){
+   const config=await setupEmailReady(e);if(!config||typeof waitUntil!=='function')fail(503,'Email setup is not available right now.');
+   const email=normEmail(d.email);
+   if(!emailOK(email)||email.length>254)fail(400,'Enter a valid email address.');
+   if(await setupRate(e,r,email))waitUntil(emailSetup(e,config,email,new URL(r.url).origin));
+   return reply({ok:true},202);
+  }
+  if(d.action==='redeem-setup-email'){
+   if(!await setupEmailReady(e))fail(503,'Email setup is not available right now.');
+   await rate(e,r,'redeem-setup-email');
+   if(!accessKeyOK(d.token))fail(400,'This link is invalid, expired, or already used.');
+   return await finishEmailSetup(e,d.token);
+  }
   if(d.action==='activate'){
    const email=normEmail(d.email);await rate(e,r,'activate',email);
    if(!emailOK(email)||typeof d.code!=='string'||!/^[a-f0-9]{64}$/.test(d.code))fail(400,'Check your email and invitation code.');

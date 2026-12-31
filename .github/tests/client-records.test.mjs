@@ -164,3 +164,76 @@ test('native Studio projects support private unsigned approval and permanent sig
  assert.equal(db.prepare("SELECT count(*) n FROM mm_records WHERE kind='project_payment_records'").get().n,0);
  assert.equal(db.prepare("SELECT count(*) n FROM mm_records WHERE kind='project_production'").get().n,1);
 });
+
+test('email setup is off until migration and sending config are both present', async()=>{
+ const env=init(), get=()=>clientRecords({env,request:new Request(origin+'/api/client-records')});
+ assert.equal((await (await get()).json()).selfSetupEmail,false);
+ const schema=readFileSync(new URL('../../cloudflare/d1/012-client-email-links.sql',import.meta.url),'utf8');
+ env.CLIENT_RECORDS_DB.s.exec(schema);
+ assert.equal((await (await get()).json()).selfSetupEmail,false);
+ assert.equal((await call(env,{action:'request-setup-email',email:'one@example.test'})).status,503);
+ assert.equal((await call(env,{action:'redeem-setup-email',token:'a'.repeat(64)})).status,503);
+});
+
+test('one-time email replaces manual setup and supports reset without ever claiming a project by email', async()=>{
+ const env=init(), db=env.CLIENT_RECORDS_DB.s, pending=[],sent=[],olderFetch=globalThis.fetch;
+ db.exec(readFileSync(new URL('../../cloudflare/d1/012-client-email-links.sql',import.meta.url),'utf8'));
+ Object.assign(env,{STUDIO_CLIENT_EMAIL_LINKS:'true',STUDIO_CLIENT_EMAIL_FROM:'help@monse.example',STUDIO_CLIENT_EMAIL_ACCOUNT_ID:'a'.repeat(32),STUDIO_CLIENT_EMAIL_API_TOKEN:'test-token-not-a-secret'});
+ const run=(data,site=origin)=>clientRecords({env,request:req(data,'',site),waitUntil:p=>pending.push(p)});
+ const send=async email=>{
+  const r=await run({action:'request-setup-email',email});
+  assert.equal(r.status,202);assert.deepEqual(await r.json(),{ok:true});await Promise.all(pending.splice(0));
+ };
+ const getToken=()=>{
+  const url=new URL(sent.at(-1).text.match(/https:\/\/[^\s]+/)[0]);
+  assert.equal(url.origin,origin);assert.equal(url.pathname,'/client-access.html');assert.equal(url.search,'');
+  assert.match(url.hash,/^#setup=[a-f0-9]{64}$/);
+  return new URLSearchParams(url.hash.slice(1)).get('setup');
+ };
+ globalThis.fetch=async (url,opts)=>{
+  assert.equal(url,'https://api.cloudflare.com/client/v4/accounts/'+'a'.repeat(32)+'/email/sending/send');
+  assert.equal(opts.redirect,'error');
+  const parsed=JSON.parse(opts.body);assert.equal(parsed.from,'help@monse.example');sent.push(parsed);
+  return Response.json({success:true,result:{queued:[parsed.to]}});
+ };
+ try{
+  assert.equal((await run({action:'request-setup-email',email:'one@example.test'},'https://another.example')).status,403);
+  const capabilities=await (await clientRecords({env,request:new Request(origin+'/api/client-records')})).json();
+  assert.equal(capabilities.selfSetupEmail,true);assert.equal(capabilities.emailConfigured,false);
+  await send('missing@example.test');assert.equal(sent.length,0);
+  db.prepare('UPDATE mm_accounts SET disabled=1 WHERE id=?').run(ID2);
+  await send('two@example.test');assert.equal(sent.length,0);
+  await send('one@example.test');assert.equal(sent.length,0,'old inactive account must be vetted first');
+  const sr=await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})});const owner=cookieFrom(sr);
+  const approve={action:'owner-enable-email-setup',id:ID1,email:'one@example.test',confirmVerifiedEmail:true};
+  assert.equal((await call(env,approve)).status,401);
+  assert.equal((await call(env,{...approve,email:'other@example.test'},owner)).status,404);
+  assert.equal((await call(env,approve,owner)).status,200);
+  await send('ONE@example.test');await send('one@example.test');assert.equal(sent.length,1);
+  assert.deepEqual(Object.keys(sent[0]).sort(),['from','subject','text','to']);
+  const setup=getToken();assert(!JSON.stringify(db.prepare('SELECT * FROM mm_client_email_links').all()).includes(setup));
+  const manual=await (await call(env,{action:'owner-invite',id:ID1},owner)).json();
+  const redeemed=await run({action:'redeem-setup-email',token:setup});assert.equal(redeemed.status,200);
+  assert.match(redeemed.headers.get('Cache-Control'),/no-store/);assert.match(redeemed.headers.get('Set-Cookie'),/Max-Age=0/);
+  const {accessKey}=await redeemed.json();assert.match(accessKey,/^[a-f0-9]{64}$/);
+  assert.notEqual(accessKey,setup);
+  assert.equal((await run({action:'redeem-setup-email',token:setup})).status,400);
+  assert.equal((await call(env,{action:'activate',email:'one@example.test',code:manual.code})).status,400);
+  const loggedIn=await account(env,'/login','POST',{email:'one@example.test',password:accessKey});assert.equal(loggedIn.status,200);
+  assert.equal((await account(env,'/project','GET',{},cookieFrom(loggedIn),P)).status,404);
+  // An explicitly owner-linked project remains linked across a password reset.
+  assert.equal((await call(env,{action:'owner-link',project:P,id:ID1,confirm:true},owner)).status,200);
+  db.exec("DELETE FROM mm_client_email_attempts");
+  await send('one@example.test');assert.equal(sent.length,2);
+  const reset=getToken();db.prepare('UPDATE mm_client_email_links SET expires_at=?').run(Date.now()-1);
+  assert.equal((await run({action:'redeem-setup-email',token:reset})).status,400);
+  assert.equal((await account(env,'/project','GET',{},cookieFrom(loggedIn),P)).status,200);
+  db.exec("DELETE FROM mm_client_email_attempts");
+  await send('one@example.test');assert.equal(sent.length,3);
+  const newCred=await (await run({action:'redeem-setup-email',token:getToken()})).json();assert.notEqual(newCred.accessKey,accessKey);
+  assert.equal((await account(env,'/project','GET',{},cookieFrom(loggedIn),P)).status,401);
+  assert.equal((await account(env,'/login','POST',{email:'one@example.test',password:accessKey})).status,401);
+  const newSession=await account(env,'/login','POST',{email:'one@example.test',password:newCred.accessKey});
+  assert.equal((await account(env,'/project','GET',{},cookieFrom(newSession),P)).status,200);
+ }finally{globalThis.fetch=olderFetch;}
+});

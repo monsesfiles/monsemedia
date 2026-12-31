@@ -405,11 +405,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const needCode = $("clientNeedCode");
             if (needCode) {
                 needCode.hidden = !cloud;
-                needCode.textContent = t("Need a new code?", "¿Necesitas un código nuevo?");
+                needCode.textContent = t("Need setup help?", "¿Necesitas ayuda para configurar tu cuenta?");
             }
             message("accountNotice", registering
                 ? t("Choose a password of at least 12 characters and verify your email.", "Elige una contraseña de al menos 12 caracteres y verifica tu correo.")
-                : cloud ? t("Have your one-time code ready.", "Ten a la mano tu código de un solo uso.")
+                : cloud ? t("Use the email you gave Monse to set up your password.", "Usa el correo que le diste a Monse para configurar tu contraseña.")
                 : t("Create an account to access Client Space.", "Crea una cuenta para entrar a tu espacio de cliente."));
             const newSession = $("clientNewSessionLabel");
             if (newSession) newSession.textContent = t("Request a new session", "Solicitar una nueva sesión");
