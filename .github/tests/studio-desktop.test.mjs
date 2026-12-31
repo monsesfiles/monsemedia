@@ -21,7 +21,8 @@ test('new widgets, walking companion and old authenticated controls remain uniqu
 test('new private asset access checks owner and studio-admin membership and does not persist image bytes',()=>{
  const js=read('studio-desktop.js'),schema=read('database/studio-desktop-images.sql');
  assert.match(schema,/enable row level security/);assert.match(schema,/owner_id=\(select auth.uid\(\)\)/);assert.match(schema,/revoke all.*anon,authenticated/);
- assert.match(js,/studio_admins/);assert.match(js,/studio_desktop_images.*eq\('owner_id',ownerId\)/);
+ assert.match(js,/studio_admins/);assert.match(js,/fetch\('\/api\/studio-desktop-images'/);assert.doesNotMatch(js,/from\('studio_desktop_images'\)/);
+ const edge=read('cloudflare/studio-desktop-images.js');assert.match(edge,/await authorize\(e,r\)/);assert.match(edge,/SHA-256/);assert.match(edge,/no-store, private/);
  assert.match(js,/URL.revokeObjectURL/);assert.match(js,/localStorage.setItem\(key,JSON.stringify\(prefs\)\)/);
 });
 test('photorealistic petal texture is used with motion accessibility',()=>{
@@ -41,3 +42,4 @@ test('Ash crosses the viewport outside the studio card without blocking navigati
  assert.match(js,/overlay.hidden=w.hidden\|\|w.dataset.opsSection!=='ash'\|\|walk.hidden/);
  assert.match(js,/footer\?\.getBoundingClientRect\(\)\.height/);
 });
+

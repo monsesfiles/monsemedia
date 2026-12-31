@@ -80,11 +80,16 @@
  function clearImages(){for(const url of [portraitURL,walkURL])if(url)URL.revokeObjectURL(url);portraitURL=null;walkURL=null;ash.hidden=true;ash.removeAttribute('src');ashStatus.hidden=false;ashStatus.textContent='Loading Ash’s private portrait…';if(walk){walk.hidden=true;walk.removeAttribute('src');toggle.disabled=true;walkStatus.textContent='Loading Ash…';syncAshVisibility();}}
  function makeBlob(row){if(!['image/webp','image/jpeg','image/png','image/gif'].includes(row.mime)||typeof row.image_base64!=='string'||row.image_base64.length>1500000)throw Error('Invalid image');const raw=atob(row.image_base64),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return URL.createObjectURL(new Blob([bytes],{type:row.mime}));}
  async function editCount(token=epoch){if(!ownerClient||w.hidden)return;try{const r=await ownerClient.from('photo_edit_requests').select('id',{count:'exact',head:true}).in('status',['submitted','in_progress']);if(token===epoch&&!w.hidden)$('desktopEditCount').textContent=r.error?'—':String(r.count??0);}catch{if(token===epoch&&!w.hidden)$('desktopEditCount').textContent='—';}}
+ // The legacy edit-request counter is separate from owner-only D1 imagery.
+ // Failure to reconnect that still-unmigrated data must never hide Ash.
+ async function connectEditCount(token){
+  try{const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();if(u.error||!u.data?.user?.email_confirmed_at)return;const id=u.data.user.id;const role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data||w.hidden||token!==epoch)return;ownerClient=client;ownerId=id;void editCount(token);}catch{}
+ }
  async function open(){
-  const token=++epoch;clearImages();ownerClient=null;ownerId=null;
-  try{const client=await window.MonseAPI.deliveryClient(),u=await client.auth.getUser();if(u.error||!u.data?.user?.email_confirmed_at)throw Error('Owner access required.');const id=u.data.user.id;const role=await client.from('studio_admins').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Owner access required.');if(w.hidden||token!==epoch)return;ownerClient=client;ownerId=id;void editCount(token);
-   const result=await client.from('studio_desktop_images').select('slot,mime,image_base64').eq('owner_id',ownerId).in('slot',['ash','ash_walk']);if(result.error)throw Error('Private imagery unavailable.');if(w.hidden||token!==epoch)return;
-   const portrait=result.data?.find(x=>x.slot==='ash'),motion=result.data?.find(x=>x.slot==='ash_walk');
+  const token=++epoch;clearImages();ownerClient=null;ownerId=null;void connectEditCount(token);
+  try{const response=await fetch('/api/studio-desktop-images',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error('Private imagery unavailable.');const result=await response.json();if(w.hidden||token!==epoch)return;
+   if(!Array.isArray(result.images))throw Error('Private imagery unavailable.');
+   const portrait=result.images.find(x=>x.slot==='ash'),motion=result.images.find(x=>x.slot==='ash_walk');
    if(portrait){portraitURL=makeBlob(portrait);ash.src=portraitURL;ash.hidden=false;ashStatus.hidden=true;}else ashStatus.textContent='No portrait saved.';
    if(motion&&walk){walkURL=makeBlob(motion);walk.src=walkURL;walk.hidden=false;walkStatus.textContent='';toggle.disabled=false;syncAshVisibility();}else if(walk){$('studioAshWalkStatus').textContent='Walking animation unavailable.';}
   }catch{if(!w.hidden&&token===epoch){ashStatus.textContent='Private portrait unavailable. Refresh to try again.';if(walk)$('studioAshWalkStatus').textContent='Walking animation unavailable.';}}
@@ -95,3 +100,4 @@
  function sync(){if(w.hidden){epoch++;ownerClient=null;ownerId=null;clearImages();if(dialog.open)dialog.close();setEditing(false);$('desktopEditCount').textContent='—';calDays.replaceChildren();$('desktopCalendarAppointments').replaceChildren();$('desktopCalendarSelected').textContent='';$('desktopCalendarMonth').textContent='—';$('desktopTasks').replaceChildren();$('desktopGoals').replaceChildren();$('desktopTaskStatus').textContent='';}else{open();taskRender();calendar();}}
  new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{syncAshVisibility();if(w.dataset.opsSection!=='overview'&&editing)setEditing(false);if(dialog.open&&w.dataset.opsSection!=='overview')dialog.close();if(w.dataset.opsSection==='overview'){taskRender();calendar();editCount();}}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();
+
