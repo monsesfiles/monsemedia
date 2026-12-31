@@ -23,6 +23,36 @@
   let currentRevision=null,signing=false;
   const stillHere=()=>!controller.signal.aborted&&currentToken()===token;
   const post=(data,credentials,signal)=>fetch("/api/studio-service-invite",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),credentials,cache:"no-store",referrerPolicy:"no-referrer",redirect:"error",signal});
+  const paymentPanel=$("svNativePayment"),paymentAmounts=$("svNativePaymentAmounts");
+  const paymentIds=["svNativeTotal","svNativeDeposit","svNativePaid","svNativeBalance"];
+  function clearPayment(){
+   if(paymentPanel)paymentPanel.hidden=true;
+   if(paymentAmounts)paymentAmounts.hidden=true;
+   for(const id of paymentIds)if($(id))$(id).textContent="";
+   if($("svNativePaymentStatus"))$("svNativePaymentStatus").textContent="";
+  }
+  async function loadPayment(){
+   if(!paymentPanel)return;
+   const request=new AbortController(),cancel=()=>request.abort();
+   controller.signal.addEventListener("abort",cancel,{once:true});
+   const timeout=setTimeout(cancel,8000);
+   try{
+    const r=await post({token,action:"payment-summary"},"same-origin",request.signal);
+    if(!r.ok||!stillHere())return;
+    const summary=await r.json();
+    if(!stillHere()||request.signal.aborted)return;
+    clearPayment();
+    const status=$("svNativePaymentStatus");
+    if(summary.state==="account-required"){paymentPanel.hidden=false;status.textContent="Sign in to your linked verified Client Space account to see your balance.";return;}
+    if(summary.state==="not-ready"){paymentPanel.hidden=false;status.textContent="Your payment summary has not been shared yet.";return;}
+    const keys=["total_cents","deposit_cents","paid_cents","balance_cents"];
+    if(summary.state!=="available"||keys.some(k=>!(k==="deposit_cents"&&summary[k]===null)&&(!Number.isSafeInteger(summary[k])||summary[k]<0)))return;
+    const money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+    paymentIds.forEach((id,i)=>$(id).textContent=summary[keys[i]]===null?"Not set":money.format(summary[keys[i]]/100));
+    status.textContent="Recorded by Monse Media. This page does not charge or refund payments.";
+    paymentAmounts.hidden=false;paymentPanel.hidden=false;
+   }catch{}finally{clearTimeout(timeout);controller.signal.removeEventListener("abort",cancel);}
+  }
   const clearDocument=()=>{
    currentRevision=null;signature.hidden=true;signature.reset?.();
    documentText.hidden=true;documentText.textContent="";
@@ -71,7 +101,7 @@
     clearDocument();banner.textContent="Couldn’t confirm your signature. Reload to check it before trying again.";
    }finally{clearTimeout(signTimeout);controller.signal.removeEventListener("abort",cancel);signing=false;$("svNativeSignButton").disabled=false;}
   };
-  window.addEventListener("pagehide",()=>{controller.abort();nativeContent.hidden=true;if(agreementPanel)clearDocument();$("svNativeService").textContent="";$("svNativeDate").textContent="";$("svNativeStage").textContent="";});
+  window.addEventListener("pagehide",()=>{controller.abort();nativeContent.hidden=true;if(agreementPanel)clearDocument();clearPayment();$("svNativeService").textContent="";$("svNativeDate").textContent="";$("svNativeStage").textContent="";});
   window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
   try{
    const reply=await post({token},"omit",controller.signal);
@@ -92,7 +122,7 @@
     }
    }
    $("svStatus").hidden=true;nativeContent.hidden=false;
-   clearTimeout(timer);void loadAgreement();
+   clearTimeout(timer);void loadAgreement();void loadPayment();
   }catch{fail("This service invitation is temporarily unavailable. Please contact Monse Media.");}
   finally{clearTimeout(timer);}
   return;
@@ -116,3 +146,4 @@
   $("svContent").hidden=false;$("svStatus").hidden=true;
  }catch(e){$("svStatus").textContent="This service invitation is invalid, expired or revoked. Please contact Monse Media for a new link.";}
 })();
+

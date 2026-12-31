@@ -7,7 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 const source=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const inline=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const clientCode=source('cloudflare/client-records.js').replace('./studio-auth.js',inline("export const ownerSession=async()=>null;"));
-const {readStudioServiceInvite:read}=await import(inline(source('cloudflare/studio-service-invite.js').replace('./client-records.js',inline(clientCode))));
+const {readStudioServiceInvite:read}=await import(inline(source('cloudflare/studio-service-invite.js').replace('./client-records.js',inline(clientCode)).replace('./payment-cutover.js',inline(source('cloudflare/payment-cutover.js')))));
 const origin='https://staging.invalid',live='https://monsemedia.pages.dev',api='/api/studio-service-invite',valid='a'.repeat(64),wrong='b'.repeat(64);
 const digest=async t=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))).toString('hex');
 async function fixture(){
@@ -58,7 +58,7 @@ test('native invite remains off on production, without flag or verified migratio
  s.env.STUDIO_D1_GUEST_SERVICE_READ='true';s.sqlite.exec('DELETE FROM mm_client_migration');assert.equal((await s.ask()).status,503);
 });
 
-async function portal(isNative,{status=200,hold=false}={}){
+async function portal(isNative,{status=200,hold=false,paymentSummary}={}){
  const nodes=new Map(),listener=new Map(),requests=[];let legacy=0,scheduled;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:id.startsWith('sv')&&id!=='svStatus',textContent:''});return nodes.get(id);};
  const document={getElementById:node};
@@ -67,6 +67,7 @@ async function portal(isNative,{status=200,hold=false}={}){
  const run=vm.runInNewContext(source('studio-service-guest.js'),{document,location,window,URLSearchParams,AbortController,Intl,Date,setTimeout,clearTimeout,fetch:async(url,options)=>{
   requests.push({url,options});
   if(hold)await new Promise(resolve=>{scheduled=resolve;});
+  if(paymentSummary&&JSON.parse(options.body).action==='payment-summary')return {ok:true,status:200,json:async()=>paymentSummary};
   return {ok:status===200,status,json:async()=>({service:'Photography',category:'Graduation',requested_date:'2030-05-20',status:'pending',contract:'SHOULD NOT RENDER'})};
  }});
  return {run,node,listener,requests,legacy:()=>legacy,resolve:()=>scheduled()};
@@ -156,5 +157,55 @@ test('stale terms and concurrent token revocation or session invalidation cannot
   if(race==='session')s.onWrite(()=>s.sqlite.exec("DELETE FROM mm_client_sessions"));
   assert.equal((await s.sign(draft.revision)).status,409);
   assert(!s.record().signed_at);
+ }
+});
+
+
+test('native payment summary requires a reconciled ledger, verified linked account and explicit visibility; refunds and voids reconcile',async()=>{
+ const s=await agreementFixture();
+ s.sqlite.exec(source('cloudflare/d1/007-payment-cutover.sql'));
+ const now=new Date().toISOString();
+ s.sqlite.prepare('INSERT INTO mm_payment_cutover(id,legacy_fenced_at,verified_at,source_digest) VALUES(1,?,?,?)').run(now,now,'a'.repeat(64));
+ s.env.STUDIO_D1_GUEST_PAYMENT_READ='true';
+ const plan={project_id:'project-a',client_visible:true,total_cents:50000,deposit_cents:10000,private_note:'DO NOT SHARE'};
+ s.store('project_production','project-a',plan);
+ for(const [id,kind,amount_cents,voided_at] of [['one','payment',20000,null],['two','refund',2500,null],['three','payment',5000,now]]){
+  s.store('project_payment_records',id,{project_id:'project-a',kind,amount_cents,voided_at,note:'PRIVATE'});
+ }
+ s.store('project_payment_records','other-project',{project_id:'other',kind:'payment',amount_cents:900000,voided_at:null});
+ assert.deepEqual(await (await s.request('payment-summary')).json(),{state:'available',total_cents:50000,deposit_cents:10000,paid_cents:17500,balance_cents:32500});
+ for(const cookie of [null,bCookie])assert.deepEqual(await (await s.request('payment-summary',{},cookie)).json(),{state:'account-required'});
+ assert.equal((await s.ask({body:{token:valid,action:'payment-summary',project:'other'}})).status,404);
+ s.store('project_production','project-a',{...plan,client_visible:false});assert.deepEqual(await (await s.request('payment-summary')).json(),{state:'not-ready'});
+ s.store('project_production','project-a',plan);
+ s.store('project_payment_records','bad',{project_id:'project-a',kind:'refund',amount_cents:'100',voided_at:null});
+ assert.deepEqual(await (await s.request('payment-summary')).json(),{state:'not-ready'});
+ s.sqlite.exec('DELETE FROM mm_payment_cutover');
+ assert.equal((await s.request('payment-summary')).status,503);
+ s.env.STUDIO_D1_GUEST_PAYMENT_READ='false';
+ assert.equal((await s.request('payment-summary')).status,503);
+});
+
+test('native payment UI renders only authorized summary and clears all visible amounts on departure',async()=>{
+ const p=await portal(true,{paymentSummary:{state:'available',total_cents:50000,deposit_cents:10000,paid_cents:17500,balance_cents:32500}});
+ await p.run;await new Promise(resolve=>setImmediate(resolve));
+ const req=p.requests.find(r=>JSON.parse(r.options.body).action==='payment-summary');
+ assert.equal(req.options.credentials,'same-origin');
+ assert.equal(p.node('svNativePayment').hidden,false);
+ assert.equal(p.node('svNativeTotal').textContent,'$500.00');
+ assert.equal(p.node('svNativeDeposit').textContent,'$100.00');
+ assert.equal(p.node('svNativePaid').textContent,'$175.00');
+ assert.equal(p.node('svNativeBalance').textContent,'$325.00');
+ p.listener.get('pagehide')();
+ assert.equal(p.node('svNativePayment').hidden,true);
+ assert.equal(p.node('svNativeBalance').textContent,'');
+ assert.equal(p.legacy(),0);
+});
+test('native payment UI never displays balances without the authorized result',async()=>{
+ for(const paymentSummary of [{state:'account-required'},{state:'not-ready'},{state:'available',total_cents:50000,deposit_cents:10000,paid_cents:-1,balance_cents:32500}]){
+  const p=await portal(true,{paymentSummary});await p.run;await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(p.node('svNativePaymentAmounts').hidden,true);
+  assert.equal(p.node('svNativeTotal').textContent,'');
+  assert.equal(p.legacy(),0);
  }
 });

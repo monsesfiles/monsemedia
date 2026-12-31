@@ -1,4 +1,5 @@
 import {clientSession} from './client-records.js';
+import {paymentCutoverVerified} from './payment-cutover.js';
 
 // Staging only. The bare invitation never grants agreement access.
 const tokenOK=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
@@ -27,7 +28,7 @@ async function readInput(request){
   if(!input||!tokenOK(input.token))return null;
   const keys=Object.keys(input);
   if(keys.length===1)return input;
-  if(input.action==='agreement'&&keys.length===2)return input;
+  if(['agreement','payment-summary'].includes(input.action)&&keys.length===2)return input;
   if(input.action==='sign'&&keys.length===5&&input.consent===true&&tokenOK(input.revision)&&
      typeof input.signed_name==='string'&&input.signed_name.length<=120&&input.signed_name.trim().length>=3&&
      !/[\x00-\x1f\x7f]/.test(input.signed_name))return input;
@@ -64,6 +65,7 @@ export async function readStudioServiceInvite({request,env}){
   `).bind(hash,now,now).all();
   if(row.results.length!==1)return unavailable();
   const v=row.results[0],service=text(v.service,100);
+  if(input.action==='payment-summary')return await paymentSummary(request,env,db,v.project_id,hash);
   if(input.action)return await agreement(request,env,db,input,v.project_id,hash);
   if(!service)return unavailable();
   return reply({service,category:text(v.category,100),requested_date:validDate(v.requested_date)?v.requested_date:null,status:v.status});
@@ -125,4 +127,64 @@ async function agreement(request,env,db,input,id,inviteHash){
  RETURNING id
  `).bind(input.signed_name.trim(),at,p.contract_text,p.contract_sha256,account.id,id,account.id,row.record_json,inviteHash,at,at,sessionHash,account.id,Date.parse(at)).first();
  return signed?reply({state:'signed',text:p.contract_text,signed_at:at}):conflict();
+}
+
+
+// Read only the owner-shared authoritative balance. The link itself grants no
+// access to payment details; the linked, revocable verified session is required.
+async function paymentSummary(request,env,db,id,inviteHash){
+ if(env.STUDIO_D1_GUEST_PAYMENT_READ!=='true'||!await paymentCutoverVerified(db))return paused();
+ const account=await clientSession(env,request);
+ const denied=()=>reply({state:'account-required'});
+ if(!account)return denied();
+ const cookies=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-monse_client='));
+ const token=cookies.length===1?cookies[0].slice('__Host-monse_client='.length):null;
+ if(!tokenOK(token))return denied();
+ const now=new Date().toISOString(),sessionHash=await sha(token);
+ // One snapshot for authorization, plan and payment rows. Never return raw
+ // payment records, private notes, method references or client identifiers.
+ const row=await db.prepare(`
+ SELECT w.record_json AS plan,
+   (SELECT json_group_array(record_json) FROM (
+    SELECT r.record_json FROM mm_records r
+    WHERE r.kind='project_payment_records' AND json_extract(r.record_json,'$.project_id')=p.id
+    ORDER BY r.id LIMIT 1001
+   )) AS payments
+ FROM mm_records p
+ JOIN mm_records c ON c.kind='studio_service_contacts' AND c.id=p.id
+ LEFT JOIN mm_records w ON w.kind='project_production' AND w.id=p.id
+ JOIN mm_client_sessions s ON s.account_id=p.owner_id
+ JOIN mm_accounts a ON a.id=s.account_id
+ WHERE p.kind='projects' AND p.id=? AND p.owner_id=?
+  AND json_extract(p.record_json,'$.account_id')=a.id
+  AND json_extract(p.record_json,'$.inquiry_origin')='studio'
+  AND json_extract(p.record_json,'$.status') IN ('pending','more_info','approved','signed')
+  AND json_extract(c.record_json,'$.project_id')=p.id
+  AND json_extract(c.record_json,'$.token_hash')=?
+  AND json_extract(c.record_json,'$.expires_at')>?
+  AND julianday(json_extract(c.record_json,'$.expires_at'))>julianday(?)
+  AND s.token_hash=? AND s.expires_at>? AND s.auth_version=a.auth_version
+  AND a.disabled=0 AND a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL
+ `).bind(id,account.id,inviteHash,now,now,sessionHash,Date.parse(now)).first();
+ if(!row)return denied();
+ const notReady=()=>reply({state:'not-ready'});
+ if(!row.plan)return notReady();
+ const plan=JSON.parse(row.plan);
+ const cents=n=>Number.isSafeInteger(n)&&n>=0;
+ if(plan.project_id!==id||plan.client_visible!==true||!cents(plan.total_cents)||
+    !(plan.deposit_cents===null||(cents(plan.deposit_cents)&&plan.deposit_cents<=plan.total_cents)))return notReady();
+ const payments=JSON.parse(row.payments);
+ if(!Array.isArray(payments)||payments.length>1000)return notReady();
+ let net=0;
+ for(const raw of payments){
+  const payment=JSON.parse(raw);
+  if(payment.project_id!==id||!['payment','refund'].includes(payment.kind)||!cents(payment.amount_cents)||payment.amount_cents===0||
+     !(payment.voided_at==null||validInstant(payment.voided_at)))return notReady();
+  if(payment.voided_at)continue;
+  net+=payment.kind==='payment'?payment.amount_cents:-payment.amount_cents;
+  if(!Number.isSafeInteger(net))return notReady();
+ }
+ if(net<0)return notReady();
+ return reply({state:'available',total_cents:plan.total_cents,deposit_cents:plan.deposit_cents,paid_cents:net,
+  balance_cents:Math.max(0,plan.total_cents-net)});
 }
