@@ -111,3 +111,62 @@ body.studio-system #workspace #studioFinances{
 #workspace #studioFinances .finance-reserve-checks [data-reserve-metric=check] strong{
  color:var(--reserve-gold);font:400 clamp(20px,5.4vw,31px)/1.14 Georgia,serif;margin:5px 0;overflow-wrap:anywhere
 }
+
+/* Finance has its own first-screen composition; keep shared tools available on request. */
+body.admin-page.studio-system:has(#workspace:not([hidden]):not(.hidden)[data-reserve-shell=true]) #studioOverview{
+ display:none!important
+}
+#workspace[data-reserve-shell=true]>:is(.noir-topbar,#adminEntranceMusic){display:none!important}
+#workspace[data-reserve-shell=true] #studioFinances:not(.ops-inactive){display:grid;gap:0}
+#workspace #studioFinances .finance-reserve-head{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0;min-width:0;
+}
+#workspace #studioFinances .finance-reserve-head h2{margin:3px 0 0;font-size:clamp(31px,8vw,49px)}
+#workspace #studioFinances #financeReserveStudioTools{display:block;min-width:0;margin:0}
+#workspace #studioFinances #financeReserveStudioTools[open]{flex:1 1 100%;border:1px solid var(--reserve-line);border-radius:9px;padding:7px}
+#financeReserveStudioTools > summary{
+ box-sizing:border-box;max-width:100%;min-height:44px;padding:10px 8px;
+ border:1px solid #987661;border-radius:8px;color:#f6e2cc;background:#2d2022;
+ font:600 12px/1.3 Poppins,sans-serif;cursor:pointer;white-space:normal
+}
+#financeReserveStudioTools:not([open]) > :not(summary){display:none!important}
+#financeReserveStudioActions>.noir-topbar-actions{display:flex;flex-wrap:wrap;width:100%;gap:6px}
+#financeReserveStudioActions>.noir-topbar-actions > :is(a,button,details){min-width:0;min-height:44px}
+#workspace #financeReserveStudioActions .studio-more-action-list{
+ position:static;min-width:0;max-width:100%;box-shadow:none
+}
+#workspace #financeReserveAudioControls{margin:4px 0;padding:7px 8px;gap:6px 12px;min-width:0}
+#workspace #financeReserveConnection #studioDataConnection{width:100%;margin:2px 0;padding:12px;min-width:0}
+#workspace #financeReserveStudioTools #financeReload{width:max-content;max-width:100%;min-height:44px}
+#workspace #studioFinances #financeStatus{order:3;margin:10px 0 0;color:var(--reserve-muted);font-size:13px}
+#workspace #studioFinances #financeStatus:empty{display:none}
+#studioFinances .finance-reserve-pending{display:none}
+#studioFinances:has(#financeContent[hidden]) .finance-reserve-pending{display:block}
+#workspace #studioFinances #financePlan .finance-save-dock{position:static;margin-block:14px 0}
+#workspace #studioFinances #financeLedger .finance-debt-head{margin:0 0 5px}
+#workspace #studioFinances #financeLedger .finance-debt-head p{margin:4px 0 0}
+#workspace #studioFinances #financeReserveHero [data-reserve-metric]{
+ min-width:0;padding:clamp(14px,3vw,22px);
+}
+#workspace #studioFinances #financeReserveHero:not(:empty){min-width:0}
+@media(max-width:1023px){
+ body.admin-page.studio-system.studio-command:has(#workspace:not([hidden]):not(.hidden)[data-reserve-shell=true]) .admin-main{
+  padding-top:calc(var(--ops-mobile-header,60px) + 8px);
+ }
+ #workspace[data-reserve-shell=true] #studioFinances{padding:11px 10px 15px}
+ #workspace #studioFinances .finance-reserve-nav{margin:9px 0 7px;gap:3px;padding:0}
+ #studioFinances .finance-reserve-nav-main{padding:2px 0}
+ #workspace #studioFinances .finance-reserve-nav-main button{min-height:44px}
+ #workspace #studioFinances #financeLedger{padding-top:6px;margin-top:0}
+ #workspace #studioFinances #financeLedgerHeading{font-size:clamp(23px,6vw,29px)}
+ #studioFinances #financeLedger .finance-debt-head p{display:none}
+ #workspace #studioFinances #financeReserveHero [data-reserve-metric=spendable]{margin-block:2px 12px}
+}
+
+/* Replace the older Finance heading/form margins, rather than layering a new header over them. */
+body.studio-system.studio-command #workspace[data-reserve-shell=true] #studioFinances .finance-reserve-head{
+ margin:0!important;padding:0!important;border:0
+}
+body.studio-system.studio-command #workspace[data-reserve-shell=true] #studioFinances #financePlan{
+ margin-top:0
+}

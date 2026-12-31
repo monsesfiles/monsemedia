@@ -197,7 +197,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 #studioPasskeyDialog .passkey-error{color:#ffb5ab}
 </style>
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
-<link rel="stylesheet" href="studio-finance-reserve.css?v=1">
+<link rel="stylesheet" href="studio-finance-reserve.css?v=20261230-first-card-2">
 <link rel="stylesheet" href="studio-cat-care.css?v=20261230-my-cat-2">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
@@ -684,7 +684,18 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </details>
 </section>
 <section class="admin-panel ops-section finance-dashboard" id="studioFinances" data-ops-show="finances">
-  <div class="finance-head"><div><p class="finance-reserve-brand">RESERVE / STUDIO FINANCES</p><h2>Financial Intelligence</h2><p class="admin-muted">Budget and track what’s left. Figures come from your private manual plan, not a bank feed.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
+  <div class="finance-head finance-reserve-head">
+    <div><p class="finance-reserve-brand">STUDIO FINANCES</p><h2>Reserve</h2></div>
+    <details id="financeReserveStudioTools"><summary>Studio controls</summary>
+      <div id="financeReserveStudioActions"></div>
+      <div class="command-music" id="financeReserveAudioControls" aria-label="Admin soundtrack"></div>
+      <div id="financeReserveConnection"></div>
+      <button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button>
+    </details>
+  </div>
+  <div class="finance-reserve-pending" aria-label="Free to spend availability">
+    <div class="finance-ledger-metric" data-reserve-metric="spendable"><span>Free to spend</span><strong>Not available yet</strong><small>Your monthly estimate will appear here when your private plan loads.</small></div>
+  </div>
   <p id="financeStatus" role="status" aria-live="polite">Checking studio access…</p>
   <div id="financeContent" hidden>
     <nav class="studio-finance-nav finance-reserve-nav" aria-label="Finance tools">
@@ -696,10 +707,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       </div>
     </nav>
     <form id="financePlan">
-      <div class="finance-save finance-save-dock"><span>Private plan <small id="financeSaveState">Saved figures stay in Studio</small></span><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
       <section id="financeLedger" data-studio-finance-panel="budget" class="finance-ledger" aria-labelledby="financeLedgerHeading">
         <header class="finance-debt-head"><div><h3 id="financeLedgerHeading">This Paycheck</h3><p>What came in, what’s due, and what’s left. Nothing here moves money.</p></div></header>
         <div id="financePaycheckQuick" class="finance-paycheck-quick">
+          <div id="financeReserveHero"></div>
           <div class="finance-paycheck-picker"><label>Paycheck<select id="financeQuickCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label><label>Saved month<select id="financeQuickMonth"></select></label><button type="button" class="finance-action" id="financeQuickCurrent">Open current month</button></div>
           <div class="finance-paycheck-metrics finance-reserve-metrics" id="financeQuickMetrics"></div>
           <p class="finance-ledger-muted" id="financeQuickContext"></p>
@@ -789,6 +800,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       </details>
       <details class="finance-block" data-studio-finance-panel="paychecks"><summary>Planning notes</summary><label>Private notes<textarea id="financeNotes" rows="5" maxlength="4000"></textarea></label></details>
 
+      <div class="finance-save finance-save-dock"><span>Private plan <small id="financeSaveState">Saved figures stay in Studio</small></span><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
     </form>
     <details class="finance-review"><summary>Monthly totals &amp; more tools</summary>
     <div class="finance-metrics"><div><span>Planned bills &amp; spending this month</span><strong id="financeMonthly">—</strong></div><div><span>Reported outstanding debt</span><strong id="financeDebtTotal">—</strong></div><div><span>Monthly savings allocation</span><strong id="financeSavingsTotal">—</strong></div></div>
@@ -1913,7 +1925,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261228-mapping-1" defer></script>
 <script src="finance-paycheck-summary-core.js?v=1" defer></script>
-<script src="studio-finance-paycheck-ui.js?v=reserve-1" defer></script>
+<script src="studio-finance-paycheck-ui.js?v=reserve-first-card-2" defer></script>
+<script src="studio-finance-shell.js?v=1" defer></script>
 <script src="studio-finance-ledger-ui.js?v=paycheck-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261230-ytd" defer></script>
 <script src="studio-finance-outlook.js?v=1" defer></script>
