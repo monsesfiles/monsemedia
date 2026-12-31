@@ -34,11 +34,12 @@
     const add=(id,key,n,en,esCopy,href)=>{if(n>0)items.push({key,label:es?esCopy:en,toolId:id,href});};
     const dateOk=validDate(input.today);
     const tasks=dateOk&&Array.isArray(input.tasks)?input.tasks:null;
-    const booking=dateOk&&input.booking?.asOf===input.today&&known(input.booking.pending)!==null&&known(input.booking.due)!==null?input.booking:null;
+    const booking=dateOk&&input.booking?.asOf===input.today?input.booking:null;
+    const pending=known(booking?.pending),paymentDue=known(booking?.due);
     const inquiries=known(input.inquiries),edits=numeric(input.edits);
     const countLine=(n,one,many)=>n+' '+(n===1?one:many);
     if(!tasks)missing.push(es?'tareas con fecha':'dated tasks');
-    if(!booking)missing.push(es?'reservas y pagos':'bookings and payments');
+    if(pending===null||paymentDue===null)missing.push(es?'reservas y pagos':'bookings and payments');
     if(inquiries===null)missing.push(es?'consultas':'inquiries');
     if(edits===null)missing.push(es?'ediciones de fotos':'photo edit requests');
     const open=tasks?.filter(t=>t?.done===false&&validDate(t.due))??[];
@@ -46,9 +47,9 @@
     const due=open.filter(t=>t.due===input.today).length;
     const taskHref='admin.html?section=calendar#studioDatedTasks',workflow='admin.html?section=business#workflowStudio';
     add('tasks','tasks',late,'Review '+countLine(late,'overdue task','overdue tasks'),'Revisar '+countLine(late,'tarea atrasada','tareas atrasadas'),taskHref);
-    if(booking&&(booking.due||booking.pending)){
-      const en=[booking.due?countLine(booking.due,'payment deadline','payment deadlines'):'',booking.pending?countLine(booking.pending,'booking change','booking changes'):''].filter(Boolean).join(' and ');
-      const sp=[booking.due?countLine(booking.due,'plazo de pago','plazos de pago'):'',booking.pending?countLine(booking.pending,'cambio de reserva','cambios de reserva'):''].filter(Boolean).join(' y ');
+    if(paymentDue||pending){
+      const en=[paymentDue?countLine(paymentDue,'payment deadline','payment deadlines'):'',pending?countLine(pending,'booking change','booking changes'):''].filter(Boolean).join(' and ');
+      const sp=[paymentDue?countLine(paymentDue,'plazo de pago','plazos de pago'):'',pending?countLine(pending,'cambio de reserva','cambios de reserva'):''].filter(Boolean).join(' y ');
       add('workflow','booking',1,'Review '+en,'Revisar '+sp,workflow);
     }
     if(!late)add('tasks','tasks',due,'Review '+countLine(due,'task due today','tasks due today'),'Revisar '+countLine(due,'tarea para hoy','tareas para hoy'),taskHref);
