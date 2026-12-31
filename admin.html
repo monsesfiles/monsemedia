@@ -113,14 +113,14 @@
 /* Signed-in Studio only. The existing flower poster gives the welcome card its
    cinematic backdrop without loading or playing a video in the workspace. */
 body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])){
-  --studio-bg:#10090c;--studio-surface:#1a1014;--studio-card:#24151a;--studio-control:#1b1216;
-  --studio-ink:#fff3ef;--studio-muted:#d3b6bc;--studio-accent:#ff9b9a;
-  --studio-line:#71454e;--studio-line-soft:#452b33;--studio-primary:linear-gradient(135deg,#be1726,#8d1522);
-  --desk-bg:#10090c;--desk-paper:#22151a;--desk-ink:#fff3ef;--desk-muted:#d3b6bc;
-  --desk-line:#71454e;--desk-accent:#ff9b9a;
-  --os-bg:#10090c;--os-paper:#22151a;--os-ink:#fff3ef;--os-muted:#d3b6bc;
-  --os-line:#71454e;--os-accent:#ff9b9a;
-  background:radial-gradient(ellipse at 72% 0%,#330e18 0%,#10090c 50%)!important;
+  --studio-bg:#0a0a0b;--studio-surface:#151517;--studio-card:#1b1b1e;--studio-control:#111113;
+  --studio-ink:#f1ebe2;--studio-muted:#b9b0a4;--studio-accent:#cdb893;
+  --studio-line:#494540;--studio-line-soft:#333235;--studio-primary:#cdb893;
+  --desk-bg:#0a0a0b;--desk-paper:#1b1b1e;--desk-ink:#f1ebe2;--desk-muted:#b9b0a4;
+  --desk-line:#494540;--desk-accent:#cdb893;
+  --os-bg:#0a0a0b;--os-paper:#1b1b1e;--os-ink:#f1ebe2;--os-muted:#b9b0a4;
+  --os-line:#494540;--os-accent:#cdb893;
+  background:var(--studio-bg)!important;
 }
 body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) .admin-main{background:transparent!important}
 body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview{
@@ -143,15 +143,15 @@ body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #stud
 body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.noir-welcome-prefix,.noir-clock-time){color:#fff3ef!important}
 body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.noir-welcome-name,.noir-welcome-name span,.noir-clock-label,[data-clock-period]){color:#ff9b9a!important}
 body.studio-system.studio-command #workspace .noir-topbar-actions .noir-primary{
-  background:var(--studio-primary)!important;color:#fff7f4!important;border-color:#da737e!important;
+  background:var(--studio-primary)!important;color:#171512!important;border-color:#cdb893!important;
 }
-body.studio-system.studio-command #workspace .noir-topbar-actions .noir-primary:hover{background:#a91b2b!important}
+body.studio-system.studio-command #workspace .noir-topbar-actions .noir-primary:hover{background:#e1cfaf!important}
 body.studio-system.studio-command #workspace .noir-topbar-actions :is(.noir-primary,.admin-button-outline){border-radius:10px}
 body.studio-system.studio-command #workspace .noir-sidebar{
-  background:linear-gradient(160deg,#211218,#100a0d 72%);border-color:#6c3e48;
+  background:#111113;border-color:#333235;
 }
 body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[aria-current="page"]){
-  background:linear-gradient(90deg,#761623,#32141c);border-color:#a2515c;color:#fff3ef;box-shadow:inset 2px 0 #ff8988;
+  background:#242321;border-color:#494540;color:#f1ebe2;box-shadow:inset 2px 0 #cdb893;
 }
 @media(max-width:650px){
   body.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview{
@@ -201,10 +201,10 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <link rel="stylesheet" href="studio-vehicle-plan.css?v=1">
 <link rel="stylesheet" href="studio-work-schedule.css?v=1">
 <link rel="stylesheet" href="studio-cat-care.css?v=20261230-my-cat-3">
-<link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
 <script src="studio-overview-immersive.js?v=1" defer></script>
 <link rel="stylesheet" href="monse-agreements.css?v=1">
+<link rel="stylesheet" href="studio-owner-glass.css?v=20261231-desk-1">
 </head>
 
 <body class="monse-owner-glass admin-page noir-page noir-admin studio-command studio-system">
@@ -338,7 +338,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
                  aria-labelledby="workspaceHeading">
 
 
-<aside class="noir-sidebar" aria-label="Studio navigation"><div class="studio-mobile-heading" hidden><a href="admin.html?section=overview" data-ops-tab="overview" class="studio-mobile-brand"><img src="images/monse-logo.jpg.gif" width="32" height="27" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><button type="button" class="studio-tools-trigger" data-studio-tools-open data-studio-mobile-menu aria-haspopup="dialog" aria-controls="studioMobileMenu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button></div><a href="#studioBusiness" class="noir-brand"><img src="images/monse-logo.jpg.gif" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><button class="noir-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" data-noir-collapse><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg></button><nav class="noir-sidebar-links" aria-label="Dashboard sections"><a href="admin.html?section=overview" data-ops-tab="overview" aria-current="page"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="admin.html?section=notifications" data-ops-tab="notifications"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span></a><a href="admin.html?section=business" data-ops-tab="business"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Business</span></a><a href="palettes.html"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h1.2a1.5 1.5 0 0 0 1.1-2.5 1.5 1.5 0 0 1 1.1-2.5h2.1A3.5 3.5 0 0 0 21 12a9 9 0 0 0-9-9z"/><path d="M8 10h.01M12 7h.01m4 3h.01M8 15h.01"/></svg><span>Palettes</span></a><a href="admin.html?section=school" data-ops-tab="school"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z M5 9v7l7 4 7-4V9"/></svg><span>Academics</span></a><a href="admin.html?section=finances" data-ops-tab="finances"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M15 14h3"/></svg><span>Finances</span></a><a href="admin.html?section=ash" data-ops-tab="ash"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11l-2-7 7 5h2l7-5-2 7v5a6 6 0 0 1-12 0z M9 14h.1 M15 14h.1"/></svg><span>My Cat</span></a><a href="admin.html?section=personal" data-ops-tab="personal"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>Personal goals</span></a><a href="admin.html?section=calendar" data-ops-tab="calendar"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg><span>Calendar</span></a></nav></aside><nav class="noir-sidebar-links ops-mobile-footer" aria-label="Studio shortcuts"><a href="admin.html?section=overview" data-ops-tab="overview"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="admin.html?section=business" data-ops-tab="business"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Business</span></a><a href="admin-deliveries.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><span>Galleries</span></a><a href="admin.html?section=calendar" data-ops-tab="calendar"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg><span>Calendar</span></a><a href="admin.html?section=finances" data-ops-tab="finances"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M15 14h3"/></svg><span>Finances</span></a><button type="button" data-studio-tools-open data-studio-mobile-menu aria-haspopup="dialog" aria-controls="studioMobileMenu"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16 M4 12h16 M4 19h16"/></svg><span>Menu</span></button></nav><div class="noir-topbar"><div><p class="noir-kicker"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 13v4"/></svg> Private studio</p><h2 id="workspaceHeading">Command center</h2></div><div class="noir-topbar-actions"><button type="button" id="aceLaunch" aria-haspopup="dialog"><span class="ash-avatar" aria-hidden="true"></span><span>Ask Ash</span></button><a class="admin-button noir-primary" href="admin-clients.html?new=1" data-studio-business-action>+ New service</a><button type="button" class="admin-button-outline studio-desktop-tools" data-studio-tools-open aria-keyshortcuts="Control+K Meta+K" title="Find tools (Ctrl or Command + K)" aria-haspopup="dialog" aria-controls="studioToolsDialog" hidden>Find tools</button><button type="button" id="studioSettingsOpen" class="admin-button-outline" aria-haspopup="dialog" aria-controls="studioSettingsDialog" hidden>Settings</button><details id="studioMoreActions" class="studio-more-actions"><summary class="admin-button-outline">More actions</summary><div class="studio-more-action-list"><a class="admin-button-outline" href="admin-clients.html" data-studio-business-action>Clients</a><a class="admin-button noir-primary" href="admin-deliveries.html#newGallery" data-studio-business-action><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16 M4 12h16"/></svg> New gallery</a><button type="button" id="refreshProjects" class="admin-button-outline">Refresh ↻</button><button type="button" id="logoutButton" class="admin-button-outline"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H3v16h7 M14 7l5 5-5 5 M8 12h11"/></svg> Sign out</button></div></details></div></div>
+<aside class="noir-sidebar" aria-label="Studio navigation"><div class="studio-mobile-heading" hidden><a href="admin.html?section=overview" data-ops-tab="overview" class="studio-mobile-brand"><img src="images/monse-logo.jpg.gif" width="32" height="27" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><button type="button" class="studio-tools-trigger" data-studio-tools-open data-studio-mobile-menu aria-haspopup="dialog" aria-controls="studioMobileMenu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button></div><a href="#studioBusiness" class="noir-brand"><img src="images/monse-logo.jpg.gif" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><button class="noir-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" data-noir-collapse><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg></button><nav class="noir-sidebar-links" aria-label="Dashboard sections"><a href="admin.html?section=overview" data-ops-tab="overview" aria-current="page"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="admin.html?section=notifications" data-ops-tab="notifications"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span></a><a href="admin.html?section=business" data-ops-tab="business"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Business</span></a><a href="palettes.html"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18h1.2a1.5 1.5 0 0 0 1.1-2.5 1.5 1.5 0 0 1 1.1-2.5h2.1A3.5 3.5 0 0 0 21 12a9 9 0 0 0-9-9z"/><path d="M8 10h.01M12 7h.01m4 3h.01M8 15h.01"/></svg><span>Palettes</span></a><a href="admin.html?section=school" data-ops-tab="school"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z M5 9v7l7 4 7-4V9"/></svg><span>Academics</span></a><a href="admin.html?section=finances" data-ops-tab="finances"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M15 14h3"/></svg><span>Finances</span></a><a href="admin.html?section=ash" data-ops-tab="ash"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11l-2-7 7 5h2l7-5-2 7v5a6 6 0 0 1-12 0z M9 14h.1 M15 14h.1"/></svg><span>My Cat</span></a><a href="admin.html?section=personal" data-ops-tab="personal"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>Personal goals</span></a><a href="admin.html?section=calendar" data-ops-tab="calendar"><svg class="noir-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg><span>Calendar</span></a></nav></aside><nav class="noir-sidebar-links ops-mobile-footer" aria-label="Studio shortcuts"><a href="admin.html?section=overview" data-ops-tab="overview"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Overview</span></a><a href="admin.html?section=business" data-ops-tab="business"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 3h10v10H3z"/></svg><span>Business</span></a><a href="admin-deliveries.html"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z M3 17l5-5 4 4 4-6 5 7"/></svg><span>Galleries</span></a><a href="admin.html?section=calendar" data-ops-tab="calendar"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18"/></svg><span>Calendar</span></a><a href="admin.html?section=finances" data-ops-tab="finances"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 9h18 M15 14h3"/></svg><span>Finances</span></a><button type="button" data-studio-tools-open data-studio-mobile-menu aria-haspopup="dialog" aria-controls="studioMobileMenu"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16 M4 12h16 M4 19h16"/></svg><span>Menu</span></button></nav><div class="noir-topbar"><div><p class="noir-kicker"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 13v4"/></svg> Private studio</p><h2 id="workspaceHeading">Overview</h2></div><div class="noir-topbar-actions"><button type="button" id="aceLaunch" aria-haspopup="dialog"><span class="ash-avatar" aria-hidden="true"></span><span>Ask Ash</span></button><a class="admin-button noir-primary" href="admin-clients.html?new=1" data-studio-business-action>+ New service</a><button type="button" class="admin-button-outline studio-desktop-tools" data-studio-tools-open aria-keyshortcuts="Control+K Meta+K" title="Find tools (Ctrl or Command + K)" aria-haspopup="dialog" aria-controls="studioToolsDialog" hidden>Find tools</button><button type="button" id="studioSettingsOpen" class="admin-button-outline" aria-haspopup="dialog" aria-controls="studioSettingsDialog" hidden>Settings</button><details id="studioMoreActions" class="studio-more-actions"><summary class="admin-button-outline">More actions</summary><div class="studio-more-action-list"><a class="admin-button-outline" href="admin-clients.html" data-studio-business-action>Clients</a><a class="admin-button noir-primary" href="admin-deliveries.html#newGallery" data-studio-business-action><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v16 M4 12h16"/></svg> New gallery</a><button type="button" id="refreshProjects" class="admin-button-outline">Refresh ↻</button><button type="button" id="logoutButton" class="admin-button-outline"><svg class="noir-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H3v16h7 M14 7l5 5-5 5 M8 12h11"/></svg> Sign out</button></div></details></div></div>
 <nav class="studio-page-jumps" id="studioSectionJumps" aria-label="On this page" hidden></nav>
 <section id="adminEntranceMusic" class="command-music" aria-label="Admin music">
   <audio id="adminEntranceAudio" loop preload="none" src="audio/admin-entrance.mp3"></audio>
@@ -349,7 +349,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <label class="command-music-volume"><span>Volume</span><input id="adminMusicVolume" type="range" min="0" max="100" value="55" aria-label="Admin soundtrack volume"></label>
 </section>
 <section class="admin-panel studio-attention studio-ux-today" id="studioAttention" data-ops-show="overview" tabindex="-1" aria-label="Studio overview actions" hidden>
-  <div class="studio-ux-today-heading"><div><h2>Today</h2><p class="admin-muted">Your schedule and next actions in one place.</p></div><div class="studio-ux-actions">
+  <div class="studio-ux-today-heading"><div><h2>Today</h2></div><div class="studio-ux-actions">
     <a class="admin-button-outline" href="admin.html?section=calendar#studioPlanner">Open calendar</a>
     <button class="admin-button-outline" id="studioTodayAsk" type="button">Ask Ash</button>
   </div></div>
@@ -358,7 +358,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <section data-attention-group="attention" hidden><h3>Needs attention</h3><ul></ul></section>
 </section>
 <section id="desktopToolbar" class="desktop-toolbar" data-ops-show="overview" aria-label="Desktop customization">
-  <div class="desktop-toolbar-main"><div><h2 class="desktop-screen-name">My desktop</h2><p class="desktop-toolbar-sub">Your studio, life and next moves.</p></div>
+  <div class="desktop-toolbar-main"><div><h2 class="desktop-screen-name">My desktop</h2></div>
     <div class="desktop-tools"><label>Appearance <select id="desktopTheme"><option value="ivory">Ivory</option><option value="onyx">Onyx</option><option value="burgundy">Burgundy</option></select></label><button id="desktopFocus" type="button" aria-pressed="false">Focus mode</button><button id="desktopCustomize" type="button" aria-expanded="false" aria-controls="desktopSettings">Customize</button></div>
   </div>
   <div id="desktopSettings" hidden><div class="desktop-settings-head"><p>Show or hide widgets. Drag their handles, or use the move and size controls.</p><button type="button" id="desktopReset">Reset layout</button></div><div id="desktopWidgetPicker" class="desktop-picker"></div><p id="desktopSaveStatus" role="status" aria-live="polite"></p></div>
@@ -379,7 +379,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </section>
 <section id="aceBriefing" data-desktop-widget="ace" data-desktop-cols="5" class="admin-panel ace-briefing" aria-labelledby="aceBriefingTitle">
   <div class="command-intelligence">
-    <p class="command-ai-label">STUDIO INTELLIGENCE <span class="command-ai-status" id="commandAceState">Standby</span></p>
+    <p class="command-ai-label">Ash <span class="command-ai-status" id="commandAceState">Standby</span></p>
     <div class="command-core" aria-hidden="true">
       <div class="command-core-ring ring-outer"></div><div class="command-core-ring ring-ticks"></div>
       <div class="command-core-ring ring-segments"></div><div class="command-core-ring ring-inner"></div>
@@ -432,7 +432,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </section>
 <section class="desktop-widget desktop-vision-widget" data-desktop-widget="vision" data-desktop-cols="3" data-desktop-decorative aria-labelledby="desktopVisionHeading">
   <div class="desktop-widget-heading"><h2 id="desktopVisionHeading">Vision board</h2><a href="#studioPersonal">Goals ↗</a></div>
-  <div class="desktop-vision-photo"><img src="studio-amaryllis-poster.jpg" loading="lazy" alt="Dramatic amaryllis flower from the Monse Media studio artwork"><span>2027</span></div><div id="desktopGoals"><p>Save a goal in Personal Operations to see it here.</p></div>
+  <div class="desktop-vision-photo"><img src="studio-amaryllis-poster.jpg" loading="lazy" alt="Dramatic amaryllis flower from the Monse Media studio artwork"><span>2027</span></div><div id="desktopGoals"><p>Save a goal in Personal goals to see it here.</p></div>
 </section>
 
 <section class="admin-panel command-module command-inquiries" id="studioInquiries" data-desktop-widget="inquiries" data-desktop-cols="3" aria-labelledby="studioInquiriesTitle">
@@ -493,7 +493,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </details>
 <dialog id="desktopFolderDialog" class="desktop-folder-dialog" aria-labelledby="desktopFolderTitle"><div class="desktop-folder-dialog-head"><h2 id="desktopFolderTitle"></h2><button type="button" id="desktopFolderClose" aria-label="Close folder">×</button></div><div id="desktopFolderLinks" class="desktop-folder-links"></div></dialog>
 <section class="admin-panel ops-section ops-business-hub" id="studioBusiness" data-ops-show="business">
-<h2>Studio management</h2>
+<h2>Business</h2>
 <nav class="ops-business-nav" aria-label="Business tools">
 <a href="#studioBusiness" data-business-view="hub">Studio home</a>
 <a href="#studioProjects" data-business-view="projects">Projects</a>
@@ -650,7 +650,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   <label>Import Creative Desk backup<input type="file" accept=".json,application/json" data-desk-import></label>
 </details>
 <details class="ops-website-links" id="studioPrivateProjectPlans"><summary>Private production &amp; payment planning</summary><p class="admin-muted">Manual records only. Confirm receipts separately. Consent is recorded here, but this planning section does not authorize gallery access, payment collection, or publication.</p><div class="owner-private-actions"><button type="button" data-owner-add="projects" class="admin-button-outline">+ Add project record</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerProjectPlans" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p></details></section></section>
-<section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p class="admin-muted">Your estimated GPA is shown first. Review your course grades, then check your next deadlines.</p><p id="ownerGPA" role="status"></p><div class="owner-private-actions"><button type="button" data-owner-add="courses" class="admin-button-outline">+ Add course</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><label>GPA semester filter (leave blank for all semesters)<input id="ownerSemester" placeholder="Fall 2026" maxlength="100"></label><div id="ownerCourses" class="owner-private-entries" aria-label="Saved courses"></div><p data-owner-status class="admin-muted" role="status"></p>
+<section class="admin-panel ops-section" id="studioSchool" data-ops-show="school"><h2>Academics</h2><p id="ownerGPA" role="status"></p><div class="owner-private-actions"><button type="button" data-owner-add="courses" class="admin-button-outline">+ Add course</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><label>GPA semester filter (leave blank for all semesters)<input id="ownerSemester" placeholder="Fall 2026" maxlength="100"></label><div id="ownerCourses" class="owner-private-entries" aria-label="Saved courses"></div><p data-owner-status class="admin-muted" role="status"></p>
   <details class="ops-website-links" id="studioAcademicAssignments" open><summary>Upcoming assignments</summary>
     <p class="admin-muted">Assignments join your existing School checklist, calendar, and private briefings. Save the private workspace after changing them.</p>
     <ul id="academicDeadlines" class="owner-private-entries" aria-label="Upcoming assignments"></ul><form id="academicDeadlineForm" class="owner-private-fields">
@@ -687,7 +687,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </section>
 <section class="admin-panel ops-section finance-dashboard" id="studioFinances" data-ops-show="finances">
   <div class="finance-head finance-reserve-head">
-    <div><p class="finance-reserve-brand">STUDIO FINANCES</p><h2>Reserve</h2></div>
+    <div><h2>Reserve</h2></div>
     <details id="financeReserveStudioTools"><summary>Studio controls</summary>
       <div id="financeReserveStudioActions"></div>
       <div class="command-music" id="financeReserveAudioControls" aria-label="Admin soundtrack"></div>
@@ -708,12 +708,12 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       </div>
     </nav>
     <section id="studioVehiclePlan" class="vehicle-plan studio-ux-inactive" data-studio-finance-panel="vehicle" aria-labelledby="vehiclePlanHeading">
-      <header class="vehicle-heading"><div><p class="vehicle-kicker">Reserve / Finances / Vehicle</p><h3 id="vehiclePlanHeading">Vehicle plan</h3><p>Plan the move from your Jeep to your next car.</p></div>
+      <header class="vehicle-heading"><div><h3 id="vehiclePlanHeading">Vehicle plan</h3><p>Plan the move from your Jeep to your next car.</p></div>
         <div class="vehicle-switch" role="group" aria-label="Vehicle view"><button type="button" data-vehicle-view="jeep" aria-pressed="false">Current Jeep</button><button type="button" data-vehicle-view="camry" aria-pressed="true">Camry goal</button></div>
       </header>
       <div class="vehicle-grid">
         <article class="vehicle-hero">
-          <div class="vehicle-hero-copy"><p class="vehicle-kicker" id="vehicleHeroLabel">01 / Next car</p><h4 id="vehicleHeroName">2023 Toyota Camry SE</h4></div>
+          <div class="vehicle-hero-copy"><p class="vehicle-kicker" id="vehicleHeroLabel">Your next car</p><h4 id="vehicleHeroName">2023 Toyota Camry SE</h4></div>
           <div class="vehicle-stage">
             <img id="vehicleHeroArt" src="studio-camry-concept.webp" width="900" height="383" alt="Illustration of a black Toyota Camry SE">
             <svg id="vehicleJeepArt" viewBox="0 0 300 120" role="img" aria-label="Illustration of an SUV" hidden><path d="M18 92L22 61l30-9 35-34h126l43 35 25 11 5 27H18Z" fill="#45343a" stroke="#272329" stroke-width="4"/><path d="M65 52l30-29h109l34 29Z" fill="#ababa9"/><path d="M146 22v31 M198 22l10 31" stroke="#45343a" stroke-width="5"/><circle cx="70" cy="90" r="25" fill="#161317" stroke="#999395" stroke-width="6"/><circle cx="230" cy="90" r="25" fill="#161317" stroke="#999395" stroke-width="6"/></svg>
@@ -721,7 +721,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
           <div class="vehicle-hero-foot"><span id="vehicleHeroTag">Goal vehicle</span><small id="vehicleHeroNote">Black illustrated · options not verified</small></div>
         </article>
         <article class="vehicle-plan-card" aria-label="Vehicle price and budget">
-          <p class="vehicle-kicker">The numbers</p><h4>Upgrade plan</h4>
+          <h4>Upgrade plan</h4>
           <div class="vehicle-price"><strong>$22,974</strong><a href="https://www.group1fordofhubcity.com/inventory/used-2023-toyota-camry-se-fwd-4dr-car-4t1g11ak2pu082331/" target="_blank" rel="noopener noreferrer">Price reference · Lubbock · 65,037 mi <span aria-hidden="true">→</span></a><small>Dec 31, 2026 snapshot. Gray example, not a confirmed match. Before tax, title and registration.</small></div>
           <label for="vehicleComparisonBudget">Purchase budget ($)</label><input id="vehicleComparisonBudget" type="number" min="0" step="1" max="999999" inputmode="numeric" placeholder="Enter a budget">
           <p id="vehicleComparisonResult" class="vehicle-comparison-result" role="status" aria-live="polite">Enter a budget to compare the listed price.</p>
@@ -736,7 +736,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       <p class="vehicle-disclosure">Comparison only. This doesn’t save a budget, estimate a payment or move money.</p>
     </section>
     <section id="studioWorkSchedule" class="work-schedule studio-ux-inactive" data-studio-finance-panel="shifts" aria-labelledby="workScheduleHeading">
-      <header><p class="work-kicker">Reserve / Paycheck</p><h3 id="workScheduleHeading">Work Schedule</h3><p>Track paid hours and shifts. Work Schedule does not write to your budget or pull from payroll.</p></header>
+      <header><h3 id="workScheduleHeading">Work Schedule</h3><p>Track paid hours and shifts. Work Schedule does not write to your budget or pull from payroll.</p></header>
       <p id="workScheduleStatus" role="status" aria-live="polite">Loading your private schedule…</p>
       <div id="workScheduleReady" hidden>
         <div class="work-toolbar"><label>Pay period<select id="workSchedulePeriods"></select></label><button type="button" class="finance-action" id="workScheduleNew">New period</button><button type="button" class="finance-action" id="workScheduleEdit" hidden>Edit period</button></div>
@@ -796,7 +796,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       </section>
       <section class="finance-ledger" id="financeTaxOrganizer" data-studio-finance-panel="tax" aria-labelledby="financeTaxHeading"><header class="finance-debt-head"><div><h3 id="financeTaxHeading">Taxes &amp; business records</h3><p>Review your estimated business taxes, track documents and export your recorded ledger. No filing or payments. Do not enter SSNs or account numbers.</p></div></header><div class="finance-ledger-fields"><label>Tax year <select id="financeTaxYear"></select></label><button type="button" class="finance-action" id="financeTaxExport">Export business records for review</button></div><p id="financeTaxStatus" role="status"></p><div id="financeTaxChecklist" class="finance-entries"></div></section><section id="ownerVault" data-studio-finance-panel="tax" class="finance-ledger workflow-panel" aria-label="Encrypted owner documents"></section>
       <section data-studio-finance-panel="debt" class="finance-debt-command" aria-labelledby="financeDebtHeading">
-        <header class="finance-debt-head"><div><p class="finance-debt-kicker">Ash / FINANCE</p><h3 id="financeDebtHeading">Debt elimination</h3><p>Track every balance, payment and payoff.</p></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button></div></header>
+        <header class="finance-debt-head"><div><h3 id="financeDebtHeading">Debt</h3></div><div class="finance-debt-actions"><button type="button" class="finance-action" data-finance-add="debts">+ Add debt</button></div></header>
         <div class="finance-debt-stats">
           <div class="finance-debt-total"><div class="finance-debt-ring" id="financeDebtRing" aria-hidden="true"><span>DEBT</span></div><div><span>Outstanding balance</span><strong id="financeCommandTotal">—</strong><small id="financeCommandUnknown"></small></div></div>
           <div><span>Payments logged</span><strong id="financePaymentsTotal">—</strong><small>Actual amounts entered</small></div>
@@ -812,7 +812,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
       </section>
       <details class="finance-block" data-studio-finance-panel="debt"><summary>Credit history &amp; debt actions</summary>
         <section class="finance-ledger" aria-labelledby="financeCreditHeading">
-          <h3 id="financeCreditHeading">Manual credit snapshots</h3>
+          <h3 id="financeCreditHeading">Credit history</h3>
           <p class="admin-muted">Save scores you already have. Changes only compare entries with the same known credit bureau and scoring model. No report is pulled and no score is predicted.</p>
           <div class="finance-ledger-fields">
             <label>Credit score (300–850)<input id="financeCreditScore" form="financeCreditDraft" type="number" min="300" max="850" step="1"></label>
@@ -876,7 +876,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <dialog class="finance-payment-dialog" id="financePaymentDialog"><form id="financePaymentForm"><header><h3>Log a payment</h3><button type="button" class="finance-action" id="financePaymentCancel" aria-label="Cancel payment">Close</button></header><p id="financePaymentAccount"></p><label>Actual amount paid ($)<input id="financePaymentAmount" type="number" min=".01" max="9999999" step=".01" required></label><label>Confirmed remaining balance ($)<input id="financePaymentBalance" type="number" min="0" max="9999999" step=".01" required placeholder="Check your account statement"></label><p>Enter the new balance shown by your lender after the payment. It may differ because of interest or fees.</p><label>Payment date<input id="financePaymentDate" type="date" required></label><label>Optional note<input id="financePaymentNote" maxlength="120"></label><p id="financePaymentError" role="alert"></p><button type="submit" class="finance-action finance-primary">Record payment</button></form></dialog>
   </div>
 </section>
-<section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal goals</h2><p class="admin-muted">Start with your next milestone or target date. Open the moving or vehicle estimate only when you need it.</p><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p><details class="studio-personal-scenarios ops-website-links" id="studioPersonalScenarios">
+<section class="admin-panel ops-section" id="studioPersonal" data-ops-show="personal"><h2>Personal goals</h2><div class="owner-private-actions"><button type="button" data-owner-add="goals" class="admin-button-outline">+ Add goal or vehicle project</button><button type="button" data-owner-save class="admin-button">Save private workspace</button></div><div id="ownerGoals" class="owner-private-entries"></div><p data-owner-status class="admin-muted" role="status"></p><details class="studio-personal-scenarios ops-website-links" id="studioPersonalScenarios">
 <summary>Estimate moving or vehicle costs (private planning)</summary>
 <p class="admin-muted">Enter your own amounts. A blank is unknown; enter 0 only if a cost does not apply. These are temporary estimates, cleared when you leave or sign out. To keep a target, copy the result into a Moving or Vehicle goal above and save your private workspace.</p>
 <form id="studioMoveScenario" data-scenario="move"><h3>Move-out savings target</h3>
@@ -892,7 +892,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <dl class="scenario-results" data-scenario-result aria-live="polite"><div><dt>Prep cash needed</dt><dd data-result="prep">Not enough inputs</dd></div><div><dt>Prep gap after vehicle savings</dt><dd data-result="prepRemaining">Not enough inputs</dd></div><div><dt>Replacement budget</dt><dd data-result="replacement">Not enough inputs</dd></div><div><dt>Gap if replacing before the sale</dt><dd data-result="preSaleRemaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at asking price</dt><dd data-result="atAsk.net">Not enough inputs</dd></div><div><dt>Still to save at asking price</dt><dd data-result="atAsk.remaining">Not enough inputs</dd></div><div><dt>Net sale proceeds at expected price</dt><dd data-result="atExpected.net">Not enough inputs</dd></div><div><dt>Still to save at expected price</dt><dd data-result="atExpected.remaining">Not enough inputs</dd></div></dl></form>
 </details></section>
 <section class="admin-panel ops-section" id="studioAsh" data-ops-show="ash">
-<header class="cat-care-heading"><p class="cat-care-kicker">PRIVATE · ASH</p><h2>My Cat</h2><p class="admin-muted">What does Ash need next?</p></header>
+<header class="cat-care-heading"><h2>My Cat</h2></header>
 <section id="studioCatCare" class="cat-care" aria-label="Ash’s private care dashboard" hidden>
   <p id="catCareStatus" class="cat-care-status" role="status" aria-live="polite"></p>
   <div class="cat-care-app">
@@ -901,7 +901,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     </div>
     <div id="catCarePanel-today" class="cat-care-view" role="tabpanel" aria-labelledby="catCareTab-today" tabindex="0">
       <div class="cat-care-profile">
-        <div class="cat-care-profile-text"><p>THE STUDIO CAT</p><h3>Ash</h3><span>Care schedule &amp; reminders</span></div>
+        <div class="cat-care-profile-text"><h3>Ash</h3><span>Care schedule &amp; reminders</span></div>
         <div class="cat-care-profile-stage" aria-hidden="true"><span class="cat-care-profile-sprite"></span></div>
       </div>
       <section class="cat-care-card cat-care-main" aria-labelledby="catCareNextHeading"><h3 id="catCareNextHeading">Up next</h3><p class="admin-muted">Monthly care defaults to Mondays or Wednesdays. You can move an individual date.</p><ul id="catCareNext" class="cat-care-list"></ul></section>
@@ -1840,7 +1840,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 })();
 </script>
 <script src="cinematic-noir.js?v=20261219-2" defer></script><dialog id="aceDialog" aria-labelledby="aceTitle">
-  <header class="ace-header"><div class="ash-title-row"><span class="ash-avatar" aria-hidden="true"></span><div><h2 class="ace-title" id="aceTitle">Ash</h2><p class="ace-subtitle">Private studio assistant</p></div></div><button id="aceClose" class="ace-close" type="button" aria-label="Close Ash">×</button></header>
+  <header class="ace-header"><div class="ash-title-row"><span class="ash-avatar" aria-hidden="true"></span><div><h2 class="ace-title" id="aceTitle">Ash</h2></div></div><button id="aceClose" class="ace-close" type="button" aria-label="Close Ash">×</button></header>
   <div class="ace-content">
     <details class="ash-chat-settings"><summary>Connection settings</summary>
     <p class="ace-status" id="aceStatus" role="status" aria-live="polite">Checking connections…</p>
@@ -1937,7 +1937,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </div>
 </dialog>
 <dialog id="studioToolsDialog" class="studio-tools-dialog" aria-labelledby="studioToolsHeading">
-  <header class="studio-tools-heading"><h2 id="studioToolsHeading">Find a Studio tool</h2><button type="button" id="studioToolsClose" class="admin-button-outline">Close</button></header>
+  <header class="studio-tools-heading"><h2 id="studioToolsHeading">Search Studio</h2><button type="button" id="studioToolsClose" class="admin-button-outline">Close</button></header>
   <label for="studioToolsSearch">Search pages and tools</label>
   <input id="studioToolsSearch" type="search" placeholder="e.g. paycheck, gallery, GPA" autocomplete="off" spellcheck="false">
   <p id="studioToolsStatus" role="status" aria-live="polite" hidden></p>
@@ -2023,8 +2023,8 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-work-schedule.js?v=1" defer></script>
 <script src="studio-owner-workspace.js?v=work-schedule-1" defer></script>
 <script src="studio-operations.js?v=today-history-1" defer></script>
-<script src="studio-desktop-core.js?v=1" defer></script>
-<script src="studio-desktop.js?v=20261231-d1-images" defer></script>
+<script src="studio-desktop-core.js?v=20261231-desk-1" defer></script>
+<script src="studio-desktop.js?v=20261231-desk-1" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
 <script src="project-production-core.js?v=20261227-payments-2" defer></script>
 <script src="project-production-ui.js?v=20261227-payments-2" defer></script>
@@ -2042,7 +2042,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-shot-list-ui.js?v=1" defer></script>
 <script src="studio-milestones-ui.js?v=1" defer></script>
 <script src="studio-workspace-ux.js?v=app-routes-1" defer></script>
-<script src="studio-vehicle-plan.js?v=1" defer></script>
+<script src="studio-vehicle-plan.js?v=20261231-desk-1" defer></script>
 <script src="studio-navigation.js?v=work-schedule-drawer-1" defer></script>
 </body>
 </html>

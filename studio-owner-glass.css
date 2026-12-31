@@ -1,86 +1,365 @@
-/* Owner Studio only. The opt-in class and stylesheet are not used in Client Space. */
+/* The Desk — shared owner-only finishing layer.
+   Deliberately loaded after the page styles. No public or client portal selectors.
+   Keep the existing layout, controls, art, optional themes and visibility rules. */
 body.monse-owner-glass {
-  --owner-glass-bg:#100c0f;
-  --owner-glass-shell:radial-gradient(ellipse at 78% -10%,#49202db0,transparent 58%),
-    radial-gradient(ellipse at 7% 40%,#50303b3d,transparent 62%),#100c0f;
-  --owner-glass-solid:linear-gradient(147deg,#2b1c23 0%,#1b151a 57%,#140f14 100%);
-  --owner-glass-frost:linear-gradient(147deg,#302129e8 0%,#21171ce8 51%,#1a1319eb 100%);
-  --owner-glass-rim:#957b71;
-  --owner-glass-rim-lit:#d1b799;
-  --owner-glass-shadow:inset 0 1px 0 #f6dfc026,inset 0 -1px 0 #0d080c70,
-    0 2px 0 #0d080c75,0 13px 30px -16px #000d;
-  --owner-glass-raised:inset 0 1px 0 #f6dfc03d,inset 0 -1px 0 #0d080c70,
-    0 3px 0 #0d080c95,0 18px 33px -16px #000e;
-  background:var(--owner-glass-shell);
-}
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) {
-  background:var(--owner-glass-shell)!important;
+  --studio-bg:#0a0a0b;
+  --studio-surface:#151517;
+  --studio-card:#1b1b1e;
+  --studio-control:#111113;
+  --studio-ink:#f1ebe2;
+  --studio-muted:#b9b0a4;
+  --studio-accent:#cdb893;
+  --studio-line:#494540;
+  --studio-line-soft:#323236;
+  --studio-primary:#cdb893;
+  --studio-shadow:none;
+  --desk-selected:#292721;
+  --desk-radius:10px;
+  --owner-glass-shell:var(--studio-bg);
+  --owner-glass-solid:var(--studio-surface);
+  --owner-glass-frost:var(--studio-surface);
+  --owner-glass-rim:var(--studio-line);
+  --owner-glass-rim-lit:var(--studio-accent);
+  --owner-glass-shadow:none;
+  --owner-glass-raised:0 14px 36px #0006;
+  background:var(--studio-bg);
+  color:var(--studio-ink);
 }
 
-/* Accent the Studio shell and gateways, not table rows, editors or input fields. */
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview {
-  border-color:var(--owner-glass-rim)!important;
-  box-shadow:var(--owner-glass-shadow);
+/* Preserve the user's existing appearance preference. Onyx is the default for
+   a new desktop; alternatives are confined to the overview work area. */
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) {
+  background:var(--studio-bg)!important;
+  --os-bg:#0a0a0b;--os-paper:#151517;--os-ink:#f1ebe2;
+  --os-muted:#b9b0a4;--os-line:#39373a;--os-accent:#cdb893;
+  --desk-bg:var(--os-bg);--desk-paper:var(--os-paper);--desk-ink:var(--os-ink);
+  --desk-muted:var(--os-muted);--desk-line:var(--os-line);--desk-accent:var(--os-accent);
 }
-body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-sidebar,
-body.monse-owner-glass.studio-connected .studio-connected-header {
-  background:var(--owner-glass-solid);
-  border-color:var(--owner-glass-rim);
-  box-shadow:inset 0 1px 0 #f6dfc026,0 8px 22px -12px #000b;
+body.monse-owner-glass.admin-page.studio-system.studio-command[data-desktop-theme=ivory]:has(#workspace[data-ops-section=overview]:not([hidden])) {
+  --os-bg:#ebe5da;--os-paper:#f7f3ea;--os-ink:#211e1c;
+  --os-muted:#665e54;--os-line:#c8bfb0;--os-accent:#795b30;
 }
-body.monse-owner-glass.admin-page #workspace :is(#desktopToolbar,#studioAttention,#studioBusiness),
-body.monse-owner-glass.admin-page #workspace #studioDesktop > :is([data-desktop-widget="folders"],[data-desktop-widget="vision"],[data-desktop-widget="ash"]),
-body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio > .noir-quick),
-body.monse-owner-glass.studio-connected .studio-connected-main :is(#studioGalleryHistory,.palette-board),
-body.monse-owner-glass.studio-client-admin .sc-shell #scDirectory,
-body.monse-owner-glass.studio-native-delivery main > #workspace > .card:first-child {
-  background:var(--owner-glass-solid);
-  border-color:var(--owner-glass-rim);
-  box-shadow:var(--owner-glass-shadow);
+body.monse-owner-glass.admin-page.studio-system.studio-command[data-desktop-theme=burgundy]:has(#workspace[data-ops-section=overview]:not([hidden])) {
+  --os-bg:#1b1115;--os-paper:#25191c;--os-ink:#f1ebe2;
+  --os-muted:#c1b2ae;--os-line:#57464c;--os-accent:#cdb893;
 }
-body.monse-owner-glass.admin-page #workspace #studioDesktop > #aceBriefing:not([hidden]) {
-  /* Its existing burgundy artwork and ACE red are unchanged. */
-  border-color:var(--owner-glass-rim);
-  box-shadow:var(--owner-glass-shadow);
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) .admin-main {
+  background:var(--os-bg)!important;
 }
-body.monse-owner-glass.admin-page :is(#studioSettingsDialog,#studioToolsDialog) {
-  background:var(--owner-glass-solid);
-  border-color:var(--owner-glass-rim);
+
+/* Navigation: one dark rail, clear selected states, fewer competing glows. */
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-sidebar {
+  background:#111113!important;
+  border-color:var(--studio-line-soft);
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-sidebar :is(.noir-sidebar-links,.noir-sidebar-footer) a {
+  color:var(--studio-ink);
+  border-radius:7px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-sidebar :is(.noir-sidebar-links,.noir-sidebar-footer) a:is(:hover,[aria-current=page]) {
+  background:var(--desk-selected);
+  color:var(--studio-ink);
+  border-color:var(--studio-line);
+  box-shadow:inset 2px 0 var(--studio-accent);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-topbar {
+  border-bottom:1px solid var(--studio-line-soft);
+  padding-bottom:12px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-ops-section=overview] .noir-topbar {
+  border-color:var(--os-line);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-topbar-actions :is(.noir-primary,.admin-button-outline,.studio-more-actions summary) {
+  border-radius:7px;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace #aceLaunch {
+  border-radius:7px;
+  letter-spacing:0;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .ops-mobile-footer {
+  background:#111113f8;
+  border-color:var(--studio-line-soft);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .ops-mobile-footer :is(a,button) {
+  color:var(--studio-muted);
+  border-radius:7px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .ops-mobile-footer :is(a,button):is(:hover,[aria-current=page],[aria-pressed=true]) {
+  color:var(--studio-accent);
+  background:var(--desk-selected);
+}
+body.monse-owner-glass #workspace :is(.studio-page-jumps,.studio-finance-nav,.studio-notice-filter) button[aria-pressed=true],
+body.monse-owner-glass.studio-system.studio-command #workspace[data-ops-section=business] .ops-business-nav a[aria-current=page] {
+  background:var(--desk-selected);
+  color:var(--studio-accent);
+  border-color:var(--studio-accent);
+  box-shadow:inset 0 -2px var(--studio-accent);
+}
+body.monse-owner-glass :is(#studioSettingsDialog,#studioToolsDialog,#studioPasskeyDialog) {
+  background:var(--studio-surface);
+  border-color:var(--studio-line);
+  color:var(--studio-ink);
+  border-radius:14px;
   box-shadow:var(--owner-glass-raised);
 }
-/* A few bounded surfaces get real frost when supported; not the viewport or long lists. */
-@media(min-width:761px) and (prefers-reduced-transparency:no-preference) {
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    body.monse-owner-glass.admin-page #workspace :is(#desktopToolbar,#studioAttention),
-    body.monse-owner-glass.admin-page :is(#studioSettingsDialog,#studioToolsDialog),
-    body.monse-owner-glass.studio-connected .studio-connected-header {
-      background:var(--owner-glass-frost);
-      -webkit-backdrop-filter:blur(10px);
-      backdrop-filter:blur(10px);
-    }
-  }
+body.monse-owner-glass #studioSettingsDialog :is(section,details) {
+  border-color:var(--studio-line-soft);
+}
+body.monse-owner-glass :is(#studioSettingsDialog,#studioToolsDialog) :focus-visible {
+  outline:2px solid var(--studio-accent);outline-offset:3px;
 }
 
-/* Only card links move, never forms, selected rows, status cards or disclosure buttons. */
-@media(min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio > .noir-quick) {
-    transition:translate .16s ease-out,transform .16s ease-out,box-shadow .16s ease-out,border-color .16s ease-out;
+/* Welcome: keep the original amaryllis and motion control, but make the first
+   screen useful. No visibility, animation or credit changes. */
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview {
+  border-color:#5c4f47!important;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
+  min-height:clamp(212px,31svh,320px);
+  padding:clamp(19px,3.2vw,40px);
+  border-radius:14px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
+  background:linear-gradient(90deg,#100b0df2,#100b0dd4 34%,#170c1233 75%,#0a0a0bc7),
+             linear-gradient(0deg,#100b0dcc,transparent 42%);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.admin-eyebrow,.noir-welcome-name,.noir-welcome-name span,.noir-clock-label,[data-clock-period]) {
+  color:#ead8b9!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.noir-welcome-prefix,.noir-clock-time,.studio-video-credit) {
+  color:#fff6ec!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview .studio-overview-motion {
+  color:#f1ebe2;background:#151517cc;border-color:#9c896e;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])[data-ops-section]:not([data-ops-section=overview])) #studioOverview {
+  min-height:0;padding:15px clamp(16px,2.5vw,28px);
+  border-radius:10px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview] :is(#desktopToolbar,#studioAttention) {
+  color:var(--os-ink);background:transparent!important;
+  border:0;border-bottom:1px solid var(--os-line);
+  box-shadow:none;border-radius:0;
+  padding:14px 0;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview] #studioAttention .admin-muted {
+  color:var(--os-muted);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview] #studioAttention [data-attention-group] {
+  background:var(--os-paper);border-color:var(--os-line);
+  color:var(--os-ink);box-shadow:none;border-radius:8px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview] #studioAttention :is(a,button) {
+  color:var(--os-ink);border-color:var(--os-line);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview] #desktopToolbar :is(button,select) {
+  border-radius:7px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview] #studioDesktop>[data-desktop-widget]:not(#aceBriefing):not(#studioWeather) {
+  border-top:1px solid var(--os-line);box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace #studioDesktop>#aceBriefing {
+  border-radius:12px;box-shadow:none;
+}
+
+/* Working pages: smaller, matte surfaces rather than stacked glossy cards.
+   Keep forms, photos, drop targets, progress and semantic status indicators. */
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section]:not([data-ops-section=overview]) :is(.admin-panel,.noir-quick):not(#studioAsh) {
+  box-shadow:none;border-radius:var(--desk-radius);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio>.noir-quick) {
+  background:var(--studio-surface);border-color:var(--studio-line-soft);
+  box-shadow:none;border-radius:8px;min-height:70px;
+  padding:13px 15px;transition:background-color .15s,border-color .15s;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio>.noir-quick):is(:hover,:focus-visible) {
+  background:var(--studio-card);border-color:var(--studio-accent);box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace :is(.noir-project-row,.admin-project-list button,.admin-project-item,.admin-private-gallery,.owner-private-entries>article) {
+  box-shadow:none;border-color:var(--studio-line-soft);border-radius:7px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace :is(.studio-planner-calendar,.studio-planner-next,.studio-override-row,.studio-week-row,.studio-override-fields,.noir-calendar-button) {
+  border-color:var(--studio-line-soft);background:var(--studio-surface);box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace .notice-list {
+  gap:0;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace .notice-item {
+  border:0;border-bottom:1px solid var(--studio-line-soft);
+  border-radius:0;padding:13px 10px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace .notice-unread {
+  border-inline-start:3px solid var(--studio-accent);
+}
+
+/* Reserve: a bank-like balance, ledger rows and compact account forms. */
+body.monse-owner-glass.studio-system #workspace #studioFinances {
+  --reserve-ink:var(--studio-ink);--reserve-muted:var(--studio-muted);
+  --reserve-gold:var(--studio-accent);--reserve-line:var(--studio-line-soft);
+  background:var(--studio-surface);border-color:var(--studio-line-soft);
+  border-radius:12px;box-shadow:none;
+}
+body.monse-owner-glass #workspace #studioFinances .finance-reserve-nav :is(button:hover,button[aria-pressed=true]) {
+  color:var(--studio-accent);background:var(--desk-selected);border-color:var(--studio-line);
+}
+body.monse-owner-glass #workspace #studioFinances :is(#financeLedger,.finance-debt-command) {
+  --fd-ink:var(--studio-ink);--fd-muted:var(--studio-muted);
+  --fd-edge:var(--studio-line);--fd-cyan:var(--studio-accent);--fd-panel:var(--studio-card);
+}
+body.monse-owner-glass #workspace #studioFinances [data-reserve-metric=spendable] {
+  background:#dac8a8;border-color:#e8d9c0;
+  box-shadow:none;border-radius:12px;
+}
+body.monse-owner-glass #workspace #studioFinances [data-reserve-metric=spendable]::after {
+  content:none;
+}
+body.monse-owner-glass #workspace #studioFinances :is(.finance-simulator,.finance-reserve-checks [data-reserve-metric=check]) {
+  background:var(--studio-card);border-color:var(--studio-line-soft);
+  border-radius:8px;box-shadow:none;
+}
+body.monse-owner-glass #workspace #studioFinances :is(.finance-metrics strong,.finance-ledger-metric strong,.finance-debt-balance,[data-reserve-metric] strong,.finance-check-number strong) {
+  font-variant-numeric:tabular-nums;
+}
+body.monse-owner-glass #workspace #studioFinances .finance-debt-card {
+  padding-block:13px;border-radius:0;box-shadow:none;
+}
+body.monse-owner-glass #workspace #studioWorkSchedule {
+  --ws-ink:var(--studio-ink);--ws-muted:var(--studio-muted);
+  --ws-line:var(--studio-line-soft);--ws-gold:var(--studio-accent);
+}
+body.monse-owner-glass #workspace #studioWorkSchedule :is(.work-card,.work-summary) {
+  background:var(--studio-card);border-color:var(--studio-line-soft);border-radius:8px;
+}
+body.monse-owner-glass #workspace #studioVehiclePlan {
+  --vehicle-cream:var(--studio-ink);--vehicle-soft:var(--studio-muted);
+  --vehicle-gold:var(--studio-accent);--vehicle-edge:var(--studio-line);
+}
+body.monse-owner-glass #workspace #studioVehiclePlan :is(.vehicle-switch,.vehicle-plan-card) {
+  background:var(--studio-card);border-color:var(--studio-line-soft);border-radius:9px;
+}
+body.monse-owner-glass #workspace #studioVehiclePlan .vehicle-switch button {
+  border-radius:6px;
+}
+body.monse-owner-glass #workspace #studioVehiclePlan .vehicle-switch button[aria-pressed=true] {
+  color:var(--studio-accent);background:var(--desk-selected);
+}
+body.monse-owner-glass #workspace #studioVehiclePlan .vehicle-hero {
+  border-color:var(--studio-line);box-shadow:none;
+}
+body.monse-owner-glass #workspace #studioVehiclePlan .vehicle-heading h3,
+body.monse-owner-glass #workspace #studioWorkSchedule h3 {
+  font-size:clamp(28px,4vw,43px);
+}
+
+/* Ash remains the red assistant, with quiet conversation surfaces rather
+   than gradient-heavy controls. The separate cat-care app keeps its paper UI. */
+body.monse-owner-glass #aceDialog {
+  background:#111113;color:var(--studio-ink);border-color:var(--studio-line);
+}
+body.monse-owner-glass #aceDialog .ace-header {
+  background:#181416;border-color:#593a3e;
+}
+body.monse-owner-glass #aceDialog .ace-title {letter-spacing:0}
+body.monse-owner-glass #aceDialog .ace-turn {
+  background:#1b1b1e;border-color:#39373a;border-radius:10px;
+}
+body.monse-owner-glass #aceDialog .ace-turn-user {
+  background:#292321;border-color:#52483c;
+}
+body.monse-owner-glass #aceDialog :is(.ace-status,.ace-local-status) {
+  background:#1b1b1e;
+}
+body.monse-owner-glass #aceDialog .ace-primary {
+  background:#e4201b;border-color:#e4201b;box-shadow:none;
+}
+
+/* Connected owner tools: same neutral shell, no new form or data behavior. */
+body.monse-owner-glass.studio-connected .studio-connected-header {
+  background:var(--studio-surface);border-color:var(--studio-line-soft);box-shadow:none;
+}
+body.monse-owner-glass.studio-connected .studio-connected-main .studio-page-jumps {
+  --studio-line:#494540;--studio-line-soft:#323236;--studio-control:#111113;--studio-accent:#cdb893;
+}
+body.monse-owner-glass.studio-connected .studio-connected-main :is(.delivery-panel,.editor-toolbar,.reorder-toolbar,.portfolio-savebar,.placement-row,.palette-board,#studioGalleryHistory,#galleryEditor) {
+  border-color:var(--studio-line-soft);box-shadow:none;border-radius:10px;
+}
+body.monse-owner-glass.studio-client-admin {
+  --bg:var(--studio-bg);--panel:var(--studio-surface);--border:var(--studio-line-soft);
+  --text:var(--studio-ink);--muted:var(--studio-muted);
+}
+body.monse-owner-glass.studio-client-admin :is(.sc-panel,.sc-metrics>div) {
+  background:var(--studio-surface);border-color:var(--studio-line-soft);
+  border-radius:10px;box-shadow:none;
+}
+body.monse-owner-glass.studio-client-admin :is(.sc-brand span,.sc-eyebrow) {color:var(--studio-accent)}
+body.monse-owner-glass.studio-client-admin .sc-primary {
+  background:var(--studio-primary);color:#171512;border-color:var(--studio-accent);
+}
+body.monse-owner-glass.studio-client-admin .sc-primary:hover:not(:disabled) {
+  background:#e2d0ae;color:#171512;
+}
+body.monse-owner-glass.studio-client-admin :is(.sc-secondary,.sc-row) {border-color:var(--studio-line)}
+body.monse-owner-glass.studio-client-admin label {color:var(--studio-muted)}
+body.monse-owner-glass.studio-client-admin :is(input,select,textarea),
+body.monse-owner-glass.studio-native-delivery :is(input,select) {
+  background:var(--studio-control);border-color:var(--studio-line);color:var(--studio-ink);
+}
+body.monse-owner-glass.studio-native-delivery .card,
+body.monse-owner-glass.studio-records .records-panel {
+  background:var(--studio-surface);border-color:var(--studio-line-soft);border-radius:10px;
+}
+body.monse-owner-glass.studio-records {
+  --bg:var(--studio-bg);--surface:var(--studio-surface);--ink:var(--studio-ink);
+  --muted:var(--studio-muted);--line:var(--studio-line);--accent:var(--studio-accent);
+}
+body.monse-owner-glass.studio-native-delivery button {
+  background:var(--studio-card);border-color:var(--studio-line);color:var(--studio-ink);
+}
+
+@media(max-width:1023px) {
+  body.monse-owner-glass #studioMobileMenu[open] {
+    background:#111113;color:var(--studio-ink);border-color:var(--studio-line);
+    backdrop-filter:none;-webkit-backdrop-filter:none;
   }
-  body.monse-owner-glass.admin-page.studio-system #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio > .noir-quick):hover:not(:focus-visible) {
-    translate:0 -2px;
-    transform:perspective(880px) rotateX(2deg);
-    border-color:var(--owner-glass-rim-lit);
-    box-shadow:var(--owner-glass-raised);
+  body.monse-owner-glass #studioMobileMenu :is(.studio-menu-head,.studio-menu-section,.studio-menu-actions) {
+    border-color:var(--studio-line-soft);
   }
+  body.monse-owner-glass #studioMobileMenu .studio-menu-actions {background:#151517}
+  body.monse-owner-glass #studioMobileMenu :is(.studio-menu-head p,.studio-menu-section h3) {color:var(--studio-muted)}
+  body.monse-owner-glass #studioMobileMenu :is(svg,.studio-menu-section svg) {stroke:var(--studio-accent)}
+  body.monse-owner-glass #studioMobileMenu :is(a,button):is(:hover,[aria-current=page]) {
+    background:var(--desk-selected);border-color:var(--studio-line);color:var(--studio-ink);
+  }
+  body.monse-owner-glass #studioMobileMenu #studioMobileMenuClose {border-color:var(--studio-line)}
+}
+@media(max-width:650px) {
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
+    min-height:232px;padding:18px 16px;
+    grid-template-rows:auto auto auto;
+    border-radius:12px;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
+    background:linear-gradient(90deg,#100b0df2,#100b0dbb 56%,#100b0d44),
+               linear-gradient(0deg,#100b0dcc,transparent 60%);
+  }
+  body.monse-owner-glass #workspace #studioFinances .finance-reserve-nav-more {
+    gap:3px;
+  }
+  body.monse-owner-glass #aceDialog .ace-header {padding:16px}
+  body.monse-owner-glass #aceDialog .ace-content {padding:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  body.monse-owner-glass #workspace :is(#studioBusiness .ops-hub-group .ops-links a,#studioPortfolio>.noir-quick) {transition:none}
 }
 @media(forced-colors:active) {
   body.monse-owner-glass {
-    --owner-glass-shell:Canvas;
-    --owner-glass-solid:Canvas;
-    --owner-glass-frost:Canvas;
-    --owner-glass-rim:CanvasText;
-    --owner-glass-rim-lit:Highlight;
-    --owner-glass-shadow:none;
-    --owner-glass-raised:none;
+    --studio-bg:Canvas;--studio-surface:Canvas;--studio-card:Canvas;--studio-control:Canvas;
+    --studio-ink:CanvasText;--studio-muted:CanvasText;--studio-accent:Highlight;
+    --studio-line:CanvasText;--studio-line-soft:CanvasText;--studio-primary:ButtonFace;
+    --desk-selected:Canvas;--owner-glass-raised:none;
   }
 }

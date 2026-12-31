@@ -24,7 +24,7 @@
   }
   function switchView(jeep) {
     tabs.forEach(tab => tab.setAttribute('aria-pressed', String((tab.dataset.vehicleView === 'jeep') === jeep)));
-    el('vehicleHeroLabel').textContent = jeep ? '02 / Current car' : '01 / Next car';
+    el('vehicleHeroLabel').textContent = jeep ? 'Your current car' : 'Your next car';
     el('vehicleHeroName').textContent = jeep ? 'Jeep Cherokee' : '2023 Toyota Camry SE';
     el('vehicleHeroTag').textContent = jeep ? 'Current vehicle' : 'Goal vehicle';
     el('vehicleHeroNote').textContent = jeep ? 'Illustration · see Jeep prep below' : 'Black illustrated · options not verified';

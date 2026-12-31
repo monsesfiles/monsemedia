@@ -37,9 +37,9 @@
  const folderRoutes={
   business:{title:'Monse Media',links:[['Studio home','#studioBusiness'],['Projects & inquiries','#studioProjects'],['Gallery delivery','admin-deliveries.html'],['Client photo edits','admin-deliveries.html#studioEditRequests'],['Portfolio tools','#studioPortfolio'],['Estimates & agreements','#studioEstimates'],['Color palette studio','palettes.html']]},
   school:{title:'Academics',links:[['Courses & GPA','#studioSchool'],['Assignments & reminders','#studioPlanningTools']]},
-  finances:{title:'Financial Intelligence',links:[['Budgets, debt & paycheck planning','#studioFinances']]},
+  finances:{title:'Finances',links:[['Budgets, debt & paycheck planning','#studioFinances']]},
   ash:{title:'My Cat',links:[['Cat care planner','#studioAsh']]},
-  personal:{title:'Personal Operations',links:[['Goals, vehicle & moving plans','#studioPersonal']]},
+  personal:{title:'Personal goals',links:[['Goals, vehicle & moving plans','#studioPersonal']]},
   calendar:{title:'Calendar',links:[['Studio planner','#studioPlanner'],['Availability','#studioAvailability'],['Dated tasks','#studioPlanningTools']]}
  };
  const dialog=$('desktopFolderDialog'),fLinks=$('desktopFolderLinks');let folderTrigger=null;
@@ -66,7 +66,7 @@
   for(const t of open){const label=E('label',undefined,'desktop-task');const checkbox=E('input');checkbox.type='checkbox';checkbox.checked=false;checkbox.addEventListener('change',()=>window.MonseDesktopWorkspace?.toggle(t.id,checkbox.checked));const copy=E('span');copy.append(E('strong',t.title),E('small',t.category+' · '+t.due));label.append(checkbox,copy);target.append(label);}
   if(!open.length)target.append(E('p','No open tasks. Add one in your planner.'));
   for(const g of data.goals.filter(g=>g.name).slice(0,2)){const row=E('div',undefined,'desktop-goal');row.append(E('strong',g.name));if(g.note)row.append(E('small',g.note));if(g.progress!==null&&g.progress!==''&&Number.isFinite(Number(g.progress))){const progress=E('progress');progress.max=100;progress.value=Math.max(0,Math.min(100,Number(g.progress)));progress.setAttribute('aria-label',g.name+' progress');row.append(progress,E('small',progress.value+'% recorded'));}goals.append(row);}
-  if(!goals.children.length)goals.append(E('p','Save a goal in Personal Operations to see it here.'));taskStatus();
+  if(!goals.children.length)goals.append(E('p','Save a goal in Personal goals to see it here.'));taskStatus();
  }
  window.addEventListener('monse-owner-workspace-change',taskRender);const statusObserver=new MutationObserver(taskStatus);statusObserver.observe($('ownerPlanStatus'),{childList:true,subtree:true,characterData:true});statusObserver.observe($('ownerPlanSave'),{attributes:true,attributeFilter:['disabled']});$('desktopSaveTasks').addEventListener('click',()=>$('ownerPlanSave').click());
  // Reuse existing authorized audio and play/pause state, including Ash volume ducking.
