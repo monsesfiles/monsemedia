@@ -1,0 +1,23 @@
+-- Synthetic disposable database only; do not apply this fixture to Supabase.
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN BYPASSRLS;
+CREATE SCHEMA studio_private;
+CREATE TABLE public.project_production(id integer PRIMARY KEY, stage text NOT NULL, total_cents integer NOT NULL);
+CREATE TABLE public.project_payment_records(id integer PRIMARY KEY, project_id integer REFERENCES public.project_production(id), amount_cents integer NOT NULL);
+ALTER TABLE public.project_production ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_payment_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY fixture_production ON public.project_production TO authenticated USING(true) WITH CHECK(true);
+CREATE POLICY fixture_payments ON public.project_payment_records TO authenticated USING(true) WITH CHECK(true);
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT SELECT,INSERT,UPDATE,DELETE,TRUNCATE ON public.project_production,public.project_payment_records TO authenticated,service_role;
+SET ROLE authenticated;
+INSERT INTO public.project_production VALUES(1,'quoted',50000);
+INSERT INTO public.project_payment_records VALUES(10,1,10000);
+UPDATE public.project_production SET stage='deposit_pending' WHERE id=1;
+RESET ROLE;
+SET ROLE service_role;
+INSERT INTO public.project_payment_records VALUES(11,1,2000);
+UPDATE public.project_payment_records SET amount_cents=2500 WHERE id=11;
+DELETE FROM public.project_payment_records WHERE id=11;
+RESET ROLE;

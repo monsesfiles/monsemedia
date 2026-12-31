@@ -2,13 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-const read=p=>readFileSync(new URL('../../cloudflare/'+p,import.meta.url),'utf8');
-const url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const authURL=url(read('studio-auth.js'));
-const {studioAuth}=await import(authURL);
-const {studioBookings}=await import(url(read('studio-bookings.js').replace('./studio-auth.js',authURL).replace('./payment-cutover.js',url(read('payment-cutover.js')))));
+import {studioAuth} from '../../cloudflare/studio-auth.js';
+import {studioBookings} from '../../cloudflare/studio-bookings.js';
 
-const origin='https://monsemedia.pages.dev';
+const origin='https://bookings-upload-rehearsal.example.test';
 const project='33333333-3333-4333-8333-333333333333';
 const path=(name)=>new URL('../../cloudflare/d1/'+name,import.meta.url);
 const files=['005-client-records.sql','007-payment-cutover.sql','008-appointment-invariant.sql'];
@@ -22,8 +19,9 @@ function request(data,cookie='',site=origin){
 }
 async function fixture(){
  const db=new D1(files.map(f=>readFileSync(path(f),'utf8')).join('\n'));
- const env={CLIENT_RECORDS_DB:db,STUDIO_AUTH_DB:new D1(readFileSync(path('003-studio-auth.sql'),'utf8')),STUDIO_OWNER_EMAIL:'owner@example.test',STUDIO_OWNER_PASSWORD:'long-fixture-password',STUDIO_AUTH_REQUIRED:'true',STUDIO_D1_BOOKING_WRITES:'true',STUDIO_D1_LEDGER_WRITES:'true'};
+ const env={CLIENT_RECORDS_DB:db,STUDIO_AUTH_DB:new D1(readFileSync(path('003-studio-auth.sql'),'utf8')),STUDIO_OWNER_EMAIL:'owner@example.test',STUDIO_OWNER_PASSWORD:'long-fixture-password',STUDIO_AUTH_REQUIRED:'true',STUDIO_D1_BOOKING_WRITES:'true',STUDIO_D1_LEDGER_WRITES:'true',STUDIO_D1_GUEST_INVITES:'true',STUDIO_D1_GUEST_SERVICE_READ:'true',STUDIO_D1_GUEST_SERVICE_ORIGIN:origin,STUDIO_D1_BOOKING_PREVIEW_ORIGIN:origin};
  db.sql.exec("INSERT INTO mm_client_migration VALUES('test','verified','2020-01-02','{}')");
+ db.sql.exec("INSERT INTO mm_client_migration VALUES('booking-authority-v1','verified','2020-01-02','{}'),('booking-rehearsal-isolated-v1','verified','2020-01-02','{}')");
  db.sql.prepare("INSERT INTO mm_payment_cutover VALUES(1,'2020-01-01','2020-01-02',?)").run('a'.repeat(64));
  const put=(kind,id,value)=>db.sql.prepare('INSERT OR REPLACE INTO mm_records VALUES(?,?,NULL,?)').run(kind,id,JSON.stringify(value));
  put('projects',project,{id:project,status:'signed',signed_name:'Fixture',paid_cents:99999999});

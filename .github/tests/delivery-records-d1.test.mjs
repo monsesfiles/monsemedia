@@ -99,12 +99,12 @@ test('Studio owner page picks a tracked client, uploads exact image bytes and pu
   reset(){}
  }
  const elements=new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>[m[1],new Element(m[1])]));
- assert.match(html,/studio-delivery-b2\.js\?v=20261230-owner-copy/);
+ assert.match(html,/src="studio-delivery-b2\.js\?v=[^"]+" defer/);
  let copied;
  const calls=[],document={getElementById:id=>elements.get(id),createElement:()=>new Element()};
  runInNewContext(source('studio-delivery-b2.js'),{
   document,location:{origin},navigator:{clipboard:{writeText:async v=>{copied=v;} }},
-  window:{addEventListener(){}},confirm:()=>true,URL,URLSearchParams,Intl,Date,
+  window:{addEventListener(){},MonseStudioAuth:{status:async()=>({mode:"independent",authenticated:true})}},confirm:()=>true,URL,URLSearchParams,Intl,Date,
   fetch:async(url,options)=>{
    const u=new URL(url,origin);
    assert.equal(u.origin,origin);assert.equal(u.pathname,'/api/delivery-records');

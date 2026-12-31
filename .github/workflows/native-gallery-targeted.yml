@@ -1,0 +1,35 @@
+name: Native gallery targeted regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'cloudflare/**'
+      - 'functions/api/**'
+      - 'studio-booking-*.js'
+      - 'studio-service-guest.js'
+      - 'studio-clients.js'
+      - 'studio-booking-controls.html'
+      - 'service.html'
+      - 'scripts/reconcile-payment-snapshot.mjs'
+      - '.github/tests/**'
+      - '.github/workflows/native-gallery-targeted.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Isolated payment, gallery, booking and contract regression
+        run: >-
+          node --test
+          .github/tests/payment-gallery-rehearsal.test.mjs
+          .github/tests/studio-booking-authority-ui.test.mjs
+          .github/tests/studio-bookings-upload.test.mjs
+          .github/tests/studio-bookings.test.mjs
+          .github/tests/studio-service-invite.test.mjs
+          .github/tests/reconcile-payment-snapshot.test.mjs

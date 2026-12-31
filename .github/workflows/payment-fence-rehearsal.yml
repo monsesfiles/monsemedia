@@ -1,0 +1,44 @@
+name: Isolated payment cutover fence
+on:
+  push:
+    branches:
+      - dot/gallery-cutover-contract-reminder-parity
+    paths:
+      - '.github/workflows/payment-fence-rehearsal.yml'
+      - '.github/tests/payment-fence/**'
+      - 'database/stage-payment-cutover-fence.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture_admin
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture_admin -d fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: fixture_admin
+      PGPASSWORD: synthetic-ci-only
+      PGDATABASE: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create synthetic data and establish permitted legacy writes
+        run: psql -X -v ON_ERROR_STOP=1 -f .github/tests/payment-fence/setup.sql
+      - name: Apply the actual staged fence
+        run: psql -X -v ON_ERROR_STOP=1 -f database/stage-payment-cutover-fence.sql
+      - name: Prove every legacy mutation is blocked and reads remain available
+        run: psql -X -v ON_ERROR_STOP=1 -f .github/tests/payment-fence/verify.sql
