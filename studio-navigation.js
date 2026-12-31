@@ -8,7 +8,8 @@
   const launchers=[...doc.querySelectorAll('[data-studio-tools-open]')];
   if(!search||!results||!status)return;
   const requestedAtStart=new URLSearchParams(root.location.search).get('tools')==='1';
-  let openRequested=requestedAtStart,returnFocus=null;
+  let openRequested=requestedAtStart,returnFocus=null,drawerFocus=null;
+  const drawer=$('studioMobileMenu'),mobileViewport=root.matchMedia?.('(max-width: 1023px)');
   const recentKey='monse:studio-recent-tools:v1';
   let tabRecents=[],tabOnly=false;
   function recentTools(){
@@ -50,6 +51,86 @@
     if(more)more.open=false;
     returnFocus=trigger?.isConnected?trigger:null;
     search.value='';render();dialog.showModal();search.focus({preventScroll:true});
+  }
+  // Studio's mobile menu reuses the same allow-listed directory and local tool IDs.
+  const primary=[['overview','Overview','home'],['business','Business','folder'],['calendar','Calendar','calendar'],
+    ['galleries','Galleries','gallery'],['ask','Ask Ash','spark']];
+  const pinned=[['projects','Projects & inquiries','pin'],['paychecks','Paychecks','pin'],['palettes','Color palettes','pin'],['ash-care','My Cat','pin']];
+  const menuIcons={
+    home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',
+    folder:'M3 7h6l2 3h10v10H3z',
+    calendar:'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18',
+    gallery:'M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01',
+    spark:'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z',
+    pin:'M9 3h6l-1 6 3 3v2H7v-2l3-3z M12 14v7',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 7v5l3 2',
+    plus:'M12 5v14M5 12h14',
+    search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M15 15l5 5',
+    settings:'M12 3l2 2 3 .5.5 3 2 2-1 2v3l-3 1-2 2-2-.5-2 .5-2-2-3-1v-3l-1-2 2-2 .5-3L10 5z M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'
+  };
+  function icon(name){
+    const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+    path.setAttribute('d',menuIcons[name]||menuIcons.clock);svg.append(path);return svg;
+  }
+  function menuEntry(id,label,art){
+    const item=directory.byId(id);
+    if(!item)return null;
+    const a=doc.createElement('a'),text=doc.createElement('span');
+    a.href=directory.url(item);a.dataset.studioTool=id;text.textContent=label||item.label;
+    a.append(icon(art),text);return a;
+  }
+  function renderDrawer(){
+    const current=workspace.dataset.opsSection;
+    const links=primary.map(args=>menuEntry(...args)).filter(Boolean);
+    for(const a of links)if(directory.byId(a.dataset.studioTool)?.section===current)a.setAttribute('aria-current','page');
+    $('studioMobilePrimary')?.replaceChildren(...links);
+    $('studioMobilePinned')?.replaceChildren(...pinned.map(args=>menuEntry(...args)).filter(Boolean));
+    const recents=recentTools().map(id=>menuEntry(id,null,'clock')).filter(Boolean);
+    $('studioMobileRecents')?.replaceChildren(...recents);
+    $('studioMobileRecentsEmpty').hidden=Boolean(recents.length);
+    const newEntry=menuEntry('new-service','New','plus');
+    newEntry.setAttribute('aria-label','Start a new service');
+    const settings=menuEntry('settings','Settings','settings');
+    const find=doc.createElement('button'),label=doc.createElement('span');
+    find.type='button';find.dataset.studioMenuSearch='';find.setAttribute('aria-haspopup','dialog');find.setAttribute('aria-controls','studioToolsDialog');
+    label.textContent='Search';find.append(icon('search'),label);
+    $('studioMobileActions')?.replaceChildren(newEntry,find,settings);
+  }
+  function openDrawer(trigger){
+    if(!drawer?.showModal||!mobileViewport?.matches){open(trigger);return;}
+    if(!isSignedIn()||doc.querySelector('dialog[open]'))return;
+    if(more)more.open=false;
+    drawerFocus=trigger?.isConnected?trigger:null;
+    renderDrawer();
+    drawer.showModal();
+    $('studioMobileMenuClose')?.focus({preventScroll:true});
+  }
+  if(drawer){
+    $('studioMobileMenuClose')?.addEventListener('click',()=>drawer.close());
+    drawer.addEventListener('close',()=>{
+      const prior=drawerFocus;
+      drawerFocus=null;
+      for(const id of ['studioMobilePrimary','studioMobilePinned','studioMobileRecents','studioMobileActions'])$(id)?.replaceChildren();
+      if(isSignedIn()&&prior?.getClientRects().length)prior.focus({preventScroll:true});
+    });
+    drawer.addEventListener('click',e=>{
+      if(e.target===drawer){drawer.close();return;}
+      if(e.target.closest('[data-studio-menu-search]')){
+        const opener=drawerFocus;drawerFocus=null;
+        drawer.close();
+        root.requestAnimationFrame(()=>open(opener));
+        return;
+      }
+      const a=e.target.closest('a[data-studio-tool]');
+      if(!a||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      const item=directory.byId(a.dataset.studioTool);
+      if(!item||!isSignedIn())return;
+      drawerFocus=null;
+      drawer.close();
+      visit(item,e);
+    });
+    mobileViewport?.addEventListener?.('change',()=>{if(!mobileViewport.matches&&drawer.open)drawer.close();});
   }
   function focusTarget(target){
     if(!target||!isSignedIn()||target.closest('[hidden],.ops-inactive,.studio-ux-inactive'))return;
@@ -114,7 +195,7 @@
     }
   });
   for(const launcher of launchers){
-    launcher.hidden=false;launcher.addEventListener('click',()=>open(launcher));
+    launcher.hidden=false;launcher.addEventListener('click',()=>launcher.hasAttribute('data-studio-mobile-menu')?openDrawer(launcher):open(launcher));
   }
   const mobile=workspace.querySelector('.studio-mobile-heading');if(mobile)mobile.hidden=false;
   doc.body.dataset.studioToolsReady='true';
@@ -136,7 +217,7 @@
   doc.addEventListener('click',e=>{if(more?.open&&!more.contains(e.target))more.open=false;});
   function onWorkspace(){
     if(!isSignedIn()){
-      if(dialog.open)dialog.close();if(more)more.open=false;return;
+      if(dialog.open)dialog.close();if(drawer?.open)drawer.close();if(more)more.open=false;return;
     }
     if(openRequested){
       openRequested=false;
