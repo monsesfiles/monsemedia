@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const snapshot = () => JSON.stringify({tasks,notes:$("plannerNotes").value});
     const status = (value="",error=false)=>{$("plannerStatus").textContent=value;$("plannerStatus").classList.toggle("is-error",error);};
     let db=null,owner=null,cloud=false,revision=null,opened=false,loaded=false,busy=false,generation=0,calendarRequest=0;
-    let tasks=[],saved="",selected=localDate(Date.now()),month=selected.slice(0,7),appointments=[],calendarState="loading";
+    let tasks=[],saved="",selected=localDate(Date.now()),month=selected.slice(0,7),appointments=[],calendarState="loading",upcoming=null,upcomingState="loading";
     const clock=new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
     window.MonseStudioPlanner=Object.freeze({capacitySnapshot(){
         if(workspace.hidden||!opened||!owner||calendarState!=="ready"||appointments.length>=500)return null;
@@ -70,9 +70,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         $("plannerSelectedDate").textContent=prettyDate(selected);
         const list=$("plannerDayAppointments");list.replaceChildren();
-        if(calendarState!=="ready"){list.append(make("p",calendarState==="loading"?"Checking confirmed sessions…":"Confirmed sessions unavailable. Refresh or check your existing records connection."));return;}
+        if(calendarState!=="ready"){list.append(make("p",calendarMessage(calendarState,false)));return;}
         const sessions=appointments.filter(a=>localDate(a.starts_at)===selected);
-        if(!sessions.length) list.append(make("p","No confirmed sessions."));
+        if(appointments.length>=500)list.append(make("p","This month’s booking list reached its limit. Some confirmed sessions may be missing."));
+        else if(!sessions.length)list.append(make("p","No confirmed sessions."));
         for(const a of sessions) list.append(make("p","Confirmed · "+dateTime(a.starts_at)+" · "+sessionTitle(a)));
     }
     async function verifyAdmin(client){
@@ -83,60 +84,96 @@ document.addEventListener("DOMContentLoaded", () => {
         return u.id;
     }
     const appointmentColumns="starts_at,projects(name,service)";
-    async function loadCalendar(){
+    function calendarMessage(state,next){
+        if(state==="loading")return next?"Checking for the next confirmed session…":"Checking confirmed sessions…";
+        if(state==="disconnected")return "The booking calendar is not connected. This does not mean there are no sessions.";
+        return next?"Upcoming sessions unavailable. Refresh to check again.":"Confirmed sessions unavailable. Refresh to check again.";
+    }
+    function renderUpcoming(){
+        const target=$("plannerNextSession");target.replaceChildren();
+        if(upcomingState!=="ready")target.append(make("p",calendarMessage(upcomingState,true),"admin-muted"));
+        else if(upcoming)target.append(make("strong",sessionTitle(upcoming)),make("small",dateTime(upcoming.starts_at)+" CT"));
+        else target.append(make("p","No upcoming sessions.","admin-muted"));
+    }
+    function bookingRows(result){
+        const rows=read(result);
+        if(!Array.isArray(rows)||rows.some(a=>typeof a?.starts_at!=="string"||!Number.isFinite(Date.parse(a.starts_at))))throw new Error("Could not verify confirmed sessions.");
+        return rows;
+    }
+    async function loadCalendar({includeUpcoming=true}={}){
         if(!opened||!owner)return;
-        if(cloud&&!db){calendarState="error";appointments=[];renderCalendar();$("plannerNextSession").textContent="The booking calendar is not connected to private planner storage.";return;}
-        if(!db)return;
-        const token=generation,request=++calendarRequest,requestedMonth=month;
-        calendarState="loading";appointments=[];renderCalendar();
-        try {
-            const first=monthDate(requestedMonth);first.setUTCDate(first.getUTCDate()-1);
-            const end=monthDate(shiftMonth(requestedMonth,1));end.setUTCDate(end.getUTCDate()+1);
-            const [range,next]=await Promise.all([
-                db.from("appointments").select(appointmentColumns).eq("status","confirmed").gte("starts_at",first.toISOString()).lt("starts_at",end.toISOString()).order("starts_at").limit(500),
-                db.from("appointments").select(appointmentColumns).eq("status","confirmed").gte("starts_at",new Date().toISOString()).order("starts_at").limit(1)
-            ]);
-            if(!live(token)||request!==calendarRequest)return;
-            appointments=read(range)||[];calendarState="ready";renderCalendar();
-            const upcoming=read(next)?.[0],target=$("plannerNextSession");target.replaceChildren();
-            if(upcoming)target.append(make("strong",sessionTitle(upcoming)),make("small",dateTime(upcoming.starts_at)+" CT"));
-            else target.append(make("p","No upcoming sessions.","admin-muted"));
-        }catch{
-            if(!live(token)||request!==calendarRequest)return;
-            calendarState="error";appointments=[];renderCalendar();$("plannerNextSession").textContent="Upcoming sessions unavailable.";
+        if(!db){
+            calendarState=upcomingState="disconnected";appointments=[];upcoming=null;
+            renderCalendar();renderUpcoming();return;
         }
+        const token=generation,request=++calendarRequest,requestedMonth=month;
+        const stillCurrent=()=>live(token)&&request===calendarRequest;
+        calendarState="loading";appointments=[];renderCalendar();
+        // A month change can invalidate an in-flight upcoming request. Restart
+        // that request if still pending, without clearing a settled upcoming card.
+        const checkUpcoming=includeUpcoming||upcomingState==="loading";
+        if(checkUpcoming){upcomingState="loading";upcoming=null;renderUpcoming();}
+        async function loadMonth(){
+            try{
+                const first=monthDate(requestedMonth);first.setUTCDate(first.getUTCDate()-1);
+                const end=monthDate(shiftMonth(requestedMonth,1));end.setUTCDate(end.getUTCDate()+1);
+                const rows=bookingRows(await db.from("appointments").select(appointmentColumns).eq("status","confirmed").gte("starts_at",first.toISOString()).lt("starts_at",end.toISOString()).order("starts_at").limit(500));
+                if(!stillCurrent())return;
+                appointments=rows;
+                calendarState="ready";
+            }catch{if(!stillCurrent())return;appointments=[];calendarState="error";}
+            renderCalendar();
+        }
+        async function loadUpcoming(){
+            try{
+                const rows=bookingRows(await db.from("appointments").select(appointmentColumns).eq("status","confirmed").gte("starts_at",new Date().toISOString()).order("starts_at").limit(1));
+                if(!stillCurrent())return;
+                upcoming=rows[0]||null;upcomingState="ready";
+            }catch{if(!stillCurrent())return;upcoming=null;upcomingState="error";}
+            renderUpcoming();
+        }
+        await Promise.all([loadMonth(),checkUpcoming?loadUpcoming():undefined]);
     }
     async function open(){
         if(opened||workspace.hidden)return;
         opened=true;loaded=false;busy=false;const token=++generation;
-        selected=localDate(Date.now());month=selected.slice(0,7);calendarState="loading";appointments=[];
-        renderCalendar();controls();status("Loading your private planner…");
+        selected=localDate(Date.now());month=selected.slice(0,7);calendarState=upcomingState="loading";appointments=[];upcoming=null;
+        renderCalendar();renderUpcoming();controls();status("Loading your private planner…");
         try{
             const restored=await window.MonseStudioPrivate.load('planner');
             if(!live(token))return;
             let row;
             if(restored){
                 cloud=true;revision=restored.revision;owner="studio";row=restored.document;
+                void loadCalendar();
             }else{
                 const client=await window.MonseAPI.deliveryClient(),id=await verifyAdmin(client);
                 if(!live(token))return;
                 db=client;owner=id;
+                void loadCalendar();
                 row=read(await db.from("studio_planners").select("tasks,notes").eq("admin_id",id).maybeSingle());
             }
             if(!live(token))return;
-            void loadCalendar();
             tasks=safeTasks(row?.tasks);$("plannerNotes").value=typeof row?.notes==="string"?row.notes:"";
             loaded=true;saved=snapshot();renderTasks();status("");
-        }catch(error){if(live(token))status(error.message||"Unable to load your planner. Refresh to retry.",true);}
+        }catch(error){if(live(token)){
+            if(!owner){calendarState=upcomingState="error";renderCalendar();renderUpcoming();}
+            status(error.message||"Unable to load your planner. Refresh to retry.",true);
+        }}
         controls();
     }
     function close(){
-        opened=false;loaded=false;busy=false;generation++;calendarRequest++;db=null;owner=null;cloud=false;revision=null;tasks=[];saved="";appointments=[];
+        opened=false;loaded=false;busy=false;generation++;calendarRequest++;db=null;owner=null;cloud=false;revision=null;tasks=[];saved="";appointments=[];upcoming=null;
         $("plannerTasks").replaceChildren();$("plannerDays").replaceChildren();$("plannerDayAppointments").replaceChildren();$("plannerNextSession").replaceChildren();
         $("plannerNotes").value="";$("plannerNewTask").value="";$("plannerSelectedDate").textContent="";$("plannerTaskCount").textContent="";status("");controls();
     }
-    $("plannerPrev").addEventListener("click",()=>{month=shiftMonth(month,-1);selected=month+"-01";void loadCalendar();});
-    $("plannerNext").addEventListener("click",()=>{month=shiftMonth(month,1);selected=month+"-01";void loadCalendar();});
+    function browseMonth(delta){
+        if(!opened||workspace.hidden)return;
+        month=shiftMonth(month,delta);selected=month+"-01";appointments=[];
+        if(db)void loadCalendar({includeUpcoming:false});else renderCalendar();
+    }
+    $("plannerPrev").addEventListener("click",()=>browseMonth(-1));
+    $("plannerNext").addEventListener("click",()=>browseMonth(1));
     $("plannerAddForm").addEventListener("submit",event=>{
         event.preventDefault();
         if(!loaded||busy)return;
