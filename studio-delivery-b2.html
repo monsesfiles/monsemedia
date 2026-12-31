@@ -6,7 +6,7 @@
 <title>Private gallery delivery · Monse Media Studio</title>
 <link rel="stylesheet" href="studio-delivery-b2.css?v=20261230-owner-copy">
 <script src="studio-auth-client.js?v=1" defer></script>
-<script src="studio-delivery-b2.js?v=20261231-auth-route" defer></script>
+<script src="studio-delivery-b2.js?v=20261231-readiness-1" defer></script>
 <link rel="stylesheet" href="studio-owner-glass.css?v=20261231-desk-1">
 <link rel="stylesheet" href="studio-gallery-shell.css?v=20261231-auth-route">
 </head>
@@ -18,7 +18,7 @@
 <p>Deliver photos to a verified client with a private 72-hour download link.</p>
 <p id="notice" role="status" aria-live="polite">Checking Studio access…</p>
 <p id="signIn" hidden><a href="admin.html?section=overview">Sign in to Studio to continue</a></p>
-<div id="galleryRecovery" class="gallery-shell-recovery" hidden><p id="galleryRecoveryHint">Gallery records have not been changed.</p><div class="gallery-shell-actions"><button id="retryGallery" type="button">Retry</button><a href="admin.html?section=overview">Return to Studio</a></div></div>
+<div id="galleryRecovery" class="gallery-shell-recovery" hidden><p id="galleryRecoveryHint">Gallery records have not been changed.</p><div class="gallery-shell-actions"><button id="retryGallery" type="button">Retry</button><button id="checkGallerySetup" type="button" hidden>Check setup</button><a href="admin.html?section=overview">Return to Studio</a></div><section id="gallerySetupReport" hidden aria-label="Delivery setup"><h2>Delivery setup</h2><p id="gallerySetupStatus" role="status" aria-live="polite"></p><ul id="gallerySetupItems"></ul></section></div>
 <section id="workspace" hidden>
  <section class="card" aria-labelledby="newTitle">
   <h2 id="newTitle">New gallery</h2>

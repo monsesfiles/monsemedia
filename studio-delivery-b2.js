@@ -5,6 +5,40 @@
  let data=null, gallery=null, rows=[], partSize=0, paid=false, busy=false, ticket=null, loadEpoch=0;
  const controls=["projectChoice","galleryTitle","sessionDate","createDraft","galleryChoice","photoFiles","upload","publish","revoke","rotate","copyLink","backupConfirmed"];
  const message=(value,error=false)=>{const el=by("notice");el.textContent=value;el.toggleAttribute("data-error",error);};
+ const setupLabels={
+  deliveryEnabled:"Enable native gallery delivery after setup is verified",
+  clientDatabase:"Connect the private client records database",
+  clientSchema:"Finish the client records schema",
+  clientMigration:"Verify the client records migration",
+  gallerySchema:"Install the native gallery tables",
+  storageConfigured:"Configure the private Backblaze bucket and quota database",
+  quotaSafeguards:"Install and verify upload quota safeguards",
+  signingConfigured:"Configure the private download-link signing secret",
+  paymentsVerified:"Reconcile and verify the payment ledger cutover",
+  ledgerAuthoritative:"Confirm the authoritative payment ledger",
+  writesEnabled:"Enable gallery writes after a successful rehearsal",
+  retentionSchema:"Install automatic 72-hour retention safeguards",
+  retentionActive:"Verify the scheduled retention worker is running"
+ };
+ async function checkSetup(){
+  const button=by("checkGallerySetup"),report=by("gallerySetupReport"),status=by("gallerySetupStatus"),list=by("gallerySetupItems");
+  if(!button||!report||!status||!list||button.disabled)return;
+  button.disabled=true;report.hidden=false;list.replaceChildren();status.textContent="Checking configuration and safeguards…";
+  try{
+   const r=await fetch("/api/gallery-readiness",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:"{}"});
+   if(!r.ok)throw Error(r.status===401?"Sign in to Studio again to check setup.":"Setup status could not be checked.");
+   const data=await r.json();
+   if(!data.checks||Object.keys(setupLabels).some(id=>![true,false,null].includes(data.checks[id])))throw Error("Setup status could not be checked.");
+   let ready=0;
+   for(const [id,label] of Object.entries(setupLabels)){
+    const value=data.checks[id];
+    if(value===true){ready++;continue;}
+    const row=document.createElement("li");row.textContent=label+(value===null?" — not verified":" — needs setup");list.append(row);
+   }
+   status.textContent=ready===Object.keys(setupLabels).length?"All listed configuration checks passed. Retry gallery delivery.":"Completed checks: "+ready+" of "+Object.keys(setupLabels).length+". No changes were made.";
+  }catch(err){status.textContent=err.message||"Setup status could not be checked.";}
+  finally{button.disabled=false;}
+ }
  function clearLink(){ticket=null;by("shareUrl").value="";by("linkBox").hidden=true;by("deadline").textContent="";}
  function clearPreview(){by("ownerPreviewImage").removeAttribute?.("src");by("ownerPreview").hidden=true;}
  const copyActive=()=>gallery?.state==="published"&&gallery.expires_at>Date.now();
@@ -97,6 +131,7 @@
     if(err.status===401){data=null;gallery=null;loadEpoch++;clearLink();clearPreview();by("workspace").hidden=true;by("signIn").hidden=false;}
     if(by("workspace").hidden){
      by("galleryRecovery").hidden=false;
+     if(by("checkGallerySetup"))by("checkGallerySetup").hidden=err.status!==503;
      const hints={
       "Cloudflare gallery delivery is off.":"Cloudflare gallery delivery is not enabled yet.",
       "Client records are being verified.":"Client records have not finished verification.",
@@ -183,6 +218,8 @@
  window.addEventListener("pagehide",()=>{loadEpoch++;clearLink();clearPreview();by("uploadList").replaceChildren();by("workspace").hidden=true;});
  const boot=start(async()=>{
   by("galleryRecovery").hidden=true;by("signIn").hidden=true;
+  if(by("checkGallerySetup"))by("checkGallerySetup").hidden=true;
+  if(by("gallerySetupReport"))by("gallerySetupReport").hidden=true;
   message("Checking Studio access…");
   const session=await window.MonseStudioAuth.status();
   if(session.mode!=="independent"){
@@ -197,6 +234,7 @@
   else message("Choose a verified client project to get started.");
  });
  by("retryGallery").onclick=boot;
+ if(by("checkGallerySetup"))by("checkGallerySetup").onclick=checkSetup;
  window.addEventListener("pageshow",event=>{if(event.persisted)boot();});
  boot();
 })();
