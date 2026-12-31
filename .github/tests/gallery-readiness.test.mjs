@@ -2,7 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {checkGallerySetup,inspectDeliverySetup} from '../../functions/api/gallery-readiness.js';
+const moduleURL=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+const readModule=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+let readinessSource=readModule('../../functions/api/gallery-readiness.js');
+for(const path of ['../../cloudflare/studio-auth.js','../../cloudflare/payment-cutover.js','../../cloudflare/b2-storage.js']){
+  readinessSource=readinessSource.replace(path,moduleURL(readModule(path)));
+}
+const {checkGallerySetup,inspectDeliverySetup}=await import(moduleURL(readinessSource));
 
 const origin='https://monsemedia.pages.dev';
 const request=(headers={},method='POST')=>new Request(origin+'/api/gallery-readiness',{method,headers:{Origin:origin,...headers}});
@@ -25,6 +31,7 @@ test('only an authenticated same-origin POST can inspect readiness',async()=>{
  assert.equal(data.checks.clientDatabase,false);
  assert.equal(data.checks.clientSchema,null);
  assert.equal(data.checks.storageConfigured,false);
+ assert.equal(data.checks.quotaBucketMatched,null);
  assert.equal(data.checks.signingConfigured,false);
  assert.equal(data.checks.retentionActive,null);
 });
@@ -45,6 +52,12 @@ test('diagnostics check the real schemas, cutover and heartbeat without any writ
   privateDb.prepare("INSERT INTO mm_b2_retention_worker_status VALUES(1,?)").run(now);
   checks=await inspectDeliverySetup(e);
   assert.equal(checks.clientMigration,true);
+  assert.equal(checks.quotaBucketMatched,null,'an unbound quota scope is not verified');
+  quotaDb.prepare('INSERT INTO monse_b2_scope(id,bucket_id,bucket_name,reserved_bytes) VALUES(1,?,?,0)').run('synthetic-other-id','fixture-wrong-bucket');
+  assert.equal((await inspectDeliverySetup(e)).quotaBucketMatched,false,'an already-bound incorrect bucket cannot look ready');
+  quotaDb.prepare('UPDATE monse_b2_scope SET bucket_name=? WHERE id=1').run(e.B2_BUCKET_NAME);
+  assert.equal((await inspectDeliverySetup(e)).quotaBucketMatched,true);
+  assert.equal(quotaDb.prepare('SELECT count(*) AS n FROM monse_b2_objects').get().n,0);
   assert.equal(checks.paymentsVerified,true);
   assert.equal(checks.retentionActive,true);
   assert.equal(checks.ledgerAuthoritative,false);
@@ -53,6 +66,13 @@ test('diagnostics check the real schemas, cutover and heartbeat without any writ
   assert.equal(privateDb.prepare("SELECT count(*) AS n FROM mm_records").get().n,0);
   const response=await checkGallerySetup({request:request(),env:e},async()=>({id:'owner'}));
   const body=await response.text();
-  for(const secret of ['synthetic-key-id','synthetic-secret','synthetic-bucket','s'.repeat(40)])assert.equal(body.includes(secret),false);
+  for(const secret of ['synthetic-key-id','synthetic-secret','synthetic-bucket','synthetic-other-id','fixture-wrong-bucket','s'.repeat(40)])assert.equal(body.includes(secret),false);
  }finally{privateDb.close();quotaDb.close();}
+});
+
+test('Cloudflare Pages routes the readiness endpoint to the owner-only function',()=>{
+ const routes=JSON.parse(readFileSync(new URL('../../_routes.json',import.meta.url),'utf8'));
+ assert.equal(routes.include.filter(route=>route==='/api/gallery-readiness').length,1);
+ assert(!routes.exclude.includes('/api/gallery-readiness'));
+ assert(!routes.include.includes('/api/*'),'routing stays exact rather than catch-all');
 });

@@ -13,6 +13,7 @@
   gallerySchema:"Install the native gallery tables",
   storageConfigured:"Configure the private Backblaze bucket and quota database",
   quotaSafeguards:"Install and verify upload quota safeguards",
+  quotaBucketMatched:"Verify the quota ledger is bound to this Backblaze bucket",
   signingConfigured:"Configure the private download-link signing secret",
   paymentsVerified:"Reconcile and verify the payment ledger cutover",
   ledgerAuthoritative:"Confirm the authoritative payment ledger",

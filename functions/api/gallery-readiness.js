@@ -21,6 +21,13 @@ async function onePresent(db,sql,...args){
  if(!bound(db))return null;
  try{return Boolean(await db.prepare(sql).bind(...args).first());}catch{return null;}
 }
+async function quotaBucketMatched(db,bucket){
+ if(!bound(db)||typeof bucket!=='string'||!bucket)return null;
+ try{
+  const row=await db.prepare('SELECT bucket_name FROM monse_b2_scope WHERE id=1').bind().first();
+  return typeof row?.bucket_name==='string'?row.bucket_name===bucket:null;
+ }catch{return null;}
+}
 const together=(...checks)=>checks.includes(false)?false:checks.every(x=>x===true)?true:null;
 export async function inspectDeliverySetup(e){
  const client=e.CLIENT_RECORDS_DB,quota=e.B2_QUOTA,now=Date.now();
@@ -38,6 +45,7 @@ export async function inspectDeliverySetup(e){
   gallerySchema:gallery,
   storageConfigured:b2Configured(e),
   quotaSafeguards:together(quotaTables,quotaTriggers),
+  quotaBucketMatched:quotaTables===true?await quotaBucketMatched(quota,e.B2_BUCKET_NAME):null,
   signingConfigured:typeof e.DELIVERY_SIGNING_SECRET==='string'&&e.DELIVERY_SIGNING_SECRET.length>=32,
   paymentsVerified:core===true?await paymentCutoverVerified(client):null,
   ledgerAuthoritative:e.DELIVERY_B2_D1_LEDGER_AUTHORITATIVE==='true',
