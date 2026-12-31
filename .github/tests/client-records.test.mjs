@@ -289,3 +289,93 @@ test('a send-only Gmail connection supports a fixed test recipient and never rea
   assert.equal(await request('one@example.test'),503,'arbitrary recipients require the explicit live flag');
  }finally{globalThis.fetch=prior;}
 });
+
+function recoveryInit(){
+ const e=init();
+ e.CLIENT_RECORDS_DB.s.exec(readFileSync(new URL('../../cloudflare/d1/013-client-password-recovery.sql',import.meta.url),'utf8'));
+ Object.assign(e,{STUDIO_CLIENT_PASSWORD_RECOVERY:'true',STUDIO_CLIENT_PASSWORD_PEPPER:'a'.repeat(64),STUDIO_CLIENT_RECOVERY_PEPPER:'b'.repeat(64),
+   STUDIO_CLIENT_EMAIL_FROM:'sender@example.test',STUDIO_CLIENT_EMAIL_TEST_TO:'one@example.test',STUDIO_CLIENT_EMAIL_PROVIDER:'gmail',
+   STUDIO_CLIENT_GMAIL_CLIENT_ID:'synthetic-project-12345.apps.googleusercontent.com',STUDIO_CLIENT_GMAIL_CLIENT_SECRET:'synthetic-secret-not-real',STUDIO_CLIENT_GMAIL_REFRESH_TOKEN:'synthetic-refresh-not-real'});
+ return e;
+}
+async function recoveryRequest(e,email='one@example.test',language='en'){
+ const background=[];
+ const res=await clientRecords({env:e,request:req({action:'request-password-recovery',email,language}),waitUntil:p=>background.push(p)});
+ await Promise.all(background);
+ return res;
+}
+const resetPassword=(e,code,password='My new safe password 2026',confirmPassword=password,email='one@example.test')=>call(e,{action:'reset-password-recovery',email,code,password,confirmPassword});
+async function activateFixture(e,id=ID1,email='one@example.test'){
+ const sign=await studioAuth({env:e,request:req({action:'login',email:e.STUDIO_OWNER_EMAIL,password:e.STUDIO_OWNER_PASSWORD})});
+ const invite=await (await call(e,{action:'owner-invite',id},cookieFrom(sign))).json();
+ return (await (await call(e,{action:'activate',email,code:invite.code})).json()).accessKey;
+}
+function recoveryFetch(t,scopes='https://www.googleapis.com/auth/gmail.send'){
+ const mail=[];
+ t.mock.method(globalThis,'fetch',async (url,req)=>{
+  if(url==='https://oauth2.googleapis.com/token')return Response.json({scope:scopes,token_type:'Bearer',access_token:'synthetic-token-only'});
+  assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
+  const msg=Buffer.from(JSON.parse(req.body).raw,'base64url').toString('utf8');
+  const [head,body]=msg.split('\r\n\r\n');
+  const decoded=Buffer.from(body,'base64').toString('utf8');
+  mail.push({head,decoded,code:decoded.match(/\b(\d{8})\b/)?.[1]});
+  return Response.json({id:'mocked-message'});
+ });
+ return mail;
+}
+test('password recovery fails closed without Gmail, migration, or distinct peppers; no foreign origin',async()=>{
+ const e=recoveryInit(),cfg=()=>clientRecords({env:e,request:new Request(origin+'/api/client-records')}).then(r=>r.json());
+ assert.equal((await cfg()).passwordRecovery,true);
+ assert.equal((await cfg()).selfSetupEmail,false);
+ assert.equal((await call(e,{action:'request-password-recovery',email:'one@example.test'},'','https://attacker.test')).status,403);
+ const recoveryPepper=e.STUDIO_CLIENT_RECOVERY_PEPPER;
+ e.STUDIO_CLIENT_RECOVERY_PEPPER=e.STUDIO_CLIENT_PASSWORD_PEPPER;
+ assert.equal((await cfg()).passwordRecovery,false);
+ e.STUDIO_CLIENT_RECOVERY_PEPPER=recoveryPepper;
+ e.CLIENT_RECORDS_DB.s.exec('DROP TABLE mm_client_password_recovery');
+ assert.equal((await cfg()).passwordRecovery,false);
+ assert.equal((await recoveryRequest(e)).status,503);
+});
+test('Gmail recovery is bilingual, private, ten minutes, one use, and revokes old credentials and sessions',async t=>{
+ const e=recoveryInit(),mail=recoveryFetch(t),key=await activateFixture(e);
+ const old=await account(e,'/login','POST',{email:'one@example.test',password:key});
+ assert.equal(old.status,200);
+ const missing=await recoveryRequest(e,'unknown@example.test','es'),issued=await recoveryRequest(e,'one@example.test','es');
+ assert.deepEqual([missing.status,issued.status],[202,202]);assert.equal(await missing.text(),await issued.text());
+ assert.equal((await recoveryRequest(e,'one@example.test','es')).status,202);assert.equal(mail.length,1);
+ assert.match(mail[0].head,/To: <one@example.test>/);assert.match(mail[0].decoded,/Vence en 10 minutos/);
+ assert.doesNotMatch(mail[0].decoded,/project|password 2026/);
+ const db=e.CLIENT_RECORDS_DB.s,row=db.prepare('SELECT * FROM mm_client_password_recovery').get();
+ assert.equal(row.expires_at-row.issued_at,600_000);assert.notEqual(row.code_hash,mail[0].code);
+ assert.equal((await resetPassword(e,mail[0].code,'Different password', 'Not the same password')).status,400);
+ assert.equal((await resetPassword(e,mail[0].code,'My new safe password 2026',undefined,'two@example.test')).status,400);
+ assert.equal((await resetPassword(e,mail[0].code)).status,200);
+ assert.equal((await resetPassword(e,mail[0].code)).status,400);
+ assert.equal((await account(e,'/dashboard','GET',{},cookieFrom(old))).status,401);
+ assert.equal((await account(e,'/login','POST',{email:'one@example.test',password:key})).status,401);
+ assert.equal((await account(e,'/login','POST',{email:'one@example.test',password:'My new safe password 2026'})).status,200);
+ assert.match(db.prepare('SELECT password_hash FROM mm_accounts WHERE id=?').get(ID1).password_hash,/^pbkdf2-v1:[0-9a-f]{64}$/);
+ assert.equal(db.prepare('SELECT COUNT(*) AS c FROM mm_client_password_recovery').get().c,0);
+ delete e.STUDIO_CLIENT_PASSWORD_RECOVERY;
+ assert.equal((await account(e,'/login','POST',{email:'one@example.test',password:'My new safe password 2026'})).status,200);
+});
+test('password recovery rejects expiry and locks individual codes after five wrong guesses',async t=>{
+ const e=recoveryInit(),mail=recoveryFetch(t);await activateFixture(e);
+ await recoveryRequest(e);const db=e.CLIENT_RECORDS_DB.s;
+ db.exec('UPDATE mm_client_password_recovery SET issued_at=issued_at-601000,expires_at=expires_at-601000');
+ assert.equal((await resetPassword(e,mail[0].code)).status,400);
+ await recoveryRequest(e);assert.equal(mail.length,2);
+ const wrong=mail[1].code==='11111111'?'22222222':'11111111';
+ for(let i=0;i<5;i++)assert.equal((await resetPassword(e,wrong)).status,400);
+ assert.equal((await resetPassword(e,mail[1].code)).status,400);
+ assert.equal(db.prepare('SELECT attempts FROM mm_client_password_recovery').get().attempts,5);
+ for(let i=0;i<6;i++)assert.equal((await recoveryRequest(e)).status,202);
+ assert.equal((await recoveryRequest(e)).status,429);
+});
+test('test-recipient and Gmail scope prevent email outside the isolated sender grant',async t=>{
+ const e=recoveryInit(),mail=recoveryFetch(t,'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly');
+ await activateFixture(e);await activateFixture(e,ID2,'two@example.test');
+ assert.equal((await recoveryRequest(e,'two@example.test')).status,202);
+ assert.equal((await recoveryRequest(e)).status,202);assert.equal(mail.length,0);
+ assert.equal(e.CLIENT_RECORDS_DB.s.prepare('SELECT COUNT(*) AS c FROM mm_client_password_recovery WHERE account_id=?').get(ID2).c,0);
+});

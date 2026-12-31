@@ -1,0 +1,12 @@
+.recovery-shell{--surface:#0e0b0d;--ink:#f1ebe2;--muted:#c7b7b8;--line:#815058;--accent:#edd0cf;padding-top:20px}
+.recovery-nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.recovery-nav a,.recovery-content a{display:inline-flex;min-height:44px;align-items:center;text-underline-offset:.25em}
+.recovery-shell .records-panel{overflow:hidden;padding:0;margin-top:14px}
+.recovery-hero{min-height:105px;display:flex;align-items:flex-end;padding:16px clamp(18px,5vw,30px);background:linear-gradient(0deg,#0e0b0d 4%,#0e0b0d54 65%),#090709 url('studio-amaryllis-poster.jpg') center 51%/cover no-repeat}
+.recovery-hero p{color:#f1dfe3;margin:0}
+.recovery-content{padding:clamp(18px,5vw,32px);padding-top:4px}
+.recovery-content input{font-size:16px;border-color:var(--line);background:#20151a}
+.recovery-content form button[type=submit]{background:var(--ink);color:#151015;border-color:var(--ink)}
+.recovery-content form button{white-space:normal}
+#recoveryStatus{margin:16px 0 6px}#recoveryStatus:empty{display:none}
+#recoveryHelp,#recoveryDone{margin-bottom:0}

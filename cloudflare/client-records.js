@@ -30,10 +30,31 @@ function checkedText(v,max,label,required=true){
 const contractLink=id=>'/client.html?project='+encodeURIComponent(id)+'#contractSection';
 const parse=x=>x?JSON.parse(x.record_json):null;
 const profile=a=>({id:a.id,account_id:a.id,email:a.email,first_name:a.first_name,last_name:a.last_name,preferred_language:a.preferred_language,emailVerified:!!a.verified_at,emailChangePending:false});
-// Credentials are generated 256-bit random access keys, never human-chosen passwords.
-// A keyed/salted slow password KDF is intentionally not used for uniformly random keys.
+// Legacy credentials are uniformly random keys. Chosen passwords use a separately versioned, salted and peppered KDF.
 const accessKeyOK=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const accessKeyHash=(key,salt)=>sha('monse-client-access-v1:'+salt+':'+key);
+const stablePepper=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v);
+async function keyed(pepper, purpose, value) {
+ const key=await crypto.subtle.importKey('raw',enc.encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return crypto.subtle.sign('HMAC',key,enc.encode(purpose+value));
+}
+const chosenPasswordOK=v=>typeof v==='string'&&v.length<=128&&Array.from(v).length>=12&&enc.encode(v).length<=512&&!/[\x00-\x1f\x7f]/.test(v)&&!!v.trim();
+async function chosenPasswordHash(password,salt,pepper){
+ const secret=await keyed(pepper,'monse-client-password-v1:',password);
+ const key=await crypto.subtle.importKey('raw',secret,'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256);
+ return 'pbkdf2-v1:'+hex(bits);
+}
+async function validPassword(e,value,a){
+ if(a?.password_hash?.startsWith('pbkdf2-v1:')){
+  if(!stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER))return false;
+  const valid=chosenPasswordOK(value),candidate=await chosenPasswordHash(valid?value:'',a.password_salt,e.STUDIO_CLIENT_PASSWORD_PEPPER);
+  return valid&&eq(candidate,a.password_hash);
+ }
+ const valid=accessKeyOK(value),candidate=await accessKeyHash(valid?value:'',a?.password_salt||'0'.repeat(64));
+ return valid&&eq(candidate,a?.password_hash);
+}
+
 async function rate(e,r,action,email=''){
  const bucket=Math.floor(Date.now()/WINDOW),ip=r.headers.get('CF-Connecting-IP')||'unknown';
  for(const [scope,limit] of [[action+':ip:'+await sha(ip),8],[action+':email:'+await sha(email),8],[action+':global',50]]){
@@ -120,7 +141,7 @@ async function clientRequest(e,r,a,d){
  }
  if(path==='/deletion-request'&&method==='POST'){
   await rate(e,r,'password',a.email);
-  if(data.acknowledge!==true||!accessKeyOK(data.current_password)||!eq(await accessKeyHash(data.current_password,a.password_salt),a.password_hash))fail(400,'Confirm the request and current access key.');
+  if(data.acknowledge!==true||!await validPassword(e,data.current_password,a))fail(400,'Confirm the request and current access key.');
   await put(e,'account_deletion_requests',a.id,a.id,{account_id:a.id,requested_at:nowISO()});return {ok:true};
  }
  if(path==='/tracking'&&method==='GET'){
@@ -237,9 +258,9 @@ async function ownerRequest(e,r,d){
 const senderOK=x=>typeof x==='string'&&x.length<255&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x);
 const gmailSendScope='https://www.googleapis.com/auth/gmail.send';
 const secretShape=x=>typeof x==='string'&&x.length>=16&&x.length<=1024&&/^[A-Za-z0-9._~+/-]+$/.test(x);
-function clientEmailConfig(e){
+function clientEmailConfig(e,forRecovery=false){
  const from=e.STUDIO_CLIENT_EMAIL_FROM,test=e.STUDIO_CLIENT_EMAIL_TEST_TO;
- if(e.STUDIO_CLIENT_EMAIL_LINKS!=='true'||!senderOK(from))return null;
+ if((!forRecovery&&e.STUDIO_CLIENT_EMAIL_LINKS!=='true')||!senderOK(from))return null;
  // Staging sends only to the explicitly configured test address. Never silently fall through.
  if(test!=null&&test!==''&&!senderOK(test))return null;
  const testTo=senderOK(test)?test.toLowerCase():null;
@@ -333,17 +354,86 @@ async function finishEmailSetup(e,raw){
  if(result[0].meta.changes!==1)fail(400,'This link is invalid, expired, or already used.');
  return reply({ok:true,accessKey},200,{'Set-Cookie':cookie()});
 }
+const RECOVERY_TTL=600_000, RECOVERY_COOLDOWN=180_000;
+const recoveryMessage='This code is invalid, expired, or already used.';
+async function recoveryReady(e){
+ if(e.STUDIO_CLIENT_PASSWORD_RECOVERY!=='true'||!stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER)||
+    !stablePepper(e.STUDIO_CLIENT_RECOVERY_PEPPER)||e.STUDIO_CLIENT_RECOVERY_PEPPER===e.STUDIO_CLIENT_PASSWORD_PEPPER)return null;
+ const mail=clientEmailConfig(e,true);
+ if(mail?.provider!=='gmail')return null;
+ const schema=await one(e,"SELECT name FROM sqlite_master WHERE type='table' AND name='mm_client_password_recovery'");
+ return schema?mail:null;
+}
+function makeRecoveryCode(){
+ const out=new Uint32Array(1),cap=4_200_000_000;
+ do{crypto.getRandomValues(out);}while(out[0]>=cap);
+ return String(out[0]%100_000_000).padStart(8,'0');
+}
+const codeHash=async (e,email,code)=>hex(await keyed(e.STUDIO_CLIENT_RECOVERY_PEPPER,'monse-client-recovery-v1:',email+':'+code));
+async function requestRecovery(e,c,email,lang){
+ try{
+  const code=makeRecoveryCode(),hash=await codeHash(e,email,code),now=Date.now();
+  if(c.testTo&&email!==c.testTo)return;
+  const saved=await one(e,`INSERT INTO mm_client_password_recovery(account_id,code_hash,email_snapshot,auth_version,issued_at,expires_at,attempts)
+   SELECT id,?,email,auth_version,?,?,0 FROM mm_accounts WHERE email=? AND disabled=0 AND verified_at IS NOT NULL AND password_hash IS NOT NULL
+   ON CONFLICT(account_id) DO UPDATE SET code_hash=excluded.code_hash,email_snapshot=excluded.email_snapshot,auth_version=excluded.auth_version,
+   issued_at=excluded.issued_at,expires_at=excluded.expires_at,attempts=0 WHERE mm_client_password_recovery.issued_at<=?
+   RETURNING account_id`,hash,now,now+RECOVERY_TTL,email,now-RECOVERY_COOLDOWN);
+  if(!saved)return;
+  const es=lang==='es';
+  const sent=await gmailSetupSend(c,{from:c.from,to:email,subject:es?'Código para restablecer tu contraseña · Monse Media':'Your Monse Media password reset code',
+   text:es?'Tu código de verificación es '+code+'.\n\nÚsalo en la página de recuperación de Monse Media. Vence en 10 minutos y solo se puede usar una vez. Si no lo solicitaste, ignora este correo.':
+   'Your verification code is '+code+'.\n\nEnter it on the Monse Media password recovery page. It expires in 10 minutes and can only be used once. If you did not request it, ignore this email.'});
+  if(!sent)console.warn('Client recovery email unavailable.');
+  await run(e,'DELETE FROM mm_client_password_recovery WHERE account_id IN (SELECT account_id FROM mm_client_password_recovery WHERE expires_at<=? LIMIT 40)',now);
+ }catch{console.warn('Client recovery email unavailable.');}
+}
+async function finishRecovery(e,email,code,password){
+ const hash=await codeHash(e,email,code),now=Date.now();
+ const row=await one(e,`SELECT v.* FROM mm_client_password_recovery v JOIN mm_accounts a ON a.id=v.account_id
+  WHERE a.email=? AND v.email_snapshot=a.email AND v.auth_version=a.auth_version AND a.disabled=0
+  AND a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL AND v.expires_at>? AND v.attempts<5`,email,now);
+ if(!row||!eq(hash,row.code_hash)){
+  if(row)await run(e,'UPDATE mm_client_password_recovery SET attempts=attempts+1 WHERE account_id=? AND code_hash=? AND issued_at=? AND expires_at>? AND attempts<5',row.account_id,row.code_hash,row.issued_at,Date.now());
+  fail(400,recoveryMessage);
+ }
+ const salt=random(),hashed=await chosenPasswordHash(password,salt,e.STUDIO_CLIENT_PASSWORD_PEPPER);
+ const result=await e.CLIENT_RECORDS_DB.batch([
+  db(e,`UPDATE mm_accounts SET password_salt=?,password_hash=?,auth_version=auth_version+1
+    WHERE id=? AND email=? AND auth_version=? AND disabled=0 AND verified_at IS NOT NULL AND password_hash IS NOT NULL
+    AND EXISTS (SELECT 1 FROM mm_client_password_recovery v WHERE v.account_id=mm_accounts.id AND v.code_hash=? AND v.issued_at=?
+    AND v.email_snapshot=mm_accounts.email AND v.auth_version=mm_accounts.auth_version AND v.expires_at>? AND v.attempts<5)`,
+    salt,hashed,row.account_id,email,row.auth_version,hash,row.issued_at,Date.now()),
+  db(e,'DELETE FROM mm_client_invites WHERE account_id=? AND EXISTS (SELECT 1 FROM mm_accounts WHERE id=? AND password_salt=? AND password_hash=? AND auth_version=?)',row.account_id,row.account_id,salt,hashed,row.auth_version+1),
+  db(e,'DELETE FROM mm_client_password_recovery WHERE account_id=? AND issued_at=? AND code_hash=? AND EXISTS (SELECT 1 FROM mm_accounts WHERE id=? AND password_salt=? AND password_hash=?)',row.account_id,row.issued_at,hash,row.account_id,salt,hashed)
+ ]);
+ if(result[0].meta.changes!==1)fail(400,recoveryMessage);
+ return reply({ok:true},200,{'Set-Cookie':cookie()});
+}
 export async function clientRecords({request:r,env:e,waitUntil}){
  try{
   if(new URL(r.url).origin!=='https://monsemedia.pages.dev')return reply({error:'Client accounts are available at the production site only.'},403);
   if(!e.CLIENT_RECORDS_DB?.prepare)return reply({mode:'legacy',ready:false},503);
   const migrated=await one(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");
   if(!migrated)return reply({mode:'cloudflare',ready:false,error:'Client records are being verified.'},503);
-  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false,selfSetupEmail:!!await setupEmailReady(e)});
+  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false,selfSetupEmail:!!await setupEmailReady(e),passwordRecovery:!!await recoveryReady(e)});
   if(r.method!=='POST')return reply({error:'Method not allowed.'},405);
   if(r.headers.get('Origin')!==new URL(r.url).origin||r.headers.get('Sec-Fetch-Site')==='cross-site')fail(403,'Invalid request origin.');
   const d=await body(r);if(!d||typeof d!=='object')fail(400,'Invalid request.');
   if(typeof d.action==='string'&&d.action.startsWith('owner-'))return reply(await ownerRequest(e,r,d));
+  if(d.action==='request-password-recovery'||d.action==='reset-password-recovery'){
+   const config=await recoveryReady(e);
+   if(!config||(d.action==='request-password-recovery'&&typeof waitUntil!=='function'))fail(503,'Email recovery is not available right now.');
+   const email=normEmail(d.email);if(!senderOK(email))fail(400,'Enter a valid email address.');
+   await rate(e,r,d.action,email);
+   if(d.action==='request-password-recovery'){
+    waitUntil(requestRecovery(e,config,email,d.language));
+    return reply({ok:true},202);
+   }
+   if(typeof d.code!=='string'||!/^\d{8}$/.test(d.code))fail(400,recoveryMessage);
+   if(!chosenPasswordOK(d.password)||d.password!==d.confirmPassword)fail(400,'Enter matching passwords with at least 12 characters.');
+   return await finishRecovery(e,email,d.code,d.password);
+  }
   if(d.action==='request-setup-email'){
    const config=await setupEmailReady(e);if(!config||typeof waitUntil!=='function')fail(503,'Email setup is not available right now.');
    const email=normEmail(d.email);
@@ -371,8 +461,8 @@ export async function clientRecords({request:r,env:e,waitUntil}){
   if(d.path==='/login'&&d.method==='POST'){
    const email=normEmail(d.data?.email),p=d.data?.password;await rate(e,r,'login',email);
    const a=emailOK(email)?await one(e,'SELECT * FROM mm_accounts WHERE email=? AND disabled=0',email):null;
-   const candidate=await accessKeyHash(accessKeyOK(p)?p:'',a?.password_salt||'0'.repeat(64));
-   if(!accessKeyOK(p)||!a?.password_hash||!a.verified_at||!eq(candidate,a.password_hash))fail(401,'Incorrect email or access key. Contact Monse for a new activation code if needed.');
+   const matches=await validPassword(e,p,a);
+   if(!matches||!a?.password_hash||!a.verified_at)fail(401,'Incorrect email or access key. Contact Monse for a new activation code if needed.');
    return issue(e,r,a);
   }
   if(d.path==='/logout'&&d.method==='POST'){const t=token(r);if(t)await run(e,'DELETE FROM mm_client_sessions WHERE token_hash=?',await sha(t));return reply({ok:true},200,{'Set-Cookie':cookie()});}
