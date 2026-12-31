@@ -4,6 +4,11 @@ main = "worker.js"
 compatibility_date = "2026-12-16"
 workers_dev = false
 preview_urls = false
+keep_vars = true
+
+# Invocation logs contain only sanitized synthetic rehearsal status.
+[observability]
+enabled = true
 
 [vars]
 REHEARSAL_ENABLED = "true"
