@@ -89,4 +89,44 @@ async function tick(controller,e){
  must((await first(e,'SELECT checked_at FROM mm_b2_retention_worker_status WHERE id=1'))?.checked_at>0,'no-real-tick');
  await status(e,'verified',JSON.stringify({...times,deletedObservedAt:times.deletedObservedAt??deletedObservedAt,controlObservedAt:times.controlObservedAt??controlObservedAt,verifiedAt:Date.now(),recordsPreserved:true,quotaReleased:true}));
 }
-export default {scheduled(controller,e,ctx){ctx.waitUntil(tick(controller,e).catch(async()=>{try{if(await guard(e)&&!['pre-expiry-verified','control-verified','verified','fresh-fixture-required'].includes((await first(e,'SELECT status FROM mm_rehearsal_result WHERE id=1'))?.status))await status(e,'retry-required','Rehearsal did not complete; review the isolated logs and retry.');}catch{}console.error('isolated retention rehearsal incomplete');}));}};
+// Only predefined categories and numeric status codes; never provider bodies,
+// tokens, secrets, database values, endpoint URLs or arbitrary error messages.
+function diagnostic(error){
+ const categories={
+  'Backblaze storage is not configured.':'configuration-missing',
+  'Use a standard key restricted to this one dedicated Backblaze bucket.':'key-scope-or-capabilities',
+  'Backblaze key permissions are too broad.':'key-too-broad',
+  'Configured S3 endpoint does not match the Backblaze account.':'endpoint-mismatch',
+  'Backblaze requires a dedicated private bucket.':'bucket-not-private-or-not-matching',
+  'Backblaze could not be reached.':'provider-network',
+  'Quota ledger is bound to another bucket.':'quota-scope-mismatch',
+  'The B2 pilot requires a new empty dedicated bucket. No existing files will be adopted.':'quota-not-empty',
+  'Backblaze quota setup failed.':'quota-initialization',
+  'Unexpected Backblaze redirect.':'provider-redirect',
+  'Backblaze returned an invalid endpoint.':'provider-endpoint',
+  'Untrusted Backblaze endpoint.':'provider-endpoint',
+  'Untrusted Backblaze upload endpoint.':'upload-endpoint',
+  'Backblaze storage request failed.':'provider-request',
+  'Backblaze request limit reached. Please try again later.':'provider-rate-limit',
+  'Backblaze upload could not be verified. The bytes remain reserved.':'upload-verification',
+  'An upload is still unresolved; storage remains reserved.':'upload-unresolved',
+  'byte-verification':'byte-verification',
+  'fixture-not-armed':'fixture-not-armed',
+  'pre-expiry-original-mismatch':'pre-expiry-original-mismatch',
+  'expired-object-present':'expired-object-present',
+  'control-mismatch':'control-mismatch',
+  'control-object-missing-without-proof':'control-object-missing-without-proof',
+  'control-cleanup':'control-cleanup',
+  'quota-not-released':'quota-not-released',
+  'records-not-preserved':'records-not-preserved',
+  'contract-not-preserved':'contract-not-preserved',
+  'file-metadata-not-preserved':'file-metadata-not-preserved',
+  'no-real-tick':'no-real-tick'
+ };
+ const category=Object.hasOwn(categories,error?.message)?categories[error.message]:
+  typeof error?.message==='string'&&error.message.startsWith('D1_ERROR')?'database-error':'unexpected-error';
+ const operation=['authorize','b2_list_buckets','b2_list_file_versions','b2_get_upload_url','upload','b2_delete_file_version'].includes(error?.operation)?error.operation:'unknown';
+ const status=Number.isInteger(error?.upstreamStatus)&&error.upstreamStatus>=400&&error.upstreamStatus<=599?error.upstreamStatus:null;
+ return {category,operation,providerStatus:status};
+}
+export default {scheduled(controller,e,ctx){ctx.waitUntil(tick(controller,e).catch(async(error)=>{try{if(await guard(e)&&!['pre-expiry-verified','control-verified','verified','fresh-fixture-required'].includes((await first(e,'SELECT status FROM mm_rehearsal_result WHERE id=1'))?.status))await status(e,'retry-required',JSON.stringify(diagnostic(error)));}catch{}console.error('isolated retention rehearsal incomplete',diagnostic(error));}));}};
