@@ -44,8 +44,15 @@
     const rule=overrides.find(r=>r.appointment_date===central.date)||weekly.find(r=>r.weekday===dow);
     return !!rule?.available&&minutes(central.time)>=minutes(hhmm(rule.opens_at))&&minutes(central.time)<minutes(hhmm(rule.closes_at));
   }
-  const db=()=>window.MonseAPI.deliveryClient();
-  const unwrap=r=>{if(r.error)throw Error(r.error.message);return r.data;};
+  async function scheduleCall(query="",data){
+    const response=await fetch("/api/studio-availability"+query,{
+      method:data?"POST":"GET",credentials:"same-origin",cache:"no-store",
+      ...(data?{headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})
+    });
+    let result;try{result=await response.json();}catch{throw Error("Studio availability is temporarily unavailable.");}
+    if(!response.ok)throw Error(result.error||"Studio availability is temporarily unavailable.");
+    return result;
+  }
 
   function setupBooking(){
     const grid=$("bookingTimeSlots"),date=$("booking-date"),time=$("booking-time"),
@@ -61,13 +68,7 @@
       if(day<date.min){time.value="";notice.textContent="Please choose today or a future date.";return;}
       notice.textContent="Checking studio availability…";time.value="";
       try{
-        const s=await db();
-        const [w,o]=await Promise.all([
-          s.from("studio_weekly_availability").select("weekday,available,opens_at,closes_at").order("weekday"),
-          s.from("studio_date_availability").select("appointment_date,available,opens_at,closes_at")
-            .gte("appointment_date",shiftDate(day,-2)).lte("appointment_date",shiftDate(day,2))
-        ]);
-        const weekly=unwrap(w),overrides=unwrap(o);
+        const {weekly,overrides}=await scheduleCall("?date="+encodeURIComponent(day));
         if(version!==generation)return;
         if(!weekly||weekly.length!==7)throw Error("Incomplete schedule");
         const fragment=document.createDocumentFragment();
@@ -128,7 +129,7 @@
       dateForm=$("studioDateForm"),rows=$("studioWeeklyRows"),overridesList=$("studioOverrides"),
       status=$("studioAvailabilityStatus");
     if(!panel||!weeklyForm||!dateForm)return;
-    let weekly=[],overrides=[],generation=0,busy=false;
+    let weekly=[],overrides=[],revision=null,generation=0,busy=false;
     const dateInput=$("studioOverrideDate"),closed=$("studioOverrideClosed"),
       open=$("studioOverrideOpen"),close=$("studioOverrideClose");
     const weekPreview=$("studioWeekPreview"),dayPreview=$("studioDayPreview"),weekTitle=$("studioWeekTitle"),prev=$("studioWeekPrev"),next=$("studioWeekNext"),editDay=$("studioEditSelectedDate");
@@ -156,12 +157,9 @@
     function say(message,error=false){status.textContent=message;status.classList.toggle("is-error",error);}
     function updateDisabled(){weeklyForm.querySelector("fieldset").disabled=busy;dateForm.querySelector("fieldset").disabled=busy;}
     function setBusy(value){busy=value;updateDisabled();}
-    async function adminDb(){
-      const s=await db(),u=unwrap(await s.auth.getUser()).user;
-      if(!u||!u.email_confirmed_at)throw Error("Sign in to your studio account.");
-      const permitted=unwrap(await s.from("studio_admins").select("user_id").eq("user_id",u.id).maybeSingle());
-      if(!permitted)throw Error("Studio administrator access required.");
-      return s;
+    async function saveSchedule(data){
+      if(!revision)throw Error("Load your Studio availability first.");
+      return scheduleCall("?owner=1",{...data,revision});
     }
     function label(text,input){const l=document.createElement("label");l.append(input,document.createTextNode(" "+text));return l;}
     function timeInput(value,day,kind){
@@ -205,7 +203,7 @@
         del.addEventListener("click",async()=>{
           if(busy)return;
           setBusy(true);say("Removing date override…");
-          try{const s=await adminDb();const deleted=unwrap(await s.from("studio_date_availability").delete().eq("appointment_date",row.appointment_date).select("appointment_date"));if(deleted.length!==1)throw Error("Date override was not removed.");await load("Date override removed. Weekly hours restored.");}
+          try{await saveSchedule({action:"remove",date:row.appointment_date});await load("Date override removed. Weekly hours restored.");}
           catch(e){say(e.message,true);}finally{setBusy(false);}
         });
         div.append(desc,edit,del);overridesList.append(div);
@@ -214,13 +212,9 @@
     async function load(message="Studio availability is up to date."){
       const version=++generation;
       try{
-        const s=await adminDb();
-        const [w,o]=await Promise.all([
-          s.from("studio_weekly_availability").select("*").order("weekday"),
-          s.from("studio_date_availability").select("*").gte("appointment_date",parts(Date.now(),CENTRAL).date).order("appointment_date")
-        ]);
+        const result=await scheduleCall("?owner=1");
         if(version!==generation||workspace.hidden)return;
-        weekly=unwrap(w);overrides=unwrap(o);if(weekly.length!==7)throw Error("Weekly schedule is incomplete.");
+        weekly=result.weekly;overrides=result.overrides;revision=result.revision;if(weekly.length!==7||!revision)throw Error("Weekly schedule is incomplete.");
         paintWeekly();paintOverrides();paintPreview();say(message);
       }catch(e){if(version===generation){say(e.message,true);if(dayPreview&&weekly.length!==7)dayPreview.textContent="Hours could not load. Open Manage weekly hours to retry.";}}
     }
@@ -230,7 +224,7 @@
       try{await load();}finally{setBusy(false);}
     });
     new MutationObserver(()=>{
-      if(workspace.hidden){generation++;panel.open=false;weekly=[];overrides=[];rows.replaceChildren();overridesList.replaceChildren();say("");weekPreview?.replaceChildren();if(dayPreview)dayPreview.textContent="Loading studio hours…";if(editDay)editDay.disabled=true;if(prev)prev.disabled=true;if(next)next.disabled=true;weekOffset=0;selectedDate=parts(Date.now(),CENTRAL).date;}
+      if(workspace.hidden){generation++;panel.open=false;weekly=[];overrides=[];revision=null;rows.replaceChildren();overridesList.replaceChildren();say("");weekPreview?.replaceChildren();if(dayPreview)dayPreview.textContent="Loading studio hours…";if(editDay)editDay.disabled=true;if(prev)prev.disabled=true;if(next)next.disabled=true;weekOffset=0;selectedDate=parts(Date.now(),CENTRAL).date;}
       else if(weekPreview&&!busy){setBusy(true);say("Loading studio availability…");void load().finally(()=>setBusy(false));}
     }).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
     if(weekPreview&&!workspace.hidden&&!busy){setBusy(true);void load().finally(()=>setBusy(false));}
@@ -251,8 +245,7 @@
           return {weekday:row.weekday,available,opens_at,closes_at};
         });
         setBusy(true);say("Saving weekly schedule…");
-        const s=await adminDb();const saved=unwrap(await s.from("studio_weekly_availability").upsert(values,{onConflict:"weekday"}).select("weekday"));
-        if(saved.length!==7)throw Error("Weekly schedule was not fully saved.");
+        await saveSchedule({action:"weekly",weekly:values});
         await load("Weekly availability saved. Clients will see the new times.");
       }catch(err){say(err.message,true);}finally{setBusy(false);}
     });
@@ -264,7 +257,7 @@
         if(!appointment_date||appointment_date<dateInput.min)throw Error("Choose today or a future date.");
         if(minutes(opens_at)>=minutes(closes_at))throw Error("Closing time must be after opening time.");
         setBusy(true);say("Saving date override…");
-        const s=await adminDb();unwrap(await s.from("studio_date_availability").upsert({appointment_date,available,opens_at,closes_at},{onConflict:"appointment_date"}).select("appointment_date").single());
+        await saveSchedule({action:"override",override:{appointment_date,available,opens_at,closes_at}});
         await load("Date availability saved. The override takes priority over weekly hours.");
       }catch(err){say(err.message,true);}finally{setBusy(false);}
     });
@@ -282,4 +275,5 @@
     }
   });
 })();
+
 
