@@ -30,9 +30,9 @@ test('calendar and project navigation expose relevant existing sections without 
    assert.equal(ids(html).filter(x=>x===id).length,1,id);
  }
 });
-test('finance remains one saved plan form with five navigation views and unmodified save control',()=>{
+test('finance remains one saved plan form with all supported navigation views and unmodified save control',()=>{
  const plan=html.match(/<form id="financePlan">([\s\S]*?)<\/form>/)[1];
- assert.equal([...html.matchAll(/data-studio-finance-tab="[^"]+"/g)].length,5);
+ assert.deepEqual([...html.matchAll(/data-studio-finance-tab="([^"]+)"/g)].map(match=>match[1]),['budget','monthly','debt','paychecks','savings','tax','vehicle']);
  for(const id of ['financeLedger','financeDebtRing','financeIncome0','financeGoals','financeTaxOrganizer','ownerVault','financeSave'])assert.ok(plan.includes('id="'+id+'"'),id);
  assert.match(plan,/id="financeSave" type="submit"/);
  assert.match(css,/data-studio-finance-view="paychecks"/);

@@ -43,6 +43,18 @@
     return (Array.isArray(tasks)?tasks:[]).filter(x=>x.category==='School'&&!x.done&&validDate(x.due))
       .slice().sort((a,b)=>a.due.localeCompare(b.due)||tidy(a.title).localeCompare(tidy(b.title)));
   }
+  function weekSummary(tasks,today){
+    if(!validDate(today))return null;
+    const end=new Date(today+'T00:00:00Z');
+    end.setUTCDate(end.getUTCDate()+(7-end.getUTCDay())%7);
+    const sunday=end.toISOString().slice(0,10);
+    const school=(Array.isArray(tasks)?tasks:[]).filter(x=>x?.category==='School'&&!x.done);
+    const dates=upcoming(school);
+    return {overdue:dates.filter(x=>x.due<today).length,
+      dueThisWeek:dates.filter(x=>x.due>=today&&x.due<=sunday).length,
+      withoutDate:school.filter(x=>!validDate(x.due)).length,
+      next:dates.filter(x=>x.due>=today).slice(0,3)};
+  }
   function calendar(tasks,{alarm=false,now=new Date()}={}){
     const escape=v=>String(v).replace(/\\/g,'\\\\').replace(/[\r\n]+/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
     const stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),enc=new TextEncoder();
@@ -69,6 +81,40 @@
     if(!course||!due||!name||!form||!list||!notice||!gradeCourse||!current||!target||!rows||!output||!addRow||!exportButton||!alarm)return null;
     const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
     const button=(name,action)=>{const b=el('button',name,'admin-button-outline');b.type='button';b.addEventListener('click',action);return b;};
+    const gpa=$('ownerGPA'), assignments=$('studioAcademicAssignments');
+    const todayPanel=el('section',null,'ops-website-links');
+    const actions=el('div',null,'owner-private-actions');
+    const weekHeading=el('h3','This week');
+    weekHeading.id='academicThisWeekHeading';
+    todayPanel.setAttribute('aria-labelledby',weekHeading.id);
+    const counts=el('p',null,'admin-muted');
+    const nextList=el('ul',null,'owner-private-entries');
+    nextList.setAttribute('aria-label','Next three dated assignments');
+    const openAssignments=()=>{if(assignments)assignments.open=true;};
+    actions.append(button('Add assignment',()=>{openAssignments();name.focus();}),
+      button('Open assignments',()=>{openAssignments();assignments?.querySelector('summary')?.focus();}));
+    todayPanel.hidden=true;
+    todayPanel.append(weekHeading,counts,nextList,actions);
+    if(gpa?.parentElement){
+      const intro=gpa.previousElementSibling;
+      if(intro?.classList.contains('admin-muted'))intro.textContent='See what needs your attention, then check saved courses, GPA, or grade scenarios.';
+      gpa.before(todayPanel);
+    }
+    const showDate=value=>new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
+    function renderWeek(tasks,day){
+      const summary=weekSummary(tasks,day);
+      todayPanel.hidden=!summary;
+      if(!summary)return;
+      const {overdue,dueThisWeek,withoutDate,next}=summary;
+      counts.textContent=overdue+' overdue · '+dueThisWeek+' due this week · '+withoutDate+' missing a due date';
+      nextList.replaceChildren();
+      for(const task of next){
+        const row=el('li',task.title+' · ');
+        const when=el('time',task.due===day?'Today':showDate(task.due));
+        when.dateTime=task.due;row.append(when);nextList.append(row);
+      }
+      if(!next.length)nextList.append(el('li','No upcoming dated assignments in your saved School checklist.'));
+    }
     let options=[];
     function setOptions(input){
       const choice=input.value;
@@ -87,11 +133,12 @@
         setOptions(select);const index=options.indexOf(previous);select.value=index<0?'':String(index);
       }
       list.replaceChildren();
+      const first=today();renderWeek(data.tasks,first);
       const deadlineItems=upcoming(data.tasks);exportButton.disabled=!deadlineItems.length;
       if(!deadlineItems.length)list.append(el('li','No unfinished assignments with a due date.'));
       for(const item of deadlineItems){
         const date=el('time',item.due);date.dateTime=item.due;
-        const first=today(),status=item.due<first?' · Overdue':item.due===first?' · Due today':'';
+        const status=item.due<first?' · Overdue':item.due===first?' · Due today':'';
         const row=el('li',null,'owner-task-row');const title=el('span',item.title+' · ');title.append(date,document.createTextNode(status));
         const done=button('Mark done',()=>toggleTask(item.id));done.setAttribute('aria-label','Mark '+item.title+' done');row.append(title,done);list.append(row);
       }
@@ -141,9 +188,10 @@
     function clear(){
       options=[];setOptions(course);setOptions(gradeCourse);form.reset();alarm.checked=false;
       gradeCourse.value='';current.value='';target.value='';rows.replaceChildren();newRow();
+      todayPanel.hidden=true;counts.textContent='';nextList.replaceChildren();
       list.replaceChildren();notice.textContent='';output.textContent='';exportButton.disabled=true;
     }
     clear();return Object.freeze({render,clear});
   }
-  return Object.freeze({model,assignment,upcoming,calendar,mount});
+  return Object.freeze({model,assignment,upcoming,weekSummary,calendar,mount});
 });

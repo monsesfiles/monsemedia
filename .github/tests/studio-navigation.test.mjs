@@ -159,7 +159,7 @@ test('recent tools are deduplicated, bounded, device-local and never retain priv
  assert.deepEqual(JSON.parse([...f.storage.values()][0]),['galleries','grades','weather','debt','budget']);
  const next=fixture({storage:f.storage});
  const answer=next.nav.toolAnswer('Pick up where I left off');
- assert.deepEqual([...answer.actions].map(x=>x.href),['admin-deliveries.html','admin.html?section=school#studioAcademicRecovery','admin.html?section=overview#studioWeather','admin.html?section=finances&finance=debt#studioFinances','admin.html?section=finances&finance=budget#studioFinances']);
+ assert.deepEqual([...answer.actions].map(x=>x.href),['admin-deliveries.html','admin.html?section=school#studioAcademicRecovery','admin.html?section=overview#studioWeather','admin.html?section=finances&finance=debt#studioFinances','admin.html?section=finances&finance=monthly#studioFinances']);
  const key=[...f.storage.keys()][0];f.storage.set(key,JSON.stringify(['https://example.test/client-link','ask','grades','grades',null]));
  assert.equal(next.nav.toolAnswer('Recent tools').actions.length,1);
  next.w.hidden=true;next.notify();
@@ -188,7 +188,7 @@ test('recent tools still work for this tab when browser storage is full or block
 });
 
 test('My Cat labels pet care, preserves existing route and leaves the Ash assistant intact',()=>{
- assert.match(page,/id="studioAsh" data-ops-show="ash"><h2>My Cat<\/h2>/);
+ assert.match(page,/id="studioAsh" data-ops-show="ash">[\s\S]{0,280}<h2>My Cat<\/h2>/);
  assert.match(page,/data-ops-tab="ash"[\s\S]{1,450}<span>My Cat<\/span>/);
  assert.match(page,/id="aceTitle">Ash<\/h2>/);
  assert.match(page,/<option value="Ash">My Cat<\/option>/);

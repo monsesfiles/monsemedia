@@ -118,3 +118,39 @@ body:not([data-studio-tools-ready=true]) .ops-mobile-footer [data-studio-tools-o
   font-size:12px;text-align:center
  }
 }
+
+/* Owner action deck: consistent tap targets, without changing control order or
+   duplicating the drawer. The disclosure flows in-page on compact screens. */
+@media(max-width:1023px){
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:6px;
+  }
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions > :is(a,button),
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions > details > summary{
+    box-sizing:border-box;min-width:0;width:100%;min-height:44px;justify-content:center;
+    padding:7px 9px;text-align:center;white-space:normal;overflow-wrap:anywhere;
+  }
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions > details[open]{
+    grid-column:1/-1;
+  }
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions > details .studio-more-action-list{
+    position:static;box-sizing:border-box;width:100%;min-width:0;max-width:none;margin-top:6px;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px;box-shadow:none;
+  }
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions .studio-more-action-list #logoutButton{
+    margin:0;color:var(--studio-muted,#d3b6bc);
+  }
+  #workspace:not([hidden]) .noir-topbar-actions :is(summary,a,button):focus-visible{
+    outline:2px solid var(--studio-accent,#ff9b9a);outline-offset:2px;
+  }
+}
+@media(min-width:390px) and (max-width:1023px){
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions:has(> #studioSettingsOpen[hidden]){
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(min-width:560px) and (max-width:1023px){
+  body.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .noir-topbar-actions:has(> #studioSettingsOpen:not([hidden])){
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}

@@ -165,7 +165,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 }
 </style>
 <link rel="stylesheet" href="studio-workspace-ux.css?v=20261230-finance-mobile">
-<link rel="stylesheet" href="studio-navigation.css?v=20261230-mobile-drawer-1">
+<link rel="stylesheet" href="studio-navigation.css?v=app-controls-1">
 <link rel="stylesheet" href="studio-ux-refinements.css?v=1">
 <link rel="stylesheet" href="studio-health.css?v=1">
 <style>
@@ -198,6 +198,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </style>
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
 <link rel="stylesheet" href="studio-finance-reserve.css?v=20261230-first-card-3">
+<link rel="stylesheet" href="studio-vehicle-plan.css?v=1">
 <link rel="stylesheet" href="studio-cat-care.css?v=20261230-my-cat-3">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
@@ -702,9 +703,37 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
         <button type="button" data-studio-finance-tab="budget" aria-pressed="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M3 6h18v12H3z M3 10h18 M6 14h4"/></svg><span>Paycheck</span></button><button type="button" data-studio-finance-tab="monthly" aria-pressed="false"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M4 4h16v16H4z M9 4v16 M9 10h11"/></svg><span>Budget</span></button><button type="button" data-studio-finance-tab="debt" aria-pressed="false"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg><span>Debt</span></button>
       </div>
       <div class="finance-reserve-nav-more">
-        <button type="button" data-studio-finance-tab="paychecks" aria-pressed="false"><span>Paycheck planning</span></button><button type="button" data-studio-finance-tab="savings" aria-pressed="false"><span>Savings &amp; goals</span></button><button type="button" data-studio-finance-tab="tax" aria-pressed="false"><span>Tax &amp; documents</span></button>
+        <button type="button" data-studio-finance-tab="paychecks" aria-pressed="false"><span>Paycheck planning</span></button><button type="button" data-studio-finance-tab="savings" aria-pressed="false"><span>Savings &amp; goals</span></button><button type="button" data-studio-finance-tab="tax" aria-pressed="false"><span>Tax &amp; documents</span></button><button type="button" data-studio-finance-tab="vehicle" aria-controls="studioVehiclePlan" aria-pressed="false"><span>Vehicle</span></button>
       </div>
     </nav>
+    <section id="studioVehiclePlan" class="vehicle-plan studio-ux-inactive" data-studio-finance-panel="vehicle" aria-labelledby="vehiclePlanHeading">
+      <header class="vehicle-heading"><div><p class="vehicle-kicker">Reserve / Finances / Vehicle</p><h3 id="vehiclePlanHeading">Vehicle plan</h3><p>Plan the move from your Jeep to your next car.</p></div>
+        <div class="vehicle-switch" role="group" aria-label="Vehicle view"><button type="button" data-vehicle-view="jeep" aria-pressed="false">Current Jeep</button><button type="button" data-vehicle-view="camry" aria-pressed="true">Camry goal</button></div>
+      </header>
+      <div class="vehicle-grid">
+        <article class="vehicle-hero">
+          <div class="vehicle-hero-copy"><p class="vehicle-kicker" id="vehicleHeroLabel">01 / Next car</p><h4 id="vehicleHeroName">2023 Toyota Camry SE</h4></div>
+          <div class="vehicle-stage">
+            <img id="vehicleHeroArt" src="studio-camry-concept.webp" width="900" height="383" alt="Illustration of a black Toyota Camry SE">
+            <svg id="vehicleJeepArt" viewBox="0 0 300 120" role="img" aria-label="Illustration of an SUV" hidden><path d="M18 92L22 61l30-9 35-34h126l43 35 25 11 5 27H18Z" fill="#45343a" stroke="#272329" stroke-width="4"/><path d="M65 52l30-29h109l34 29Z" fill="#ababa9"/><path d="M146 22v31 M198 22l10 31" stroke="#45343a" stroke-width="5"/><circle cx="70" cy="90" r="25" fill="#161317" stroke="#999395" stroke-width="6"/><circle cx="230" cy="90" r="25" fill="#161317" stroke="#999395" stroke-width="6"/></svg>
+          </div>
+          <div class="vehicle-hero-foot"><span id="vehicleHeroTag">Goal vehicle</span><small id="vehicleHeroNote">Black illustrated · options not verified</small></div>
+        </article>
+        <article class="vehicle-plan-card" aria-label="Vehicle price and budget">
+          <p class="vehicle-kicker">The numbers</p><h4>Upgrade plan</h4>
+          <div class="vehicle-price"><strong>$22,974</strong><a href="https://www.group1fordofhubcity.com/inventory/used-2023-toyota-camry-se-fwd-4dr-car-4t1g11ak2pu082331/" target="_blank" rel="noopener noreferrer">Price reference · Lubbock · 65,037 mi <span aria-hidden="true">→</span></a><small>Dec 31, 2026 snapshot. Gray example, not a confirmed match. Before tax, title and registration.</small></div>
+          <label for="vehicleComparisonBudget">Purchase budget ($)</label><input id="vehicleComparisonBudget" type="number" min="0" step="1" max="999999" inputmode="numeric" placeholder="Enter a budget">
+          <p id="vehicleComparisonResult" class="vehicle-comparison-result" role="status" aria-live="polite">Enter a budget to compare the listed price.</p>
+          <details class="vehicle-check"><summary>What to verify on the car</summary><ul><li>Black exterior</li><li>Heated front seats</li><li>Heated steering wheel</li><li>Rearview camera</li></ul><p>Check the exact vehicle’s equipment. The listing above is a price reference only.</p></details>
+        </article>
+      </div>
+      <div class="vehicle-quick-actions" aria-label="Related vehicle planning tools">
+        <a href="/admin?section=personal#studioVehicleScenario" data-vehicle-link="estimate"><b>Compare costs</b><span>Repairs, sale and replacement</span><i aria-hidden="true">→</i></a>
+        <button type="button" data-vehicle-link="savings"><b>Track savings</b><span>Open Savings &amp; goals</span><i aria-hidden="true">→</i></button>
+        <a href="/admin?section=personal#studioVehicleScenario" data-vehicle-link="jeep"><b>Jeep prep</b><span>Open the resale checklist</span><i aria-hidden="true">→</i></a>
+      </div>
+      <p class="vehicle-disclosure">Comparison only. This doesn’t save a budget, estimate a payment or move money.</p>
+    </section>
     <form id="financePlan">
       <section id="financeLedger" data-studio-finance-panel="budget" class="finance-ledger" aria-labelledby="financeLedgerHeading">
         <header class="finance-debt-head"><div><h3 id="financeLedgerHeading">This Paycheck</h3><p>What came in, what’s due, and what’s left. Nothing here moves money.</p></div></header>
@@ -1948,14 +1977,14 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="admin-entrance-music.js?v=20261228-apple-music-1" defer></script>
 <script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
-<script src="studio-academics.js?v=1" defer></script>
+<script src="studio-academics.js?v=this-week-1" defer></script>
 <script src="studio-shot-list-core.js?v=1" defer></script>
 <script src="studio-locations.js?v=1" defer></script>
 <script src="studio-milestones-core.js?v=1" defer></script>
 <script src="studio-cat-care-core.js?v=1" defer></script>
 <script src="studio-cat-care-ui.js?v=20261230-my-cat-2" defer></script>
 <script src="studio-owner-workspace.js?v=cat-care-1" defer></script>
-<script src="studio-operations.js?v=20261229-my-cat" defer></script>
+<script src="studio-operations.js?v=app-routes-1" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261229-my-cat" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
@@ -1974,8 +2003,9 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-captions.js?v=1" defer></script>
 <script src="studio-shot-list-ui.js?v=1" defer></script>
 <script src="studio-milestones-ui.js?v=1" defer></script>
-<script src="studio-workspace-ux.js?v=reserve-1" defer></script>
-<script src="studio-navigation.js?v=20261230-mobile-drawer-1" defer></script>
+<script src="studio-workspace-ux.js?v=app-routes-1" defer></script>
+<script src="studio-vehicle-plan.js?v=1" defer></script>
+<script src="studio-navigation.js?v=vehicle-1-20261230-mobile-drawer-1" defer></script>
 </body>
 </html>
 

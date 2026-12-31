@@ -271,10 +271,11 @@
       {id:'tasks',label:'Dated tasks & reminders',section:'calendar',target:'studioDatedTasks',keywords:'checklist to do due date'}
     ]],
     ['Finances',[
-      {id:'budget',label:'Monthly budget',section:'finances',target:'studioFinances',finance:'budget',keywords:'expenses bills ledger receipts income'},
+      {id:'budget',label:'Monthly budget',section:'finances',target:'studioFinances',finance:'monthly',keywords:'expenses bills ledger receipts income'},
       {id:'paychecks',label:'Paychecks',section:'finances',target:'studioFinances',finance:'paychecks',keywords:'paycheck plan calculator income'},
       {id:'debt',label:'Debt & credit',section:'finances',target:'studioFinances',finance:'debt',keywords:'debt payoff credit score'},
       {id:'savings',label:'Savings & financial goals',section:'finances',target:'studioFinances',finance:'savings',keywords:'emergency fund targets'},
+      {id:'vehicle',label:'Vehicle plan',section:'finances',target:'studioVehiclePlan',finance:'vehicle',keywords:'car Camry Toyota maintenance replacement'},
       {id:'tax',label:'Tax & private documents',section:'finances',target:'studioFinances',finance:'tax',keywords:'tax organizer vault W2'}
     ]],
     ['Academics & personal',[
@@ -283,7 +284,6 @@
       {id:'grades',label:'Grade recovery',section:'school',target:'studioAcademicRecovery',keywords:'academic probation grades calculator'},
       {id:'goals',label:'Personal goals',section:'personal',target:'studioPersonal',keywords:'life lifestyle goals'},
       {id:'moving',label:'Moving plan',section:'personal',target:'studioMoveScenario',keywords:'apartment rent moving estimate'},
-      {id:'vehicle',label:'Vehicle plan',section:'personal',target:'studioVehicleScenario',keywords:'car maintenance replacement'},
       {id:'ash-care',label:'My Cat',section:'ash',target:'studioAsh',keywords:'ash cat care vet reminders pet litter fountain appointments'},
       {id:'ash-monthly',label:'My Cat care checklist',section:'ash',target:'opsAshForm',keywords:'ash monthly clean litter change water filter'}
     ]]
