@@ -242,7 +242,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 <link rel="stylesheet" href="portfolio-meet.css?v=8">
 <script>
 (() => {
-    const aliases = new Set(["meet-monse","meet-portrait","about-story","read-my-story","animated-signature","monse-photo-stack","creative-toolkit","meet-toolkit","behind-the-scenes","mm-files","mm-archive-tray"]);
+    const aliases = new Set(["meet-monse","meet-portrait","about-story","read-my-story","animated-signature","monse-photo-stack","creative-toolkit","meet-toolkit"]);
     if (!aliases.has(location.hash.slice(1))) return;
     const about = new URL("about.html",location.href);
     about.hash = location.hash;

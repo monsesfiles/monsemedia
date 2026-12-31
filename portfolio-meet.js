@@ -1,4 +1,4 @@
-/* Vertical About chapters. The toolkit and archive keep their own interactions. */
+/* Vertical About chapters with a separate toolkit animation stage. */
 (() => {
     "use strict";
     const area = document.querySelector("[data-meet-chapters]");
@@ -30,14 +30,11 @@
     const grid=toolkit?.querySelector("#meet-program-grid"),hint=toolkit?.querySelector(".mm-program-hint");
     if(!trigger||!grid||!hint)return;
     const launch=scene.querySelector(".mm-case-launch"),openText=trigger.querySelector("[data-meet-open]"),closeText=trigger.querySelector("[data-meet-close]");
-    const shell=toolkit.querySelector(".about-toolkit");
-    const close=toolkit.querySelector("[data-close-portrait-toolkit]");
+    const stage=toolkit.querySelector(".mm-toolbox-flight-layer");
     const flights=new Set();
     let open=false, serial=0;
     toolkit.classList.add("mm-toolbox-enabled");
     scene.hidden=false;
-    toolkit.hidden=true;
-    if(close)close.hidden=false;
     grid.hidden=true;
     grid.tabIndex=0;
     function clearFlights(){
@@ -47,8 +44,8 @@
         flights.clear();
     }
     function launchIcons(version) {
-        if(motion.matches || !open || version!==serial || !Element.prototype.animate)return;
-        const tray=grid.getBoundingClientRect(),origin=launch.getBoundingClientRect(),canvas=shell.getBoundingClientRect();
+        if(motion.matches || !open || version!==serial || !stage || !launch || !Element.prototype.animate)return;
+        const tray=grid.getBoundingClientRect(),origin=launch.getBoundingClientRect(),canvas=stage.getBoundingClientRect();
         const icons=[...grid.querySelectorAll(".toolkit-icon")].filter(el=>{
             const b=el.getBoundingClientRect();return b.right>tray.left+9&&b.left<tray.right-9;
         }).slice(0,7);
@@ -58,10 +55,10 @@
             const spin=(i%2 ? 1 : -1)*25;
             clone.classList.add("mm-toolbox-flight");clone.setAttribute("aria-hidden","true");
             Object.assign(clone.style,{left:(b.left-canvas.left)+"px",top:(b.top-canvas.top)+"px",width:b.width+"px",height:b.height+"px",display:"grid"});
-            shell.append(clone);
+            stage.append(clone);
             const animation=clone.animate([
                 {transform:"translate("+dx+"px,"+dy+"px) scale(.28) rotate("+spin+"deg)",opacity:0},
-                {transform:"translate("+(dx*.62+spin*1.2)+"px,"+(dy-85-i*8)+"px) scale(.86) rotate("+(-spin)+"deg)",opacity:1,offset:.43},
+                {transform:"translate("+(dx*.62+spin*1.2)+"px,"+(Math.max(origin.top-canvas.top-48,32)-(b.top-canvas.top+b.height/2))+"px) scale(.86) rotate("+(-spin)+"deg)",opacity:1,offset:.43},
                 {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1}
             ],{duration:680,delay:155+i*71,easing:"cubic-bezier(.21,.75,.31,1)",fill:"both"});
             icon.style.visibility="hidden";
@@ -75,8 +72,8 @@
     function setOpen(value,{animate=false}={}) {
         open=value;serial++;clearFlights();
         trigger.setAttribute("aria-expanded",String(open));
-        if(!open&&["#creative-toolkit","#meet-toolkit"].includes(location.hash))history.replaceState(history.state,"","#meet-portrait");
-        toolkit.hidden=grid.hidden=hint.hidden=!open;openText.hidden=open;closeText.hidden=!open;
+        if(!open&&["#creative-toolkit","#meet-toolkit"].includes(location.hash))history.replaceState(history.state,"",location.pathname+location.search);
+        grid.hidden=hint.hidden=!open;openText.hidden=open;closeText.hidden=!open;
         if(open&&animate)launchIcons(serial);
     }
     trigger.addEventListener("click",event=>{
@@ -90,11 +87,6 @@
         };
         if(motion.matches)showTray();else setTimeout(showTray,180);
     });
-    close?.addEventListener("click",()=>{
-        setOpen(false);
-        trigger.focus({preventScroll:true});
-        trigger.scrollIntoView({block:"nearest",behavior:motion.matches?"instant":"smooth"});
-    });
     motion.addEventListener?.("change",()=>{if(motion.matches)clearFlights();});
     function linkedToolkit() {
         if(!["#creative-toolkit","#meet-toolkit"].includes(location.hash))return;
@@ -104,17 +96,4 @@
     }
     linkedToolkit();
     window.addEventListener("hashchange",linkedToolkit);
-})();
-
-/* Load the About depth layer (tilt, scroll depth, closing call to action) on the About page only. */
-(() => {
-    if (!document.querySelector(".about-standalone")) return;
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "about-depth.css?v=1";
-    document.head.append(css);
-    const script = document.createElement("script");
-    script.src = "about-depth.js?v=1";
-    script.defer = true;
-    document.head.append(script);
 })();
