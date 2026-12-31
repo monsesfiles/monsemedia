@@ -178,7 +178,7 @@ test('email setup is off until migration and sending config are both present', a
 test('one-time email replaces manual setup and supports reset without ever claiming a project by email', async()=>{
  const env=init(), db=env.CLIENT_RECORDS_DB.s, pending=[],sent=[],olderFetch=globalThis.fetch;
  db.exec(readFileSync(new URL('../../cloudflare/d1/012-client-email-links.sql',import.meta.url),'utf8'));
- Object.assign(env,{STUDIO_CLIENT_EMAIL_LINKS:'true',STUDIO_CLIENT_EMAIL_FROM:'help@monse.example',STUDIO_CLIENT_EMAIL_ACCOUNT_ID:'a'.repeat(32),STUDIO_CLIENT_EMAIL_API_TOKEN:'test-token-not-a-secret'});
+ Object.assign(env,{STUDIO_CLIENT_EMAIL_LINKS:'true',STUDIO_CLIENT_EMAIL_FROM:'help@monse.example',STUDIO_CLIENT_EMAIL_LIVE:'true',STUDIO_CLIENT_EMAIL_ACCOUNT_ID:'a'.repeat(32),STUDIO_CLIENT_EMAIL_API_TOKEN:'test-token-not-a-secret'});
  const run=(data,site=origin)=>clientRecords({env,request:req(data,'',site),waitUntil:p=>pending.push(p)});
  const send=async email=>{
   const r=await run({action:'request-setup-email',email});
@@ -236,4 +236,56 @@ test('one-time email replaces manual setup and supports reset without ever claim
   const newSession=await account(env,'/login','POST',{email:'one@example.test',password:newCred.accessKey});
   assert.equal((await account(env,'/project','GET',{},cookieFrom(newSession),P)).status,200);
  }finally{globalThis.fetch=olderFetch;}
+});
+
+test('a send-only Gmail connection supports a fixed test recipient and never reads inbox data',async()=>{
+ const env=init(),db=env.CLIENT_RECORDS_DB.s,prior=globalThis.fetch,pending=[],messages=[],calls=[];
+ db.exec(readFileSync(new URL('../../cloudflare/d1/012-client-email-links.sql',import.meta.url),'utf8'));
+ db.prepare('INSERT INTO mm_client_email_approvals VALUES(?,?,?)').run(ID1,'one@example.test',Date.now());
+ db.prepare('INSERT INTO mm_client_email_approvals VALUES(?,?,?)').run(ID2,'two@example.test',Date.now());
+ Object.assign(env,{STUDIO_CLIENT_EMAIL_LINKS:'true',STUDIO_CLIENT_EMAIL_PROVIDER:'gmail',
+  STUDIO_CLIENT_EMAIL_FROM:'owner@example.test',STUDIO_CLIENT_EMAIL_TEST_TO:'one@example.test',
+  STUDIO_CLIENT_GMAIL_CLIENT_ID:'fixture-dev-account.apps.googleusercontent.com',
+  STUDIO_CLIENT_GMAIL_CLIENT_SECRET:'completely-fake-secret',
+  STUDIO_CLIENT_GMAIL_REFRESH_TOKEN:'completely-fake-refresh-token'});
+ const get=()=>clientRecords({env,request:new Request(origin+'/api/client-records')});
+ const request=async email=>{
+  const r=await clientRecords({env,request:req({action:'request-setup-email',email}),waitUntil:p=>pending.push(p)});
+  if(r.status===202){assert.deepEqual(await r.json(),{ok:true});await Promise.all(pending.splice(0));}
+  return r.status;
+ };
+ let scopes='https://www.googleapis.com/auth/gmail.send';
+ globalThis.fetch=async (url,options)=>{
+  calls.push(url);assert.equal(options.redirect,'error');
+  if(url==='https://oauth2.googleapis.com/token'){
+   assert.equal(options.body.get('grant_type'),'refresh_token');
+   assert.equal(options.body.get('client_id'),env.STUDIO_CLIENT_GMAIL_CLIENT_ID);
+   assert.equal(options.body.get('refresh_token'),env.STUDIO_CLIENT_GMAIL_REFRESH_TOKEN);
+   return Response.json({token_type:'Bearer',scope:scopes,access_token:'fake-gmail-access-token'});
+  }
+  assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
+  assert.equal(options.headers.Authorization,'Bearer fake-gmail-access-token');
+  const {raw}=JSON.parse(options.body);
+  assert.match(raw,/^[A-Za-z0-9_-]+$/);
+  const [header,body]=Buffer.from(raw,'base64url').toString().split('\r\n\r\n');
+  messages.push({header,text:Buffer.from(body,'base64').toString('utf8')});
+  return Response.json({id:'synthetic-accepted'});
+ };
+ try{
+  assert.equal((await (await get()).json()).selfSetupEmail,true);
+  assert.equal(await request('two@example.test'),202);
+  assert.equal(calls.length,0,'untested destination must not reach Gmail');
+  assert.equal(await request('one@example.test'),202);
+  assert.equal(messages.length,1);
+  assert.match(messages[0].header,/From: Monse Media <owner@example.test>/);
+  assert.match(messages[0].header,/To: <one@example.test>/);
+  assert.match(messages[0].text,/https:\/\/monsemedia\.pages\.dev\/client-access\.html#setup=[a-f0-9]{64}/);
+  assert.equal(messages[0].text.includes('Test agreement'),false);
+  db.exec("DELETE FROM mm_client_email_links; DELETE FROM mm_client_email_attempts");
+  scopes='https://www.googleapis.com/auth/gmail.send https://mail.google.com/';
+  assert.equal(await request('one@example.test'),202);assert.equal(messages.length,1,'a broader grant must not be used');
+  delete env.STUDIO_CLIENT_EMAIL_TEST_TO;
+  assert.equal((await (await get()).json()).selfSetupEmail,false);
+  assert.equal(await request('one@example.test'),503,'arbitrary recipients require the explicit live flag');
+ }finally{globalThis.fetch=prior;}
 });

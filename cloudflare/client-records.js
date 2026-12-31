@@ -235,27 +235,63 @@ async function ownerRequest(e,r,d){
 }
 /* Transactional email only. Never returns or logs the recipient, credential, message, or token. */
 const senderOK=x=>typeof x==='string'&&x.length<255&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x);
+const gmailSendScope='https://www.googleapis.com/auth/gmail.send';
+const secretShape=x=>typeof x==='string'&&x.length>=16&&x.length<=1024&&/^[A-Za-z0-9._~+/-]+$/.test(x);
 function clientEmailConfig(e){
- if(e.STUDIO_CLIENT_EMAIL_LINKS!=='true'||!senderOK(e.STUDIO_CLIENT_EMAIL_FROM)||
-    !/^[a-f0-9]{32}$/.test(e.STUDIO_CLIENT_EMAIL_ACCOUNT_ID||'')||
+ const from=e.STUDIO_CLIENT_EMAIL_FROM,test=e.STUDIO_CLIENT_EMAIL_TEST_TO;
+ if(e.STUDIO_CLIENT_EMAIL_LINKS!=='true'||!senderOK(from))return null;
+ // Staging sends only to the explicitly configured test address. Never silently fall through.
+ if(test!=null&&test!==''&&!senderOK(test))return null;
+ const testTo=senderOK(test)?test.toLowerCase():null;
+ if(!testTo&&e.STUDIO_CLIENT_EMAIL_LIVE!=='true')return null;
+ const provider=e.STUDIO_CLIENT_EMAIL_PROVIDER||'cloudflare';
+ if(provider==='gmail'){
+  const client=e.STUDIO_CLIENT_GMAIL_CLIENT_ID,secret=e.STUDIO_CLIENT_GMAIL_CLIENT_SECRET,refresh=e.STUDIO_CLIENT_GMAIL_REFRESH_TOKEN;
+  if(typeof client!=='string'||!/^[-A-Za-z0-9_.]{10,170}\.apps\.googleusercontent\.com$/.test(client)||
+     !secretShape(secret)||!secretShape(refresh))return null;
+  return {provider,from,testTo,client,secret,refresh};
+ }
+ if(provider!=='cloudflare'||!/^[a-f0-9]{32}$/.test(e.STUDIO_CLIENT_EMAIL_ACCOUNT_ID||'')||
     !/^[A-Za-z0-9_-]{20,160}$/.test(e.STUDIO_CLIENT_EMAIL_API_TOKEN||''))return null;
- return {account:e.STUDIO_CLIENT_EMAIL_ACCOUNT_ID,from:e.STUDIO_CLIENT_EMAIL_FROM,token:e.STUDIO_CLIENT_EMAIL_API_TOKEN};
+ return {provider,account:e.STUDIO_CLIENT_EMAIL_ACCOUNT_ID,from,testTo,token:e.STUDIO_CLIENT_EMAIL_API_TOKEN};
+}
+const mailB64=s=>btoa(String.fromCharCode(...enc.encode(s)));
+async function gmailSetupSend(c,{from,to,subject,text}){
+ const auth=await fetch('https://oauth2.googleapis.com/token',{
+  method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+  body:new URLSearchParams({client_id:c.client,client_secret:c.secret,refresh_token:c.refresh,grant_type:'refresh_token'}),
+  redirect:'error',signal:AbortSignal.timeout(6500)
+ });
+ if(!auth.ok)return false;
+ const grant=await auth.json().catch(()=>null), scopes=String(grant?.scope||'').trim().split(/\s+/);
+ if(scopes.length!==1||scopes[0]!==gmailSendScope||String(grant?.token_type).toLowerCase()!=='bearer'||!secretShape(grant?.access_token))return false;
+ const payload=mailB64(text).match(/.{1,76}/g).join('\r\n');
+ const mime=['From: Monse Media <'+from+'>','To: <'+to+'>','Subject: =?UTF-8?B?'+mailB64(subject)+'?=',
+  'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',payload,''].join('\r\n');
+ const raw=mailB64(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const res=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{
+  method:'POST',headers:{Authorization:'Bearer '+grant.access_token,'Content-Type':'application/json'},
+  body:JSON.stringify({raw}),redirect:'error',signal:AbortSignal.timeout(9000)
+ });
+ if(!res.ok)return false;
+ const result=await res.json().catch(()=>null);
+ return typeof result?.id==='string'&&result.id.length>0;
 }
 async function sendClientSetupLink(config,to,link,lang='en'){
- // Plain text, no open/click tracking, no client or project details.
- const es=lang==='es';
+ if(!senderOK(to)||(config.testTo&&to.toLowerCase()!==config.testTo))return false;
+ const es=lang==='es',mail={from:config.from,to,subject:es?'Configura tu contraseña de Monse Media':'Set your Monse Media password',
+  text:es?'Abre este enlace para configurar o restablecer tu contraseña de Monse Media:\n\n'+link+'\n\nEl enlace es de un solo uso y vence en 15 minutos. Si no lo solicitaste, puedes ignorar este correo.':'Open this link to set up or reset your Monse Media password:\n\n'+link+'\n\nThis link is single-use and expires in 15 minutes. If you didn’t request it, ignore this email.'};
+ // Neither provider sees project information or a reusable password.
+ if(config.provider==='gmail')return gmailSetupSend(config,mail);
  const result=await fetch('https://api.cloudflare.com/client/v4/accounts/'+config.account+'/email/sending/send',{
   method:'POST',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},
-  body:JSON.stringify({from:config.from,to,subject:es?'Configura tu contraseña de Monse Media':'Set your Monse Media password',
-   text:es?'Abre este enlace para configurar o restablecer tu contraseña de Monse Media:\n\n'+link+'\n\nEl enlace es de un solo uso y vence en 15 minutos. Si no lo solicitaste, puedes ignorar este correo.':'Open this link to set up or reset your Monse Media password:\n\n'+link+'\n\nThis link is single-use and expires in 15 minutes. If you didn’t request it, ignore this email.'}),
-  redirect:'error',signal:AbortSignal.timeout(9000)
+  body:JSON.stringify(mail),redirect:'error',signal:AbortSignal.timeout(9000)
  });
  // The API may return HTTP 200 even when the recipient is suppressed or rejected.
  if(!result.ok)return false;
  const data=await result.json().catch(()=>null);
  return data?.success===true&&[data.result?.queued,data.result?.delivered].some(a=>Array.isArray(a)&&a.includes(to));
 }
-
 const EMAIL_LINK_TTL=15*60_000,EMAIL_LINK_COOLDOWN=5*60_000;
 const emailLinkHash=v=>sha('monse-client-setup-email-v1:'+v);
 async function setupEmailReady(e){
@@ -277,7 +313,7 @@ async function setupRate(e,r,email){
 async function emailSetup(e,config,email,origin){
  try {
   const account=await one(e,'SELECT id,email,auth_version,preferred_language FROM mm_accounts a WHERE a.email=? AND a.disabled=0 AND ((a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL) OR EXISTS (SELECT 1 FROM mm_client_email_approvals v WHERE v.account_id=a.id AND v.email_snapshot=a.email))',email);
-  if(!account)return;
+  if(!account||!senderOK(account.email)||(config.testTo&&account.email.toLowerCase()!==config.testTo))return;
   const raw=random(),hash=await emailLinkHash(raw),now=Date.now();
   const entry=await one(e,'INSERT INTO mm_client_email_links(account_id,token_hash,email_snapshot,auth_version,issued_at,expires_at) SELECT id,?,email,auth_version,?,? FROM mm_accounts WHERE id=? AND email=? AND auth_version=? AND disabled=0 AND ((verified_at IS NOT NULL AND password_hash IS NOT NULL) OR EXISTS (SELECT 1 FROM mm_client_email_approvals v WHERE v.account_id=mm_accounts.id AND v.email_snapshot=mm_accounts.email)) ON CONFLICT(account_id) DO UPDATE SET token_hash=excluded.token_hash,email_snapshot=excluded.email_snapshot,auth_version=excluded.auth_version,issued_at=excluded.issued_at,expires_at=excluded.expires_at WHERE mm_client_email_links.issued_at<=? RETURNING account_id',hash,now,now+EMAIL_LINK_TTL,account.id,email,account.auth_version,now-EMAIL_LINK_COOLDOWN);
   if(!entry)return;
