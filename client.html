@@ -153,7 +153,7 @@
 <link rel="stylesheet" href="client-project-next.css?v=1">
     <link rel="stylesheet" href="client-portal-nav.css?v=1">
     <script src="client-portal-nav.js?v=1" defer></script>
-    <link rel="stylesheet" href="client-sign-in.css?v=1">
+    <link rel="stylesheet" href="client-sign-in.css?v=20261230-floral">
 </head>
 
 
@@ -226,60 +226,43 @@
                  id="clientAccountAccess"
                  aria-labelledby="account-heading">
 
-            <p class="eyebrow">WELCOME BACK / CLIENT ACCESS</p>
             <h2 id="account-heading" data-no-translate>Sign in</h2>
             <form id="clientLoginForm" method="post" autocomplete="on">
                 <fieldset id="clientLoginFields" disabled>
-                    <label for="client-email">EMAIL ADDRESS</label>
+                    <label for="client-email" data-no-translate>Email address</label>
                     <input id="client-email" name="email" type="email"
                            autocomplete="username" autocapitalize="none" spellcheck="false" required>
 
-                    <label for="client-password" data-no-translate>PASSWORD</label>
+                    <label for="client-password" data-no-translate>Password</label>
                     <div class="client-login-key">
                         <input id="client-password" name="password" type="password"
                                autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
                         <button type="button" id="clientKeyReveal" class="secondary"
-                                aria-controls="client-password" hidden data-no-translate>Show password</button>
+                                aria-controls="client-password" aria-label="Show password" hidden data-no-translate>Show</button>
                     </div>
+
+                    <button type="button" id="forgotPassword" class="secondary" data-no-translate>Forgot password?</button>
 
                     <button type="submit" class="client-login-submit">
                         <span id="clientSignInLabel" data-no-translate>Sign in</span>
-                        <svg class="client-login-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 12 4M6 4h6v6"/></svg>
                     </button>
 
-                    <p class="client-info-note" id="accountNotice" data-no-translate>Checking secure access…</p>
-                    <div class="client-login-support">
+                    <p id="accountStatus" role="status" aria-live="polite"></p>
+                    <div class="client-login-welcome">
+                        <p id="clientFirstTimeTitle" data-no-translate>First time here?</p>
+                        <p class="client-info-note" id="accountNotice" data-no-translate>Have your one-time code ready.</p>
                         <button type="button" id="createAccount" class="secondary" data-no-translate>Create account</button>
-                        <button type="button" id="forgotPassword" class="secondary" data-no-translate>Forgot password or need a code?</button>
                     </div>
                 </fieldset>
             </form>
 
-            <!-- AUTHENTICATION STATUS -->
-
-            <p id="accountStatus"
-               role="status"
-               aria-live="polite"></p>
-
-
-            <hr class="client-divider">
-
-
-            <!-- NEW SESSION REQUEST -->
-
-            <p class="muted small">
-
-                Ready for another creative experience?
-
-            </p>
-
-            <a href="contact.html#contact"
-               id="newSessionLink"
-               class="secondary">
-
-                <span id="clientNewSessionLabel" data-no-translate>Request a new session</span><svg class="client-login-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 12 4M6 4h6v6"/></svg>
-
-            </a>
+            <div class="client-login-footer">
+                <a href="client-access.html#activationHelp" id="clientNeedCode" class="secondary"
+                   data-no-translate hidden>Need a new code?</a>
+                <a href="contact.html#contact" id="newSessionLink" class="secondary">
+                    <span id="clientNewSessionLabel" data-no-translate>Request a new session</span>
+                </a>
+            </div>
 
         </section>
 
@@ -706,7 +689,7 @@
     <script src="client-project-next.js?v=1" defer></script>
     <script src="client.js?v=20261230-project-next-2" defer></script>
 
-    <script src="auth.js?v=20261230-password-copy" defer></script>
+    <script src="auth.js?v=20261230-floral-sign-in" defer></script>
 
 
 

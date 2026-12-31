@@ -389,16 +389,28 @@ document.addEventListener("DOMContentLoaded", () => {
         function renderLoginCopy() {
             const cloud = API?.cloudflareClient === true;
             const name = form.querySelector('label[for="client-password"]');
-            if (name) name.textContent = t("PASSWORD", "CONTRASEÑA");
+            if (name) name.textContent = t("Password", "Contraseña");
+            const emailLabel = form.querySelector('label[for="client-email"]');
+            if (emailLabel) emailLabel.textContent = t("Email address", "Correo electrónico");
             submitLabel.textContent = registering ? t("Create my account", "Crear mi cuenta") : t("Sign in", "Iniciar sesión");
-            $("forgotPassword").textContent = cloud ? t("Forgot password or need a code?", "¿Olvidaste tu contraseña o necesitas un código?") : t("Recover access", "Recuperar el acceso");
+            $("forgotPassword").textContent = t("Forgot password?", "¿Olvidaste tu contraseña?");
             create.textContent = registering ? t("Back to sign in", "Volver al inicio de sesión")
                 : t("Create account", "Crear cuenta");
             message("account-heading", registering ? t("Create your client account", "Crea tu cuenta de cliente") : t("Sign in", "Iniciar sesión"));
+            const firstTimeTitle = $("clientFirstTimeTitle");
+            if (firstTimeTitle) {
+                firstTimeTitle.hidden = registering;
+                firstTimeTitle.textContent = t("First time here?", "¿Primera vez aquí?");
+            }
+            const needCode = $("clientNeedCode");
+            if (needCode) {
+                needCode.hidden = !cloud;
+                needCode.textContent = t("Need a new code?", "¿Necesitas un código nuevo?");
+            }
             message("accountNotice", registering
                 ? t("Choose a password of at least 12 characters and verify your email.", "Elige una contraseña de al menos 12 caracteres y verifica tu correo.")
-                : cloud ? t("First time? Use your one-time code to set up your password.", "¿Primera vez? Usa tu código de un solo uso para configurar tu contraseña.")
-                : t("First time? Create your client account.", "¿Primera vez? Crea tu cuenta de cliente."));
+                : cloud ? t("Have your one-time code ready.", "Ten a la mano tu código de un solo uso.")
+                : t("Create an account to access Client Space.", "Crea una cuenta para entrar a tu espacio de cliente."));
             const newSession = $("clientNewSessionLabel");
             if (newSession) newSession.textContent = t("Request a new session", "Solicitar una nueva sesión");
             renderKeyToggle();
@@ -408,7 +420,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!reveal) return;
             reveal.hidden = registering;
             const visible = password.type === "text";
-            reveal.textContent = visible ? t("Hide password", "Ocultar contraseña") : t("Show password", "Mostrar contraseña");
+            reveal.textContent = visible ? t("Hide", "Ocultar") : t("Show", "Mostrar");
+            reveal.setAttribute("aria-label", visible ? t("Hide password", "Ocultar contraseña") : t("Show password", "Mostrar contraseña"));
         }
         function setKeyVisible(visible) {
             password.type = visible && !registering ? "text" : "password";
