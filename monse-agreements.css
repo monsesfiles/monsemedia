@@ -1,0 +1,111 @@
+/* Monse Media agreements only. Text, visibility and signing are managed elsewhere. */
+:is(#contractSection,#agreements,#svAgreement,#studioAgreementDraft,#projectCards .agreement-editor){
+ --agreement-ink:#fff1e8;
+ --agreement-muted:#ecd4cd;
+ --agreement-gold:#f1cfa8;
+ --agreement-line:#926473;
+ --agreement-input:#2a1822;
+ --agreement-paper:#fcf3e7;
+ --agreement-paper-ink:#34262b;
+ box-sizing:border-box;min-width:0;color:var(--agreement-ink);
+}
+.client-page #contractSection,
+.dashboard-page #agreements,
+#svAgreement,
+#workspace #studioAgreementDraft,
+#projectCards .agreement-editor{
+ background:linear-gradient(148deg,#3a202a,#20141d 79%);border:1px solid var(--agreement-line);
+ border-radius:14px;padding:clamp(14px,3vw,27px);
+ box-shadow:inset 0 1px 0 #ffdbc331,0 9px 21px #150a1270;
+}
+#contractSection :is(h2,#contract-heading),
+#agreements :is(h2,#agreementsHeading),
+#workspace #studioAgreementDraft > h3{
+ color:var(--agreement-ink);font-family:Georgia,serif;
+ font-weight:400;font-size:clamp(26px,4.6vw,38px);line-height:1.13;letter-spacing:-.035em;
+}
+#contractSection .eyebrow,#agreements .eyebrow{color:var(--agreement-gold)}
+#contractSection #contractHint,
+#agreements > p.muted,
+#workspace #studioAgreementDraft .planning-note,
+#projectCards .agreement-editor p{
+ color:var(--agreement-muted);line-height:1.55;overflow-wrap:anywhere
+}
+.client-page #contractSection #contractText,#svAgreement #svContract,#workspace #studioAgreementDraft #planningContractResult{
+ box-sizing:border-box;max-width:100%;max-height:none;width:100%;overflow:visible;
+ margin:14px 0;padding:clamp(12px,3vw,24px);color:var(--agreement-paper-ink);background:var(--agreement-paper);
+ border:1px solid #dfbca1;border-radius:9px;box-shadow:inset 0 1px 0 #fff;
+ font:500 16px/1.62 Raleway,system-ui,sans-serif;
+ white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;text-align:left;tab-size:4;
+}
+#workspace #studioAgreementDraft #planningContractResult:empty{display:none}
+#svAgreement{margin-block:15px}
+#svAgreement summary,
+#projectCards .agreement-editor > summary{
+ box-sizing:border-box;min-height:44px;padding:9px 2px 7px;margin:0;
+ color:var(--agreement-gold);font:600 16px/1.4 Raleway,system-ui,sans-serif;cursor:pointer;overflow-wrap:anywhere
+}
+.client-page #contractSection #signForm{
+ margin:17px 0 10px;padding:14px 12px;border:1px solid #a97f86;border-radius:9px;
+ background:#271922
+}
+#contractSection #signForm label,
+#workspace #studioAgreementDraft #planningContract label,
+#projectCards .agreement-editor label{
+ color:var(--agreement-ink);font:550 14px/1.45 Raleway,system-ui,sans-serif
+}
+#contractSection #signForm #signed-name,
+#workspace #studioAgreementDraft #planningContract :is(input,select,textarea),
+#projectCards .agreement-editor :is(input:not([type=checkbox]),textarea){
+ box-sizing:border-box;max-width:100%;min-width:0;min-height:46px;
+ color:var(--agreement-ink);background:var(--agreement-input);border:1px solid #b1858e;border-radius:7px;
+ font:500 16px/1.45 Raleway,system-ui,sans-serif;
+}
+#contractSection #signForm .checkline,#projectCards .agreement-editor .ack{
+ box-sizing:border-box;min-height:44px;padding:7px 2px
+}
+#contractSection #signForm .checkline input,#projectCards .agreement-editor .ack input{accent-color:#b05c69}
+#contractSection #signForm button[type=submit],#projectCards .agreement-editor button[type=submit]{
+ background:#862d48;color:#fff4ed;border:1px solid #d58b9d;border-radius:8px;
+ min-height:46px;padding:8px 12px;font:650 14px/1.36 Poppins,system-ui,sans-serif;white-space:normal;
+}
+#contractSection :is(#contractDownload,#contractPdfDownload),#clientAgreementList article :is(a,button),
+#workspace #studioAgreementDraft #planningContract button,#projectCards .agreement-actions button{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;
+ margin:4px 5px 4px 0;padding:8px 12px;border:1px solid #b28792;border-radius:8px;color:#f4d8be;
+ background:#35212c;font:550 13px/1.4 Poppins,system-ui,sans-serif;white-space:normal;text-align:center;overflow-wrap:anywhere
+}
+#contractSection :is(button,input):focus-visible,#clientAgreementList :is(a,button):focus-visible,
+#svAgreement summary:focus-visible,#workspace #studioAgreementDraft :is(input,select,textarea,button):focus-visible,
+#projectCards :is(.agreement-actions,.agreement-editor) :is(a,button,input,textarea,summary):focus-visible{
+ outline:2px solid #ffe0b0;outline-offset:3px
+}
+#contractSection .client-info-note{border:1px solid #795361;border-radius:8px;color:var(--agreement-muted);background:#2c2028;font-size:13px}
+#clientAgreementList>article.panel{
+ min-width:0;padding:15px;border:1px solid #80545f;border-radius:10px;color:var(--agreement-ink);background:#2c1c26;box-shadow:none;
+}
+#clientAgreementList>article.panel p{color:var(--agreement-muted);line-height:1.45;overflow-wrap:anywhere}
+#clientAgreementList>article.panel h3{color:var(--agreement-ink);overflow-wrap:anywhere}
+#projectCards .agreement-editor form{padding-top:5px;min-width:0}
+@media(min-width:1080px){
+ .client-page .grid:has(> #contractSection){grid-template-columns:minmax(0,.8fr) minmax(0,1.45fr)}
+}
+@media(max-width:600px){
+ .client-page #contractSection,.dashboard-page #agreements,#svAgreement,#workspace #studioAgreementDraft,#projectCards .agreement-editor{padding:12px}
+ #contractSection :is(#contractDownload,#contractPdfDownload),#clientAgreementList article :is(a,button),
+ #workspace #studioAgreementDraft #planningContract button,#projectCards .agreement-editor button[type=submit]{
+   width:100%;margin-inline:0;
+ }
+}
+@media print{
+ :is(#contractSection,#agreements,#svAgreement,#studioAgreementDraft,#projectCards .agreement-editor){
+  background:#fff!important;color:#222!important;border-color:#bbb!important;box-shadow:none!important
+ }
+ :is(#contractSection,#agreements,#svAgreement,#studioAgreementDraft,#projectCards .agreement-editor) :is(h2,h3,p,label,summary,small,span){
+  color:#222!important
+ }
+ .client-page #contractSection #contractText,#svAgreement #svContract,#workspace #studioAgreementDraft #planningContractResult{
+  width:auto;max-width:none;max-height:none;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;
+  color:#111;background:#fff;border:0;box-shadow:none;padding:0;font-size:11pt;line-height:1.55;
+ }
+}
