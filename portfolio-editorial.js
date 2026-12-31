@@ -498,7 +498,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
-(()=>{const t=document.querySelector('.mobile-story-track'),b=[...document.querySelectorAll('[data-story]')];if(!t)return;b.forEach((el,i)=>el.addEventListener('click',()=>t.scrollTo({left:i*t.clientWidth,behavior:'smooth'})));t.addEventListener('scroll',()=>{if(!t.clientWidth)return;const i=Math.round(t.scrollLeft/t.clientWidth);b.forEach((el,j)=>el.setAttribute('aria-current',String(i===j)));},{passive:true});})();
 (() => {
     const rail = document.querySelector(".mm-work-rail");
     const arrows = [...document.querySelectorAll("[data-hall-step]")];

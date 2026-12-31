@@ -143,7 +143,6 @@ body.studio-command .noir-quick{background:linear-gradient(140deg,#231217,#0f0a0
   body.studio-command .command-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"ace" "inquiries" "upcoming" "active" "galleries"}
   body.studio-command .command-grid>.command-module{padding:12px 14px}
   body.studio-command .command-module-header h2{font-size:20px}
-  .command-record-status{display:inline-flex}
   body.studio-command .noir-sidebar-links a{font-size:9px;overflow-wrap:anywhere}
   body.studio-command .noir-sidebar-links a .noir-icon{width:18px;height:18px}
 }

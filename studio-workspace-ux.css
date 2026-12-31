@@ -93,7 +93,7 @@ body.studio-connected .studio-connected-main .studio-page-jumps{
 }
 body.studio-connected .studio-connected-main .studio-delivery-clients{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
 body.studio-connected #galleryEditor{border-color:#89515c}
-body.studio-connected #galleryHistory,body.studio-connected #galleryEditor{min-width:0}
+body.studio-connected #galleryEditor{min-width:0}
 body.studio-connected #studioGalleryHistory .delivery-list{max-height:min(65vh,650px);overflow:auto;overscroll-behavior:contain}
 body.studio-connected .studio-connected-main .editor-toolbar,body.studio-connected .studio-connected-main .portfolio-selection-toolbar{align-items:end;gap:12px}
 body.studio-connected .studio-connected-main .editor-summary{margin:12px 0}

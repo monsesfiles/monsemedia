@@ -10,7 +10,7 @@ body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-sec
 body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) #planningTasks label:has(input[type=checkbox]:checked){opacity:.55}
 body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) #planningTasks input[type=checkbox]{accent-color:#cdb893}
 body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) #planningTaskForm{border-top:1px solid rgba(205,184,147,.22);padding-top:18px}
-body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(#planningTasks small,#planningTaskStatus){color:#a39a8f}
+body.studio-system.studio-command #workspace[data-ops-section]:not([data-ops-section="overview"]) :is(#planningTasks small){color:#a39a8f}
 @media(max-width:650px){
   body.studio-system.studio-command #workspace[data-ops-section="ash"] #opsAshForm{align-items:stretch}
   body.studio-system.studio-command #workspace[data-ops-section="ash"] #opsAshForm :is(label,button){width:100%}

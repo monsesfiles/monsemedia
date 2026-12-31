@@ -3,7 +3,6 @@
     const root=document.querySelector("[data-home-deck]");
     if(!root)return;
     const controls=root.querySelector(".mm-home-deck-controls");
-    const stage=root.querySelector(".mm-home-deck-stage");
     const tabs=[...controls.querySelectorAll("[role=tab]")];
     const panels=tabs.map(t=>document.getElementById(t.getAttribute("aria-controls")));
     if(panels.some(p=>!p))return;

@@ -29,7 +29,7 @@ body.studio-system.studio-command #workspace .finance-debt-ring span{color:#cdb8
 body.studio-system.studio-command #workspace :is(.finance-debt-inventory h4,.finance-simulator h4,.finance-debt-history h4){font:400 22px/1.25 Georgia,serif;color:#f1ebe2}
 body.studio-system.studio-command #workspace .finance-debt-card{background:transparent;border:0;border-bottom:1px solid rgba(205,184,147,.2);border-radius:0;padding:14px 0}
 body.studio-system.studio-command #workspace .finance-debt-card[data-overdue=true]{border-bottom-color:#c98a76}
-body.studio-system.studio-command #workspace .finance-debt-card[data-overdue=true] .finance-debt-cardhead small,body.studio-system.studio-command #workspace .finance-debt-command #financeDebtError,body.studio-system.studio-command #workspace .finance-payment-dialog #financePaymentError{color:#e0a898}
+body.studio-system.studio-command #workspace .finance-debt-card[data-overdue=true] .finance-debt-cardhead small,body.studio-system.studio-command #workspace .finance-payment-dialog #financePaymentError{color:#e0a898}
 body.studio-system.studio-command #workspace .finance-debt-cardhead .finance-debt-balance{color:#cdb893;font-family:Georgia,serif}
 body.studio-system.studio-command #workspace .finance-debt-bar{height:2px;border-radius:0;background:rgba(205,184,147,.18)}
 body.studio-system.studio-command #workspace .finance-debt-bar>span{background:#cdb893;border-radius:0}

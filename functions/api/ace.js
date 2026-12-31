@@ -3,7 +3,6 @@ import {independentConfigured,ownerSession} from '../../cloudflare/studio-auth.j
 const REPO = 'monsesfiles/monsemedia';
 const BASE = 'main';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
-const SPEECH_MODEL = 'canopylabs/orpheus-v1-english';
 const SUPABASE = 'https://shbecujbizdpikbdgqgb.supabase.co';
 const PUBLIC_KEY = 'sb_publishable_DJkpEFKlgkv30y6YHZep2A_5xSxiTmc';
 const FILES = new Set([
@@ -262,24 +261,8 @@ async function ask(env,body){
   if(!answer)fail(422,'ACE could not produce a reply. Try asking again.');
   return {answer,...providerInfo};
 }
-// Groq's Orpheus supports 200 characters per WAV request. Bound speech to
-// four calls and 600 input characters; longer lines stay on-device.
-const SPEECH_VOICES=new Set(['hannah','diana','autumn']);
+// Bound the active speech provider response before buffering or returning it.
 const AUDIO_LIMIT=6*1024*1024;
-function speechParts(value){
-  let remaining=value.trim().replace(/\s+/g,' '),parts=[];
-  while(remaining){
-    let end=Math.min(200,remaining.length);
-    if(end<remaining.length){
-      const head=remaining.slice(0,end),punct=[...head.matchAll(/[.!?;:]\s/g)].at(-1);
-      const word=head.lastIndexOf(' ');end=punct&&punct.index>=80?punct.index+1:word>=80?word:end;
-      if(/[\uD800-\uDBFF]/.test(remaining[end-1]))end--;
-    }
-    parts.push(remaining.slice(0,end).trim());remaining=remaining.slice(end).trim();
-  }
-  if(parts.length>4)fail(422,'This reply is too long for Groq voice. Use the British device voice.','voice_text_too_long');
-  return parts;
-}
 async function boundedAudio(response){
   const declared=Number(response.headers.get('Content-Length')||0);
   if(declared>AUDIO_LIMIT||!response.body)throw Error('Invalid audio length');
@@ -287,45 +270,6 @@ async function boundedAudio(response){
   try{for(;;){const {value,done}=await reader.read();if(done)break;length+=value.byteLength;if(length>AUDIO_LIMIT){void reader.cancel().catch(()=>{});throw Error('Audio too large');}chunks.push(value);}}
   finally{reader.releaseLock();}
   const bytes=new Uint8Array(length);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.byteLength;}return bytes;
-}
-const fourCC=(bytes,i)=>String.fromCharCode(...bytes.subarray(i,i+4));
-function wavParts(bytes){
-  if(bytes.byteLength<44||fourCC(bytes,0)!=='RIFF'||fourCC(bytes,8)!=='WAVE')throw Error('Invalid WAV header');
-  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  const riffSize=view.getUint32(4,true),streaming=riffSize===0xffffffff;
-  // Groq supplies a streaming RIFF/WAVE header with all-ones lengths for
-  // RIFF and its final data chunk. The complete provider response has already
-  // been read under AUDIO_LIMIT; only that terminal PCM chunk may use a
-  // sentinel length. Rebuild exact lengths before sending it to the browser.
-  if(!streaming&&riffSize!==bytes.length-8)throw Error('Incomplete WAV container');
-  let fmt=null,data=null,pos=12;
-  while(pos+8<=bytes.length){
-    const name=fourCC(bytes,pos),declared=view.getUint32(pos+4,true),start=pos+8;
-    const unbounded=declared===0xffffffff;
-    if(unbounded&&(!streaming||name!=='data'||!fmt||data))throw Error('Invalid streaming WAV chunk');
-    const size=unbounded?bytes.length-start:declared;
-    if(size>bytes.length-start)throw Error('Incomplete WAV chunk');
-    if(name==='fmt '){if(fmt||data)throw Error('Invalid WAV format chunk');fmt=bytes.subarray(start,start+size);}
-    if(name==='data'){if(data||!fmt)throw Error('Invalid WAV data chunk');data=bytes.subarray(start,start+size);}
-    pos=unbounded?bytes.length:start+size+(size%2);
-    if(pos>bytes.length)throw Error('Incomplete WAV padding');
-  }
-  if(pos!==bytes.length)throw Error('Incomplete WAV trailing chunk');
-  if(!fmt||fmt.length<16||fmt.length>64||!data?.length)throw Error('Incomplete WAV');
-  const info=new DataView(fmt.buffer,fmt.byteOffset,fmt.byteLength);
-  const kind=info.getUint16(0,true),channels=info.getUint16(2,true),sampleRate=info.getUint32(4,true),align=info.getUint16(12,true),bits=info.getUint16(14,true);
-  if(![1,3].includes(kind)||channels<1||channels>2||sampleRate<8000||sampleRate>96000||![8,16,24,32].includes(bits)||align!==channels*bits/8||data.length%align!==0)throw Error('Unsupported WAV format');
-  return {fmt,data};
-}
-function combineWavs(parts){
-  const wavs=parts.map(wavParts),fmt=wavs[0].fmt;
-  if(wavs.some(w=>w.fmt.length!==fmt.length||w.fmt.some((b,i)=>b!==fmt[i])))throw Error('WAV formats differ');
-  const length=wavs.reduce((n,w)=>n+w.data.length,0),fmtPad=fmt.length%2,dataPad=length%2,total=12+8+fmt.length+fmtPad+8+length+dataPad;
-  if(total>AUDIO_LIMIT)throw Error('Audio too large');
-  const bytes=new Uint8Array(total),view=new DataView(bytes.buffer),write=(i,label)=>bytes.set(encoder.encode(label),i);
-  write(0,'RIFF');view.setUint32(4,total-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,fmt.length,true);bytes.set(fmt,20);
-  let pos=20+fmt.length+fmtPad;write(pos,'data');view.setUint32(pos+4,length,true);pos+=8;for(const w of wavs){bytes.set(w.data,pos);pos+=w.data.length;}
-  return bytes;
 }
 function speechEnabled(env){return typeof env.ELEVENLABS_API_KEY==='string'&&!!env.ELEVENLABS_API_KEY.trim();}
 async function speak(env,body){
