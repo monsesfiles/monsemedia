@@ -3,6 +3,7 @@ import hashlib
 from html import escape
 import json
 import os
+import re
 import smtplib
 import ssl
 import sys
@@ -21,6 +22,50 @@ PASSWORD = os.environ.get("MONSE_SMTP_PASSWORD", "").replace(" ", "")
 UTC = timezone.utc
 APPT = "id,project_id,revision,status,starts_at,date,time,timezone,location"
 PREF = {"week": "week_before", "day": "day_before", "morning": "morning_of"}
+
+# Explicit stable IDs only. This is not a generic worker off switch and must never be inferred from an email.
+UUID_PATTERN = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.ASCII)
+SUPPRESSED_PROJECTS = frozenset()
+SUPPRESSED_GALLERIES = frozenset()
+
+
+def dispatch_scope(value):
+    if not value:
+        return frozenset(), frozenset()
+    try:
+        if len(value) > 8000:
+            raise ValueError()
+        def unique(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError()
+            return result
+        document = json.loads(value, object_pairs_hook=unique)
+        if type(document) is not dict or set(document) != {"project_ids", "gallery_ids"}:
+            raise ValueError()
+        def ids(key):
+            items = document[key]
+            if type(items) is not list or len(items) > 75 or any(type(x) is not str or not UUID_PATTERN.fullmatch(x) for x in items):
+                raise ValueError()
+            if len(set(items)) != len(items):
+                raise ValueError()
+            return frozenset(items)
+        return ids("project_ids"), ids("gallery_ids")
+    except (ValueError, TypeError, RecursionError):
+        raise RuntimeError("Invalid exact legacy dispatch suppression configuration.") from None
+
+
+def project_filter():
+    return {"project_id":"not.in.(" + ",".join(sorted(SUPPRESSED_PROJECTS)) + ")"} if SUPPRESSED_PROJECTS else {}
+
+
+def suppress_project(project_id):
+    return isinstance(project_id, str) and project_id in SUPPRESSED_PROJECTS
+
+
+def suppress_gallery(gallery_id, gallery):
+    return gallery_id in SUPPRESSED_GALLERIES or suppress_project(gallery.get("payment_project_id") if gallery else None)
+
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -128,10 +173,12 @@ def process():
         batch = rows(
                      "appointments", select=APPT, status="eq.confirmed",
                      **{"and": "(starts_at.gt." + iso(cutoff) + ",starts_at.lte." + iso(cutoff + timedelta(days=8)) + ")"},
-                     order="starts_at.asc,id.asc", limit=100, offset=cursor)
+                     order="starts_at.asc,id.asc", limit=100, offset=cursor, **project_filter())
         if not batch:
             break
         for appointment in batch:
+            if suppress_project(appointment.get("project_id")):
+                continue
             for kind, due, expires in windows(appointment):
                 if not due <= now() < expires:
                     continue
@@ -149,7 +196,7 @@ def process():
                 row_id = claimed[0]["id"]
                 try:
                     fresh = one("appointments", select=APPT, id="eq." + appointment["id"])
-                    if not fresh or fresh["status"] != "confirmed" or fresh["revision"] != appointment["revision"] or not due <= now() < expires:
+                    if not fresh or fresh["status"] != "confirmed" or fresh["revision"] != appointment["revision"] or suppress_project(fresh.get("project_id")) or not due <= now() < expires:
                         status(row_id, "cancelled")
                         skipped += 1
                         continue
@@ -198,7 +245,15 @@ def process_gallery_invitations():
             continue
         final = "cancelled"
         try:
-            gallery = one("delivery_galleries", select="id,client_id,title,published,token_hash,invite_expires_at", id="eq."+item["gallery_id"])
+            gallery_id = item["gallery_id"]
+            if gallery_id in SUPPRESSED_GALLERIES:
+                continue
+            fields = "id,client_id,title,published,token_hash,invite_expires_at"
+            if SUPPRESSED_PROJECTS:
+                fields += ",payment_project_id"
+            gallery = one("delivery_galleries", select=fields, id="eq."+gallery_id)
+            if suppress_gallery(gallery_id, gallery):
+                continue
             token = item["token"]
             if (gallery and gallery["published"] and token and gallery["token_hash"] == hashlib.sha256(token.encode()).hexdigest()
                     and gallery["invite_expires_at"] and parse(gallery["invite_expires_at"]) > now()):
@@ -285,10 +340,12 @@ def process_studio_notifications():
         uncertain += 1
     # The opt-in owner's schedule never changes when client notices are handled.
     for audience in (("studio", "client") if owner_due else ("client",)):
-        pending = rows("studio_notifications", select="id,audience,kind,title", audience="eq."+audience,
+        pending = rows("studio_notifications", select="id,audience,kind,title" + (",project_id" if SUPPRESSED_PROJECTS else ""), audience="eq."+audience,
                        email_state="eq.pending", email_expires_at="gt."+iso(now()),
-                       order="created_at.asc,id.asc", limit=30)
+                       order="created_at.asc,id.asc", limit=30, **project_filter())
         for row in pending:
+            if suppress_project(row.get("project_id")):
+                continue
             rid = row["id"]
             claimed = request(path, {"id":"eq."+rid, "email_state":"eq.pending", "select":"id"},
                               "PATCH", {"email_state":"processing","claimed_at":iso(now())}, "return=representation")
@@ -312,6 +369,14 @@ def process_studio_notifications():
         ready = []
         try:
             for row, ctx in batch:
+                # The notice context intentionally omits project identity. Freshly verify the
+                # persisted association on both client and Studio notice paths when cutover is scoped.
+                if SUPPRESSED_PROJECTS:
+                    current = one("studio_notifications", select="project_id", id="eq."+row["id"], email_state="eq.processing")
+                    if not current or not current.get("project_id") or suppress_project(current["project_id"]):
+                        notice_mark(row["id"], "skipped")
+                        skipped += 1
+                        continue
                 fresh = request("/rest/v1/rpc/studio_notice_email_context", method="POST", data={"p_id":row["id"]})
                 if fresh and fresh.get("audience") == audience and fresh.get("account_id") == account:
                     ready.append((row,fresh))
@@ -368,6 +433,8 @@ def process_studio_notifications():
     return uncertain
 
 def main():
+    global SUPPRESSED_PROJECTS, SUPPRESSED_GALLERIES
+    SUPPRESSED_PROJECTS, SUPPRESSED_GALLERIES = dispatch_scope(os.environ.get("MONSE_LEGACY_DISPATCH_SUPPRESSION", ""))
     if not KEY.startswith("sb_secret_") or not PASSWORD:
         raise RuntimeError("Configure SUPABASE_REMINDER_KEY and MONSE_SMTP_PASSWORD in Actions secrets.")
     if os.environ.get("TEST_ONLY") == "true":
