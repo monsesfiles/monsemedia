@@ -164,3 +164,20 @@ test('native Studio projects support private unsigned approval and permanent sig
  assert.equal(db.prepare("SELECT count(*) n FROM mm_records WHERE kind='project_payment_records'").get().n,0);
  assert.equal(db.prepare("SELECT count(*) n FROM mm_records WHERE kind='project_production'").get().n,1);
 });
+
+test('Recovered historical contact is owner-only and omits legacy authorization material',async()=>{
+ const env=init();const db=env.CLIENT_RECORDS_DB.s;
+ db.prepare('INSERT INTO mm_records VALUES(?,?,?,?)').run('studio_service_contacts',P,null,JSON.stringify({project_id:P,phone:'555-0100',private_note:'Synthetic private note',created_at:'2026-12-29T12:00:00Z',expires_at:null,token_hash:'never-return-this'}));
+ const owner=cookieFrom(await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})}));
+ assert.equal((await call(env,{action:'owner-list'})).status,401);
+ const records=await (await call(env,{action:'owner-list'},owner)).json();
+ assert.deepEqual(records.projects[0].serviceContact,{phone:'555-0100',privateNote:'Synthetic private note',createdAt:'2026-12-29T12:00:00Z'});
+ assert.doesNotMatch(JSON.stringify(records),/never-return-this/);
+ const {code}=await (await call(env,{action:'owner-invite',id:ID1},owner)).json();
+ const {accessKey}=await (await call(env,{action:'activate',email:'one@example.test',code})).json();
+ const client=cookieFrom(await account(env,'/login','POST',{email:'one@example.test',password:accessKey}));
+ assert.equal((await call(env,{action:'owner-list'},client)).status,401);
+ assert.equal((await call(env,{action:'owner-link',project:P,id:ID1,confirm:true},owner)).status,200);
+ const project=await (await account(env,'/project','GET',{},client,P)).json();
+ assert.doesNotMatch(JSON.stringify(project),/Synthetic private note|555-0100|serviceContact|never-return-this/);
+});

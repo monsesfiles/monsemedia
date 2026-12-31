@@ -193,7 +193,11 @@ async function ownerRequest(e,r,d){
  if(d.action==='owner-list'){
   const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
   const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row),contractRevision:row.owner_id&&agreementEditable(parse(row))?row.record_json:null}));
-  for(const p of projects){p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);}
+  for(const p of projects){p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);
+   // Historical owner-only contact information. Never expose old invitation tokens.
+   const contact=parse(await one(e,"SELECT record_json FROM mm_records WHERE kind='studio_service_contacts' AND id=? AND owner_id IS NULL",p.id));
+   p.serviceContact=contact?{phone:typeof contact.phone==='string'?contact.phone:null,privateNote:typeof contact.private_note==='string'?contact.private_note:null,createdAt:typeof contact.created_at==='string'?contact.created_at:null}:null;
+  }
   const galleries=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_galleries'")).map(parse);
   const deliveryClients=(await all(e,"SELECT record_json FROM mm_records WHERE kind='delivery_clients'")).map(parse);
   const counts=await all(e,'SELECT kind,count(*) AS total FROM mm_records GROUP BY kind');
