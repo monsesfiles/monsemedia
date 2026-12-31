@@ -10,8 +10,8 @@
     const tasks=dateOk&&Array.isArray(input.tasks)?input.tasks.filter(t=>t?.done===false&&typeof t.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.due)):[];
     const booking=dateOk&&input.booking?.asOf===today?input.booking:null;
     add('today',booking?.confirmedToday,'confirmed session','confirmed sessions','#studioPlanner');
-    add('today',tasks.filter(t=>t.due===today).length,'task due','tasks due','#studioPlanningTools');
-    add('attention',tasks.filter(t=>t.due<today).length,'overdue task','overdue tasks','#studioPlanningTools');
+    add('today',tasks.filter(t=>t.due===today).length,'task due','tasks due','#studioDatedTasks');
+    add('attention',tasks.filter(t=>t.due<today).length,'overdue task','overdue tasks','#studioDatedTasks');
     add('attention',metric(input.inquiries),'open inquiry','open inquiries','#studioProjects','inquiry');
     add('attention',booking?.pending,'pending booking change','pending booking changes','#workflowStudio');
     add('attention',booking?.due,'client payment due or overdue','client payments due or overdue','#workflowStudio');
@@ -87,21 +87,28 @@
   const text=id=>doc.getElementById(id)?.textContent;
   function render(){
     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'});
-    const rows=ws.hidden?[]:actions({today,tasks:root.MonseDesktopWorkspace?.snapshot()?.tasks,
-      booking:root.MonseWorkflow?.briefing?.(),inquiries:text('studioInquiryCount'),edits:text('desktopEditCount')});
-    host.hidden=ws.hidden;
+    const visible=!ws.hidden;
+    const input=visible?{today,tasks:root.MonseDesktopWorkspace?.snapshot()?.tasks,
+      booking:root.MonseWorkflow?.briefing?.(),inquiries:text('studioInquiryCount'),edits:text('desktopEditCount')}:null;
+    const rows=input?actions(input):[];
+    if(host.hidden!==!visible)host.hidden=!visible;
     if(status){
-      const booking=root.MonseWorkflow?.briefing?.();
-      const hasTasks=Array.isArray(root.MonseDesktopWorkspace?.snapshot()?.tasks);
       const missing=[];
-      if(!hasTasks)missing.push('dated tasks');
-      if(booking?.asOf!==today||[booking?.confirmedToday,booking?.pending,booking?.due].some(n=>known(n)===null))missing.push('bookings and payments');
-      if(numeric(text('studioInquiryCount'))===null)missing.push('inquiries');
-      if(numeric(text('desktopEditCount'))===null)missing.push('photo edits');
-      status.textContent=missing.length?'Not loaded: '+missing.join(', ')+'. '+(rows.length?'Showing verified items only.':'Due items cannot be confirmed.'):
-        (rows.length?'Based on your currently loaded Studio records.':'Nothing due in the Studio summaries I could verify.');
+      if(input){
+        if(!Array.isArray(input.tasks))missing.push('dated tasks');
+        const {booking}=input;
+        if(booking?.asOf!==today||[booking?.confirmedToday,booking?.pending,booking?.due].some(n=>known(n)===null))missing.push('bookings and payments');
+        if(numeric(input.inquiries)===null)missing.push('inquiries');
+        if(numeric(input.edits)===null)missing.push('photo edits');
+      }
+      const message=!visible?'Checking Studio summaries…':
+        missing.length?'Couldn’t check '+missing.join(', ')+'. '+(rows.length?'Here’s what I could confirm.':'Check again when those records are available.'):
+        (rows.length?'':'Nothing due in the Studio lists checked.');
+      // Do not re-announce unchanged status when Studio regains focus.
+      if(status.textContent!==message)status.textContent=message;
       const connection=host.querySelector('[data-attention-connection]');
-      if(connection)connection.hidden=!missing.length||doc.getElementById('studioDataConnection')?.hidden!==false;
+      const hideConnection=!missing.length||doc.getElementById('studioDataConnection')?.hidden!==false;
+      if(connection&&connection.hidden!==hideConnection)connection.hidden=hideConnection;
     }
     const key=JSON.stringify(rows);if(key===last)return;
     last=key;
