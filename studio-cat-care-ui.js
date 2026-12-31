@@ -21,6 +21,35 @@
   const next=$('catCareNext'),history=$('catCareHistory'),supplies=$('catCareSupplies'),purchaseRows=$('catCarePurchaseHistory');
   const dialog=$('catCareDialog'),form=$('catCareForm'),fields=$('catCareFields'),error=$('catCareError'),status=$('catCareStatus');
   let busy=false,epoch=0,limit=6,active=null,undo=null;
+  // Views only. Keep the same mounted controls and the existing private save path.
+  const tabs=[...root.querySelectorAll('[data-cat-care-view]')];
+  const tablist=root.querySelector('.cat-care-tablist');
+  let careView='today';
+  function showView(view,focus=false){
+   if(!tabs.some(t=>t.dataset.catCareView===view))return;
+   careView=view;
+   for(const tab of tabs){
+    const on=tab.dataset.catCareView===view;
+    tab.tabIndex=on?0:-1;
+    tab.setAttribute('aria-selected',String(on));
+    const panel=$(tab.getAttribute('aria-controls'));
+    if(panel)panel.hidden=!on;
+    if(on&&focus)tab.focus({preventScroll:true});
+   }
+  }
+  if(tablist&&tabs.length){
+   for(const tab of tabs)tab.addEventListener('click',()=>showView(tab.dataset.catCareView));
+   tablist.addEventListener('keydown',event=>{
+    const index=tabs.findIndex(tab=>tab===event.target);
+    if(index<0)return;
+    const last=tabs.length-1;
+    const map={ArrowRight:index===last?0:index+1,ArrowLeft:index===0?last:index-1,Home:0,End:last};
+    if(!Object.hasOwn(map,event.key))return;
+    event.preventDefault();
+    showView(tabs[map[event.key]].dataset.catCareView,true);
+   });
+   tablist.hidden=false;showView(careView);
+  }
   const say=(text,fail=false)=>{status.textContent=text;status.dataset.error=String(fail);};
   const disabled=()=>busy||saving();
   function close(){if(dialog.open)dialog.close();active=null;fields.replaceChildren();error.textContent='';}
@@ -101,7 +130,7 @@
    for(const [key,name] of Object.entries(stock)){
     const low=Boolean(p.low[key]);const b=makeButton(low?'Running low: yes':'Running low',()=>void commit(s=>core.setLow(s,key,!low),name+(low?' marked stocked.':' marked running low.')));
     b.setAttribute('aria-pressed',String(low));b.setAttribute('aria-label',name+' running low');b.disabled=disabled();
-    const li=el('li');li.append(pair(name,low?'Running low':'Not marked low'),b);supplies.append(li);
+    const li=el('li');li.dataset.stock=low?'low':'normal';li.append(pair(name,low?'Running low':'Not marked low'),b);supplies.append(li);
    }
    const total=core.spending(p,now.slice(0,7));
    $('catCareSpending').textContent=total.count?money.format(total.cents/100)+' recorded this month':'No spending logged this month.';
@@ -121,7 +150,7 @@
   }
   function clear(){
    epoch++;busy=false;limit=6;undo=null;close();form.querySelector('button[type=submit]').disabled=false;
-   root.hidden=true;say('');for(const n of [next,history,supplies,purchaseRows])n.replaceChildren();
+   root.hidden=true;showView('today');say('');for(const n of [next,history,supplies,purchaseRows])n.replaceChildren();
    $('catCareVetDate').textContent='';$('catCareSpending').textContent='';$('catCarePurchases').open=false;
   }
   $('catCareSetVet').addEventListener('click',()=>start('vet'));

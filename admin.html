@@ -198,7 +198,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </style>
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
 <link rel="stylesheet" href="studio-finance-reserve.css?v=1">
-<link rel="stylesheet" href="studio-cat-care.css?v=1">
+<link rel="stylesheet" href="studio-cat-care.css?v=20261230-my-cat-2">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
 <script src="studio-overview-immersive.js?v=1" defer></script>
@@ -819,11 +819,24 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <header class="cat-care-heading"><p class="cat-care-kicker">PRIVATE · ASH</p><h2>My Cat</h2><p class="admin-muted">What does Ash need next?</p></header>
 <section id="studioCatCare" class="cat-care" aria-label="Ash’s private care dashboard" hidden>
   <p id="catCareStatus" class="cat-care-status" role="status" aria-live="polite"></p>
-  <div class="cat-care-grid">
-    <section class="cat-care-card cat-care-main" aria-labelledby="catCareNextHeading"><h3 id="catCareNextHeading">Up next</h3><p class="admin-muted">Monthly care defaults to Mondays or Wednesdays. You can move an individual date.</p><ul id="catCareNext" class="cat-care-list"></ul></section>
-    <section class="cat-care-card" aria-labelledby="catCareVetHeading"><h3 id="catCareVetHeading">Next vet visit</h3><p id="catCareVetDate" class="cat-care-date"></p><button type="button" class="admin-button-outline" id="catCareSetVet">Set vet date</button></section>
-    <section class="cat-care-card" aria-labelledby="catCareSuppliesHeading"><h3 id="catCareSuppliesHeading">Supplies &amp; spending</h3><ul id="catCareSupplies" class="cat-care-list"></ul><p id="catCareSpending" class="cat-care-date"></p><button type="button" class="admin-button-outline" id="catCarePurchase">Log purchase</button><details id="catCarePurchases"><summary>Purchase history</summary><ul id="catCarePurchaseHistory" class="cat-care-list"></ul></details></section>
-    <section class="cat-care-card" aria-labelledby="catCareHistoryHeading"><h3 id="catCareHistoryHeading">Care history</h3><p class="admin-muted">Vet visits, vaccines, weight, food notes, and completed care.</p><button type="button" class="admin-button-outline" id="catCareNote">Add care record</button><ul id="catCareHistory" class="cat-care-list"></ul><button type="button" class="admin-button-outline" id="catCareMore" hidden>Show more</button></section>
+  <div class="cat-care-app">
+    <div class="cat-care-tablist" role="tablist" aria-label="Cat care sections" hidden>
+      <button type="button" role="tab" id="catCareTab-today" aria-controls="catCarePanel-today" aria-selected="true" tabindex="0" data-cat-care-view="today"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12l9-8 9 8M5 10v10h5v-5h4v5h5V10"/></svg><span>Today</span></button><button type="button" role="tab" id="catCareTab-supplies" aria-controls="catCarePanel-supplies" aria-selected="false" tabindex="-1" data-cat-care-view="supplies"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16l-1 13H5z M8 7a4 4 0 0 1 8 0"/></svg><span>Supplies</span></button><button type="button" role="tab" id="catCareTab-health" aria-controls="catCarePanel-health" aria-selected="false" tabindex="-1" data-cat-care-view="health"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20l-7-7a4.5 4.5 0 1 1 7-5 4.5 4.5 0 1 1 7 5z"/></svg><span>Health</span></button>
+    </div>
+    <div id="catCarePanel-today" class="cat-care-view" role="tabpanel" aria-labelledby="catCareTab-today" tabindex="0">
+      <div class="cat-care-profile">
+        <div class="cat-care-profile-text"><p>THE STUDIO CAT</p><h3>Ash</h3><span>Care schedule &amp; reminders</span></div>
+        <div class="cat-care-profile-stage" aria-hidden="true"><span class="cat-care-profile-sprite"></span></div>
+      </div>
+      <section class="cat-care-card cat-care-main" aria-labelledby="catCareNextHeading"><h3 id="catCareNextHeading">Up next</h3><p class="admin-muted">Monthly care defaults to Mondays or Wednesdays. You can move an individual date.</p><ul id="catCareNext" class="cat-care-list"></ul></section>
+    </div>
+    <div id="catCarePanel-supplies" class="cat-care-view" role="tabpanel" aria-labelledby="catCareTab-supplies" tabindex="0">
+      <section class="cat-care-card" aria-labelledby="catCareSuppliesHeading"><h3 id="catCareSuppliesHeading">Supplies &amp; spending</h3><ul id="catCareSupplies" class="cat-care-list"></ul><p id="catCareSpending" class="cat-care-date"></p><button type="button" class="admin-button-outline" id="catCarePurchase">Log purchase</button><details id="catCarePurchases"><summary>Purchase history</summary><ul id="catCarePurchaseHistory" class="cat-care-list"></ul></details></section>
+    </div>
+    <div id="catCarePanel-health" class="cat-care-view" role="tabpanel" aria-labelledby="catCareTab-health" tabindex="0">
+      <section class="cat-care-card" aria-labelledby="catCareVetHeading"><h3 id="catCareVetHeading">Next vet visit</h3><p id="catCareVetDate" class="cat-care-date"></p><button type="button" class="admin-button-outline" id="catCareSetVet">Set vet date</button></section>
+      <section class="cat-care-card" aria-labelledby="catCareHistoryHeading"><h3 id="catCareHistoryHeading">Care history</h3><p class="admin-muted">Vet visits, vaccines, weight, food notes, and completed care.</p><button type="button" class="admin-button-outline" id="catCareNote">Add care record</button><ul id="catCareHistory" class="cat-care-list"></ul><button type="button" class="admin-button-outline" id="catCareMore" hidden>Show more</button></section>
+    </div>
   </div>
   <button type="button" class="admin-button-outline" id="catCareUndo" hidden>Undo last change</button>
   <dialog id="catCareDialog" class="cat-care-dialog" aria-labelledby="catCareDialogTitle"><form id="catCareForm">
@@ -1927,7 +1940,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-locations.js?v=1" defer></script>
 <script src="studio-milestones-core.js?v=1" defer></script>
 <script src="studio-cat-care-core.js?v=1" defer></script>
-<script src="studio-cat-care-ui.js?v=1" defer></script>
+<script src="studio-cat-care-ui.js?v=20261230-my-cat-2" defer></script>
 <script src="studio-owner-workspace.js?v=cat-care-1" defer></script>
 <script src="studio-operations.js?v=20261229-my-cat" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
