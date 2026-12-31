@@ -81,3 +81,30 @@ test('expired gallery with no publication job or changed expiry is not inferred;
  await worker.scheduled({},s.env,{waitUntil:p=>work=p});await work;
  assert.equal(s.get('SELECT id FROM mm_b2_retention_worker_status'),undefined,'no heartbeat on invalid credentials, even with no due jobs');
 });
+test('100-photo gallery with multipart originals drains across scheduled ticks',async()=>{
+ const s=setup(),expiry=start+3*DAY;
+ const {gid}=s.newGallery(60,1,false);
+ const draft=s.newGallery(61,1,false);
+ const draftKey=draft.gid+'/b2-'+draft.fid;
+ for(let i=1;i<100;i++){
+  const f=id(200+i),parts=i===41||i===89?3:1;
+  s.sql("INSERT INTO mm_b2_files(id,gallery_id,filename,mime,bytes,parts) VALUES(?,?,?,'image/jpeg',1,?)",f,gid,'synthetic-'+i+'.jpg',parts);
+  for(let part=1;part<=parts;part++)s.d.parts.add(gid+'/b2-'+f+(parts===1?'':'.part-'+part));
+ }
+ s.sql("UPDATE mm_b2_galleries SET state='checking' WHERE id=?",gid);
+ s.sql("UPDATE mm_b2_galleries SET state='published',guest_hash=?,expires_at=? WHERE id=?",'a'.repeat(64),expiry,gid);
+ assert.equal(s.d.parts.size,105);
+ assert.equal((await s.tick(expiry-1)).removed,0);
+ for(let i=0;i<26;i++){
+  const result=await s.tick(expiry+300000*i);
+  assert.equal(result.removed,4);
+  assert.equal(result.completed,0);
+  assert.equal(s.d.parts.size,105-4*(i+1));
+ }
+ const finished=await s.tick(expiry+26*300000);
+ assert.equal(finished.completed,1);
+ assert.deepEqual([...s.d.parts],[draftKey]);
+ assert.equal(s.get('SELECT count(*) c FROM mm_b2_files WHERE gallery_id=?',gid).c,100);
+ assert.equal(s.get('SELECT count(*) c FROM mm_records').c,3);
+ assert.equal(new Set(s.d.calls).size,104);
+});

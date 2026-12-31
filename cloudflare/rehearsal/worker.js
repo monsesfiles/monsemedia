@@ -1,6 +1,7 @@
 // Disposable real-provider retention rehearsal. NEVER deploy with real client data.
 import retention from '../b2-retention-worker.js';
 import {createB2} from '../b2-storage.js';
+const PRE_EXPIRY_WINDOW_MS=15*60*1000;
 const PURPOSE='monse-retention-test-20261230',BUCKET='monse-media-retention-test-20261230';
 const id=n=>'aeeeeeee-0000-4000-8000-'+String(n).padStart(12,'0');
 const account=id(1),project=id(2),gallery=id(3),file=id(4),controlGallery=id(5),controlFile=id(6);
@@ -20,7 +21,9 @@ async function status(e,state,detail){await run(e,'INSERT INTO mm_rehearsal_resu
 async function exact(store,key){const o=await store.get(key);if(!o)return false;const b=new Uint8Array(await new Response(o.body).arrayBuffer());return b.length===payload.length&&b.every((v,i)=>v===payload[i]);}
 async function tick(controller,e){
  if(!await guard(e))return;
- if((await first(e,'SELECT status FROM mm_rehearsal_result WHERE id=1'))?.status==='verified')return;
+ const readProof=()=>first(e,'SELECT status,checked_at,detail FROM mm_rehearsal_result WHERE id=1');
+ const saved=await readProof();
+ if(['verified','fresh-fixture-required'].includes(saved?.status))return;
  const store=createB2(e);await store.verifyBucket();
  const job=await first(e,'SELECT * FROM mm_b2_retention WHERE gallery_id=?',gallery);
  if(!job){
@@ -35,29 +38,47 @@ async function tick(controller,e){
    must(await exact(store,object(g,f)),'byte-verification');
   }
   // Test-only fixture: a synthetic publication whose 72-hour window ends
-  // one minute from now. A genuine later scheduled tick must delete it.
+  // 15 minutes from now, allowing multiple scheduled observations before cleanup.
   await run(e,"UPDATE mm_b2_galleries SET state='checking' WHERE id=? AND state='draft'",gallery);
-  await run(e,"UPDATE mm_b2_galleries SET state='published',guest_hash=?,expires_at=? WHERE id=? AND state='checking'",'a'.repeat(64),Date.now()+60000,gallery);
+  await run(e,"UPDATE mm_b2_galleries SET state='published',guest_hash=?,expires_at=? WHERE id=? AND state='checking'",'a'.repeat(64),Date.now()+PRE_EXPIRY_WINDOW_MS,gallery);
   await status(e,'waiting-for-expiry','Synthetic upload and byte-for-byte read verified; awaiting scheduled expiration.');
+ }
+ const armed=await first(e,'SELECT * FROM mm_b2_retention WHERE gallery_id=?',gallery);
+ must(armed,'fixture-not-armed');
+ // Capture B2 evidence before invoking retention, and never infer it from an
+ // observation that finishes at or after the immutable deadline.
+ if(!armed.completed_at&&Date.now()<armed.due_at&&saved?.status!=='pre-expiry-verified'){
+  const intact=await exact(store,target)&&await exact(store,control);
+  const observedAt=Date.now();
+  if(observedAt<armed.due_at){
+   must(intact,'pre-expiry-original-mismatch');
+   await status(e,'pre-expiry-verified',JSON.stringify({preExpiryObservedAt:observedAt,dueAt:armed.due_at}));
+  }
  }
  let work;
  await retention.scheduled(controller,{...e,DELIVERY_B2_D1_RETENTION:'true'},{waitUntil:p=>work=p});
  await work;
  const current=await first(e,'SELECT * FROM mm_b2_retention WHERE gallery_id=?',gallery);
- if(!current?.completed_at){
-  if(current?.due_at>Date.now()){
-   must(await exact(store,target),'early-removal');must(await exact(store,control),'control-removal');await status(e,'pre-expiry-verified','Both synthetic originals survived before the deadline.');
-  }
-  return;
- }
+ if(!current?.completed_at)return;
  // Replays are safe even if the invocation died after the control deletion.
  must(!await store.get(target),'expired-object-present');
- const proof=(await first(e,'SELECT status FROM mm_rehearsal_result WHERE id=1'))?.status;
- must(['pre-expiry-verified','control-verified'].includes(proof),'missing-pre-expiry-proof');
+ const deletedObservedAt=Date.now();
+ const record=await readProof();
+ const proof=record?.status;
+ let times={};
+ try{times=JSON.parse(record?.detail)||{};}catch{}
+ if(!['pre-expiry-verified','control-verified'].includes(proof)||
+    !Number.isSafeInteger(times.preExpiryObservedAt)||times.preExpiryObservedAt>=current.due_at||
+    times.dueAt!==current.due_at||times.preExpiryObservedAt<=0){
+  await status(e,'fresh-fixture-required',JSON.stringify({dueAt:current.due_at,deletedObservedAt,reason:'No valid pre-expiry observation. Reseed the isolated fixture; this run cannot pass.'}));
+  return;
+ }
+ let controlObservedAt;
  const controlObject=await store.get(control);
  if(controlObject){
   must(await exact(store,control),'control-mismatch');
-  await status(e,'control-verified','Expired object is absent and independent draft object still matches its original bytes.');
+  controlObservedAt=Date.now();
+  await status(e,'control-verified',JSON.stringify({...times,deletedObservedAt,controlObservedAt}));
   await store.delete([control]);
  }else must(proof==='control-verified','control-object-missing-without-proof');
  must(!await store.get(control),'control-cleanup');
@@ -66,6 +87,6 @@ async function tick(controller,e){
  must((await first(e,"SELECT json_extract(record_json,'$.signature_contract_text') AS text FROM mm_records WHERE kind='projects' AND id=?",project)).text==='Synthetic agreement','contract-not-preserved');
  must((await first(e,'SELECT count(*) n FROM mm_b2_files')).n===2,'file-metadata-not-preserved');
  must((await first(e,'SELECT checked_at FROM mm_b2_retention_worker_status WHERE id=1'))?.checked_at>0,'no-real-tick');
- await status(e,'verified','Real scheduled retention removed the exact expired object; control survived until explicit fixture cleanup; quota returned to zero and service/payment/contract records were preserved.');
+ await status(e,'verified',JSON.stringify({...times,deletedObservedAt:times.deletedObservedAt??deletedObservedAt,controlObservedAt:times.controlObservedAt??controlObservedAt,verifiedAt:Date.now(),recordsPreserved:true,quotaReleased:true}));
 }
-export default {scheduled(controller,e,ctx){ctx.waitUntil(tick(controller,e).catch(async()=>{try{if(await guard(e)&&!['pre-expiry-verified','control-verified'].includes((await first(e,'SELECT status FROM mm_rehearsal_result WHERE id=1'))?.status))await status(e,'retry-required','Rehearsal did not complete; review the isolated logs and retry.');}catch{}console.error('isolated retention rehearsal incomplete');}));}};
+export default {scheduled(controller,e,ctx){ctx.waitUntil(tick(controller,e).catch(async()=>{try{if(await guard(e)&&!['pre-expiry-verified','control-verified','verified','fresh-fixture-required'].includes((await first(e,'SELECT status FROM mm_rehearsal_result WHERE id=1'))?.status))await status(e,'retry-required','Rehearsal did not complete; review the isolated logs and retry.');}catch{}console.error('isolated retention rehearsal incomplete');}));}};
