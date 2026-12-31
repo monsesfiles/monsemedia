@@ -99,14 +99,23 @@
     function stop(p=music){return Promise.resolve().then(()=>p?.pause?.()).catch(()=>{});}
     function clear({revoke=false}={}){
       const prior=music;++epoch;busy=false;music=null;enabled=null;choices=[];offset=0;queueReady=false;
-      more.dataset.more='false';select.replaceChildren();label.textContent='Apple Music only controls its player in this Studio tab.';sync();
+      more.dataset.more='false';select.replaceChildren();setup.textContent='Set up Apple Music';label.textContent='Apple Music only controls its player in this Studio tab.';sync();
       return stop(prior).then(()=>revoke&&prior?.isAuthorized?prior.unauthorize?.():null).catch(()=>{});
     }
     setup.addEventListener('click',()=>void action(async live=>{
       const config=await api({action:'apple_music_config'});
       if(!live())return;
-      if(config?.enabled!==true||!tokenShape.test(config.developerToken||'')){enabled=false;label.textContent='Apple Music is not configured for this Studio.';return;}
-      enabled=true;
+      if(config?.enabled!==true||!tokenShape.test(config.developerToken||'')){
+        enabled=false;
+        label.textContent='Setup needed: Studio needs a MusicKit developer token before it can connect to your Apple Music account. Your Apple Music subscription alone doesn’t set this up. ';
+        const help=document.createElement('a');
+        help.href='https://developer.apple.com/help/account/capabilities/create-a-media-identifier-and-private-key';
+        help.target='_blank';help.rel='noopener noreferrer';help.textContent='Apple’s MusicKit setup guide';
+        label.append(help);
+        setup.textContent='Check Apple Music setup';
+        return;
+      }
+      enabled=true;setup.textContent='Set up Apple Music';
       const kit=await loadSDK();
       if(!live())return;
       const p=await kit.configure({developerToken:config.developerToken,app:{name:'Monse Media Studio',build:'1'}});
