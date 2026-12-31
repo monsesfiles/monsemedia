@@ -12,7 +12,7 @@
   if(location.hash==="#activationHelp")help.open=true;
   const showKey=value=>{
    key.type=value?"text":"password";
-   reveal.textContent=value?"Hide key":"Show key";
+   reveal.textContent=value?"Hide password":"Show password";
    reveal.setAttribute("aria-pressed",String(value));
   };
   window.addEventListener("pagehide",()=>{
@@ -25,7 +25,7 @@
    try{
     await navigator.clipboard.writeText(key.value);
     if(live)status("accessStatus","Copied. Save it in your password manager before you leave.");
-   }catch{if(live)status("accessStatus","Couldn’t copy automatically. Show the key to copy it yourself.",true);}
+   }catch{if(live)status("accessStatus","Couldn’t copy automatically. Show the password to copy it yourself.",true);}
   };
   active.addEventListener("submit",async e=>{
    e.preventDefault();if(busy||!live||active.hidden)return;
@@ -36,11 +36,11 @@
     const result=await send({action:"activate",email:f.get("email"),code});
     if(!live)return;
     if(typeof result.accessKey!=="string"||!/^[a-f0-9]{64}$/.test(result.accessKey)){
-     help.open=true;status("accessStatus","Your new key couldn’t be displayed. Ask Monse for a fresh activation code.",true);return;
+     help.open=true;status("accessStatus","Your new password couldn’t be displayed. Ask Monse for a fresh activation code.",true);return;
     }
     active.reset();active.hidden=true;showKey(false);key.value=result.accessKey;issued.hidden=false;
     codeStep.removeAttribute("aria-current");keyStep.setAttribute("aria-current","step");
-    status("accessStatus","Access activated. Save your sign-in key before leaving.");$("issuedAccessHeading").focus();
+    status("accessStatus","Access activated. Save your password before leaving.");$("issuedAccessHeading").focus();
    }catch(err){
     if(!live)return;
     if(err.status===400){help.open=true;status("accessStatus","That code didn’t work. Check your email and code, or ask Monse for a fresh one.",true);}
