@@ -197,6 +197,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 #studioPasskeyDialog .passkey-error{color:#ffb5ab}
 </style>
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
+<link rel="stylesheet" href="studio-finance-reserve.css?v=1">
 <link rel="stylesheet" href="studio-cat-care.css?v=1">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
@@ -682,22 +683,35 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </details>
 </section>
 <section class="admin-panel ops-section finance-dashboard" id="studioFinances" data-ops-show="finances">
-  <div class="finance-head"><div><h2>Financial Intelligence</h2><p class="admin-muted">Plan your budget, review what’s left after each paycheck, and track actual payments separately. Figures are entered manually.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
+  <div class="finance-head"><div><p class="finance-reserve-brand">RESERVE / STUDIO FINANCES</p><h2>Financial Intelligence</h2><p class="admin-muted">Budget and track what’s left. Figures come from your private manual plan, not a bank feed.</p></div><button type="button" class="admin-button-outline" id="financeReload">Reload saved plan</button></div>
   <p id="financeStatus" role="status" aria-live="polite">Checking studio access…</p>
   <div id="financeContent" hidden>
-    <nav class="studio-finance-nav" aria-label="Finance tools"><button type="button" data-studio-finance-tab="budget" aria-pressed="true">This Paycheck</button><button type="button" data-studio-finance-tab="paychecks" aria-pressed="false">Paycheck planning</button><button type="button" data-studio-finance-tab="debt" aria-pressed="false">Debt &amp; credit</button><button type="button" data-studio-finance-tab="savings" aria-pressed="false">Savings &amp; goals</button><button type="button" data-studio-finance-tab="tax" aria-pressed="false">Tax &amp; documents</button></nav>
+    <nav class="studio-finance-nav finance-reserve-nav" aria-label="Finance tools">
+      <div class="finance-reserve-nav-main">
+        <button type="button" data-studio-finance-tab="budget" aria-pressed="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M3 6h18v12H3z M3 10h18 M6 14h4"/></svg><span>Paycheck</span></button><button type="button" data-studio-finance-tab="monthly" aria-pressed="false"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M4 4h16v16H4z M9 4v16 M9 10h11"/></svg><span>Budget</span></button><button type="button" data-studio-finance-tab="debt" aria-pressed="false"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg><span>Debt</span></button>
+      </div>
+      <div class="finance-reserve-nav-more">
+        <button type="button" data-studio-finance-tab="paychecks" aria-pressed="false"><span>Paycheck planning</span></button><button type="button" data-studio-finance-tab="savings" aria-pressed="false"><span>Savings &amp; goals</span></button><button type="button" data-studio-finance-tab="tax" aria-pressed="false"><span>Tax &amp; documents</span></button>
+      </div>
+    </nav>
     <form id="financePlan">
       <div class="finance-save finance-save-dock"><span>Private plan <small id="financeSaveState">Saved figures stay in Studio</small></span><button class="admin-button" id="financeSave" type="submit">Save private plan</button></div>
       <section id="financeLedger" data-studio-finance-panel="budget" class="finance-ledger" aria-labelledby="financeLedgerHeading">
         <header class="finance-debt-head"><div><h3 id="financeLedgerHeading">This Paycheck</h3><p>What came in, what’s due, and what’s left. Nothing here moves money.</p></div></header>
         <div id="financePaycheckQuick" class="finance-paycheck-quick">
           <div class="finance-paycheck-picker"><label>Paycheck<select id="financeQuickCheck"><option value="1">First paycheck</option><option value="2">Second paycheck</option></select></label><label>Saved month<select id="financeQuickMonth"></select></label><button type="button" class="finance-action" id="financeQuickCurrent">Open current month</button></div>
-          <div class="finance-paycheck-metrics" id="financeQuickMetrics"></div>
+          <div class="finance-paycheck-metrics finance-reserve-metrics" id="financeQuickMetrics"></div>
           <p class="finance-ledger-muted" id="financeQuickContext"></p>
           <div class="finance-paycheck-actions"><button type="button" class="finance-action finance-primary" data-finance-quick="bill">Mark a bill paid</button><button type="button" class="finance-action" data-finance-quick="spend">Log unplanned spending</button><button type="button" class="finance-action" data-finance-quick="income">Record a paycheck</button></div>
           <div id="financeQuickEntry" class="finance-paycheck-entry" hidden></div><p id="financeQuickStatus" role="status" aria-live="polite"></p>
+          <section class="finance-reserve-activity" aria-labelledby="financeReserveActivityHeading" id="financeReserveActivity" hidden>
+            <h4 id="financeReserveActivityHeading">Recent logged activity</h4>
+            <p class="finance-ledger-muted">Dated personal entries from the selected month. Bill amounts reflect the recorded total, not a separate bank transaction.</p>
+            <ul id="financeReserveActivityRows"></ul>
+          </section>
           <div class="finance-paycheck-lists"><section aria-label="Bills to pay"><h4>Bills to pay</h4><ul id="financeQuickBills"></ul></section><section aria-label="Needs review"><h4>Needs review</h4><ul id="financeQuickReview"></ul></section></div>
         </div>
+        <div class="finance-reserve-checks" id="financeReserveChecks" aria-label="Budget by paycheck" hidden></div>
         <details id="financeMonthlyDetails" class="finance-paycheck-monthly"><summary>Full monthly budget &amp; statement tools</summary>
         <div class="finance-ledger-fields"><label>Saved month<select id="financeLedgerMonth"></select></label><label>New month<input id="financeLedgerPicker" type="month"></label><button id="financeLedgerCreate" type="button" class="finance-action">Start / open month</button></div>
         <p id="financeLedgerNotice" role="status" aria-live="polite"></p>
@@ -1885,7 +1899,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261228-mapping-1" defer></script>
 <script src="finance-paycheck-summary-core.js?v=1" defer></script>
-<script src="studio-finance-paycheck-ui.js?v=1" defer></script>
+<script src="studio-finance-paycheck-ui.js?v=reserve-1" defer></script>
 <script src="studio-finance-ledger-ui.js?v=paycheck-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261230-ytd" defer></script>
 <script src="studio-finance-outlook.js?v=1" defer></script>
@@ -1934,7 +1948,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-captions.js?v=1" defer></script>
 <script src="studio-shot-list-ui.js?v=1" defer></script>
 <script src="studio-milestones-ui.js?v=1" defer></script>
-<script src="studio-workspace-ux.js?v=2" defer></script>
+<script src="studio-workspace-ux.js?v=reserve-1" defer></script>
 <script src="studio-navigation.js?v=20261230-mobile-drawer-1" defer></script>
 </body>
 </html>

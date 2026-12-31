@@ -22,11 +22,39 @@
   if(!root||!core||!summary)return null;
   const check=$('financeQuickCheck'),month=$('financeQuickMonth'),current=$('financeQuickCurrent'),metrics=$('financeQuickMetrics'),context=$('financeQuickContext');
   const bills=$('financeQuickBills'),review=$('financeQuickReview'),fields=$('financeQuickEntry'),status=$('financeQuickStatus'),actions=[...root.querySelectorAll('[data-finance-quick]')];
+  const activity=$('financeReserveActivity'),activityRows=$('financeReserveActivityRows'),checkCards=$('financeReserveChecks');
   let last=null,opener=null;
   const amount=n=>n===null||n===undefined?'Not entered':core.money(n);
   function say(msg,error=false){status.textContent=msg;status.dataset.error=String(error);}
   function close(shouldFocus=false){fields.hidden=true;fields.replaceChildren();if(shouldFocus)opener?.focus();opener=null;}
   const choices=period=>period.lines.map((bill,index)=>({bill,index})).filter(({bill})=>!bill.paid&&bill.scope!=='Business');
+  function clearActivity(){if(activity)activity.hidden=true;activityRows?.replaceChildren();if(checkCards){checkCards.hidden=true;checkCards.replaceChildren();}}
+  function renderActivity(p,todayDate){
+   if(!activity||!activityRows)return;
+   const entries=[];
+   const add=(rows,key,type,kind)=>{
+    for(const row of rows){
+     if(!row||row.scope==='Business'||!validDate(row.date||'')||row.date.slice(0,7)!==p.month||row.date>todayDate||!core.known(row[key]))continue;
+     entries.push({name:String(row.name||type).trim().slice(0,120)||type,date:row.date,amount:core.cents(row[key]),type,kind});
+    }
+   };
+   add(p.income,'actual','Income received','credit');
+   add(p.lines,'actual','Bill paid to date','debit');
+   add(p.extras,'amount','Unplanned spending','debit');
+   entries.sort((a,b)=>b.date.localeCompare(a.date));
+   for(const entry of entries.slice(0,4)){
+    const row=node('li'),detail=node('div'),value=node('strong',(entry.kind==='credit'?'+':'−')+amount(entry.amount));
+    detail.append(node('strong',entry.name),node('small',dueLabel(entry.date)+' · '+entry.type));value.dataset.mark=entry.kind;
+    row.append(detail,value);activityRows.append(row);
+   }
+   if(!entries.length)activityRows.append(node('li','No dated personal entries this month.'));
+   activity.hidden=false;
+  }
+  function metric(kind,title,value,detail){
+   const card=node('div');card.className='finance-ledger-metric';card.dataset.reserveMetric=kind;
+   card.append(node('span',title),node('strong',amount(value)),node('small',detail));
+   return card;
+  }
   function render(){
    const p=getPeriod(),date=today();
    if(p!==last){
@@ -47,17 +75,28 @@
    month.value=p?.month||'';month.disabled=!months.length;
    current.hidden=p?.month===date.slice(0,7);check.disabled=!p;
    for(const a of actions)a.disabled=!p||a.dataset.financeQuick==='bill'&&!choices(p).length;
-   metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';
+   metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';clearActivity();
    if(!p){context.textContent='Open the current month to start from your saved plan. Nothing is recorded or saved automatically.';return;}
    const s=summary.summarize(p,{today:date,check:check.value});
    const monthTotals=core.budgetStats(p,date);
    const mixed=[...p.income,...p.lines,...p.extras].some(x=>x.scope==='Business');
-   for(const [title,v,detail] of [
-    ['Paycheck received',s.recordedIncome,s.plannedIncome==null?'No expected amount entered':'Expected '+amount(s.plannedIncome)],
-    ['Assigned bills left',s.plannedRemaining,'For this paycheck only'],
-    ['Free to spend',mixed?null:monthTotals.spendable,mixed?'Mixed business and personal month · review full budget':'Monthly estimate · after bills and reserve'],
-   ]){
-    const card=node('div');card.className='finance-ledger-metric';card.append(node('span',title),node('strong',amount(v)),node('small',detail));metrics.append(card);
+   const hero=metric('spendable','Free to spend',mixed?null:monthTotals.spendable,mixed?'Mixed business and personal month · review full budget':'Monthly estimate · after bills and your reserve');
+   const how=node('details'),title=node('summary','See how it’s calculated');
+   how.append(title,node('p','Uses the lower of recorded or projected money after remaining bills and your reserve. This is based on your manual entries, not a bank balance.'));
+   hero.append(how);
+   metrics.append(hero,
+    metric('income','Paycheck received',s.recordedIncome,s.plannedIncome==null?'No expected amount entered':'Expected '+amount(s.plannedIncome)),
+    metric('bills','Assigned bills left',s.plannedRemaining,'For this paycheck only'),
+    metric('unplanned','Unplanned spending',mixed?null:monthTotals.unexpected,mixed?'Mixed business and personal month · review full budget':'Recorded for the whole month')
+   );
+   renderActivity(p,date);
+   if(checkCards){
+    checkCards.replaceChildren(...['1','2'].map(id=>{
+     const assigned=p.lines.some(row=>row.scope!=='Business'&&String(row.check)===id);
+     const planned=assigned?summary.summarize(p,{today:date,check:id}).plannedPayments:null;
+     return metric('check',paycheckName(id),planned,assigned?'Assigned personal expenses':'No personal expenses assigned');
+    }));
+    checkCards.hidden=false;
    }
    context.textContent=monthLabel(p.month)+' · Paycheck totals use assigned items only. Free to spend is the saved month’s estimate, not a bank balance.';
    for(const row of s.upcoming.slice(0,6)){
@@ -136,7 +175,7 @@
   month.addEventListener('change',()=>setMonth(month.value));
   current.addEventListener('click',()=>{openCurrent();if(getPeriod()?.month===today().slice(0,7))check.focus();});
   for(const a of actions)a.addEventListener('click',()=>start(a.dataset.financeQuick,a));
-  return {render,clear(){close();say('');last=null;metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';month.replaceChildren();month.dataset.key='';check.value='1';}};
+  return {render,clear(){close();say('');last=null;clearActivity();metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';month.replaceChildren();month.dataset.key='';check.value='1';}};
  }
  });
 })();

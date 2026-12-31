@@ -40,7 +40,14 @@
     if(!financeTabs.some(b=>b.dataset.studioFinanceTab===view))return;
     if(workspace)workspace.dataset.studioFinanceView=view;
     for(const button of financeTabs)button.setAttribute('aria-pressed',String(button.dataset.studioFinanceTab===view));
-    for(const panel of financePanels)panel.classList.toggle('studio-ux-inactive',!panel.dataset.studioFinancePanel.split(' ').includes(view));
+    const panelView=view==='monthly'?'budget':view;
+    for(const panel of financePanels)panel.classList.toggle('studio-ux-inactive',!panel.dataset.studioFinancePanel.split(' ').includes(panelView));
+    if(panelView==='budget'){
+      const ledger=$('financeLedger'),heading=$('financeLedgerHeading'),details=$('financeMonthlyDetails');
+      if(ledger)ledger.dataset.reserveView=view;
+      if(heading)heading.textContent=view==='monthly'?'Budget':'This Paycheck';
+      if(view==='monthly'&&details)details.open=true;
+    }
   }
   // The private inbox already renders the latest updates. Filter that existing
   // list in place, without fetching or marking anything read.

@@ -1,0 +1,113 @@
+/* Reserve: private Finance presentation. Other Studio views and auth untouched. */
+body.studio-system #workspace #studioFinances{
+ --reserve-ink:#f5eee4;--reserve-muted:#c5b5a7;--reserve-gold:#eaceaa;--reserve-line:#56433b;
+ color:var(--reserve-ink);background:radial-gradient(ellipse at 18% 0%,#3b252b8f,transparent 49%),#171213;
+ border:1px solid #694f46;border-radius:21px;padding:clamp(13px,3vw,28px)
+}
+#workspace #studioFinances .finance-reserve-brand{
+ margin:0 0 3px;color:var(--reserve-gold);font:600 10px/1.4 Poppins,sans-serif;letter-spacing:.15em
+}
+#workspace #studioFinances .finance-head h2{
+ margin:0;color:var(--reserve-ink);font:400 clamp(26px,5.1vw,42px)/1.12 Georgia,serif
+}
+#workspace #studioFinances .finance-reserve-nav{display:grid;gap:8px;margin:14px 0;min-width:0}
+#studioFinances .finance-reserve-nav-main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;border-block:1px solid var(--reserve-line);padding:4px 0}
+#workspace #studioFinances .finance-reserve-nav-main button{
+ display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:49px;
+ border:1px solid transparent;border-radius:7px;padding:4px;background:transparent;box-shadow:none;
+ color:var(--reserve-muted);font:500 12px/1.26 Poppins,sans-serif
+}
+#studioFinances .finance-reserve-nav-main svg{
+ width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round
+}
+#workspace #studioFinances .finance-reserve-nav :is(button:hover,button[aria-pressed=true]){
+ color:var(--reserve-gold);background:#342321;border-color:#886b51
+}
+#workspace #studioFinances .finance-reserve-nav button:focus-visible,
+#workspace #studioFinances #financeQuickMetrics summary:focus-visible{outline:2px solid #ffdcaf;outline-offset:3px}
+#studioFinances .finance-reserve-nav-more{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px 9px}
+#workspace #studioFinances .finance-reserve-nav-more button{
+ min-width:0;min-height:44px;padding:6px 7px;border:1px solid transparent;border-radius:7px;
+ color:var(--reserve-muted);background:transparent;box-shadow:none;font:500 11px/1.3 Poppins,sans-serif;white-space:normal
+}
+#workspace #studioFinances :is(#financeLedger,.finance-debt-command){
+ border:0;border-top:1px solid var(--reserve-line);border-radius:0;box-shadow:none;background:transparent;
+ color:var(--reserve-ink);padding:clamp(14px,2vw,21px) 0 0;margin:15px 0 0;
+ --fd-ink:#f5eee4;--fd-muted:#c5b5a7;--fd-edge:#56433b;--fd-cyan:#eaceaa;--fd-panel:#1c1717
+}
+#workspace #studioFinances :is(#financeLedgerHeading,#financeDebtHeading){
+ margin:0;font:400 clamp(30px,6.3vw,44px)/1.12 Georgia,serif;color:var(--reserve-ink);letter-spacing:-.048em
+}
+#studioFinances #financeLedger[data-reserve-view=monthly] #financePaycheckQuick{display:none}
+#studioFinances .finance-reserve-metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0}
+#workspace #studioFinances .finance-reserve-metrics [data-reserve-metric]{
+ box-sizing:border-box;min-width:0
+}
+#workspace #studioFinances .finance-reserve-metrics [data-reserve-metric]:not([data-reserve-metric=spendable]){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:12px 0;
+ margin:0;border:0;border-bottom:1px solid var(--reserve-line);border-radius:0;background:transparent
+}
+#workspace #studioFinances .finance-reserve-metrics [data-reserve-metric]:not([data-reserve-metric=spendable]) span{
+ color:var(--reserve-ink);font:500 13px/1.35 Poppins,sans-serif;text-transform:none;letter-spacing:0
+}
+#workspace #studioFinances .finance-reserve-metrics [data-reserve-metric]:not([data-reserve-metric=spendable]) strong{
+ color:var(--reserve-gold);font:600 14px/1.3 Poppins,sans-serif;margin:0;text-align:right
+}
+#workspace #studioFinances .finance-reserve-metrics [data-reserve-metric]:not([data-reserve-metric=spendable]) small{
+ color:var(--reserve-muted);grid-column:1 / -1;font:400 12px/1.35 Poppins,sans-serif;opacity:1
+}
+#workspace #studioFinances [data-reserve-metric=spendable]{
+ position:relative;isolation:isolate;overflow:hidden;margin:8px 0 18px;padding:clamp(16px,3.2vw,24px);
+ color:#281d16;border:1px solid #ffe3c2;border-radius:16px;
+ background:repeating-linear-gradient(0deg,#ffffff15 0 1px,#2c160609 1px 2px),linear-gradient(133deg,#fff0d7,#d6af82 62%,#f1d4af);
+ box-shadow:inset 0 0 0 3px #fff2,0 4px #8d674b,0 8px #49332a,0 15px 23px #0a0509ab
+}
+#studioFinances [data-reserve-metric=spendable]::after{
+ content:"";position:absolute;z-index:-1;right:-45px;top:35%;width:140px;height:140px;border-radius:50%;
+ border:1px solid #52362542;box-shadow:0 0 0 10px #52362518,0 0 0 21px #52362510,0 0 0 32px #5236250a;pointer-events:none
+}
+#workspace #studioFinances [data-reserve-metric=spendable] > span{
+ color:#352318;font:650 11px/1.35 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase
+}
+#workspace #studioFinances [data-reserve-metric=spendable] > strong{
+ color:#281d16;font:400 clamp(34px,8vw,58px)/1.06 Georgia,serif;letter-spacing:-.05em;margin:7px 0 8px
+}
+#workspace #studioFinances [data-reserve-metric=spendable] > small{color:#3f2a1d;opacity:1;font:500 13px/1.4 Poppins,sans-serif}
+#workspace #studioFinances [data-reserve-metric=spendable] details{color:#352318;margin:5px 0 0}
+#workspace #studioFinances [data-reserve-metric=spendable] summary{
+ box-sizing:border-box;display:list-item;align-content:center;width:fit-content;max-width:100%;min-height:44px;
+ cursor:pointer;color:#281d16;text-decoration:underline;text-underline-offset:3px;font:600 13px/1.3 Poppins,sans-serif
+}
+#workspace #studioFinances [data-reserve-metric=spendable] summary:focus-visible{outline-color:#523018}
+#workspace #studioFinances [data-reserve-metric=spendable] details p{margin:0;color:#281d16;font:500 12px/1.5 Poppins,sans-serif}
+#workspace #studioFinances .finance-reserve-activity{padding-top:14px;border-top:1px solid var(--reserve-line)}
+#studioFinances #financeReserveActivity[hidden]{display:none!important}
+#studioFinances .finance-reserve-activity h4{margin:0 0 4px;color:var(--reserve-gold);font:600 14px/1.35 Raleway,sans-serif}
+#studioFinances .finance-reserve-activity ul{list-style:none;margin:0;padding:0}
+#studioFinances .finance-reserve-activity li{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 0;border-bottom:1px solid var(--reserve-line);font:500 13px/1.33 Poppins,sans-serif;overflow-wrap:anywhere}
+#studioFinances .finance-reserve-activity small{display:block;color:var(--reserve-muted);margin-top:4px}
+#studioFinances .finance-reserve-activity li > strong[data-mark=credit]{color:#d4e4c4}
+#workspace #studioFinances .finance-simulator{
+ background:linear-gradient(139deg,#3c2730,#25181e 72%);border:1px solid #73545c;border-radius:12px;
+ padding:clamp(13px,2.6vw,19px);box-shadow:inset 0 1px #fff2,0 5px #100a0c
+}
+#studioFinances .finance-paycheck-actions .finance-primary{background:#ecd8c0;color:#281d16;border-color:#e7cdaa}
+@media(max-width:520px){
+ #workspace #studioFinances .finance-reserve-nav-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+ #workspace #studioFinances .finance-reserve-nav-more button{padding-inline:3px}
+ #workspace #studioFinances .finance-paycheck-actions button{flex:1 1 100%}
+}
+
+#studioFinances .finance-reserve-checks{display:none}
+#financeLedger[data-reserve-view=monthly] .finance-reserve-checks:not([hidden]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:15px 0 10px
+}
+#workspace #studioFinances .finance-reserve-checks [data-reserve-metric=check]{
+ min-width:0;padding:11px;background:#241b1a;border:1px solid #725945;border-radius:11px
+}
+#workspace #studioFinances .finance-reserve-checks [data-reserve-metric=check] :is(span,small){
+ display:block;color:var(--reserve-muted);font:500 11px/1.35 Poppins,sans-serif;letter-spacing:0;text-transform:none
+}
+#workspace #studioFinances .finance-reserve-checks [data-reserve-metric=check] strong{
+ color:var(--reserve-gold);font:400 clamp(20px,5.4vw,31px)/1.14 Georgia,serif;margin:5px 0;overflow-wrap:anywhere
+}
