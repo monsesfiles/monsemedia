@@ -22,7 +22,7 @@
   if(!root||!core||!summary)return null;
   const check=$('financeQuickCheck'),month=$('financeQuickMonth'),current=$('financeQuickCurrent'),metrics=$('financeQuickMetrics'),context=$('financeQuickContext');
   const bills=$('financeQuickBills'),review=$('financeQuickReview'),fields=$('financeQuickEntry'),status=$('financeQuickStatus'),actions=[...root.querySelectorAll('[data-finance-quick]')];
-  const activity=$('financeReserveActivity'),activityRows=$('financeReserveActivityRows'),checkCards=$('financeReserveChecks');
+  const activity=$('financeReserveActivity'),activityRows=$('financeReserveActivityRows'),checkCards=$('financeReserveChecks'),heroHost=$('financeReserveHero');
   let last=null,opener=null;
   const amount=n=>n===null||n===undefined?'Not entered':core.money(n);
   function say(msg,error=false){status.textContent=msg;status.dataset.error=String(error);}
@@ -75,8 +75,12 @@
    month.value=p?.month||'';month.disabled=!months.length;
    current.hidden=p?.month===date.slice(0,7);check.disabled=!p;
    for(const a of actions)a.disabled=!p||a.dataset.financeQuick==='bill'&&!choices(p).length;
-   metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';clearActivity();
-   if(!p){context.textContent='Open the current month to start from your saved plan. Nothing is recorded or saved automatically.';return;}
+   metrics.replaceChildren();heroHost?.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';clearActivity();
+   if(!p){
+    (heroHost||metrics).append(metric('spendable','Free to spend',null,'Open the current month to see what may be free to spend.'));
+    context.textContent='Open the current month to start from your saved plan. Nothing is recorded or saved automatically.';
+    return;
+   }
    const s=summary.summarize(p,{today:date,check:check.value});
    const monthTotals=core.budgetStats(p,date);
    const mixed=[...p.income,...p.lines,...p.extras].some(x=>x.scope==='Business');
@@ -84,7 +88,8 @@
    const how=node('details'),title=node('summary','See how it’s calculated');
    how.append(title,node('p','Uses the lower of recorded or projected money after remaining bills and your reserve. This is based on your manual entries, not a bank balance.'));
    hero.append(how);
-   metrics.append(hero,
+   (heroHost||metrics).append(hero);
+   metrics.append(
     metric('income','Paycheck received',s.recordedIncome,s.plannedIncome==null?'No expected amount entered':'Expected '+amount(s.plannedIncome)),
     metric('bills','Assigned bills left',s.plannedRemaining,'For this paycheck only'),
     metric('unplanned','Unplanned spending',mixed?null:monthTotals.unexpected,mixed?'Mixed business and personal month · review full budget':'Recorded for the whole month')
@@ -175,7 +180,7 @@
   month.addEventListener('change',()=>setMonth(month.value));
   current.addEventListener('click',()=>{openCurrent();if(getPeriod()?.month===today().slice(0,7))check.focus();});
   for(const a of actions)a.addEventListener('click',()=>start(a.dataset.financeQuick,a));
-  return {render,clear(){close();say('');last=null;clearActivity();metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';month.replaceChildren();month.dataset.key='';check.value='1';}};
+  return {render,clear(){close();say('');last=null;clearActivity();heroHost?.replaceChildren();metrics.replaceChildren();bills.replaceChildren();review.replaceChildren();context.textContent='';month.replaceChildren();month.dataset.key='';check.value='1';}};
  }
  });
 })();
