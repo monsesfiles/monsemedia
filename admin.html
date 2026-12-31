@@ -199,6 +199,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
 <link rel="stylesheet" href="studio-finance-reserve.css?v=20261230-first-card-3">
 <link rel="stylesheet" href="studio-vehicle-plan.css?v=1">
+<link rel="stylesheet" href="studio-work-schedule.css?v=1">
 <link rel="stylesheet" href="studio-cat-care.css?v=20261230-my-cat-3">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
@@ -703,7 +704,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
         <button type="button" data-studio-finance-tab="budget" aria-pressed="true"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M3 6h18v12H3z M3 10h18 M6 14h4"/></svg><span>Paycheck</span></button><button type="button" data-studio-finance-tab="monthly" aria-pressed="false"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M4 4h16v16H4z M9 4v16 M9 10h11"/></svg><span>Budget</span></button><button type="button" data-studio-finance-tab="debt" aria-pressed="false"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg><span>Debt</span></button>
       </div>
       <div class="finance-reserve-nav-more">
-        <button type="button" data-studio-finance-tab="paychecks" aria-pressed="false"><span>Paycheck planning</span></button><button type="button" data-studio-finance-tab="savings" aria-pressed="false"><span>Savings &amp; goals</span></button><button type="button" data-studio-finance-tab="tax" aria-pressed="false"><span>Tax &amp; documents</span></button><button type="button" data-studio-finance-tab="vehicle" aria-controls="studioVehiclePlan" aria-pressed="false"><span>Vehicle</span></button>
+        <button type="button" data-studio-finance-tab="paychecks" aria-pressed="false"><span>Paycheck planning</span></button><button type="button" data-studio-finance-tab="savings" aria-pressed="false"><span>Savings &amp; goals</span></button><button type="button" data-studio-finance-tab="tax" aria-pressed="false"><span>Tax &amp; documents</span></button><button type="button" data-studio-finance-tab="shifts" aria-controls="studioWorkSchedule" aria-pressed="false"><span>Work Schedule</span></button><button type="button" data-studio-finance-tab="vehicle" aria-controls="studioVehiclePlan" aria-pressed="false"><span>Vehicle</span></button>
       </div>
     </nav>
     <section id="studioVehiclePlan" class="vehicle-plan studio-ux-inactive" data-studio-finance-panel="vehicle" aria-labelledby="vehiclePlanHeading">
@@ -733,6 +734,40 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
         <a href="/admin?section=personal#studioVehicleScenario" data-vehicle-link="jeep"><b>Jeep prep</b><span>Open the resale checklist</span><i aria-hidden="true">→</i></a>
       </div>
       <p class="vehicle-disclosure">Comparison only. This doesn’t save a budget, estimate a payment or move money.</p>
+    </section>
+    <section id="studioWorkSchedule" class="work-schedule studio-ux-inactive" data-studio-finance-panel="shifts" aria-labelledby="workScheduleHeading">
+      <header><p class="work-kicker">Reserve / Paycheck</p><h3 id="workScheduleHeading">Work Schedule</h3><p>Track paid hours and shifts. Work Schedule does not write to your budget or pull from payroll.</p></header>
+      <p id="workScheduleStatus" role="status" aria-live="polite">Loading your private schedule…</p>
+      <div id="workScheduleReady" hidden>
+        <div class="work-toolbar"><label>Pay period<select id="workSchedulePeriods"></select></label><button type="button" class="finance-action" id="workScheduleNew">New period</button><button type="button" class="finance-action" id="workScheduleEdit" hidden>Edit period</button></div>
+        <form id="workPeriodForm" class="work-card work-editor" hidden>
+          <h4>Pay period details</h4><div class="work-fields">
+            <label>Period starts<input name="start" type="date" required></label><label>Period ends<input name="end" type="date" required></label>
+            <label>Base hourly rate ($, optional)<input name="rate" type="number" min="0" max="100000" step=".01" inputmode="decimal"></label>
+            <label>Estimated take-home ($, optional)<input name="takeHome" type="number" min="0" max="100000" step=".01" inputmode="decimal"></label>
+            <label>Actual deposit ($, optional)<input name="deposit" type="number" min="0" max="100000" step=".01" inputmode="decimal"></label>
+          </div><div class="work-inline"><button class="finance-action finance-primary" type="submit">Save period</button><button class="finance-action" type="button" data-work-close="period">Cancel</button></div>
+        </form>
+        <section class="work-card work-summary" id="workScheduleSummary" hidden aria-label="Hours summary">
+          <p class="work-kicker">Hours worked</p><strong id="workHoursDone">—</strong><p id="workHoursUpcoming"></p>
+        </section>
+        <div class="work-card" id="workShiftCard" hidden><div class="work-row-head"><h4>Shift timeline</h4><button class="finance-action" type="button" id="workShiftAdd">Add shift</button></div>
+          <p id="workShiftEmpty">Add your first worked or scheduled shift.</p>
+          <div id="workShiftRows" class="work-timeline"></div>
+          <form id="workShiftForm" class="work-editor" hidden><h4>Shift details</h4><div class="work-fields">
+            <label>Date<input type="date" name="date" required></label><label for="workShiftStatus">Status<select name="status" id="workShiftStatus" aria-label="Status"><option value="scheduled">Scheduled</option><option value="worked">Worked</option></select></label>
+            <label>Start<input type="time" name="start" required></label><label>End<input type="time" name="end" required></label>
+            <label>Unpaid break (minutes)<input type="number" name="breakMinutes" inputmode="numeric" min="0" max="1439" required></label>
+          </div><p>Use same-day local clock times. Overnight shifts aren’t supported in this version.</p>
+          <div class="work-inline"><button type="submit" class="finance-action finance-primary">Save shift</button><button type="button" class="finance-action" data-work-close="shift">Cancel</button><button type="button" id="workShiftRemove" class="finance-action" hidden>Remove shift</button></div></form>
+        </div>
+        <section class="work-card work-pay" id="workSchedulePay" hidden aria-labelledby="workPayLabel"><h4 id="workPayLabel">Paycheck estimate</h4><dl>
+          <div><dt>Gross from worked shifts</dt><dd id="workPayWorked">—</dd></div>
+          <div><dt>Projected gross for this period</dt><dd id="workPayProjected">—</dd></div>
+          <div><dt>Estimated take-home</dt><dd id="workPayNet">—</dd></div>
+          <div><dt>Actual deposit</dt><dd id="workPayDeposit">—</dd></div>
+        </dl><p>Gross estimates use your base hourly rate and unpaid breaks. They do not estimate overtime, taxes, deductions, bonuses, or early-pay advances. Take-home and actual deposit are separate entries, not added together or counted in your budget.</p></section>
+      </div>
     </section>
     <form id="financePlan">
       <section id="financeLedger" data-studio-finance-panel="budget" class="finance-ledger" aria-labelledby="financeLedgerHeading">
@@ -909,7 +944,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
                         <div class="studio-planner-days" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
                         <div id="plannerDays" class="studio-planner-days" aria-label="Studio calendar"></div>
                         <h3 class="studio-ux-agenda-title">Selected day agenda</h3><p class="studio-planner-selected" id="plannerSelectedDate"></p>
-                        <div id="plannerDayAppointments" class="studio-planner-sessions" aria-live="polite"></div><p class="admin-muted admin-small">Confirmed client sessions only. Check availability and private shifts separately.</p>
+                        <div id="plannerDayAppointments" class="studio-planner-sessions" aria-live="polite"></div><p class="admin-muted admin-small">Confirmed client sessions only. <a href="/admin?section=finances&amp;finance=shifts#studioWorkSchedule">Open Work Schedule</a> for private shifts.</p>
                     </div>
                     <div class="studio-planner-next">
                         <p class="admin-eyebrow">UPCOMING SESSION</p>
@@ -1784,7 +1819,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
     <script src="supabase.js?v=20261229-owner-split" defer></script>
     <script src="studio-workflow.js?v=2" defer></script><script src="studio-notifications.js?v=1" defer></script><script src="owner-vault.js?v=20261228-locations-1" defer></script><script src="studio-follow-up.js?v=1" defer></script><script src="studio-auth-client.js?v=1" defer></script><script src="studio-health.js?v=2" defer></script><script src="studio-passkeys.js?v=20261229-passkeys-2" defer></script><script src="admin.js?v=20261230-recovered-projects" defer></script>
     <script src="studio-private-store.js?v=1" defer></script>
-    <script src="studio-planner.js?v=private-store-1" defer></script>
+    <script src="studio-planner.js?v=calendar-state-1" defer></script>
     <script src="studio-availability.js?v=20261219-noir" defer></script>
 
 <script>
@@ -1891,6 +1926,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
         <h3 id="studioMobilePinnedHeading">Pinned</h3>
         <nav id="studioMobilePinned" aria-labelledby="studioMobilePinnedHeading"></nav>
       </section>
+      <section class="studio-menu-section" aria-labelledby="studioMobileSectionsHeading"><h3 id="studioMobileSectionsHeading">More sections</h3><nav id="studioMobileSections" aria-labelledby="studioMobileSectionsHeading"></nav></section>
       <section class="studio-menu-section" aria-labelledby="studioMobileRecentsHeading">
         <h3 id="studioMobileRecentsHeading">Recent tools</h3>
         <nav id="studioMobileRecents" aria-labelledby="studioMobileRecentsHeading"></nav>
@@ -1953,7 +1989,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261228-mapping-1" defer></script>
 <script src="finance-paycheck-summary-core.js?v=1" defer></script>
-<script src="studio-finance-paycheck-ui.js?v=reserve-first-card-2" defer></script>
+<script src="studio-finance-paycheck-ui.js?v=review-count-1" defer></script>
 <script src="studio-finance-shell.js?v=2" defer></script>
 <script src="studio-finance-ledger-ui.js?v=paycheck-1" defer></script>
 <script src="studio-tax-organizer.js?v=20261230-ytd" defer></script>
@@ -1977,14 +2013,16 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="admin-entrance-music.js?v=20261228-apple-music-1" defer></script>
 <script src="studio-planning-ui.js?v=20261227-services-1" defer></script>
 <script src="studio-owner-core.js?v=20261226-1" defer></script>
-<script src="studio-academics.js?v=this-week-1" defer></script>
+<script src="studio-academics.js?v=undated-tasks-1" defer></script>
 <script src="studio-shot-list-core.js?v=1" defer></script>
 <script src="studio-locations.js?v=1" defer></script>
 <script src="studio-milestones-core.js?v=1" defer></script>
 <script src="studio-cat-care-core.js?v=1" defer></script>
 <script src="studio-cat-care-ui.js?v=20261230-my-cat-2" defer></script>
-<script src="studio-owner-workspace.js?v=cat-care-1" defer></script>
-<script src="studio-operations.js?v=app-routes-1" defer></script>
+<script src="studio-work-schedule-core.js?v=1" defer></script>
+<script src="studio-work-schedule.js?v=1" defer></script>
+<script src="studio-owner-workspace.js?v=work-schedule-1" defer></script>
+<script src="studio-operations.js?v=today-history-1" defer></script>
 <script src="studio-desktop-core.js?v=1" defer></script>
 <script src="studio-desktop.js?v=20261229-my-cat" defer></script>
 <script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
@@ -2005,7 +2043,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 <script src="studio-milestones-ui.js?v=1" defer></script>
 <script src="studio-workspace-ux.js?v=app-routes-1" defer></script>
 <script src="studio-vehicle-plan.js?v=1" defer></script>
-<script src="studio-navigation.js?v=vehicle-1-20261230-mobile-drawer-1" defer></script>
+<script src="studio-navigation.js?v=work-schedule-drawer-1" defer></script>
 </body>
 </html>
 

@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 function el(dataset={}){return {dataset,hidden:false,children:[],classList:{toggle(){}},querySelector(){return null},querySelectorAll(){return[]},setAttribute(k,v){this[k]=v},removeAttribute(){},addEventListener(name,fn){this[name]=fn},replaceChildren(){},contains(){return false}}}
 function harness(href,ids={}){
  const event={}, mutations=[], nav=[];
- let location=new URL(href);
- const context={URL,URLSearchParams,history:{replaceState(...a){nav.push('replace');location=new URL(a[2],location)},pushState(...a){nav.push('push');location=new URL(a[2],location)}},
+ let location=new URL(href);const stack=[location];
+ const context={URL,URLSearchParams,history:{replaceState(...a){nav.push('replace');location=new URL(a[2],location);stack[stack.length-1]=location},pushState(...a){nav.push('push');location=new URL(a[2],location);stack.push(location)}},
  get location(){return location},MutationObserver:class{constructor(fn){this.fn=fn}observe(){mutations.push(this.fn)}},
  addEventListener(name,fn){event[name]=fn}, scrollTo(){}};
  context.window=context;context.document={getElementById:id=>ids[id]??null,querySelectorAll(){return[]}};
- return {context,event,mutations,nav,go(url){location=new URL(url,location);event.popstate()},get url(){return location}};
+ return {context,event,mutations,nav,go(url){location=new URL(url,location);event.popstate()},back(){if(stack.length>1){stack.pop();location=stack.at(-1);event.popstate();}},get url(){return location}};
 }
 const opsSource=readFileSync(new URL('../../studio-operations.js',import.meta.url),'utf8');
 const uxSource=readFileSync(new URL('../../studio-workspace-ux.js',import.meta.url),'utf8');
@@ -48,5 +48,20 @@ const uxSource=readFileSync(new URL('../../studio-workspace-ux.js',import.meta.u
  h.go('?section=finances');assert.equal(workspace.dataset.studioFinanceView,'budget');
  h.context.history.pushState(null,'','?section=finances&finance=debt');select(tabs[2]);
  assert.deepEqual(h.nav,['push','push','push']);
+}
+{
+ const workspace=el(),command=el();
+ workspace.querySelector=s=>s==='.command-grid'?command:null;
+ const ids={workspace,workspaceHeading:el(),opsPlanningHeading:el(),planningTaskCategory:el(),opsAshForm:el()};
+ const h=harness('https://example.test/admin.html?section=overview#studioAttention',ids);
+ vm.runInNewContext(opsSource,h.context);
+ const click=()=>workspace.click({target:{closest:sel=>sel.startsWith('#commandInquiryRecords')?{}:null}});
+ click();
+ assert.equal(h.url.search+h.url.hash,'?section=business#studioProjects');
+ assert.equal(workspace.dataset.opsSection,'business');
+ click();assert.deepEqual(h.nav,['push']);
+ h.back();
+ assert.equal(h.url.hash,'#studioAttention');
+ assert.equal(workspace.dataset.opsSection,'overview');
 }
 console.log('Studio canonical owner routes and finance history: pass');

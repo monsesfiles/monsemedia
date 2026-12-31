@@ -56,6 +56,7 @@
   const primary=[['overview','Overview','home'],['business','Business','folder'],['calendar','Calendar','calendar'],
     ['galleries','Galleries','gallery'],['ask','Ask Ash','spark']];
   const pinned=[['projects','Projects & inquiries','pin'],['paychecks','Paychecks','pin'],['palettes','Color palettes','pin'],['ash-care','My Cat','pin']];
+  const extraSections=[['notifications','Notifications','clock'],['school','Academics','calendar'],['goals','Personal goals','folder'],['work-schedule','Work Schedule','clock']];
   const menuIcons={
     home:'M3 10l9-7 9 7v10h-6v-6H9v6H3z',
     folder:'M3 7h6l2 3h10v10H3z',
@@ -86,6 +87,7 @@
     for(const a of links)if(directory.byId(a.dataset.studioTool)?.section===current)a.setAttribute('aria-current','page');
     $('studioMobilePrimary')?.replaceChildren(...links);
     $('studioMobilePinned')?.replaceChildren(...pinned.map(args=>menuEntry(...args)).filter(Boolean));
+    $('studioMobileSections')?.replaceChildren(...extraSections.map(args=>menuEntry(...args)).filter(Boolean));
     const recents=recentTools().map(id=>menuEntry(id,null,'clock')).filter(Boolean);
     $('studioMobileRecents')?.replaceChildren(...recents);
     $('studioMobileRecentsEmpty').hidden=Boolean(recents.length);
@@ -111,7 +113,7 @@
     drawer.addEventListener('close',()=>{
       const prior=drawerFocus;
       drawerFocus=null;
-      for(const id of ['studioMobilePrimary','studioMobilePinned','studioMobileRecents','studioMobileActions'])$(id)?.replaceChildren();
+      for(const id of ['studioMobilePrimary','studioMobilePinned','studioMobileSections','studioMobileRecents','studioMobileActions'])$(id)?.replaceChildren();
       if(isSignedIn()&&prior?.getClientRects().length)prior.focus({preventScroll:true});
     });
     drawer.addEventListener('click',e=>{
@@ -274,6 +276,7 @@
       {id:'budget',label:'Monthly budget',section:'finances',target:'studioFinances',finance:'monthly',keywords:'expenses bills ledger receipts income'},
       {id:'paychecks',label:'Paychecks',section:'finances',target:'studioFinances',finance:'paychecks',keywords:'paycheck plan calculator income'},
       {id:'debt',label:'Debt & credit',section:'finances',target:'studioFinances',finance:'debt',keywords:'debt payoff credit score'},
+      {id:'work-schedule',label:'Work Schedule',section:'finances',target:'studioWorkSchedule',finance:'shifts',keywords:'shift timeline worked hours scheduled gross payroll take home'},
       {id:'savings',label:'Savings & financial goals',section:'finances',target:'studioFinances',finance:'savings',keywords:'emergency fund targets'},
       {id:'vehicle',label:'Vehicle plan',section:'finances',target:'studioVehiclePlan',finance:'vehicle',keywords:'car Camry Toyota maintenance replacement'},
       {id:'tax',label:'Tax & private documents',section:'finances',target:'studioFinances',finance:'tax',keywords:'tax organizer vault W2'}

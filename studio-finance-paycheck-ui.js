@@ -117,7 +117,8 @@
     link.type='button';link.className='finance-action';link.onclick=()=>showMonthly(row.index,'lines',row.kind);li.append(link);review.append(li);
    }
    if(!reviewRows.length)review.append(node('li','No missing or over-budget items to review for this view.'));
-   if(reviewRows.length>6)review.append(node('li','See the monthly budget for '+(s.needsReview.length-6)+' more checks.'));
+   const remainingReviews=reviewRows.length-6;
+   if(remainingReviews>0)review.append(node('li','See the monthly budget for '+remainingReviews+' more '+(remainingReviews===1?'check.':'checks.')));
   }
   function label(text,control){const l=node('label',text);l.append(control);return l;}
   function start(kind,button){

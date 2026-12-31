@@ -91,9 +91,20 @@
     const nextList=el('ul',null,'owner-private-entries');
     nextList.setAttribute('aria-label','Next three dated assignments');
     const openAssignments=()=>{if(assignments)assignments.open=true;};
+    const undated=el('section'),undatedHeading=el('h3','Assignments missing a due date');
+    const undatedList=el('ul',null,'owner-private-entries');
+    undatedHeading.id='academicUndatedHeading';undatedHeading.tabIndex=-1;
+    undated.setAttribute('aria-labelledby',undatedHeading.id);
+    undated.hidden=true;undated.append(undatedHeading,undatedList);
+    list.after(undated);
+    const reviewUndated=button('Review assignments missing due dates',()=>{
+      openAssignments();undatedHeading.focus();
+    });
+    reviewUndated.hidden=true;
     actions.append(button('Add assignment',()=>{openAssignments();name.focus();}),
       button('Open assignments',()=>{openAssignments();assignments?.querySelector('summary')?.focus();}));
     todayPanel.hidden=true;
+    actions.append(reviewUndated);
     todayPanel.append(weekHeading,counts,nextList,actions);
     if(gpa?.parentElement){
       const intro=gpa.previousElementSibling;
@@ -104,8 +115,17 @@
     function renderWeek(tasks,day){
       const summary=weekSummary(tasks,day);
       todayPanel.hidden=!summary;
+      undatedList.replaceChildren();undated.hidden=true;reviewUndated.hidden=true;
       if(!summary)return;
       const {overdue,dueThisWeek,withoutDate,next}=summary;
+      if(withoutDate){
+        undated.hidden=false;reviewUndated.hidden=false;
+        reviewUndated.textContent='Review '+withoutDate+' '+(withoutDate===1?'assignment':'assignments')+' missing a due date';
+        for(const task of tasks.filter(x=>x?.category==='School'&&!x.done&&!validDate(x.due))){
+          const title=tidy(task.title)||'Untitled assignment';
+          undatedList.append(el('li',title));
+        }
+      }
       counts.textContent=overdue+' overdue · '+dueThisWeek+' due this week · '+withoutDate+' missing a due date';
       nextList.replaceChildren();
       for(const task of next){
@@ -189,6 +209,7 @@
       options=[];setOptions(course);setOptions(gradeCourse);form.reset();alarm.checked=false;
       gradeCourse.value='';current.value='';target.value='';rows.replaceChildren();newRow();
       todayPanel.hidden=true;counts.textContent='';nextList.replaceChildren();
+      undated.hidden=true;undatedList.replaceChildren();reviewUndated.hidden=true;
       list.replaceChildren();notice.textContent='';output.textContent='';exportButton.disabled=true;
     }
     clear();return Object.freeze({render,clear});

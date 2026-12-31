@@ -8,7 +8,7 @@ const files=['admin-clients.html','admin-deliveries.html','portfolio-admin.html'
 const ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 const tools=directory.groups.flatMap(g=>g.items);
 test('directory has unique, valid existing destinations and uses code only',()=>{
- assert.equal(tools.length,44);
+ assert.equal(tools.length,45);
  assert.equal(new Set(tools.map(x=>x.id)).size,tools.length);
  for(const item of tools){
    assert.ok(item.label&&item.keywords,item.id);
@@ -26,7 +26,7 @@ test('directory searches relevant tool names and synonyms without an external AP
  assert.ok(found('client photo edit').includes('photo-edits'));
  assert.ok(found('calendar sessions').includes('calendar'));
  assert.deepEqual(found('unmatched xyz'),[]);
- assert.equal(found('').length,44);
+ assert.equal(found('').length,45);
  assert.match(directory.url(directory.byId('debt')),/section=finances&finance=debt#studioFinances/);
 });
 test('existing owner controls are unique and the full dashboard is still present',()=>{
