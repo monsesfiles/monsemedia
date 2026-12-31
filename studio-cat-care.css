@@ -96,3 +96,8 @@ body.studio-system #workspace #studioAsh{
 @media(max-width:760px){
  #studioAsh .cat-care-tablist{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:1}
 }
+
+/* My Cat starts with care. Keep the shared cards intact on other Studio pages. */
+body.admin-page.studio-system:has(#workspace:not([hidden]):not(.hidden)[data-ops-section="ash"]) :is(#studioOverview,#studioDataConnection){
+ display:none!important
+}
