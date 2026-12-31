@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/ace","/api/weather","/api/studio-gmail","/api/delivery-storage","/api/studio-auth","/api/studio-health","/api/studio-passkeys","/api/client-records","/api/studio-private","/api/studio-ledger","/api/delivery-records"],"exclude":[]}
+{"version":1,"include":["/api/ace","/api/weather","/api/studio-gmail","/api/delivery-storage","/api/studio-auth","/api/studio-health","/api/studio-passkeys","/api/client-records","/api/studio-private","/api/studio-ledger","/api/delivery-records","/api/studio-bookings","/api/studio-service-invite"],"exclude":[]}
