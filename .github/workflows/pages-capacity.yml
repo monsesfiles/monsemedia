@@ -18,3 +18,14 @@ jobs:
       - run: python3 .github/scripts/test-resilience.py
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --test .github/tests/studio-health.test.mjs .github/tests/studio-auth.test.mjs .github/tests/studio-passkeys.test.mjs .github/tests/pages-function-syntax.test.mjs .github/tests/portfolio-static.test.mjs
+
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test

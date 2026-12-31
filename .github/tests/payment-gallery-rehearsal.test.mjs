@@ -80,7 +80,7 @@ function rehearsal(){
  const raw=(path,init)=>invokeGallery({request:new Request(path,init),env});
  return {records,cookie,owner,client,pay,gallery,raw,objects,provider,env};
 }
-const check=async(res,status)=>{assert.equal(res.status,status);return await res.json();};
+const check=async(res,status)=>{const body=await res.json();assert.equal(res.status,status,body.error||JSON.stringify(body));return body;};
 const fixture=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2fkAAAAASUVORK5CYII=','base64');
 test('One synthetic gallery: actual account, payment and delivery routes agree before payment, after refund, and at expiry',async(t)=>{
  const f=rehearsal();
@@ -110,15 +110,26 @@ test('One synthetic gallery: actual account, payment and delivery routes agree b
  const image=await check(await f.gallery({action:'owner-add-file',gallery:g.id,filename:'synthetic.png',mime:'image/png',bytes:fixture.length},os),201);
  const uploaded=await f.raw(origin+'/api/delivery-records?gallery='+g.id+'&file='+image.id+'&part=1',{method:'PUT',headers:{Origin:origin,Cookie:os},body:fixture});
  assert.equal(uploaded.status,200);
- await check(await f.gallery({action:'owner-publish',gallery:g.id,confirm:true},os),403);
+ // Require independent backup confirmation before allowing publication.
+ const unbacked=await check(await f.gallery({action:'owner-publish',gallery:g.id,confirm:true},os),400);
+ assert.match(unbacked.error,/independently backed up/);
+ const unpaid=await check(await f.gallery({action:'owner-publish',gallery:g.id,confirm:true,backupConfirmed:true},os),403);
+ assert.match(unpaid.error,/Full confirmed payment/);
  await check(await payment(12000),200);
- const sent=await check(await f.gallery({action:'owner-publish',gallery:g.id,confirm:true},os),200);
+ const sent=await check(await f.gallery({action:'owner-publish',gallery:g.id,confirm:true,backupConfirmed:true},os),200);
  const ends=Date.parse(sent.gallery.delivery_expires_at);
  assert.ok(ends>Date.now()+72*3600000-5000&&ends<=Date.now()+72*3600000);
  const token=new URLSearchParams(new URL(sent.url).hash.slice(1)).get('token');
  const guest=body=>f.gallery({...body,token});
  await check(await guest({action:'view'}),200);
  await check(await f.gallery({action:'view',gallery:g.id},cs),200);
+ await check(await f.gallery({action:'view',token:'0'.repeat(64)}),404);
+ await check(await f.gallery({action:'view',gallery:g.id}),401);
+ const ownerCopy=await check(await f.gallery({action:'owner-copy',gallery:g.id,file:image.id},os),200);
+ assert.equal((await f.raw(ownerCopy.url)).status,401);
+ const copied=await f.raw(ownerCopy.url,{headers:{Cookie:os}});
+ assert.equal(copied.status,200);
+ assert.deepEqual(Buffer.from(await copied.arrayBuffer()),fixture);
  const {url:ticket}=await check(await guest({action:'download',file:image.id}),200);
  const download=await f.raw(ticket);assert.equal(download.status,200);
  assert.deepEqual(Buffer.from(await download.arrayBuffer()),fixture);
@@ -132,6 +143,8 @@ test('One synthetic gallery: actual account, payment and delivery routes agree b
  t.mock.method(Date,'now',()=>ends+1);
  assert.equal((await guest({action:'view'})).status,410);
  assert.equal((await f.raw(ticket)).status,403);
+ const relogin=await f.owner({action:'login',email:ownerEmail,password});assert.equal(relogin.status,200);
+ assert.equal((await f.gallery({action:'owner-copy',gallery:g.id,file:image.id},f.cookie(relogin))).status,410);
  const after=await processDueDeliveryMedia(f.env,{clock:()=>ends+1,bucket:()=>f.provider});
  assert.equal(after.removed,1);assert.equal(after.completed,1);assert.equal(f.objects.size,0);
  assert.equal((await f.provider.budget()).used,0);
@@ -140,3 +153,4 @@ test('One synthetic gallery: actual account, payment and delivery routes agree b
  const retained=JSON.parse(f.records.prepare("SELECT record_json FROM mm_records WHERE kind='projects' AND id=?").get(project).record_json);
  assert.equal(retained.event_location,record.event_location);assert.equal(retained.contract_text,record.contract_text);
 });
+
