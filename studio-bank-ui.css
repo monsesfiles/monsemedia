@@ -1,0 +1,12 @@
+#studioFinances #studioBankSpending{border:1px solid #684f50;border-radius:14px;padding:clamp(12px,3vw,20px);color:#f3e8dd;background:#21181a;min-width:0}
+#studioBankSpending h3,#studioBankSpending h4{margin:0 0 .55rem;color:#f3e8dd}
+#studioBankSpending p{margin:0 0 .6rem;color:#d5c4b5}
+#studioBankSpending [hidden]{display:none!important}
+#studioBankSpending :is(.bank-buttons,.bank-range){display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:11px 0}
+#studioBankSpending :is(button,input){max-width:100%;min-height:44px;font:inherit}
+#studioBankSpending label{display:grid;gap:4px;min-width:0;color:#f3e8dd}
+#studioBankSpending input{padding:5px;color-scheme:dark;color:#f3e8dd;background:#21181a;border:1px solid #a08277;border-radius:7px}
+#studioBankSpending button{padding:7px 12px;color:#f3e8dd;background:#39262c;border:1px solid #a08277;border-radius:7px;cursor:pointer}
+#studioBankSpending button:focus-visible{outline:2px solid #f3d3a7;outline-offset:2px}
+#studioBankSpending li{overflow-wrap:anywhere;margin:5px 0}
+#studioBankSpending [data-bank-accounts] button{display:block;margin:5px 0}

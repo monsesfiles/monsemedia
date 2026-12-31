@@ -198,6 +198,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
 </style>
 <link rel="stylesheet" href="studio-finance-paycheck.css?v=2">
 <link rel="stylesheet" href="studio-finance-reserve.css?v=1">
+<link rel="stylesheet" href="studio-bank-ui.css?v=1">
 <link rel="stylesheet" href="studio-cat-care.css?v=1">
 <link rel="stylesheet" href="studio-owner-glass.css?v=1">
 <link rel="stylesheet" href="studio-overview-immersive.css?v=20261230">
@@ -711,6 +712,17 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
           </section>
           <div class="finance-paycheck-lists"><section aria-label="Bills to pay"><h4>Bills to pay</h4><ul id="financeQuickBills"></ul></section><section aria-label="Needs review"><h4>Needs review</h4><ul id="financeQuickReview"></ul></section></div>
         </div>
+        <section id="studioBankSpending" aria-labelledby="studioBankTitle">
+          <h3 id="studioBankTitle">Connected accounts</h3>
+          <p>See posted spending across banks without changing your private budget.</p>
+          <p data-bank-status role="status" aria-live="polite"></p>
+          <div data-bank-actions hidden>
+            <div class="bank-buttons"><button type="button" data-bank-action="begin">Connect a bank</button><button type="button" data-bank-action="complete">Finish linking</button></div>
+            <ul data-bank-accounts></ul>
+            <div class="bank-range"><label>From <input type="date" data-bank-start></label><label>Through <input type="date" data-bank-end></label><button type="button" data-bank-action="summary">Summarize spending</button></div>
+            <div data-bank-output></div>
+          </div>
+        </section>
         <div class="finance-reserve-checks" id="financeReserveChecks" aria-label="Budget by paycheck" hidden></div>
         <details id="financeMonthlyDetails" class="finance-paycheck-monthly"><summary>Full monthly budget &amp; statement tools</summary>
         <div class="finance-ledger-fields"><label>Saved month<select id="financeLedgerMonth"></select></label><label>New month<input id="financeLedgerPicker" type="month"></label><button id="financeLedgerCreate" type="button" class="finance-action">Start / open month</button></div>
@@ -1896,6 +1908,7 @@ body.studio-system.studio-command #workspace .noir-sidebar-links a:is(:hover,[ar
   </form>
   <p id="studioPasskeyStatus" role="status" aria-live="polite"></p>
 </dialog>
+<script src="studio-bank-ui.js?v=1" defer></script>
 <script src="studio-finance-core.js?v=20261226-ledger-1" defer></script>
 <script src="studio-statement-import.js?v=20261228-mapping-1" defer></script>
 <script src="finance-paycheck-summary-core.js?v=1" defer></script>

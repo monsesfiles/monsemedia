@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {spendingSummary as sum,validateWindow as valid} from '../../cloudflare/studio-bank-summary.js';
+const row=(transaction_id,amount,primary,details={},connection='fixture1')=>({connection,transaction:{date:'2026-12-24',transaction_id,pending:false,iso_currency_code:'USD',amount,personal_finance_category:{primary,detailed:details.detailed},...details.override}});
+const date=['2026-12-01','2026-12-31'];
+test('exact bounded dates',()=>{assert(valid(...date,'2026-12-31'));assert(!valid('2026-12-01','2027-01-01','2027-01-03'));assert(!valid('2026-12-01','2026-12-32','2027-01-03'));assert(!valid(...date,'2026-12-30'));});
+test('aggregate multiple connections and use whole cents',()=>{const a=sum([row('same',12.23,'FOOD_AND_DRINK',{detailed:'FOOD_AND_DRINK_GROCERIES'}),row('same',2.07,'FOOD_AND_DRINK',{detailed:'FOOD_AND_DRINK_GROCERIES'},'other'),row('gas',1.99,'TRANSPORTATION')],...date);assert.equal(a.spendingCents,1629);assert.deepEqual(a.categories[0],{label:'Groceries',count:2,cents:1430});});
+test('no pending, card payments, transfers, unknowns or FX in posted spending',()=>{const rows=[row('pending',40,'FOOD_AND_DRINK',{override:{pending:true}}),row('trans',40,'TRANSFER_OUT'),row('card',30,'LOAN_PAYMENTS',{detailed:'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT'}),row('earn',-30,'INCOME'),row('fx',40,'FOOD_AND_DRINK',{override:{iso_currency_code:'CAD'}}),row('unknown',40,'UNKNOWN'),row('food',10,'FOOD_AND_DRINK'),row('food',10,'FOOD_AND_DRINK')];assert.deepEqual(sum(rows,...date).counts,{posted:1,pending:1,transfers:2,inflows:1,otherCurrency:1,review:1,duplicates:1});assert.equal(sum(rows,...date).spendingCents,1000);});
+test('category output contains no merchant, transaction or connection identifiers',()=>{assert(!JSON.stringify(sum([row('private',10,'FOOD_AND_DRINK',{override:{merchant_name:'private'}})],...date)).includes('private'));});
