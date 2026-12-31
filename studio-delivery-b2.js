@@ -88,14 +88,23 @@
    return [name&&name+" ("+p.email+")"||p.email,p.service,p.event_date].filter(Boolean).join(" · ");
   });
   setOptions(by("galleryChoice"),data.galleries,"Choose a gallery",selected,g=>displayNum(g)+" · "+g.title+" · "+g.state);
-  by("workspace").hidden=false;by("signIn").hidden=true;
+  by("workspace").hidden=false;by("signIn").hidden=true;by("galleryRecovery").hidden=true;
   await loadFiles();
  }
  function start(work){
   return async event=>{event?.preventDefault();if(busy)return;const active=focused();busy=true;updateControls();
    try{await work();}catch(err){
     if(err.status===401){data=null;gallery=null;loadEpoch++;clearLink();clearPreview();by("workspace").hidden=true;by("signIn").hidden=false;}
-    message(err.message||"Couldn’t complete that action.",true);
+    if(by("workspace").hidden){
+     by("galleryRecovery").hidden=false;
+     const hints={
+      "Cloudflare gallery delivery is off.":"Cloudflare gallery delivery is not enabled yet.",
+      "Client records are being verified.":"Client records have not finished verification.",
+      "Gallery delivery is paused until payments are verified.":"Gallery delivery will open when the payment ledger is verified."
+     };
+     message(hints[err.message]||err.message||"Couldn’t load galleries.",true);
+     by("galleryRecoveryHint").textContent=err.status===503?"New gallery creation is paused. Existing records have not been changed. Use Existing galleries for the original records.":"Gallery records have not been changed.";
+    }else message(err.message||"Couldn’t complete that action.",true);
    }finally{busy=false;updateControls();if(active&&document.activeElement===document.body&&!by(active).disabled&&!by(active).closest("[hidden]"))by(active).focus();}
   };
  }
@@ -173,12 +182,21 @@
  });
  window.addEventListener("pagehide",()=>{loadEpoch++;clearLink();clearPreview();by("uploadList").replaceChildren();by("workspace").hidden=true;});
  const boot=start(async()=>{
+  by("galleryRecovery").hidden=true;by("signIn").hidden=true;
+  message("Checking Studio access…");
+  const session=await window.MonseStudioAuth.status();
+  if(session.mode!=="independent"){
+   message("This workspace needs the independent Studio sign-in. Use Existing galleries for the original system.",true);
+   by("galleryRecovery").hidden=false;return;
+  }
+  if(session.authenticated!==true)throw Object.assign(Error("Sign in to Studio to manage galleries."),{status:401});
   await refresh();
   if(!data.writable)message("Gallery creation is paused. Existing records are read-only.");
   else if(!data.ledgerAuthoritative)message("You can prepare drafts. Publishing is paused until the payment ledger is verified.");
   else if(!data.projects.length)message("No verified client projects are linked. Link a project in Studio before creating a gallery.");
   else message("Choose a verified client project to get started.");
  });
+ by("retryGallery").onclick=boot;
  window.addEventListener("pageshow",event=>{if(event.persisted)boot();});
  boot();
 })();

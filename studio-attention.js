@@ -93,9 +93,15 @@
     if(status){
       const booking=root.MonseWorkflow?.briefing?.();
       const hasTasks=Array.isArray(root.MonseDesktopWorkspace?.snapshot()?.tasks);
-      const incomplete=!hasTasks||booking?.asOf!==today||numeric(text('studioInquiryCount'))===null||numeric(text('desktopEditCount'))===null;
-      status.textContent=incomplete?(rows.length?'Showing verified items only. Some Studio records aren’t available yet.':'Some Studio records aren’t available yet. A blank list doesn’t mean nothing is due.'):
+      const missing=[];
+      if(!hasTasks)missing.push('dated tasks');
+      if(booking?.asOf!==today||[booking?.confirmedToday,booking?.pending,booking?.due].some(n=>known(n)===null))missing.push('bookings and payments');
+      if(numeric(text('studioInquiryCount'))===null)missing.push('inquiries');
+      if(numeric(text('desktopEditCount'))===null)missing.push('photo edits');
+      status.textContent=missing.length?'Not loaded: '+missing.join(', ')+'. '+(rows.length?'Showing verified items only.':'Due items cannot be confirmed.'):
         (rows.length?'Based on your currently loaded Studio records.':'Nothing due in the Studio summaries I could verify.');
+      const connection=host.querySelector('[data-attention-connection]');
+      if(connection)connection.hidden=!missing.length||doc.getElementById('studioDataConnection')?.hidden!==false;
     }
     const key=JSON.stringify(rows);if(key===last)return;
     last=key;
@@ -112,6 +118,8 @@
   }
   const observer=new MutationObserver(render);
   observer.observe(ws,{attributes:true,attributeFilter:['hidden']});
+  const connectionPanel=doc.getElementById('studioDataConnection');
+  if(connectionPanel)observer.observe(connectionPanel,{attributes:true,attributeFilter:['hidden']});
   for(const id of ['studioInquiryCount','desktopEditCount']){
     const el=doc.getElementById(id);if(el)observer.observe(el,{childList:true,characterData:true,subtree:true});
   }

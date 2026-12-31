@@ -5,17 +5,20 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Private gallery delivery · Monse Media Studio</title>
 <link rel="stylesheet" href="studio-delivery-b2.css?v=20261230-owner-copy">
-<script src="studio-delivery-b2.js?v=20261230-owner-copy" defer></script>
+<script src="studio-auth-client.js?v=1" defer></script>
+<script src="studio-delivery-b2.js?v=20261231-auth-route" defer></script>
 <link rel="stylesheet" href="studio-owner-glass.css?v=20261231-desk-1">
+<link rel="stylesheet" href="studio-gallery-shell.css?v=20261231-auth-route">
 </head>
 <body class="monse-owner-glass studio-native-delivery">
-<main>
-<a href="admin.html">Back to Studio</a>
-<p class="eyebrow">Monse Media Studio</p>
-<h1>Private gallery delivery</h1>
-<p>Choose a verified client project, add the gallery photos, then publish a private 72-hour download link. Nothing is sent automatically.</p>
+<header class="gallery-shell-header"><a class="gallery-shell-brand" href="admin.html?section=overview" aria-label="Monse Media Studio overview"><img src="images/monse-logo.jpg.gif" width="35" height="30" alt=""><span>MONSE MEDIA<small>STUDIO</small></span></a><details class="gallery-shell-menu"><summary>Menu</summary><nav aria-label="Studio navigation"><a href="admin.html?section=overview">Overview</a><a href="admin.html?section=business">Business</a><a href="admin.html?tools=1">All tools</a><a href="admin-deliveries.html" aria-current="page">Galleries</a><a href="admin-deliveries.html?legacy=1">Existing galleries</a><a href="admin-deliveries.html?legacy=1#studioEditRequests">Photo edit requests</a><a href="portfolio-editor.html">Portfolio editor</a><a href="portfolio-admin.html">Selections</a><a href="palettes.html">Palettes</a><a href="admin.html?section=calendar">Calendar</a><a href="admin.html?section=finances">Finances</a><a href="index.html">Website</a><a href="about.html">About</a><a href="portfolio.html">Public portfolio</a><a href="contact.html">Contact</a><a href="client.html">Client portal</a></nav></details></header>
+<main class="gallery-native-main">
+<h1>Galleries</h1>
+<div class="gallery-shell-actions"><a href="admin-deliveries.html?legacy=1">Existing galleries</a><a href="admin-deliveries.html?legacy=1#studioEditRequests">Photo edit requests</a></div>
+<p>Deliver photos to a verified client with a private 72-hour download link.</p>
 <p id="notice" role="status" aria-live="polite">Checking Studio access…</p>
-<p id="signIn" hidden><a href="admin.html">Sign in to Studio to continue</a></p>
+<p id="signIn" hidden><a href="admin.html?section=overview">Sign in to Studio to continue</a></p>
+<div id="galleryRecovery" class="gallery-shell-recovery" hidden><p id="galleryRecoveryHint">Gallery records have not been changed.</p><div class="gallery-shell-actions"><button id="retryGallery" type="button">Retry</button><a href="admin.html?section=overview">Return to Studio</a></div></div>
 <section id="workspace" hidden>
  <section class="card" aria-labelledby="newTitle">
   <h2 id="newTitle">New gallery</h2>

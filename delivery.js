@@ -66,8 +66,36 @@ if($("openDeliveryCalendar"))$("openDeliveryCalendar").onclick=()=>{
  input.focus();input.click();
 };
 if($("deliveryWorkspace"))guard(async()=>{
- const s=await getDeliveryClient(), user=take(await s.auth.getUser()).user;
- if(!user?.email_confirmed_at||!take(await s.from("studio_admins").select("user_id").eq("user_id",user.id).maybeSingle()))throw new Error("Please sign in from the studio dashboard first.");
+ const params=new URLSearchParams(location.search);
+ const newGallery=location.hash==="#newGallery"||location.hash==="#studioNewGallery";
+ const legacyRequested=params.get("legacy")==="1"||params.has("gallery")||!!(location.hash&&!newGallery);
+ const recovery=(note,connect=false)=>{
+  status(note,true);
+  if($("deliveryRecovery")){$("deliveryRecovery").hidden=false;$("deliveryRecoveryText").textContent=connect?"Existing galleries and retouching requests use the original records connection. Your Studio login is separate.":"No gallery records were changed.";
+   $("deliveryConnectionLink").hidden=!connect;$("deliveryRetry").onclick=()=>location.reload();}
+ };
+ let studio=null;
+ try{if(window.MonseStudioAuth)studio=await window.MonseStudioAuth.status();}catch{
+  // A failed native status check must never masquerade as a valid owner session.
+  // Explicit legacy URLs can still use the original verified owner authorization.
+  if(!legacyRequested){recovery("Couldn’t check Studio access. Retry or return to Studio.");return;}
+ }
+ if(studio?.mode==="independent"&&!legacyRequested){
+  if(!studio.authenticated){recovery("Sign in to Studio to manage your galleries.");return;}
+  location.replace("studio-delivery-b2.html"+(newGallery?"#newGallery":""));return;
+ }
+ let s,user;
+ try{
+  s=await getDeliveryClient();user=take(await s.auth.getUser()).user;
+  if(!user?.email_confirmed_at||!take(await s.from("studio_admins").select("user_id").eq("user_id",user.id).maybeSingle())){
+   recovery(studio?.authenticated?"Existing gallery records are not connected.":"Sign in to Studio to manage existing galleries.",studio?.authenticated===true);return;
+  }
+ }catch(err){
+  const noSession=[401,403].includes(Number(err.status))||/session|sign in|jwt|refresh token/i.test(err.message||"");
+  recovery(noSession?(studio?.authenticated?"Existing gallery records are not connected.":"Sign in to Studio to manage existing galleries."):"Existing gallery records could not be loaded. Retry or check the connection.",studio?.mode==="independent"&&studio?.authenticated===true);return;
+ }
+ if($("deliveryRecovery"))$("deliveryRecovery").hidden=true;
+ if($("deliveryStatus"))$("deliveryStatus").textContent="Loading existing galleries…";
  const privateStorage=window.MonseDeliveryStorage?.privateBucket(s)||s.storage.from("private-deliveries");
   let clients=[],galleries=[],selected=null,busy=false,storageRows=[],currentInvitation=null,pollTimer=null,pollGeneration=0;
  const run=fn=>guard(async e=>{if(busy)return;busy=true;try{await fn(e);}finally{busy=false;}});
