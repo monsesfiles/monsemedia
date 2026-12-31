@@ -1,0 +1,63 @@
+/* Client sign-in form only. Lock the presentation to the existing login boundary. */
+body.noir-portal #clientAccountAccess #clientLoginFields{display:grid;gap:10px;min-width:0}
+body.noir-portal #clientAccountAccess #clientLoginFields label{
+  display:block;color:#fff0ec;font:600 16px/1.25 Raleway,sans-serif;letter-spacing:.015em;margin:10px 0 4px
+}
+body.noir-portal #clientAccountAccess #clientLoginFields input{
+  min-height:50px;width:100%;box-sizing:border-box;color:#fff4f1;background:#1b1117;border:1px solid #c18a93;
+  border-radius:8px;padding:10px 13px;color-scheme:dark;font:400 16px/1.4 Poppins,sans-serif
+}
+body.noir-portal #clientAccountAccess #clientLoginFields input:focus{border-color:#ffe0bb}
+body.noir-portal #clientAccountAccess #clientLoginFields :is(input,button):focus-visible,
+body.noir-portal #clientAccountAccess #newSessionLink:focus-visible{
+  outline:2px solid #ffe0bb;outline-offset:3px
+}
+body.noir-portal #clientAccountAccess .client-login-key{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;min-width:0
+}
+body.noir-portal #clientAccountAccess #clientLoginFields .client-login-submit{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;min-height:49px;padding:10px 13px;margin:4px 0 0;color:#fff;background:#9b263d;
+  border:1px solid #cf7886;border-radius:8px;box-shadow:none;text-transform:none;font:600 16px/1.25 Poppins,sans-serif;letter-spacing:0
+}
+body.noir-portal #clientAccountAccess #clientLoginFields .client-login-submit:not(:disabled):hover{background:#ad3048}
+body.noir-portal #clientAccountAccess :is(#clientKeyReveal,#createAccount,#forgotPassword,#newSessionLink){
+  display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;width:auto;min-height:44px;
+  padding:6px 3px;margin:0;box-sizing:border-box;white-space:normal;
+  background:transparent;color:#ffd9e2;border:1px solid transparent;box-shadow:none;
+  text-decoration:underline;text-underline-offset:4px;text-transform:none;
+  font:500 14px/1.28 Poppins,sans-serif;letter-spacing:0;transform:none
+}
+body.noir-portal #clientAccountAccess #clientKeyReveal{
+  justify-content:center;max-inline-size:9.5rem;padding-inline:8px;text-align:center
+}
+body.noir-portal #clientAccountAccess :is(#clientKeyReveal,#createAccount,#forgotPassword,#newSessionLink):hover{
+  color:#fff6f4;background:#301923;border-color:#8f5964
+}
+body.noir-portal #clientLoginFields .client-login-support{display:flex;flex-wrap:wrap;gap:0 16px}
+body.noir-portal #clientLoginFields #accountNotice{
+  margin:2px 0 0;padding:0;color:#f4dae0;background:transparent;border:0;
+  font:500 14px/1.45 Raleway,sans-serif
+}
+body.noir-portal #clientAccountAccess .client-login-arrow{flex:none}
+body.noir-portal #clientAccountAccess #accountStatus:empty{display:none}
+@media(max-width:760px){
+  body.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)){
+    gap:9px;padding:12px 10px 15px
+  }
+  body.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-introduction{
+    padding:0 3px;margin:0
+  }
+  body.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-introduction > p{
+    display:none
+  }
+  body.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-introduction h1{
+    font-size:clamp(20px,6.5vw,28px);line-height:1.15;margin:0
+  }
+  body.noir-portal #clientAccountAccess{padding:16px 14px}
+  body.noir-portal #clientAccountAccess h2{font-size:clamp(24px,7vw,31px);margin:4px 0 8px}
+  body.noir-portal #clientAccountAccess>.eyebrow{font-size:10px;margin:0;letter-spacing:.11em}
+  body.noir-portal #clientAccountAccess #clientLoginFields{gap:7px}
+  body.noir-portal #clientLoginFields #clientKeyReveal{max-inline-size:7rem}
+  body.noir-portal #clientAccountAccess .client-divider{margin:10px 0}
+}

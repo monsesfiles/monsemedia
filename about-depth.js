@@ -53,31 +53,6 @@
     }).observe(hero);
   }
 
-  function node(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  const main = document.querySelector('main');
-  if (main && !document.querySelector('.mm-about-cta')) {
-    const section = node('section', 'mm-about-cta');
-    section.setAttribute('aria-labelledby', 'mm-cta-title');
-    const card = node('div', 'mm-about-cta-card');
-    const title = node('h2', '', 'Have an idea? Let\u2019s make it.');
-    title.id = 'mm-cta-title';
-    const actions = node('div', 'mm-about-cta-actions');
-    const book = node('a', 'mm-about-cta-primary', 'Book a session');
-    book.href = 'contact.html#contact';
-    const work = node('a', 'mm-about-cta-secondary', 'See the portfolio');
-    work.href = 'portfolio.html';
-    actions.append(book, work);
-    card.append(node('p', 'mm-about-cta-kicker', 'Next step'), title,
-      node('p', 'mm-about-cta-copy', 'Portraits, film, design or web. Tell me what you have in mind and we\u2019ll plan it together.'),
-      actions);
-    section.append(card);
-    const footer = main.querySelector('footer');
-    if (footer) footer.before(section); else main.append(section);
-    track(card, 4);
-  }
+  const card = document.querySelector('.mm-about-cta-card');
+  if (card) track(card, 4);
 })();
