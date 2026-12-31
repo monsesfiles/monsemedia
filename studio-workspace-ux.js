@@ -79,7 +79,7 @@
     if(!workspace||!sectionJumps)return;
     if(workspace.hidden){sectionJumps.hidden=true;sectionJumps.replaceChildren();noticeFilter='all';selectFinance('budget');return;}
     const section=workspace.dataset.opsSection||'overview';
-    if(section==='finances'&&financeRoute())applyFinanceRoute();
+    if(section==='finances')applyFinanceRoute();
     const key=section==='business'?'business:'+workspace.dataset.opsBusinessView:section;
     const items=jumpSets[key]||[];
     if(sectionJumps.dataset.jumpSet!==key||(!sectionJumps.children.length&&items.length)){
@@ -105,7 +105,9 @@
       event.preventDefault();selectFinance(tab.dataset.studioFinanceTab);
       if(workspace?.dataset.opsSection==='finances'&&typeof location!=='undefined'&&typeof history!=='undefined'){
         const url=new URL(location.href);url.searchParams.set('section','finances');url.searchParams.set('finance',tab.dataset.studioFinanceTab);
-        history.replaceState(null,'',url.pathname+url.search+url.hash);
+        // Directory navigation already pushes a URL before selecting its tab.
+        // Only direct tab changes need their own Back/Forward history entry.
+        if(url.href!==location.href)history.pushState(null,'',url.pathname+url.search+url.hash);
       }
       return;
     }
@@ -116,8 +118,7 @@
   function applyFinanceRoute(){
     if(!financeTabs.length)return;
     const requested=financeRoute();
-    if(requested)selectFinance(requested);
-    else selectFinance('budget');
+    selectFinance(financeTabs.some(tab=>tab.dataset.studioFinanceTab===requested)?requested:'budget');
   }
   if(financeTabs.length){
     applyFinanceRoute();

@@ -27,7 +27,15 @@
     const id=location.hash.slice(1), query=new URLSearchParams(location.search||'').get('section');
     const key=routes[id]||(Object.hasOwn(names,query)?query:'overview');
     select(key,id);
-    if(routes[id]&&query!==key)history.replaceState(null,'','?section='+key+location.hash);
+    if(routes[id]&&query!==key){
+      const params=new URLSearchParams(location.search||'');
+      const canonical=new URLSearchParams({section:key});
+      // Retain just the context that belongs to the resolved private screen.
+      // Do not carry a project identifier into another Studio tool.
+      const context={business:'project',finances:'finance'}[key];
+      if(context&&params.has(context))canonical.set(context,params.get(context));
+      history.replaceState(null,'','?'+canonical.toString()+location.hash);
+    }
   }
   w.addEventListener('click',event=>{
     const tab=event.target.closest('[data-ops-tab]');
