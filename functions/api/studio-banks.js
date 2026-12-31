@@ -6,6 +6,7 @@ const ownersOrigin='https://monsemedia.pages.dev';
 const pathSet=new Set(['/link/token/create','/link/token/get','/item/public_token/exchange','/transactions/get','/item/remove']);
 const tidy=(value,max=90)=>String(value??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,max);
 const TTL=15*60000;
+const uncertain='That connection needs review before retrying. Check the authorization in Plaid first; no second connection was started.';
 const safeFail=(status,message)=>{throw Object.assign(new Error(),{status,safe:message});};
 const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});
 const raw64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -55,7 +56,9 @@ async function begin(e,owner){
  const now=Date.now(),id=uuid();
  if((await list(e,owner)).length>=10)safeFail(409,'This Studio limit is ten connections.');
  // Serialize starts across tabs; don't leave an undisclosed new consent flow if another is open.
- const lock=await sql(e,"INSERT INTO studio_bank_flows(owner,id,expires_at) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET id=excluded.id,expires_at=excluded.expires_at,sealed_link=NULL,claim=NULL WHERE studio_bank_flows.expires_at<=? RETURNING id",owner,id,now+TTL,now).first();
+ const existing=await sql(e,'SELECT claim FROM studio_bank_flows WHERE owner=?',owner).first();
+ if(existing?.claim)safeFail(409,uncertain);
+ const lock=await sql(e,"INSERT INTO studio_bank_flows(owner,id,expires_at) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET id=excluded.id,expires_at=excluded.expires_at,sealed_link=NULL,claim=NULL WHERE studio_bank_flows.expires_at<=? AND studio_bank_flows.claim IS NULL RETURNING id",owner,id,now+TTL,now).first();
  if(!lock)safeFail(409,'A connection is already in progress. Finish it first or wait 15 minutes.');
  try{
   const redirect=ownersOrigin+'/admin?section=finances&bank=return';
@@ -71,10 +74,12 @@ async function begin(e,owner){
  }
 }
 async function complete(e,owner){
- const flow=await sql(e,'SELECT id,sealed_link,claim FROM studio_bank_flows WHERE owner=? AND expires_at>?',owner,Date.now()).first();
- if(!flow?.sealed_link)return {connected:false,pending:false};
- if(flow.claim)safeFail(409,'Connection completion is already in progress. Reload before retrying.');
- const data=await plaid(e,'/link/token/get',{link_token:await unseal(e,flow.sealed_link,'link:'+owner+':'+flow.id)});
+ const flow=await sql(e,'SELECT id,sealed_link,claim,expires_at FROM studio_bank_flows WHERE owner=?',owner).first();
+ if(flow?.claim)safeFail(409,uncertain);
+ if(!flow?.sealed_link||flow.expires_at<=Date.now())return {connected:false,pending:false};
+ const link_token=await unseal(e,flow.sealed_link,'link:'+owner+':'+flow.id);
+ if(!validBankToken(link_token,'link',e.STUDIO_PLAID_ENV))safeFail(409,'This connection belongs to a different Plaid environment.');
+ const data=await plaid(e,'/link/token/get',{link_token});
  const found=(Array.isArray(data.link_sessions)?data.link_sessions:[]).filter(s=>s?.finished_at).flatMap(s=>Array.isArray(s.results?.item_add_results)?s.results.item_add_results:[]);
  if(!found.length)return {connected:false,pending:true};
  if(found.length!==1||!validBankToken(found[0].public_token,'public',e.STUDIO_PLAID_ENV))safeFail(502,'Plaid did not return one completed bank connection.');
@@ -86,16 +91,21 @@ async function complete(e,owner){
  }
  const claim=uuid(),id=uuid();
  if(!await sql(e,'UPDATE studio_bank_flows SET claim=? WHERE owner=? AND id=? AND claim IS NULL AND expires_at>? RETURNING id',claim,owner,flow.id,Date.now()).first())safeFail(409,'This connection was already handled.');
+ try{
  const auth=await plaid(e,'/item/public_token/exchange',{public_token:found[0].public_token});
  if(!validBankToken(auth.access_token,'access',e.STUDIO_PLAID_ENV)||typeof auth.item_id!=='string'||!/^[A-Za-z0-9_-]{12,150}$/.test(auth.item_id))safeFail(502,'Plaid did not issue a valid bank authorization.');
  const saved=await sql(e,'INSERT INTO studio_bank_connections(owner,id,sealed_token,item_id,institution_id,label,added_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM studio_bank_flows WHERE owner=? AND id=? AND claim=?) ON CONFLICT DO NOTHING RETURNING id',
    owner,id,await seal(e,auth.access_token,'item:'+owner+':'+id),auth.item_id,institutionId,tidy(found[0].institution?.name)||'Connected bank',Date.now(),owner,flow.id,claim).first();
- // End this one-use flow; never revoke an existing bank when a duplicate is returned.
+ if(!saved)safeFail(409,uncertain);
+ // Clear a claimed flow only after confirmed persistence. An ambiguous exchange
+ // or write must stay locked beyond link expiry until operator reconciliation.
  await sql(e,'DELETE FROM studio_bank_flows WHERE owner=? AND id=? AND claim=?',owner,flow.id,claim).run();
- return {connected:true,alreadyConnected:!saved};
+ return {connected:true,alreadyConnected:false};
+ }catch{safeFail(409,uncertain);}
 }
 async function collect(e,owner,connection,start,end){
  const access_token=await unseal(e,connection.sealed_token,'item:'+owner+':'+connection.id),rows=[],seen=new Set();
+ if(!validBankToken(access_token,'access',e.STUDIO_PLAID_ENV))safeFail(409,'This bank belongs to a different Plaid environment.');
  let total=null,offset=0;
  while(offset===0||offset<total){
   const data=await plaid(e,'/transactions/get',{access_token,start_date:start,end_date:end,options:{count:250,offset,personal_finance_category_version:'v2'}});
@@ -133,7 +143,9 @@ async function disconnect(e,owner,d){
  if(typeof d.id!=='string'||!/^[a-f0-9-]{36}$/.test(d.id)||d.confirm!==true)safeFail(400,'Confirm that you want to disconnect this bank.');
  const row=await sql(e,'SELECT sealed_token FROM studio_bank_connections WHERE owner=? AND id=?',owner,d.id).first();
  if(!row)safeFail(404,'This bank connection was not found.');
- await plaid(e,'/item/remove',{access_token:await unseal(e,row.sealed_token,'item:'+owner+':'+d.id)});
+ const access_token=await unseal(e,row.sealed_token,'item:'+owner+':'+d.id);
+ if(!validBankToken(access_token,'access',e.STUDIO_PLAID_ENV))safeFail(409,'This bank belongs to a different Plaid environment.');
+ await plaid(e,'/item/remove',{access_token});
  await sql(e,'DELETE FROM studio_bank_connections WHERE owner=? AND id=?',owner,d.id).run();
  return {disconnected:true};
 }

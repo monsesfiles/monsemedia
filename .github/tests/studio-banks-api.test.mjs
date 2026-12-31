@@ -42,7 +42,7 @@ test('two banks, one-use hosted consent, encrypted tokens, partial result, provi
  globalThis.fetch=async (url,opt)=>{
   assert.match(url,/^https:\/\/sandbox\.plaid\.com\//);assert.equal(opt.redirect,'error');
   const action=new URL(url).pathname,body=JSON.parse(opt.body);
-  if(action==='/link/token/create'){assert.deepEqual(body.products,['transactions']);sequence++;return ok({hosted_link_url:'https://secure.plaid.com/hl/fixture'+sequence,link_token:token('link',sequence)});}
+  if(action==='/link/token/create'){assert.deepEqual(body.products,['transactions']);assert.equal(body.hosted_link.completion_redirect_uri,origin+'/admin?section=finances&bank=return');sequence++;return ok({hosted_link_url:'https://secure.plaid.com/hl/fixture'+sequence,link_token:token('link',sequence)});}
   if(action==='/link/token/get'){assert.equal(body.link_token,token('link',sequence));return ok({link_sessions:[{finished_at:'done',results:{item_add_results:[{public_token:token('public',sequence),institution:{name:'Test Bank '+sequence,institution_id:'ins_'+(duplicate?1:sequence)}}]}}]});}
   if(action==='/item/public_token/exchange'){exchanges++;return ok({item_id:'mock_item_valid_'+sequence,access_token:token('access',sequence)});}
   if(action==='/transactions/get'){
@@ -71,4 +71,37 @@ test('two banks, one-use hosted consent, encrypted tokens, partial result, provi
   assert.equal((await call('disconnect',{id:records[1].id,confirm:true}))[0],200);assert.equal(removed,1);
   assert.equal((await call('status'))[1].accounts.length,1);
  }finally{globalThis.fetch=priorFetch;}
+});
+
+test('an uncertain exchange remains locked after consent expiry and never re-exchanges',async()=>{
+ const {call,bank}=await fixture(),prior=globalThis.fetch;
+ let starts=0,exchanges=0;
+ const token=kind=>kind+'-sandbox-00000000-0000-0000-0000-000000000001';
+ globalThis.fetch=async url=>{
+  const path=new URL(url).pathname;
+  if(path==='/link/token/create'){starts++;return Response.json({hosted_link_url:'https://secure.plaid.com/hl/synthetic',link_token:token('link')});}
+  if(path==='/link/token/get')return Response.json({link_sessions:[{finished_at:'fixture',results:{item_add_results:[{public_token:token('public'),institution:{institution_id:'ins_1'}}]}}]});
+  if(path==='/item/public_token/exchange'){exchanges++;throw Error('mock uncertain exchange');}
+  assert.fail(path);
+ };
+ try{
+  assert.equal((await call('begin',{confirm:true}))[0],200);
+  const [status,body]=await call('complete');assert.equal(status,409);assert.match(body.error,/review before retrying/);
+  bank.db.exec('UPDATE studio_bank_flows SET expires_at=1');
+  assert.equal((await call('begin',{confirm:true}))[0],409);
+  assert.equal((await call('complete'))[0],409);
+  assert.equal(starts,1);assert.equal(exchanges,1);
+  assert.equal(bank.db.prepare('SELECT count(*) AS count FROM studio_bank_connections').get().count,0);
+ }finally{globalThis.fetch=prior;}
+});
+test('a configured Plaid environment change never sends the previous environment Link token',async()=>{
+ const {env,call}=await fixture(),prior=globalThis.fetch;
+ let requests=0;
+ globalThis.fetch=async url=>{requests++;assert.equal(url,'https://sandbox.plaid.com/link/token/create');return Response.json({hosted_link_url:'https://secure.plaid.com/hl/synthetic',link_token:'link-sandbox-00000000-0000-0000-0000-000000000001'});};
+ try{
+  assert.equal((await call('begin',{confirm:true}))[0],200);
+  env.STUDIO_PLAID_ENV='production';env.STUDIO_BANK_ALLOW_LIVE='true';
+  const [status,body]=await call('complete');
+  assert.equal(status,409);assert.match(body.error,/different Plaid environment/);assert.equal(requests,1);
+ }finally{globalThis.fetch=prior;}
 });
