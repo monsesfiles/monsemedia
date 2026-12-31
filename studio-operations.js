@@ -51,7 +51,9 @@
     const a=event.target.closest('a[href^="#"]');
     if(a && routes[a.hash.slice(1)])select(routes[a.hash.slice(1)],a.hash.slice(1));
     if(event.target.closest('#commandInquiryRecords button,#commandActiveRecords button')){
-      select('business','studioProjects');history.replaceState(null,'','?section=business#studioProjects');
+      select('business','studioProjects');
+      const route='?section=business#studioProjects';
+      if(location.search+location.hash!==route)history.pushState(null,'',route);
     }
   },true);
   window.addEventListener('hashchange',fromHash);

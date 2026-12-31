@@ -72,8 +72,8 @@
   $("copyAll").addEventListener("click",()=>copy(colors.join(", "),"Palette"));
   $("harmony").addEventListener("change",generate);
   document.addEventListener("keydown",event=>{
-    if(document.getElementById("paletteWorkspace").hidden || event.code!=="Space"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
-      event.target.closest("input,select,textarea,button,a,[contenteditable]"))return;
+    if(document.getElementById("paletteWorkspace").hidden || event.defaultPrevented||event.code!=="Space"||event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+      event.target?.closest?.("input,select,textarea,button,a,summary,[contenteditable],[tabindex],[role='button'],[role='link']"))return;
     event.preventDefault();generate();
   });
   render();
