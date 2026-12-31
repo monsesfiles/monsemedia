@@ -6,6 +6,9 @@ import {reminderWindows,dueReminderPlan} from '../../cloudflare/booking-reminder
 import {studioBookings} from '../../cloudflare/studio-bookings.js';
 import {studioAuth} from '../../cloudflare/studio-auth.js';
 import {readStudioServiceInvite} from '../../cloudflare/studio-service-invite.js';
+import {onRequest as bookingRoute} from '../../functions/api/studio-bookings.js';
+import {onRequest as accountRoute} from '../../functions/api/client-records.js';
+import {onRequest as inviteRoute} from '../../functions/api/studio-service-invite.js';
 
 const origin='https://monsemedia.pages.dev';
 const project='33333333-3333-4333-8333-333333333333';
@@ -220,4 +223,58 @@ test('reminder rehearsal rechecks consent and verified linkage and returns no ad
  db.sql.prepare("UPDATE mm_accounts SET disabled=0 WHERE id=?").run(aid);
  db.sql.prepare("UPDATE mm_records SET owner_id=NULL WHERE kind='projects' AND id=?").run(project);
  assert.deepEqual(await dueReminderPlan(db,week.due_at),[]);
+});
+
+test('changed appointment is authoritative in Client Space; only the cancelled inquiry loses its invite',async()=>{
+ const {env,db,data,rec}=await fixture();
+ const site='https://booking-rehearsal.example.test';
+ env.STUDIO_D1_BOOKING_PREVIEW_ORIGIN=site;env.STUDIO_D1_GUEST_SERVICE_ORIGIN=site;
+ db.sql.exec("INSERT INTO mm_client_migration VALUES('booking-rehearsal-isolated-v1','verified','2020-01-02','{}')");
+ const p='44444444-4444-4444-8444-444444444444',other='55555555-5555-4555-8555-555555555555';
+ const user='66666666-6666-4666-8666-666666666666',email='rehearsal-client@example.test';
+ const make=(site,path,payload,cookie='')=>new Request(site+path,{method:'POST',headers:{Origin:site,'Content-Type':'application/json',Cookie:cookie,'CF-Connecting-IP':'192.0.2.12'},body:JSON.stringify(payload)});
+ const takeCookie=r=>r.headers.get('Set-Cookie').split(';')[0];
+ const login=await studioAuth({env,request:make(site,'/api/studio-auth',{action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})});
+ assert.equal(login.status,200);const ownerCookie=takeCookie(login);
+ const booking=(id,d)=>bookingRoute({env,request:make(site,'/api/studio-bookings',{project:id,confirm:true,...d},ownerCookie)});
+ const account=(payload,cookie=ownerCookie)=>accountRoute({env,request:make(origin,'/api/client-records',payload,cookie)});
+ const guest=token=>inviteRoute({env,request:make(site,'/api/studio-service-invite',{token})});
+ const service={action:'create-service',name:'Synthetic client',phone:'+15005550111',email,service:'Photography',category:'Portraits',scope:'Synthetic test',
+  event_date:data.date,total_cents:10000,deposit_cents:2500,paid_cents:2500,payment_confirmed:true,method:'cash',received_on:'2020-01-01'};
+ assert.equal((await booking(p,service)).status,201);
+ assert.equal((await booking(other,{...service,name:'Unrelated synthetic project',paid_cents:0,deposit_cents:0})).status,201);
+ db.sql.prepare('INSERT INTO mm_accounts(id,email,first_name,last_name) VALUES(?,?,?,?)').run(user,email,'Test','Client');
+ const invitation=await (await account({action:'owner-invite',id:user})).json();
+ const activated=await (await account({action:'activate',email,code:invitation.code},'')).json();
+ const client=await account({action:'account',path:'/login',method:'POST',data:{email,password:activated.accessKey}},'');
+ assert.equal(client.status,200);const clientCookie=takeCookie(client);
+ assert.equal((await account({action:'owner-link',id:user,project:p,confirm:true})).status,200);
+ const invites=await Promise.all([p,other].map(async id=>{
+  const r=await booking(id,{action:'invite'});assert.equal(r.status,200);return (await r.json()).token;
+ }));
+ assert.equal((await guest(invites[0])).status,200);assert.equal((await guest(invites[1])).status,200);
+ const original=await booking(p,{...data,project:p});assert.equal(original.status,200);const first=await original.json();
+ const newDate=data.date.slice(0,4)+'-07-14',newStart=newDate+'T16:30:00.000Z';
+ const update=await booking(p,{action:'schedule',expected_revision:first.revision,date:newDate,time:'11:30',timezone:'America/Chicago',location:'New fixture venue',starts_at:newStart});
+ assert.equal(update.status,200);const moved=await update.json();assert.equal(moved.id,first.id);assert.notEqual(moved.revision,first.revision);
+ assert.equal((await booking(p,{...data,project:p,expected_revision:first.revision})).status,409);
+ const dashboard=async()=>(await (await account({action:'account',path:'/dashboard',method:'GET'},clientCookie)).json());
+ const fresh=await dashboard();
+ const confirmed=fresh.upcoming.find(r=>r.id===p);assert.equal(confirmed.appointment.date,newDate);assert.equal(confirmed.appointment.starts_at,newStart);assert.equal(confirmed.appointment.revision,moved.revision);
+ assert.equal(confirmed.event_date,data.date,'request history is preserved');
+ assert.equal((await (await guest(invites[0])).json()).requested_date,data.date,'bare invite labels requested date, not confirmed session');
+ assert.equal((await booking(p,{action:'cancel-inquiry'})).status,409,'cancel the confirmed session first');
+ assert.equal((await guest(invites[0])).status,200);
+ assert.equal((await booking(p,{action:'cancel-session',expected_revision:first.revision})).status,409,'stale revision cannot cancel the new time');
+ assert.equal((await booking(p,{action:'cancel-session',expected_revision:moved.revision})).status,200);
+ assert.equal((await dashboard()).upcoming.some(r=>r.id===p),false);
+ assert.equal((await guest(invites[0])).status,200,'session-only cancellation retains service invite');
+ const unrelatedBefore=rec('studio_service_contacts').find(r=>r.project_id===other);
+ assert.equal((await booking(p,{action:'cancel-inquiry'})).status,200);
+ assert.equal((await guest(invites[0])).status,404);
+ assert.equal((await guest(invites[1])).status,200);
+ assert.deepEqual(rec('studio_service_contacts').find(r=>r.project_id===other),unrelatedBefore);
+ const cancelled=rec('studio_service_contacts').find(r=>r.project_id===p);
+ assert.equal(cancelled.token_hash,null);assert.equal(cancelled.expires_at,null);
+ assert.equal(rec('project_payment_records').filter(r=>r.project_id===p).length,1);
 });
