@@ -393,7 +393,7 @@ document.addEventListener("DOMContentLoaded", () => {
             submitLabel.textContent = registering ? t("Create my account", "Crear mi cuenta") : t("Sign in", "Iniciar sesión");
             $("forgotPassword").textContent = cloud ? t("Need a new code or key?", "¿Necesitas un código o una clave nueva?") : t("Recover access", "Recuperar el acceso");
             create.textContent = registering ? t("Back to sign in", "Volver al inicio de sesión")
-                : cloud ? t("Use my one-time code", "Usar mi código de un solo uso") : t("Create account", "Crear cuenta");
+                : t("Create account", "Crear cuenta");
             message("account-heading", registering ? t("Create your client account", "Crea tu cuenta de cliente") : t("Sign in", "Iniciar sesión"));
             message("accountNotice", registering
                 ? t("Choose a password of at least 12 characters and verify your email.", "Elige una contraseña de al menos 12 caracteres y verifica tu correo.")
