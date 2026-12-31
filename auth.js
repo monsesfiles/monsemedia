@@ -238,6 +238,9 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         const create = $("createAccount");
+        const reveal = $("clientKeyReveal");
+        const submitLabel = $("clientSignInLabel") || submit;
+        const t = (en, es) => document.documentElement.lang?.startsWith("es") ? es : en;
 
         let registering = false;
 
@@ -319,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
             last.group
         );
 
-        password.after(repeat.group);
+        (password.closest(".client-login-key") || password).after(repeat.group);
 
         repeat.input.minLength = 12;
 
@@ -379,57 +382,45 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "current-password";
 
 
-            /* UPDATE BUTTON LABELS */
-
-            submit.textContent =
-
-                register
-
-                    ? "CREATE MY ACCOUNT ↗"
-
-                    : "SIGN IN ↗";
-
-            const isCloudflare = API?.cloudflareClient === true;
-            const credentialLabel = form.querySelector('label[for="client-password"]');
-            if (credentialLabel) credentialLabel.textContent = isCloudflare ? "SIGN-IN KEY" : "PASSWORD";
-            $("forgotPassword").textContent = isCloudflare ? "NEED A NEW CODE OR KEY?" : "RECOVER ACCESS";
-
-            create.textContent =
-
-                register
-
-                    ? "BACK TO SIGN IN"
-
-                    : isCloudflare ? "USE MY ONE-TIME CODE" : "CREATE ACCOUNT";
-
-
-            /* UPDATE ACCOUNT HEADING */
-
-            message(
-                "account-heading",
-
-                register
-
-                    ? "CREATE YOUR CLIENT ACCOUNT"
-
-                    : "YOUR CLIENT ACCOUNT"
-            );
-
-
-            /* UPDATE ACCOUNT DESCRIPTION */
-
-            message(
-                "accountNotice",
-
-                register
-
-                    ? "Choose a password of at least 12 characters and verify your email before signing in."
-
-                    : isCloudflare ? "Use your email and the sign-in key you saved after activation. A one-time code is for setting up or replacing that key, not for signing in." : "Sign in to view your sessions and private collections."
-            );
-
+            setKeyVisible(false);
+            renderLoginCopy();
         }
 
+        function renderLoginCopy() {
+            const cloud = API?.cloudflareClient === true;
+            const name = form.querySelector('label[for="client-password"]');
+            if (name) name.textContent = cloud ? t("SIGN-IN KEY", "CLAVE DE ACCESO") : t("PASSWORD", "CONTRASEÑA");
+            submitLabel.textContent = registering ? t("Create my account", "Crear mi cuenta") : t("Sign in", "Iniciar sesión");
+            $("forgotPassword").textContent = cloud ? t("Need a new code or key?", "¿Necesitas un código o una clave nueva?") : t("Recover access", "Recuperar el acceso");
+            create.textContent = registering ? t("Back to sign in", "Volver al inicio de sesión")
+                : cloud ? t("Use my one-time code", "Usar mi código de un solo uso") : t("Create account", "Crear cuenta");
+            message("account-heading", registering ? t("Create your client account", "Crea tu cuenta de cliente") : t("Sign in", "Iniciar sesión"));
+            message("accountNotice", registering
+                ? t("Choose a password of at least 12 characters and verify your email.", "Elige una contraseña de al menos 12 caracteres y verifica tu correo.")
+                : cloud ? t("First time? Use your one-time code to set up your sign-in key.", "¿Primera vez? Usa tu código de un solo uso para crear tu clave de acceso.")
+                : t("First time? Create your client account.", "¿Primera vez? Crea tu cuenta de cliente."));
+            const newSession = $("clientNewSessionLabel");
+            if (newSession) newSession.textContent = t("Request a new session", "Solicitar una nueva sesión");
+            renderKeyToggle();
+        }
+
+        function renderKeyToggle() {
+            if (!reveal) return;
+            reveal.hidden = registering;
+            const visible = password.type === "text";
+            const cloud = API?.cloudflareClient === true;
+            reveal.textContent = cloud
+                ? (visible ? t("Hide key", "Ocultar clave") : t("Show key", "Mostrar clave"))
+                : (visible ? t("Hide password", "Ocultar contraseña") : t("Show password", "Mostrar contraseña"));
+        }
+        function setKeyVisible(visible) {
+            password.type = visible && !registering ? "text" : "password";
+            renderKeyToggle();
+        }
+        reveal?.addEventListener("click", () => {
+            if (!fields.disabled && !busy && !leaving) setKeyVisible(password.type !== "text");
+        });
+        window.addEventListener("monse-language-change", renderLoginCopy);
 
         /* CREATE ACCOUNT BUTTON */
 
@@ -554,6 +545,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 /* CLEAR PRIVATE PASSWORD INPUTS */
 
+                setKeyVisible(false);
                 password.value = "";
                 repeat.input.value = "";
 
@@ -730,6 +722,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "pagehide",
             () => {
 
+                setKeyVisible(false);
                 form.reset();
 
                 fields.disabled = true;

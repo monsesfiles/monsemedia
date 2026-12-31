@@ -153,6 +153,7 @@
 <link rel="stylesheet" href="client-project-next.css?v=1">
     <link rel="stylesheet" href="client-portal-nav.css?v=1">
     <script src="client-portal-nav.js?v=1" defer></script>
+    <link rel="stylesheet" href="client-sign-in.css?v=1">
 </head>
 
 
@@ -225,128 +226,34 @@
                  id="clientAccountAccess"
                  aria-labelledby="account-heading">
 
-            <p class="eyebrow">
+            <p class="eyebrow">WELCOME BACK / CLIENT ACCESS</p>
+            <h2 id="account-heading" data-no-translate>Sign in</h2>
+            <form id="clientLoginForm" method="post" autocomplete="on">
+                <fieldset id="clientLoginFields" disabled>
+                    <label for="client-email">EMAIL ADDRESS</label>
+                    <input id="client-email" name="email" type="email"
+                           autocomplete="username" autocapitalize="none" spellcheck="false" required>
 
-                WELCOME BACK / CLIENT ACCESS
+                    <label for="client-password" data-no-translate>SIGN-IN KEY</label>
+                    <div class="client-login-key">
+                        <input id="client-password" name="password" type="password"
+                               autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+                        <button type="button" id="clientKeyReveal" class="secondary"
+                                aria-controls="client-password" hidden data-no-translate>Show key</button>
+                    </div>
 
-            </p>
+                    <button type="submit" class="client-login-submit">
+                        <span id="clientSignInLabel" data-no-translate>Sign in</span>
+                        <svg class="client-login-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 12 4M6 4h6v6"/></svg>
+                    </button>
 
-            <h2 id="account-heading">
-
-                Your client account
-
-            </h2>
-
-            <p class="muted">
-
-                Sign in to revisit previous shoots,
-                manage upcoming sessions, and request
-                new work.
-
-            </p>
-
-
-            <!-- ACCOUNT AVAILABILITY -->
-
-            <p class="client-info-note"
-               id="accountNotice">
-
-                Checking secure account access.
-
-                For an existing booking, you can also
-                use your original private access link.
-
-            </p>
-
-
-            <!-- ==========================================
-                 04 | CLIENT LOGIN FORM
-                 ========================================== -->
-
-            <form id="clientLoginForm"
-                  method="post"
-                  autocomplete="on">
-
-                <fieldset id="clientLoginFields"
-                          disabled>
-
-
-                    <!-- EMAIL ADDRESS -->
-
-                    <label for="client-email">
-
-                        EMAIL ADDRESS
-
-                    </label>
-
-                    <input id="client-email"
-                           name="email"
-                           type="email"
-                           autocomplete="username"
-                           required>
-
-
-                    <!-- PASSWORD -->
-
-                    <label for="client-password">
-
-                        SECURE ACCESS KEY
-
-                    </label>
-
-                    <input id="client-password"
-                           name="password"
-                           type="password"
-                           autocomplete="current-password"
-                           required>
-
-
-                    <!-- SIGN IN -->
-
-                    <p>
-
-                        <button type="submit">
-
-                            SIGN IN ↗
-
-                        </button>
-
-                    </p>
-
-
-                    <!-- CREATE ACCOUNT -->
-
-                    <p>
-
-                        <button type="button"
-                                id="createAccount"
-                                class="secondary">
-
-                            ACTIVATE ACCOUNT
-
-                        </button>
-
-                    </p>
-
-
-                    <!-- PASSWORD RECOVERY -->
-
-                    <p>
-
-                        <button type="button"
-                                id="forgotPassword"
-                                class="secondary">
-
-                            RECOVER ACCESS
-
-                        </button>
-
-                    </p>
-
+                    <p class="client-info-note" id="accountNotice" data-no-translate>Checking secure access…</p>
+                    <div class="client-login-support">
+                        <button type="button" id="createAccount" class="secondary" data-no-translate>Use my one-time code</button>
+                        <button type="button" id="forgotPassword" class="secondary" data-no-translate>Need a new code or key?</button>
+                    </div>
                 </fieldset>
-
             </form>
-
 
             <!-- AUTHENTICATION STATUS -->
 
@@ -370,7 +277,7 @@
                id="newSessionLink"
                class="secondary">
 
-                REQUEST A NEW SESSION ↗
+                <span id="clientNewSessionLabel" data-no-translate>Request a new session</span><svg class="client-login-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12 12 4M6 4h6v6"/></svg>
 
             </a>
 
@@ -799,7 +706,7 @@
     <script src="client-project-next.js?v=1" defer></script>
     <script src="client.js?v=20261230-project-next-2" defer></script>
 
-    <script src="auth.js?v=20261230-access-1" defer></script>
+    <script src="auth.js?v=20261230-mobile-sign-in-1" defer></script>
 
 
 
