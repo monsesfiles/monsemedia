@@ -30,10 +30,31 @@ function checkedText(v,max,label,required=true){
 const contractLink=id=>'/client.html?project='+encodeURIComponent(id)+'#contractSection';
 const parse=x=>x?JSON.parse(x.record_json):null;
 const profile=a=>({id:a.id,account_id:a.id,email:a.email,first_name:a.first_name,last_name:a.last_name,preferred_language:a.preferred_language,emailVerified:!!a.verified_at,emailChangePending:false});
-// Credentials are generated 256-bit random access keys, never human-chosen passwords.
-// A keyed/salted slow password KDF is intentionally not used for uniformly random keys.
+// Legacy credentials are uniformly random keys. Chosen passwords use a separately versioned, salted and peppered KDF.
 const accessKeyOK=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const accessKeyHash=(key,salt)=>sha('monse-client-access-v1:'+salt+':'+key);
+const stablePepper=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v);
+async function keyed(pepper, purpose, value) {
+ const key=await crypto.subtle.importKey('raw',enc.encode(pepper),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return crypto.subtle.sign('HMAC',key,enc.encode(purpose+value));
+}
+const chosenPasswordOK=v=>typeof v==='string'&&v.length<=128&&Array.from(v).length>=12&&enc.encode(v).length<=512&&!/[\x00-\x1f\x7f]/.test(v)&&!!v.trim();
+async function chosenPasswordHash(password,salt,pepper){
+ const secret=await keyed(pepper,'monse-client-password-v1:',password);
+ const key=await crypto.subtle.importKey('raw',secret,'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256);
+ return 'pbkdf2-v1:'+hex(bits);
+}
+async function validPassword(e,value,a){
+ if(a?.password_hash?.startsWith('pbkdf2-v1:')||(!a?.password_hash&&stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER))){
+  if(!stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER))return false;
+  const valid=chosenPasswordOK(value),candidate=await chosenPasswordHash(valid?value:'',a?.password_salt||'0'.repeat(64),e.STUDIO_CLIENT_PASSWORD_PEPPER);
+  return valid&&eq(candidate,a?.password_hash);
+ }
+ const valid=accessKeyOK(value),candidate=await accessKeyHash(valid?value:'',a?.password_salt||'0'.repeat(64));
+ return valid&&eq(candidate,a?.password_hash);
+}
+
 async function rate(e,r,action,email=''){
  const bucket=Math.floor(Date.now()/WINDOW),ip=r.headers.get('CF-Connecting-IP')||'unknown';
  for(const [scope,limit] of [[action+':ip:'+await sha(ip),8],[action+':email:'+await sha(email),8],[action+':global',50]]){
@@ -48,18 +69,18 @@ async function body(r){
  let parts=[],length=0;try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>65536){await reader.cancel();fail(413,'Request too large.');}parts.push(value);}}finally{reader.releaseLock();}
  const b=new Uint8Array(length);let n=0;for(const p of parts){b.set(p,n);n+=p.length;}try{return JSON.parse(new TextDecoder().decode(b));}catch{fail(400,'Invalid request.');}
 }
-async function session(e,r){
+async function session(e,r,verified=true){
  const t=token(r);if(!t)return null;
- return one(e,'SELECT a.* FROM mm_client_sessions s JOIN mm_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>? AND a.auth_version=s.auth_version AND a.disabled=0 AND a.verified_at IS NOT NULL AND a.password_hash IS NOT NULL',await sha(t),Date.now());
+ return one(e,'SELECT a.* FROM mm_client_sessions s JOIN mm_accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>? AND a.auth_version=s.auth_version AND a.disabled=0 AND a.password_hash IS NOT NULL AND (?=0 OR a.verified_at IS NOT NULL)',await sha(t),Date.now(),verified?1:0);
 }
 export {session as clientSession};
-async function issue(e,r,a){
+async function issue(e,r,a,passkeyId=null){
  const t=random(),prev=token(r);
  if(prev)await run(e,'DELETE FROM mm_client_sessions WHERE token_hash=?',await sha(prev));
  await run(e,'DELETE FROM mm_client_sessions WHERE token_hash IN(SELECT token_hash FROM mm_client_sessions WHERE expires_at<=? LIMIT 100)',Date.now());
- const saved=await run(e,'INSERT INTO mm_client_sessions(token_hash,account_id,auth_version,expires_at) SELECT ?,id,auth_version,? FROM mm_accounts WHERE id=? AND auth_version=? AND disabled=0',await sha(t),Date.now()+TTL,a.id,a.auth_version);
+ const saved=await run(e,'INSERT INTO mm_client_sessions(token_hash,account_id,auth_version,expires_at) SELECT ?,id,auth_version,? FROM mm_accounts WHERE id=? AND auth_version=? AND disabled=0'+(passkeyId?' AND verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM mm_client_passkeys k WHERE k.id=? AND k.account_id=mm_accounts.id AND k.auth_version=mm_accounts.auth_version)':''),await sha(t),Date.now()+TTL,a.id,a.auth_version,...(passkeyId?[passkeyId]:[]));
  if(saved.meta.changes!==1)fail(401,'Sign in again.');
- return reply({ok:true},200,{'Set-Cookie':cookie(t,TTL/1000)});
+ return reply({ok:true,authenticated:true},200,{'Set-Cookie':cookie(t,TTL/1000)});
 }
 async function rec(e,kind,id){return parse(await one(e,'SELECT record_json FROM mm_records WHERE kind=? AND id=?',kind,id));}
 async function related(e,kind,key,id){return (await all(e,'SELECT record_json FROM mm_records WHERE kind=? AND json_extract(record_json,?)=?',kind,'$.'+key,id)).map(parse);}
@@ -105,6 +126,19 @@ async function bookingDraft(e,a,method,data){
 }
 async function clientRequest(e,r,a,d){
  const path=d.path, method=d.method, data=d.data||{};
+ // A newly registered, unverified address never grants access to migrated or owner-assigned records.
+ if(!a.verified_at&&!['/session','/dashboard','/settings','/profile','/password','/deletion-request'].includes(path))fail(403,'Your email must be verified by Monse before private projects or bookings can be accessed.');
+ if(path==='/dashboard'&&method==='GET'&&!a.verified_at)return {ok:true,authenticated:true,profile:profile(a),upcoming:[],past:[],requests:[],bookingDraft:null,email_preferences:{week_before:false,day_before:false,morning_of:false},capabilities:{emailReminders:false,sessionDetails:false},storageRecovery:true,verificationPending:true};
+ if(path==='/password'&&method==='POST'){
+  await rate(e,r,'password',a.email);
+  if(!stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER))fail(503,'Password changes are temporarily unavailable.');
+  if(!chosenPasswordOK(data.new_password)||data.new_password===data.current_password)fail(400,'Choose a different password with 12–128 characters.');
+  if(!await validPassword(e,data.current_password,a))fail(400,'Incorrect current password.');
+  const salt=random(),hash=await chosenPasswordHash(data.new_password,salt,e.STUDIO_CLIENT_PASSWORD_PEPPER);
+  const result=await e.CLIENT_RECORDS_DB.batch([db(e,'UPDATE mm_accounts SET password_salt=?,password_hash=?,auth_version=auth_version+1 WHERE id=? AND auth_version=? AND disabled=0',salt,hash,a.id,a.auth_version),db(e,'DELETE FROM mm_client_invites WHERE account_id=? AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND password_hash=?)',a.id,a.id,hash)]);
+  if(result[0].meta.changes!==1)fail(409,'Account changed. Sign in again.');
+  return {ok:true};
+ }
  if(path==='/booking-draft')return bookingDraft(e,a,method,data);
  if(path==='/session'&&method==='GET')return {ok:true,authenticated:true,profile:profile(a)};
  if(path==='/dashboard'&&method==='GET'){
@@ -113,14 +147,14 @@ async function clientRequest(e,r,a,d){
   for(const p of rows){const appointment=(await related(e,'appointments','project_id',p.id))[0]||null;const item={...p,published:false,appointment,fileCount:0,coverUrl:null};if(appointment?.status==='confirmed'&&Date.parse(appointment.starts_at)>Date.now())upcoming.push(item);else if(appointment?.status==='completed'||p.status==='delivered')past.push(item);else requests.push(item);}
   return {ok:true,authenticated:true,profile:profile(a),upcoming,past,requests,bookingDraft:await one(e,`SELECT json_extract(record_json,'$.updated_at') AS updated_at FROM mm_records WHERE ${draftWhere}`,a.id,a.id),email_preferences:await prefs(e,a),capabilities:{emailReminders:false,sessionDetails:true},storageRecovery:true};
  }
- if(path==='/settings'&&method==='GET')return {authenticated:true,profile:profile(a),email_preferences:await prefs(e,a),deletionPending:!!await rec(e,'account_deletion_requests',a.id),capabilities:{profile:true,email:false,password:false,notifications:false,deletion:true,emailReminders:false}};
+ if(path==='/settings'&&method==='GET')return {authenticated:true,profile:profile(a),email_preferences:a.verified_at?await prefs(e,a):{week_before:false,day_before:false,morning_of:false},deletionPending:!!await rec(e,'account_deletion_requests',a.id),capabilities:{profile:true,email:false,password:stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER),notifications:false,deletion:true,emailReminders:false}};
  if(path==='/profile'&&method==='POST'){
   const first=clean(data.first_name,80),last=clean(data.last_name,80);if(!first||!last||!['en','es'].includes(data.preferred_language))fail(400,'Check your profile details.');
   await run(e,'UPDATE mm_accounts SET first_name=?,last_name=?,preferred_language=? WHERE id=?',first,last,data.preferred_language,a.id);return {ok:true};
  }
  if(path==='/deletion-request'&&method==='POST'){
   await rate(e,r,'password',a.email);
-  if(data.acknowledge!==true||!accessKeyOK(data.current_password)||!eq(await accessKeyHash(data.current_password,a.password_salt),a.password_hash))fail(400,'Confirm the request and current access key.');
+  if(data.acknowledge!==true||!await validPassword(e,data.current_password,a))fail(400,'Confirm the request and current password.');
   await put(e,'account_deletion_requests',a.id,a.id,{account_id:a.id,requested_at:nowISO()});return {ok:true};
  }
  if(path==='/tracking'&&method==='GET'){
@@ -163,14 +197,14 @@ async function ownerRequest(e,r,d){
  if(d.action==='owner-create-project'){
   // This is a new, Cloudflare-only agreement/project. No legacy rows or payments are changed.
   if(d.confirm!==true||!uuid(d.account)||!uuid(d.project))fail(400,'Confirm the intended client and project.');
-  const a=await one(e,'SELECT id,email,first_name,last_name FROM mm_accounts WHERE id=? AND disabled=0',d.account);
+  const a=await one(e,'SELECT id,email,first_name,last_name FROM mm_accounts WHERE id=? AND disabled=0 AND (verified_at IS NOT NULL OR password_hash IS NULL)',d.account);
   if(!a)fail(404,'Client account unavailable.');
   const service=checkedText(d.service,80,'service'),eventType=checkedText(d.event_type,100,'service category');
   const scope=checkedText(d.message,5000,'service scope',false);
   const date=d.event_date||null;
   if(date!==null&&(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))fail(400,'Check the event date.');
   const p={id:d.project,account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,event_type:eventType,event_date:date,message:scope,status:'pending',published:false,inquiry_origin:'studio',native_contract_origin:nativeOrigin,created_at:nowISO()};
-  const x=await run(e,"INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT 'projects',?,?,? FROM mm_accounts WHERE id=? AND disabled=0 ON CONFLICT(kind,id) DO NOTHING",p.id,a.id,JSON.stringify(p),a.id);
+  const x=await run(e,"INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT 'projects',?,?,? FROM mm_accounts WHERE id=? AND disabled=0 AND (verified_at IS NOT NULL OR password_hash IS NULL) ON CONFLICT(kind,id) DO NOTHING",p.id,a.id,JSON.stringify(p),a.id);
   if(x.meta.changes!==1)fail(409,'Project already exists or account changed. Refresh your records before trying again.');
   return {ok:true,project:p.id};
  }
@@ -191,7 +225,7 @@ async function ownerRequest(e,r,d){
   return {ok:true,link:contractLink(d.project)};
  }
  if(d.action==='owner-list'){
-  const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active FROM mm_accounts ORDER BY email');
+  const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active,verified_at IS NOT NULL AS verified FROM mm_accounts ORDER BY email');
   const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row),contractRevision:row.owner_id&&agreementEditable(parse(row))?row.record_json:null}));
   for(const p of projects){p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);
    // Historical owner-only contact information. Never expose old invitation tokens.
@@ -208,6 +242,16 @@ async function ownerRequest(e,r,d){
   await run(e,'INSERT INTO mm_accounts(id,email,first_name,last_name) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',crypto.randomUUID(),email,first,last);
   return {ok:true};
  }
+ if(d.action==='owner-set-password'){
+  if(!uuid(d.id)||d.confirm!==true||!chosenPasswordOK(d.password))fail(400,'Confirm the verified client and choose a password of 12–128 characters.');
+  if(!stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER))fail(503,'Password setup is temporarily unavailable.');
+  const a=await one(e,'SELECT id,auth_version FROM mm_accounts WHERE id=? AND disabled=0',d.id);
+  if(!a)fail(404,'Account unavailable.');
+  const salt=random(),hash=await chosenPasswordHash(d.password,salt,e.STUDIO_CLIENT_PASSWORD_PEPPER);
+  const result=await e.CLIENT_RECORDS_DB.batch([db(e,'UPDATE mm_accounts SET password_salt=?,password_hash=?,verified_at=COALESCE(verified_at,?),auth_version=auth_version+1 WHERE id=? AND auth_version=? AND disabled=0',salt,hash,nowISO(),a.id,a.auth_version),db(e,'DELETE FROM mm_client_invites WHERE account_id=? AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND password_hash=?)',a.id,a.id,hash)]);
+  if(result[0].meta.changes!==1)fail(409,'Account changed. Refresh before setting its password.');
+  return {ok:true};
+ }
  if(d.action==='owner-invite'){
   const a=await one(e,'SELECT id,disabled FROM mm_accounts WHERE id=?',d.id);if(!a||a.disabled)fail(404,'Account unavailable.');
   const raw=random(),now=Date.now();
@@ -217,9 +261,9 @@ async function ownerRequest(e,r,d){
  if(d.action==='owner-link'){
   // A studio owner must explicitly verify a match; no implicit association by e-mail.
   if(d.confirm!==true||!uuid(d.project)||!uuid(d.id))fail(400,'Confirm the verified client and project.');
-  const a=await one(e,'SELECT id FROM mm_accounts WHERE id=? AND disabled=0',d.id);if(!a)fail(404,'Account unavailable.');
+  const a=await one(e,'SELECT id FROM mm_accounts WHERE id=? AND disabled=0 AND (verified_at IS NOT NULL OR password_hash IS NULL)',d.id);if(!a)fail(404,'Account unavailable.');
   const p=await rec(e,'projects',d.project);if(!p)fail(404,'Project unavailable.');
-  const result=await run(e,"UPDATE mm_records SET owner_id=?,record_json=json_set(record_json,'$.account_id',?) WHERE kind='projects' AND id=? AND owner_id IS NULL",a.id,a.id,d.project);
+  const result=await run(e,"UPDATE mm_records SET owner_id=?,record_json=json_set(record_json,'$.account_id',?) WHERE kind='projects' AND id=? AND owner_id IS NULL AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND disabled=0 AND (verified_at IS NOT NULL OR password_hash IS NULL))",a.id,a.id,d.project,a.id);
   if(result.meta.changes!==1)fail(409,'Project is already linked.');return {ok:true};
  }
  fail(404,'Unknown Studio action.');
@@ -230,7 +274,7 @@ export async function clientRecords({request:r,env:e}){
   if(!e.CLIENT_RECORDS_DB?.prepare)return reply({mode:'legacy',ready:false},503);
   const migrated=await one(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");
   if(!migrated)return reply({mode:'cloudflare',ready:false,error:'Client records are being verified.'},503);
-  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false});
+  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false,chosenPasswords:stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER)});
   if(r.method!=='POST')return reply({error:'Method not allowed.'},405);
   if(r.headers.get('Origin')!==new URL(r.url).origin||r.headers.get('Sec-Fetch-Site')==='cross-site')fail(403,'Invalid request origin.');
   const d=await body(r);if(!d||typeof d!=='object')fail(400,'Invalid request.');
@@ -246,15 +290,26 @@ export async function clientRecords({request:r,env:e}){
    return reply({ok:true,accessKey},200,{'Set-Cookie':cookie()});
   }
   if(d.action!=='account')fail(404,'Unknown request.');
+  if(d.path==='/register'&&d.method==='POST'){
+   const email=normEmail(d.data?.email),p=d.data?.password,first=clean(d.data?.first_name,80),last=clean(d.data?.last_name,80);
+   await rate(e,r,'register',email);
+   if(!stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER))fail(503,'Account registration is temporarily unavailable.');
+   if(!emailOK(email)||!chosenPasswordOK(p)||!first||!last)fail(400,'Enter your name, email, and a password of 12–128 characters.');
+   const salt=random(),hash=await chosenPasswordHash(p,salt,e.STUDIO_CLIENT_PASSWORD_PEPPER);
+   // An existing address, including a migrated inactive account, is never overwritten or claimed by registering.
+   await run(e,'INSERT INTO mm_accounts(id,email,first_name,last_name,password_salt,password_hash) VALUES(?,?,?,?,?,?) ON CONFLICT(email) DO NOTHING',crypto.randomUUID(),email,first,last,salt,hash);
+   return reply({ok:true});
+  }
   if(d.path==='/login'&&d.method==='POST'){
    const email=normEmail(d.data?.email),p=d.data?.password;await rate(e,r,'login',email);
    const a=emailOK(email)?await one(e,'SELECT * FROM mm_accounts WHERE email=? AND disabled=0',email):null;
-   const candidate=await accessKeyHash(accessKeyOK(p)?p:'',a?.password_salt||'0'.repeat(64));
-   if(!accessKeyOK(p)||!a?.password_hash||!a.verified_at||!eq(candidate,a.password_hash))fail(401,'Incorrect email or access key. Contact Monse for a new activation code if needed.');
-   return issue(e,r,a);
+   if(!await validPassword(e,p,a)||!a)fail(401,'Incorrect email or password. If your previous account has not had a password set up, contact Monse.');
+   return await issue(e,r,a);
   }
   if(d.path==='/logout'&&d.method==='POST'){const t=token(r);if(t)await run(e,'DELETE FROM mm_client_sessions WHERE token_hash=?',await sha(t));return reply({ok:true},200,{'Set-Cookie':cookie()});}
-  const a=await session(e,r);if(!a)fail(401,'Please sign in to your verified client account.');
+  const a=await session(e,r,false);if(!a)fail(401,'Please sign in to your client account.');
   return reply(await clientRequest(e,r,a,d));
  }catch(err){return reply({error:err.status?err.message:'Client account services are temporarily unavailable.'},err.status||503,err.status===429?{'Retry-After':'600'}:{});}
 }
+
+export {validPassword,rate,body,reply,issue,token,sha,random,db,one,all,run,fail,stablePepper};

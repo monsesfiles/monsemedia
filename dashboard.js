@@ -814,6 +814,8 @@ document.addEventListener("DOMContentLoaded", () => {
        ========================================== */
 
     function renderDashboard(data) {
+        const verification = document.getElementById("clientVerificationPending");
+        if(verification) verification.hidden = data?.profile?.emailVerified !== false;
 
         if (leaving) return;
 

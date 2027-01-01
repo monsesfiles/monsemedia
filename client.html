@@ -248,18 +248,18 @@
                         <span id="clientSignInLabel" data-no-translate>Sign in</span>
                     </button>
 
+                    <button id="clientPasskeyLogin" type="button" class="secondary" hidden data-no-translate>Sign in with a passkey</button>
                     <p id="accountStatus" role="status" aria-live="polite"></p>
                     <div class="client-login-welcome">
                         <p id="clientFirstTimeTitle" data-no-translate>First time here?</p>
-                        <p class="client-info-note" id="accountNotice" data-no-translate>Have your one-time code ready.</p>
+                        <p class="client-info-note" id="accountNotice" data-no-translate>Create an account with your email and password.</p>
                         <button type="button" id="createAccount" class="secondary" data-no-translate>Create account</button>
                     </div>
                 </fieldset>
             </form>
 
             <div class="client-login-footer">
-                <a href="client-access.html#activationHelp" id="clientNeedCode" class="secondary"
-                   data-no-translate hidden>Need a new code?</a>
+                <a href="admin.html" class="secondary">Studio sign in</a>
                 <a href="contact.html#contact" id="newSessionLink" class="secondary">
                     <span id="clientNewSessionLabel" data-no-translate>Request a new session</span>
                 </a>
@@ -682,7 +682,7 @@
          Keep these files in this exact order.
          ========================================== -->
 
-    <script src="supabase.js?v=20261229-d1-1" defer></script>
+    <script src="supabase.js?v=20261231-chosen-password" defer></script>
 
     <script src="studio-workflow.js?v=1" defer></script><script src="agreement-archive.js?v=20261230-contracts-1" defer></script><script src="vendor/qrcodegen.js?v=9a217d44" defer></script>
     <script src="project-production-core.js?v=20261227-payments-2" defer></script>
@@ -690,7 +690,8 @@
     <script src="client-project-next.js?v=1" defer></script>
     <script src="client.js?v=20261230-project-next-2" defer></script>
 
-    <script src="auth.js?v=20261230-floral-sign-in" defer></script>
+    <script src="client-passkeys.js?v=20270101" defer></script>
+    <script src="auth.js?v=20270101-password-passkeys" defer></script>
 
 
 

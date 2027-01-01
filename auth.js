@@ -388,6 +388,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function renderLoginCopy() {
             const cloud = API?.cloudflareClient === true;
+            const passkey = $("clientPasskeyLogin");
+            if(passkey){passkey.hidden = registering || !cloud || !ready || !window.MonseClientPasskeys?.supported();passkey.textContent = t("Sign in with a passkey","Iniciar sesión con una llave de acceso");}
             const name = form.querySelector('label[for="client-password"]');
             if (name) name.textContent = t("Password", "Contraseña");
             const emailLabel = form.querySelector('label[for="client-email"]');
@@ -404,12 +406,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             const needCode = $("clientNeedCode");
             if (needCode) {
-                needCode.hidden = !cloud;
-                needCode.textContent = t("Need a new code?", "¿Necesitas un código nuevo?");
+                needCode.hidden = true;
             }
             message("accountNotice", registering
-                ? t("Choose a password of at least 12 characters and verify your email.", "Elige una contraseña de al menos 12 caracteres y verifica tu correo.")
-                : cloud ? t("Have your one-time code ready.", "Ten a la mano tu código de un solo uso.")
+                ? t("Choose a password of at least 12 characters. Private projects are linked only after Monse verifies your identity.", "Elige una contraseña de al menos 12 caracteres. Los proyectos privados se vinculan después de que Monse verifique tu identidad.")
+                : cloud ? t("Create an account with your email and password.", "Crea una cuenta con tu correo y contraseña.")
                 : t("Create an account to access Client Space.", "Crea una cuenta para entrar a tu espacio de cliente."));
             const newSession = $("clientNewSessionLabel");
             if (newSession) newSession.textContent = t("Request a new session", "Solicitar una nueva sesión");
@@ -438,7 +439,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (busy || fields.disabled) return;
 
-            if(API?.cloudflareClient){location.assign("client-access.html");return;}
             setMode(!registering);
 
             message("accountStatus");
@@ -452,6 +452,19 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
 
+        $("clientPasskeyLogin")?.addEventListener("click", () => {
+            if (registering || !window.MonseClientPasskeys?.supported()) return;
+            void run(fields, "accountStatus", async () => {
+                password.value = "";
+                await window.MonseClientPasskeys.login();
+                await session();
+                if(leaving) return;
+                const params = new URLSearchParams(location.search);
+                if(params.has("project")) location.reload();
+                else location.assign("dashboard.html");
+            });
+        });
+
         /* FORGOT PASSWORD BUTTON */
 
         $("forgotPassword").addEventListener(
@@ -461,7 +474,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!busy && ready) {
 
                     location.assign(
-                        API?.cloudflareClient ? "client-access.html#activationHelp" : "reset-password.html"
+                        API?.cloudflareClient ? "client-access.html#passwordHelp" : "reset-password.html"
                     );
 
                 }
@@ -588,7 +601,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             message(
                                 "accountStatus",
-                                "Check your email for verification instructions, if available."
+                                API?.cloudflareClient ? t("Sign in with your email and password. If you already had an account, contact Monse to set its password.", "Inicia sesión con tu correo y contraseña. Si ya tenías una cuenta, contacta a Monse para configurar su contraseña.") : "Check your email for verification instructions, if available."
                             );
 
 

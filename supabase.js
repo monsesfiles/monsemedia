@@ -35,7 +35,7 @@
   return x;
  }
  async function cfAccount(path,method="GET",data={},options={}){
-  if(path==="/register"||path.startsWith("/password/recovery/"))throw new ApiError("Request an activation code from Monse to set up or recover your account.",400);
+  if(path.startsWith("/password/recovery/"))throw new ApiError("Contact Monse to securely reset your password. Automatic recovery is not yet connected.",400);
   const r=await fetch("/api/client-records",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json"},signal:options.signal,body:JSON.stringify({action:"account",path,method,data,project:options.project})});
   const x=await r.json().catch(()=>null);if(!r.ok||!x)throw new ApiError(x?.error||"Client service unavailable.",r.status);return x;
  }
