@@ -76,8 +76,24 @@
   const details=E("details"),summary=E("summary",r.contract_text?"Revise unsigned agreement":"Prepare agreement"),form=E("form");
   details.className="agreement-editor";details.append(summary,form);
   form.append(E("p","Enter your reviewed terms. This does not record money received, confirm a booking, or send a notification."));
+  const photoUsage=window.MonsePhotoUsage;
+  const photoClause=photoUsage?.appliesTo(r.service)?photoUsage.clause(a.preferred_language):"";
   for(const [key,title] of Object.entries(termsLabels)){
-   const label=E("label",title),field=E("textarea");field.name=key;field.required=true;field.maxLength=2000;field.rows=3;field.value=typeof r[key]==="string"?r[key]:"";label.append(field);form.append(label);
+   const label=E("label",title),field=E("textarea");field.name=key;field.required=true;field.maxLength=2000;field.rows=3;
+   field.value=typeof r[key]==="string"?r[key]:"";
+   if(key==="usage_rights"&&photoClause&&!r.contract_text&&!field.value.trim()){
+    field.value=photoClause;
+    label.append(E("small","Add the permitted uses, such as printing or sharing, alongside the AI-editing clause."));
+   }
+   label.append(field);form.append(label);
+   if(key==="usage_rights"&&photoClause&&r.contract_text&&!field.value.includes(photoClause)){
+    form.append(btn("Add AI-editing clause",()=>{
+     if(field.value.includes(photoClause))return;
+     const next=[field.value.trim(),photoClause].filter(Boolean).join("\n\n");
+     if(next.length>field.maxLength)throw Error("Shorten the usage rights text before adding the AI-editing clause.");
+     field.value=next;field.focus();
+    }));
+   }
   }
   const signature=E("label","Your full legal name (owner signature)"),name=E("input");name.type="text";name.name="ownerName";name.required=true;name.maxLength=120;name.autocomplete="name";signature.append(name);form.append(signature);
   const ack=E("label");ack.className="ack";const check=E("input");check.type="checkbox";check.required=true;ack.append(check,document.createTextNode("I reviewed these terms for "+a.email+" and intend my typed name to be my electronic signature. Share the agreement for their signature."));

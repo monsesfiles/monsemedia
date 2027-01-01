@@ -32,6 +32,8 @@
     if(!module)return;
     const q=calculateDraftQuote(),timeline=val('planningContractTimeline'),revisions=val('planningContractRevisions'),permission=val('planningContractPermission');
     const permissionText={pending:['Separate approval pending','Aprobación independiente pendiente'],private:['Private; no promotional use','Privado; sin uso promocional'],approved:['Owner reports separate approval; confirm documentation','El propietario indica aprobación independiente; verificar documentación']}[permission];
+    const photoUsage=window.MonsePhotoUsage;
+    const photoTerms=photoUsage?.appliesTo(service)?[photoUsage.clause(spanish?'es':'en')]:[];
     const pending=spanish?'Por acordar':'To be agreed';
     $('planningContractResult').textContent=(spanish?[
       'BORRADOR — NO FIRMAR — REVISIÓN LEGAL PENDIENTE','Monse Media | Acuerdo de servicios creativos','Servicio: '+module.es,'Categoría: '+(category||pending),'Alcance y entregables: '+(scope||pending),'Precio estimado / depósito / saldo: '+q,
@@ -39,6 +41,7 @@
       'Cancelación y reprogramación: acordar plazos, reembolsos, clima o cierres, costos ya incurridos y consecuencias de cancelación por cualquiera de las partes con revisión legal.',
       'Privacidad: '+permissionText[1]+'. La opción privada propuesta de $20 solo se incluye en el presupuesto si fue seleccionada. No se presume autorización de publicación.',
       'Entrega y pago: acordar fechas, métodos, verificación de pago completo y excepciones aplicables. No se cobra ni se solicita una firma aquí.',
+      ...photoTerms,
       'Derechos y firmas: revisar propiedad intelectual, alcance de licencias, obligaciones y consentimiento electrónico con asesoría legal antes de emitir un acuerdo final.'
     ]:[
       'DRAFT — DO NOT SIGN — PENDING LEGAL REVIEW','Monse Media | Creative Services Agreement','Service: '+service,'Category: '+(category||pending),'Scope & deliverables: '+(scope||pending),'Estimated price / deposit / balance: '+q,
@@ -46,6 +49,7 @@
       'Cancellation and rescheduling: agree on notice, refunds, weather or closures, incurred costs and cancellation by either party with legal review.',
       'Privacy: '+permissionText[0]+'. The proposed $20 private option is included in the estimate only if selected. Promotional consent is not presumed.',
       'Delivery and payment: agree on dates, payment method, full payment verification and applicable exceptions. No payment or signature is collected here.',
+      ...photoTerms,
       'Rights and signatures: review intellectual property, license scope, obligations and electronic consent with legal counsel before issuing a final agreement.'
     ]).join('\n\n');
   });
