@@ -20,7 +20,7 @@ test('Studio-only markup leaves calendar controls and data loading untouched',()
  assert.match(html,/id="desktopCalendarMonth"/);assert.match(html,/id="studioAttention" data-ops-show="overview"/);
  assert.doesNotMatch(read('client.html')+read('dashboard.html'),/studio-attention\.js/);
  assert.doesNotMatch(script,/fetch\(|deliveryClient|localStorage|sessionStorage/);
- assert.match(read('studio-workflow.js'),/brief=\{pending:activeRequests.length,due,confirmedToday,asOf\}/);
+ assert.match(read('studio-workflow.js'),/brief=\{pending:changesReady\?activeRequests\.length:null,due,confirmedToday,asOf\}/);
 });
 
 test('Ash ranks at most three distinct tools, combining booking and payment triage',()=>{
@@ -58,4 +58,13 @@ test('partial data still supplies verified next actions; Spanish commands stay l
  assert.match(html,/data-ace-local="What should I do next\?"/);
  assert(ash.indexOf('if(nextCommand())')<ash.indexOf('const data=await api({action:\'ask\''));
  assert.match(ash,/nextCommand\(\)\|\|musicCommand\(\)/);
+});
+
+test('missing payment data does not suppress a verified booking priority',()=>{
+ const r=A.nextActions({today,booking:{asOf:today,pending:1,due:null}});
+ assert.equal(r.actions[0].label,'Review 1 booking change');
+ assert.match(r.text,/couldn’t verify:.*bookings and payments/);
+ const es=A.nextActions({today,booking:{asOf:today,pending:null,due:2}},true);
+ assert.equal(es.actions[0].label,'Revisar 2 plazos de pago');
+ assert.match(es.text,/No pude verificar:.*reservas y pagos/);
 });

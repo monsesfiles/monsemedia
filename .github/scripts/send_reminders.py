@@ -443,14 +443,20 @@ def main():
              "Your scheduled reminder worker can connect to the database and send email. No client reminders were sent.")
         print("Database and self-addressed SMTP test passed.")
         return
+    appointment_paused = os.environ.get("MONSE_PAUSE_LEGACY_APPOINTMENT_REMINDERS") == "true"
+    if appointment_paused:
+        print("Legacy appointment reminders paused.", flush=True)
     process_gallery_invitations()
     if os.environ.get('GALLERY_ONLY') == 'true':
         return
-    # A stale claim is never retried automatically: delivery is uncertain.
-    request("/rest/v1/email_reminders", {"status":"eq.processing", "claimed_at":"lt." + iso(now() - timedelta(hours=1))},
-            "PATCH", {"status":"unknown", "updated_at":iso(now())}, "return=minimal")
-    sent, skipped, uncertain = process()
-    print("Reminder run: sent=%d skipped=%d uncertain=%d" % (sent, skipped, uncertain))
+    uncertain = 0
+    # Leave pending and uncertain history untouched while paused.
+    if not appointment_paused:
+        # A stale claim is never retried automatically: delivery is uncertain.
+        request("/rest/v1/email_reminders", {"status":"eq.processing", "claimed_at":"lt." + iso(now() - timedelta(hours=1))},
+                "PATCH", {"status":"unknown", "updated_at":iso(now())}, "return=minimal")
+        sent, skipped, uncertain = process()
+        print("Reminder run: sent=%d skipped=%d uncertain=%d" % (sent, skipped, uncertain))
     notice_uncertain = process_studio_notifications()
     if uncertain or notice_uncertain:
         sys.exit(1)
