@@ -15,41 +15,11 @@
   <section class="records-panel">
     <p class="eyebrow">MONSE MEDIA · PRIVATE CLIENT SPACE</p>
     <h1>Account help</h1>
-    <section id="passwordHelp"><h2>Forgot your password?</h2><p>Contact Monse using your existing contact information to verify your identity and reset your password securely. You do not need an activation code for normal sign-in. Automated email recovery is not yet connected.</p><p><a href="client.html">Back to email and password sign in</a></p></section>
-    <details><summary>Already have an older activation code?</summary>
-    <ol class="access-steps" aria-label="Account setup steps">
-      <li id="accessStepCode" aria-current="step"><strong>1. Use your code</strong><span>Monse sends it once. It expires after 24 hours.</span></li>
-      <li id="accessStepKey"><strong>2. Save your password</strong><span>Use this password with your email each time you sign in.</span></li>
-    </ol>
-    <form id="activateClient">
-      <label>Email address
-        <input name="email" type="email" autocomplete="username" maxlength="254" aria-describedby="accessEmailHint" required>
-      </label>
-      <p id="accessEmailHint" class="access-hint">Use the email address you gave Monse.</p>
-      <label>One-time activation code
-        <input name="code" type="password" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" minlength="64" maxlength="64" aria-describedby="accessCodeHint" required>
-      </label>
-      <p id="accessCodeHint" class="access-hint">Paste the full code Monse gave you. This code is not your password.</p>
-      <button type="submit">Activate and get my password</button>
-    </form>
-    <section id="issuedAccessKey" class="access-issued" aria-labelledby="issuedAccessHeading" hidden>
-      <h2 id="issuedAccessHeading" tabindex="-1">Save your password</h2>
-      <p>This is the only time you’ll see your new password. Save it somewhere private, such as your password manager. Sign in with your email and this password, not the activation code.</p>
-      <input id="newAccessKey" aria-label="Your new password" readonly autocomplete="new-password" type="password" spellcheck="false">
-      <div class="access-key-actions">
-        <button id="revealAccessKey" type="button" class="secondary" aria-controls="newAccessKey" aria-pressed="false">Show password</button>
-        <button id="copyAccessKey" type="button">Copy password</button>
-      </div>
-      <p><a href="client.html">I’ve saved my password. Go to sign in →</a></p>
+    <section id="passwordHelp">
+      <h2>Forgot your password?</h2>
+      <p>Contact Monse using the contact information you already have, or use the <a href="contact.html#contact">contact form</a>. Monse will verify your identity before resetting your password. Don’t include a password in your message.</p>
     </section>
-    <p id="accessStatus" role="status" aria-live="polite"></p></details>
-    <details id="activationHelp" class="access-help">
-      <summary>Help with an older activation code</summary>
-      <p>If your code expired, you never received it, or you forgot your password, contact Monse to set or reset your password securely.</p>
-      <p>Use the contact information you already have for Monse, or use the <a href="contact.html#contact">contact form</a>. Don’t include a code or password in your message.</p>
-    </details>
   </section>
 </main>
-<script src="client-records-ui.js?v=20261230-password-copy" defer></script>
 </body>
 </html>
