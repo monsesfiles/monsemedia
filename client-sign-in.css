@@ -83,3 +83,91 @@ body.noir-portal #clientAccountAccess #newSessionLink{margin-inline-start:auto}
 @media(max-width:620px){
   body.noir-portal main:has(#clientAccountAccess:not([hidden]):not(.hidden)){padding-inline:0}
 }
+
+
+/* Cinematic sign-in only — keep project and authenticated views unchanged. */
+body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)){
+  --login-pad:clamp(24px,4vw,44px);
+  --login-ink:#f4ece4;
+  --login-gold:#dfc09b;
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,1fr);place-items:center;
+  width:100%;max-width:none;min-height:calc(100svh - 100px);
+  margin:0 auto;padding:clamp(28px,5vw,64px) clamp(16px,5vw,64px);gap:0;
+  border:0;border-radius:0;background:#10070a;
+}
+body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden))::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:#10070a url("client-silk-background.webp") center/cover no-repeat;
+  transform:scale(1.015);animation:clientSilkDrift 28s ease-in-out infinite alternate;
+}
+body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden))::after{
+  content:"";display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#08030720,#08030712 55%,#08030765);
+}
+@keyframes clientSilkDrift{
+  from{transform:scale(1.015) translate3d(0,0,0)}
+  to{transform:scale(1.095) translate3d(-.65%,.6%,0)}
+}
+body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-introduction{
+  display:none;
+}
+body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-account-scene{
+  width:100%;max-width:490px;min-height:0;margin:0;padding:0;
+  display:block;background:transparent;overflow:visible;
+}
+body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) #clientAccountAccess{
+  width:100%;max-width:490px;margin:0 auto;padding:var(--login-pad);
+  background:rgba(18,10,13,.78)!important;
+  border:1px solid #d8bb9149;border-radius:20px;
+  box-shadow:0 25px 80px #0009,inset 0 1px 0 #f7d8b513;
+  -webkit-backdrop-filter:blur(13px);backdrop-filter:blur(13px);
+}
+body.client-page.noir-portal #clientAccountAccess h2{
+  text-align:center;margin:0 0 27px;font-size:clamp(34px,5vw,46px);
+}
+body.client-page.noir-portal #clientAccountAccess #clientLoginFields input{
+  background:#181016d9;border-color:#a488796d;
+}
+body.client-page.noir-portal #clientAccountAccess #clientLoginFields button.client-login-submit{
+  background:#e0c4a6!important;border-color:#e0c4a6!important;
+}
+body.client-page.noir-portal #clientAccountAccess #clientPasskeyLogin:not([hidden]){
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;
+  min-height:48px;margin:10px 0 0;padding:11px 12px;border:1px solid #c7a78385!important;
+  border-radius:8px;background:transparent!important;color:var(--login-gold)!important;
+  font:600 15px/1.3 Raleway,sans-serif;text-transform:none;letter-spacing:0;box-shadow:none;
+}
+body.client-page.noir-portal #clientAccountAccess #clientPasskeyLogin[hidden]{display:none!important}
+body.client-page.noir-portal #clientAccountAccess #clientPasskeyLogin:not([hidden]):hover{
+  background:#d8bb9118!important;
+}
+body.client-page.noir-portal #clientAccountAccess .client-login-welcome{
+  padding:18px 0 0;margin:18px 0 0;text-align:center;border:0;border-top:1px solid #d8bb912b;border-radius:0;
+}
+body.client-page.noir-portal #clientAccountAccess #accountNotice{font-size:13px}
+body.client-page.noir-portal #clientAccountAccess .client-login-footer{
+  justify-content:center;margin-top:6px;padding-top:0;border:0;
+}
+body.client-page.noir-portal #clientAccountAccess #newSessionLink{margin-inline-start:0;font-size:13px;color:var(--login-muted)!important}
+body.client-page.noir-portal main:has(#clientAccountAccess:not([hidden]):not(.hidden)){padding-inline:0}
+body.client-page.noir-portal main:has(#clientAccountAccess:not([hidden]):not(.hidden))>#message:not(:empty){
+  padding-inline:clamp(18px,5vw,42px);text-align:center;
+}
+@media(max-width:620px){
+  body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)){
+    --login-pad:clamp(20px,6vw,30px);
+    min-height:calc(100svh - 76px);padding:28px 15px;
+  }
+  body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden))::before{
+    background-position:24% center;
+  }
+  body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) #clientAccountAccess{
+    border-radius:16px;background:rgba(18,10,13,.82)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden))::before{
+    animation:none!important;transform:none;
+  }
+}
