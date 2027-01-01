@@ -599,136 +599,134 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             setMode(false);
 
-                            message(
-                                "accountStatus",
-                                API?.cloudflareClient ? t("Sign in with your email and password. If you already had an account, contact Monse to set its password.", "Inicia sesión con tu correo y contraseña. Si ya tenías una cuenta, contacta a Monse para configurar su contraseña.") : "Check your email for verification instructions, if available."
-                            );
+                            if (!API?.cloudflareClient) {
+                                message("accountStatus", "Check your email for verification instructions, if available.");
+                                return;
+                            }
+                        }
+
+                        // A generic registration response also protects existing addresses.
+                        // Continue only after the submitted password actually starts a session.
+                        try {
+                            confirm(await account("/login", "POST", data));
+                        } catch (error) {
+                            if (API?.cloudflareClient && error?.status === 401) {
+                                throw new Error(t(
+                                    "Email or password didn’t match. Use your existing password or select Forgot password for help.",
+                                    "El correo o la contraseña no coinciden. Usa tu contraseña actual o selecciona ¿Olvidaste tu contraseña? para obtener ayuda."
+                                ));
+                            }
+                            throw error;
+                        }
+
+                        await session();
+
+                        if (leaving) return;
 
 
-                        /* ==================================
-                           LOGIN EXISTING CLIENT
-                           ================================== */
+                        /* REGULAR CLIENT DASHBOARD */
 
-                        } else {
-
-                            confirm(
-                                await account(
-                                    "/login",
-                                    "POST",
-                                    data
-                                )
-                            );
-
-                            await session();
-
-                            if (leaving) return;
-
-
-                            /* REGULAR CLIENT DASHBOARD */
+                        if (
+                            !new URLSearchParams(
+                                location.hash.slice(1)
+                            ).has("token")
+                        ) {
 
                             if (
-                                !new URLSearchParams(
-                                    location.hash.slice(1)
-                                ).has("token")
+                                new URLSearchParams(
+                                    location.search
+                                ).has("project")
                             ) {
 
-                                if (
-                                    new URLSearchParams(
-                                        location.search
-                                    ).has("project")
-                                ) {
-
-                                    location.reload();
-
-                                } else {
-
-                                    location.assign(
-                                        "dashboard.html"
-                                    );
-
-                                }
-
-
-                            /* ORIGINAL PRIVATE BOOKING */
+                                location.reload();
 
                             } else {
 
-                                message(
-                                    "accountStatus",
-                                    "Signed in. "
+                                location.assign(
+                                    "dashboard.html"
                                 );
 
-                                const link =
-                                    document.createElement("a");
-
-                                link.href = "dashboard.html";
-
-                                link.textContent =
-                                    "OPEN MY DASHBOARD ↗";
-
-                                $("accountStatus").append(link);
+                            }
 
 
-                                /* LINK PREVIOUS BOOKING */
+                        /* ORIGINAL PRIVATE BOOKING */
 
-                                const claim =
-                                    document.createElement("button");
+                        } else {
 
-                                claim.type = "button";
+                            message(
+                                "accountStatus",
+                                "Signed in. "
+                            );
 
-                                claim.textContent =
-                                    "LINK THIS BOOKING TO MY ACCOUNT";
+                            const link =
+                                document.createElement("a");
 
-                                claim.addEventListener(
-                                    "click",
-                                    async () => {
+                            link.href = "dashboard.html";
 
-                                        claim.disabled = true;
+                            link.textContent =
+                                "OPEN MY DASHBOARD ↗";
 
-                                        try {
+                            $("accountStatus").append(link);
 
-                                            const token =
-                                                new URLSearchParams(
-                                                    location.hash.slice(1)
-                                                ).get("token");
 
-                                            confirm(
-                                                await account(
-                                                    "/claim-project",
-                                                    "POST",
-                                                    { token }
-                                                )
+                            /* LINK PREVIOUS BOOKING */
+
+                            const claim =
+                                document.createElement("button");
+
+                            claim.type = "button";
+
+                            claim.textContent =
+                                "LINK THIS BOOKING TO MY ACCOUNT";
+
+                            claim.addEventListener(
+                                "click",
+                                async () => {
+
+                                    claim.disabled = true;
+
+                                    try {
+
+                                        const token =
+                                            new URLSearchParams(
+                                                location.hash.slice(1)
+                                            ).get("token");
+
+                                        confirm(
+                                            await account(
+                                                "/claim-project",
+                                                "POST",
+                                                { token }
+                                            )
+                                        );
+
+                                        location.replace(
+                                            "dashboard.html"
+                                        );
+
+                                    } catch (error) {
+
+                                        if (!leaving) {
+
+                                            message(
+                                                "accountStatus",
+                                                error.message,
+                                                true
                                             );
 
-                                            location.replace(
-                                                "dashboard.html"
-                                            );
+                                            $("accountStatus")
+                                                .append(link, claim);
 
-                                        } catch (error) {
-
-                                            if (!leaving) {
-
-                                                message(
-                                                    "accountStatus",
-                                                    error.message,
-                                                    true
-                                                );
-
-                                                $("accountStatus")
-                                                    .append(link, claim);
-
-                                                claim.disabled = false;
-
-                                            }
+                                            claim.disabled = false;
 
                                         }
 
                                     }
-                                );
 
-                                $("accountStatus").append(claim);
+                                }
+                            );
 
-                            }
+                            $("accountStatus").append(claim);
 
                         }
 
