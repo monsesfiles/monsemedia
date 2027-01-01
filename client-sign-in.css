@@ -104,21 +104,11 @@ body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hid
   content:"";display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,#08030720,#08030712 55%,#08030765);
 }
-.client-page .client-silk-video,.client-page .client-silk-motion{display:none}
+.client-page .client-silk-video{display:none}
 body.client-page .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-silk-video:not([hidden]){
   display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-2;
   object-fit:cover;object-position:center;pointer-events:none;
 }
-body.client-page .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-silk-motion:not([hidden]){
-  display:grid;place-items:center;position:absolute;top:4px;right:6px;z-index:2;
-  min-width:44px;min-height:44px;padding:0;border:0;border-radius:100%;
-  color:#f2ddc5;background:transparent;cursor:pointer;
-}
-.client-page .client-silk-motion span{
-  display:grid;place-items:center;width:26px;height:26px;border:1px solid #dfc09b70;border-radius:100%;
-  background:#14090ca8;font:600 12px/1 system-ui,sans-serif;
-}
-.client-page .client-silk-motion:focus-visible{outline:2px solid #f4ece4;outline-offset:-2px}
 body.client-page.noir-portal .noir-portal-hero:has(#clientAccountAccess:not([hidden]):not(.hidden)) .client-introduction{
   display:none;
 }
@@ -178,5 +168,5 @@ body.client-page.noir-portal main:has(#clientAccountAccess:not([hidden]):not(.hi
   }
 }
 @media(prefers-reduced-motion:reduce){
-  body.client-page .client-silk-video,body.client-page .client-silk-motion{display:none!important}
+  body.client-page .client-silk-video{display:none!important}
 }
