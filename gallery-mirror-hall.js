@@ -43,6 +43,7 @@
     footer.append(prev,middle,next);
     stage.append(rail,footer);
     root.append(toolbar);
+    if (download || save) root.append(node("p", "mm-mirror-deadline gallery-ai-usage", "AI editing or alteration is not permitted without prior written permission from Monse Media."));
     if (notice && !notice.hidden) {notice.classList.add("mm-mirror-deadline");root.append(notice);}
     root.append(eyebrow,title,hint,stage);
     const saveBar=node("div","mm-mirror-save-bar");

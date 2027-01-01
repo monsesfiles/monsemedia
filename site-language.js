@@ -669,6 +669,7 @@ const ES = {
   "Save photo": "Guardar foto",
   "Photo ready to save": "Foto lista para guardar",
   "Save to Photos / Share": "Guardar en Fotos / Compartir",
+  "AI editing or alteration is not permitted without prior written permission from Monse Media.": "No se permite editar ni alterar esta foto con inteligencia artificial sin autorización previa y por escrito de Monse Media.",
   "Download original": "Descargar original",
   "If your phone does not show a Save Image option, touch and hold the photo to save it, or use Download original and save it from Files.": "Si tu teléfono no muestra una opción para guardar la imagen, mantén pulsada la foto para guardarla o usa Descargar original y guárdala desde Archivos.",
   "SENDING REQUEST...": "ENVIANDO SOLICITUD...",
@@ -736,7 +737,7 @@ const attributeRecords = new WeakMap();
 const attributes = ["aria-label", "title", "alt", "placeholder"];
 const switches = [];
 const EXCLUDED = "script,style,svg,code,pre,noscript,[contenteditable],[data-no-translate],.mm-folder-cover-name,.monse-language-switch";
-const DYNAMIC = "button,summary,label,option,[role=status],[role=alert],[aria-live],.gallery-control-label,.gallery-more-count,.swatch-copy,.swatch-lock,.portfolio-placeholder-label";
+const DYNAMIC = "button,summary,label,option,[role=status],[role=alert],[aria-live],.gallery-control-label,.gallery-more-count,.swatch-copy,.swatch-lock,.portfolio-placeholder-label,.gallery-ai-usage";
 function translate(value) {
   const key = normalize(value);
   if (Object.hasOwn(ES, key)) return ES[key];

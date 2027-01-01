@@ -534,6 +534,41 @@ document.addEventListener("DOMContentLoaded", () => {
         return {chunks, size, crc: (crc ^ 0xffffffff) >>> 0};
     }
 
+    const jpegRights=window.MonseGalleryJpegRights;
+    const fileMime=file=>file?.mime||file?.mime_type||"";
+    async function prepareCopy(file,entry,type=fileMime(file)){
+        const blob=new Blob(entry.chunks,{type});
+        const copy=await (jpegRights?.copy(blob,file.filename,type)??blob);
+        return {blob,copy};
+    }
+    async function zipDeliveryCopy(file,entry,remaining,checkAccess){
+        if(!jpegRights?.isJPEG(fileMime(file),file.filename))return entry;
+        if(Number(file.bytes)>0&&entry.size!==Number(file.bytes))throw new Error("The original could not be verified. Try downloading it again.");
+        const {blob,copy}=await prepareCopy(file,entry);
+        if(copy===blob)return entry;
+        if(copy.size>remaining)throw new Error(zipLimitMessage);
+        const reader=copy.stream().getReader();
+        const chunks=[];
+        let crc=0xffffffff;
+        try{
+            for(;;){
+                checkAccess();
+                const {done,value}=await reader.read();
+                if(done)break;
+                for(const byte of value)crc=(crc>>>8)^crcTable[(crc^byte)&255];
+                chunks.push(value);
+            }
+        }catch(err){await reader.cancel().catch(()=>{});throw err;}
+        finally{reader.releaseLock();}
+        return {chunks,size:copy.size,crc:(crc^0xffffffff)>>>0};
+    }
+    function downloadBlob(blob,name){
+        const objectURL=URL.createObjectURL(blob),link=document.createElement("a");
+        link.href=objectURL;link.download=String(name||"Photo");
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(objectURL),60000);
+    }
+
     function downloadCollection() {
         if (!active || !ready(selected) || !files.length || busy) return;
         const button = $("downloadCollection");
@@ -557,7 +592,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     message("galleryDownloadStatus", "Downloading file " + (index + 1) + " of " + snapshot.length + "...");
                     const result = await api(projectPath(row.id, "/download-link"), "POST", {fileId: file.id});
                     checkAccess();
-                    const entry = await readZipFile(privateURL(result.url), ZIP_LIMIT - total, checkAccess, zipController.signal);
+                    const original = await readZipFile(privateURL(result.url), ZIP_LIMIT - total, checkAccess, zipController.signal);
+                    const entry = await zipDeliveryCopy(file,original,ZIP_LIMIT-total,checkAccess);
                     total += entry.size;
                     entries.push({name: file.filename, ...entry});
                 }
@@ -606,26 +642,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
             async () => {
 
-                const result = await api(
-
-                    projectPath(row.id, "/download-link"),
-
-                    "POST",
-
-                    {fileId}
-
-                );
-
-
-                if (active) {
-
-                    location.assign(
-
-                        privateURL(result.url)
-
-                    );
-
+                const started=generation;
+                const current=()=>active&&started===generation&&selected===row;
+                const result=await api(projectPath(row.id,"/download-link"),"POST",{fileId});
+                if(!current())return;
+                const url=privateURL(result.url),file=files.find(f=>f.id===fileId);
+                if(!file||!jpegRights?.isJPEG(fileMime(file),file.filename)){
+                    location.assign(url);return;
                 }
+                const response=await fetch(url,{cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+                if(!response.ok)throw new Error("This photo could not be downloaded. Try again.");
+                const original=await response.blob();
+                if(!current())return;
+                if(Number(file.bytes)>0&&original.size!==Number(file.bytes))throw new Error("The original could not be verified. Try downloading it again.");
+                const copy=await jpegRights.copy(original,file.filename,fileMime(file));
+                if(current())downloadBlob(copy,file.filename);
 
             }
 
@@ -658,6 +689,7 @@ document.addEventListener("DOMContentLoaded", () => {
         info.setAttribute("role","status");
         const share=add("button","Open share menu");share.type="button";
         const original=add("a","Download original");original.className="secondary";
+        add("p","AI editing or alteration is not permitted without prior written permission from Monse Media.").className="muted small gallery-ai-usage";
         document.body.append(dialog);
         let objectURL=null,saveFile=null;
         function reset(){
@@ -701,7 +733,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const entry=await readZipFile(privateURL(signed.url),ZIP_LIMIT,stillCurrent,controller.signal);
             stillCurrent();
             if(Number(file.bytes)>0&&Number(file.bytes)!==entry.size)throw new Error("The original could not be verified. Try downloading it again.");
-            cameraUI().present(new File(entry.chunks,String(file.filename||"Photo"),{type}));
+            const {copy}=await prepareCopy(file,entry,type);
+            stillCurrent();
+            cameraUI().present(new File([copy],String(file.filename||"Photo"),{type}));
         }finally{if(cameraTransfer===controller)cameraTransfer=null;}
     }
 

@@ -10,7 +10,7 @@ test('gallery help appears inside the signed-in gallery and gallery history work
   const n=note(html);assert.ok(n,file);
   assert.ok(html.indexOf(n)>index,file);
   assert.equal(html.match(/id="pastGalleryHelpHeading"/g)?.length,1);
-  assert.match(html,/site-language\.js\?v=past-gallery-help-1/);
+  assert.match(html,/<script src="site-language\.js\?v=[a-z0-9-]+" defer><\/script>/i);
   if(file==='dashboard.html')assert.match(html.slice(html.indexOf('id="history"'),html.indexOf('id="notifications"')),/pastGalleryHelpHeading/);
  }
 });
