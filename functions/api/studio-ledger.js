@@ -111,7 +111,7 @@ export async function onRequest({request:r,env:e}){
    const revision=crypto.randomUUID(),previous=plan?JSON.parse(plan.record_json):{};
    const value=JSON.stringify({...previous,project_id:p.id,stage:b.stage,total_cents:b.total_cents,deposit_cents:b.deposit_cents,delivery_due:b.delivery_due,client_visible:b.client_visible,updated_at:now(),ledger_revision:revision});
    const result=plan?await run(`UPDATE mm_records SET record_json=? WHERE kind='project_production' AND id=? AND ${planVer}=?`,value,p.id,d.revision):
-    await run("INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT 'project_production',id,owner_id,? FROM mm_records WHERE kind='projects' AND id=? ON CONFLICT(kind,id) DO NOTHING",value,p.id);
+    await run("INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT 'project_production',id,owner_id,? FROM mm_records WHERE kind='projects' AND id=? AND COALESCE(json_extract(record_json,'$.status'),'')<>'cancelled' ON CONFLICT(kind,id) DO NOTHING",value,p.id);
    return changed(result)?reply({ok:true,revision}):error(409,'Project changed elsewhere. Reload before saving.');
   }
   if(d.action==='payment'){

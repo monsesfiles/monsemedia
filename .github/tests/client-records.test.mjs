@@ -243,3 +243,41 @@ test('native source marker is server-created and new project payment tracking is
  env.STUDIO_D1_NATIVE_LEDGER_WRITES='true';
  result=await (await account(env,'/tracking','GET',{},c)).json();assert.deepEqual(result.pending,[P]);assert.equal(result.tracking[0].id,project);assert.equal(result.tracking[0].plan.total_cents,15000);
 });
+
+test('Cloudflare inquiry cancellation preserves history, enforces ownership, rejects contracts and financial or appointment records',async()=>{
+ const env=init(),db=env.CLIENT_RECORDS_DB.s;
+ const owner=cookieFrom(await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})}));
+ async function client(id,email){
+  const {code}=await (await call(env,{action:'owner-invite',id},owner)).json();
+  const {accessKey}=await (await call(env,{action:'activate',email,code})).json();
+  return cookieFrom(await account(env,'/login','POST',{email,password:accessKey}));
+ }
+ const a=await client(ID1,'one@example.test'),b=await client(ID2,'two@example.test');
+ const payload={service:'Photography',message:'Synthetic request',booking_acknowledgment:true,event_date:'2027-03-01',event_date_end:'2027-03-02'};
+ assert.equal((await account(env,'/inquiries','POST',{...payload,event_date:'2027-02-30'},a)).status,400);
+ assert.equal((await account(env,'/inquiries','POST',{...payload,event_date_end:'2027-02-01'},a)).status,400);
+ async function create(){const r=await account(env,'/inquiries','POST',payload,a);assert.equal(r.status,200);return (await r.json()).id;}
+ const id=await create();
+ const get=async id=> (await (await account(env,'/project','GET',{},a,id)).json()).project;
+ const cancel=(id,cookie=a,confirm=true)=>account(env,'/cancel-inquiry','POST',{confirm},cookie,id);
+ assert.equal((await get(id)).canCancelInquiry,true);
+ assert.equal((await cancel(id,b)).status,404);
+ assert.equal((await cancel(id,'')).status,401);
+ assert.equal((await cancel(id,a,false)).status,400);
+ assert.equal((await cancel(id)).status,200);
+ assert.equal((await cancel(id)).status,409);
+ const saved=await get(id);assert.equal(saved.status,'cancelled');assert.equal(saved.cancelled_by,'client');assert.equal(saved.message,payload.message);assert.equal(saved.canCancelInquiry,false);
+ const studio=await create();
+ assert.equal((await call(env,{action:'owner-cancel-inquiry',project:studio,confirm:true},a)).status,401);
+ assert.equal((await call(env,{action:'owner-cancel-inquiry',project:studio,confirm:true},owner)).status,200);
+ assert.equal((await get(studio)).cancelled_by,'studio');
+ for(const kind of ['project_production','project_payment_records','appointments','delivery_galleries','service_requests']){
+  const p=await create();db.prepare('INSERT INTO mm_records VALUES(?,?,?,?)').run(kind,kind==='project_production'?p:crypto.randomUUID(),ID1,JSON.stringify({project_id:p}));
+  assert.equal((await get(p)).canCancelInquiry,false);
+  assert.equal((await cancel(p)).status,409);
+ }
+ const signed=await create();db.prepare("UPDATE mm_records SET record_json=json_set(record_json,'$.contract_text','Agreement','$.status','approved') WHERE kind='projects' AND id=?").run(signed);
+ assert.equal((await cancel(signed)).status,409);
+ const legacy=await create();db.prepare("UPDATE mm_records SET record_json=json_remove(record_json,'$.native_payment_origin') WHERE kind='projects' AND id=?").run(legacy);
+ assert.equal((await cancel(legacy)).status,409);
+});

@@ -183,6 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function clearPrivate() {
+        show("cancelInquiry", false);
         paymentEpoch++;
         nextInputs = null;
         paintNext();
@@ -615,6 +616,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if(accountMode)void window.MonseWorkflow?.client(project);
 
         const status = project.status || "pending";
+        show("cancelInquiry", accountMode && project.canCancelInquiry === true);
 
 
         /* DISPLAY CURRENT PROJECT STATUS */
@@ -645,6 +647,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     ? descriptions[status]
 
                     : "Your project information is available.",
+
+                project.inquiry_origin === "studio" ? "Request started by Monse Media." : project.inquiry_origin === "client" ? "Request started by you." : "",
 
                 project.event_type &&
 
@@ -836,6 +840,16 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ==========================================
        11 | ELECTRONIC CONTRACT SIGNATURE
        ========================================== */
+
+    $("cancelInquiry")?.addEventListener("click", () => {
+        if (!project?.canCancelInquiry || busy || expired || leaving) return;
+        if (!confirm("Cancel this inquiry? Your inquiry history will remain saved.")) return;
+        void run($("cancelInquiry"), "Cancelling…", "message", async () => {
+            await api("/api/client/account/cancel-inquiry", "POST", {confirm:true});
+            await loadProject();
+            feedback("message", "Your inquiry has been cancelled.");
+        });
+    });
 
     $("signForm")?.addEventListener(
 

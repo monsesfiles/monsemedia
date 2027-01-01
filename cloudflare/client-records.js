@@ -1,7 +1,7 @@
 /* Client authentication and recovered private records on Cloudflare D1.
    No browser-supplied role, email match, legacy token or identifier grants access. */
 import {ownerSession} from './studio-auth.js';
-import {paymentCutoverVerified,projectLedgerWritable,NATIVE_LEDGER_ORIGIN} from './payment-cutover.js';
+import {paymentCutoverVerified,projectLedgerWritable,isNativeLedgerProject,NATIVE_LEDGER_ORIGIN} from './payment-cutover.js';
 const COOKIE='__Host-monse_client', TTL=8*3600000, WINDOW=10*60000;
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
@@ -125,6 +125,25 @@ async function bookingDraft(e,a,method,data){
  if(x.meta.changes!==1)fail(409,'This draft was changed on another device. Refresh before editing.');
  return {ok:true,version,updated_at:updated};
 }
+// Only an uncommitted, new inquiry may be cancelled here. Signed agreements, bookings,
+// payment records and recovered projects require owner review rather than destructive edits.
+const cancelBlockSQL="NOT EXISTS(SELECT 1 FROM mm_records q WHERE (q.kind='project_production' AND q.id=mm_records.id) OR (q.kind IN ('appointments','project_payment_records','delivery_galleries','service_requests') AND json_extract(q.record_json,'$.project_id')=mm_records.id))";
+const cancellable=p=>isNativeLedgerProject(p)&&['pending','more_info'].includes(p.status)&&!p.contract_text&&!p.signed_at&&!p.signature_contract_text&&!p.owner_signed_at;
+async function cancellationAvailable(e,p){
+ if(!cancellable(p))return false;
+ return !!await one(e,"SELECT 1 AS allowed FROM mm_records WHERE kind='projects' AND id=? AND "+cancelBlockSQL,p.id);
+}
+async function cancelInquiry(e,id,actor,a=null){
+ if(!uuid(id))fail(404,'Project unavailable.');
+ const row=await one(e,"SELECT owner_id,record_json FROM mm_records WHERE kind='projects' AND id=?"+(a?' AND owner_id=?':''),id,...(a?[a.id]:[]));
+ if(!row)fail(404,'Project unavailable.');
+ const p=parse(row);
+ if(!cancellable(p))fail(409,'Only uncommitted inquiries can be cancelled online. Contact Monse for an agreement, payment or session change.');
+ const auth=a?" AND owner_id=? AND EXISTS(SELECT 1 FROM mm_accounts WHERE id=? AND auth_version=? AND disabled=0 AND verified_at IS NOT NULL)":'';
+ const result=await run(e,"UPDATE mm_records SET record_json=json_set(record_json,'$.status','cancelled','$.cancelled_at',?,'$.cancelled_by',?) WHERE kind='projects' AND id=? AND record_json=? AND "+cancelBlockSQL+auth,nowISO(),actor,id,row.record_json,...(a?[a.id,a.id,a.auth_version]:[]));
+ if(result.meta.changes!==1)fail(409,'This inquiry has changed or has related records. Refresh and contact Monse for help.');
+ return {ok:true,result:'inquiry_cancelled'};
+}
 async function clientRequest(e,r,a,d){
  const path=d.path, method=d.method, data=d.data||{};
  // A newly registered, unverified address never grants access to migrated or owner-assigned records.
@@ -166,7 +185,11 @@ async function clientRequest(e,r,a,d){
  if(path==='/galleries'&&method==='GET')return {authenticated:true,profile:profile(a),collections:[],storageRecovery:true};
  if(path==='/project'&&method==='GET'){
   const p=await owned(e,d.project,a);
-  return {project:{...p,published:false},files:[],storageRecovery:true};
+  return {project:{...p,published:false,canCancelInquiry:await cancellationAvailable(e,p)},files:[],storageRecovery:true};
+ }
+ if(path==='/cancel-inquiry'&&method==='POST'){
+  if(data.confirm!==true)fail(400,'Confirm the inquiry cancellation.');
+  return cancelInquiry(e,d.project,'client',a);
  }
  if(path==='/sign'&&method==='POST'){
   const p=await owned(e,d.project,a),name=clean(data.signedName,120);
@@ -181,8 +204,9 @@ async function clientRequest(e,r,a,d){
   if(data.reference_files?.length)fail(503,'Private inspiration uploads are still being restored. Submit the text request or contact Monse to share images.');
   if(data.pinterest){let u;try{u=new URL(data.pinterest);}catch{fail(400,'Invalid Pinterest link.');}if(u.protocol!=='https:'||u.username||u.password||data.pinterest.length>2048||!['pin.it','pinterest.com','pinterest.co.uk'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))fail(400,'Invalid Pinterest link.');}
   const service=clean(data.service,80),message=clean(data.message,5000);if(!service||!message)fail(400,'Complete the service and message.');
-  const date=v=>{if(!v)return null;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))fail(400,'Check your requested date.');return v;};
+  const date=v=>{if(!v)return null;if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)fail(400,'Check your requested date.');return v;};
   const p={id:crypto.randomUUID(),account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,message,event_type:clean(data.event_type,100)||'Custom project',event_date:date(data.event_date),event_date_end:date(data.event_date_end),event_time:clean(data.event_time,20)||null,timezone:clean(data.timezone,100)||'America/Chicago',event_location:clean(data.event_location,200)||null,event_address:clean(data.event_address,300)||null,pinterest:clean(data.pinterest,2048)||null,status:'pending',published:false,inquiry_origin:'client',native_contract_origin:nativeOrigin,native_payment_origin:NATIVE_LEDGER_ORIGIN,created_at:nowISO()};
+  if(p.event_date_end&&(!p.event_date||p.event_date_end<p.event_date))fail(400,'The end date must be on or after the start date.');
   await put(e,'projects',p.id,a.id,p);return {ok:true,id:p.id,emailPreferencesSaved:false,referenceUploads:{uploaded:0,failed:0}};
  }
  fail(501,'This feature is still being restored. Please contact Monse.');
@@ -195,6 +219,10 @@ async function ownerRequest(e,r,d){
    const r=parse(row);
    return {name:clean(r.name,160),service:clean(r.service,160),event_type:clean(r.event_type,160),event_date:clean(r.event_date,80),location:clean(r.event_location||r.location,240),status:clean(r.status,40),signed:Boolean(r.signed_at)};
   })};
+ }
+ if(d.action==='owner-cancel-inquiry'){
+  if(d.confirm!==true)fail(400,'Confirm the inquiry cancellation.');
+  return cancelInquiry(e,d.project,'studio');
  }
  if(d.action==='owner-create-project'){
   // This is a new, Cloudflare-only agreement/project. No legacy rows or payments are changed.
@@ -230,7 +258,7 @@ async function ownerRequest(e,r,d){
   const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active,verified_at IS NOT NULL AS verified FROM mm_accounts ORDER BY email');
   const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row),contractRevision:row.owner_id&&agreementEditable(parse(row))?row.record_json:null}));
   const legacyVerified=await paymentCutoverVerified(e.CLIENT_RECORDS_DB);
-  for(const p of projects){p.paymentWritable=projectLedgerWritable(e,p.record,legacyVerified);p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);
+  for(const p of projects){p.paymentWritable=projectLedgerWritable(e,p.record,legacyVerified);p.canCancelInquiry=await cancellationAvailable(e,p.record);p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);
    // Historical owner-only contact information. Never expose old invitation tokens.
    const contact=parse(await one(e,"SELECT record_json FROM mm_records WHERE kind='studio_service_contacts' AND id=? AND owner_id IS NULL",p.id));
    p.serviceContact=contact?{phone:typeof contact.phone==='string'?contact.phone:null,privateNote:typeof contact.private_note==='string'?contact.private_note:null,createdAt:typeof contact.created_at==='string'?contact.created_at:null}:null;

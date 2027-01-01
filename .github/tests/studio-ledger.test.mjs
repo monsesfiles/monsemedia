@@ -123,3 +123,12 @@ test('new Cloudflare-only projects may use native ledger independently; imported
  f.env.STUDIO_D1_NATIVE_LEDGER_WRITES='false';assert.equal((await f.call({action:'void',project:f.project2,id:payment.id,confirm:true},cookie)).status,503);
  assert.equal((await f.call({action:'read',project:f.project2},cookie)).status,200);
 });
+
+test('cancelled native inquiries cannot receive a new payment plan',async()=>{
+ const f=fixture(),cookie=await f.login();
+ f.env.STUDIO_D1_NATIVE_LEDGER_WRITES='true';
+ f.db.prepare("UPDATE mm_records SET record_json=json_set(record_json,'$.native_payment_origin','cloudflare-new-project-ledger-v1','$.native_contract_origin','cloudflare-agreement-v1','$.status','cancelled') WHERE id=?").run(f.project);
+ const r=await (await f.call({action:'read'},cookie)).json();assert.equal(r.writable,false);
+ assert.equal((await f.call({action:'plan',revision:null,plan},cookie)).status,503);
+ assert.equal(f.db.prepare("SELECT count(*) AS n FROM mm_records WHERE kind='project_production'").get().n,0);
+});
