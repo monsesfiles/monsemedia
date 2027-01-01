@@ -1,4 +1,4 @@
-import {paymentCutoverVerified} from '../../cloudflare/payment-cutover.js';
+import {paymentCutoverVerified,projectLedgerWritable,isNativeLedgerProject} from '../../cloudflare/payment-cutover.js';
 import {ownerSession} from '../../cloudflare/studio-auth.js';
 
 const origin='https://monsemedia.pages.dev';
@@ -72,27 +72,28 @@ export async function onRequest({request:r,env:e}){
   if(u.origin!==origin||r.headers.get('Sec-Fetch-Site')==='cross-site'||r.headers.get('Origin')!==origin)return error(403,'Invalid request origin.');
   if(r.method!=='POST')return error(405,'Method not allowed.');
   if(!await ownerSession(e,r))return error(401,'Sign in to Studio first.');
-  if(e.STUDIO_D1_LEDGER_WRITES!=='true'||!e.CLIENT_RECORDS_DB?.prepare)return error(503,'Cloudflare ledger is not active.');
+  if(!e.CLIENT_RECORDS_DB?.prepare)return error(503,'Cloudflare ledger is not available.');
   const d=await body(r);
   if(!plain(d))return error(400,'Invalid request.');
   const {one,all,run}=record(e.CLIENT_RECORDS_DB);
   if(!await one("SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1"))return error(503,'Client records have not been verified.');
-  const writable=await paymentCutoverVerified(e.CLIENT_RECORDS_DB);
+  const legacyVerified=await paymentCutoverVerified(e.CLIENT_RECORDS_DB);
   if(d.action==='list'){
-   const rows=await all("SELECT id,owner_id,json_extract(record_json,'$.service') AS service,json_extract(record_json,'$.event_type') AS event_type,json_extract(record_json,'$.event_date') AS event_date,json_extract(record_json,'$.name') AS client FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC LIMIT 250");
-   return reply({ok:true,projects:rows,writable});
+   const rows=await all("SELECT id,owner_id,record_json,json_extract(record_json,'$.service') AS service,json_extract(record_json,'$.event_type') AS event_type,json_extract(record_json,'$.event_date') AS event_date,json_extract(record_json,'$.name') AS client FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC LIMIT 250");
+   return reply({ok:true,projects:rows.map(({record_json,...row})=>({...row,writable:projectLedgerWritable(e,JSON.parse(record_json),legacyVerified),native:isNativeLedgerProject(JSON.parse(record_json))})),writable:e.STUDIO_D1_LEDGER_WRITES==='true'&&legacyVerified,nativeWrites:e.STUDIO_D1_NATIVE_LEDGER_WRITES==='true'});
   }
   if(!idOK(d.project))return error(404,'Project unavailable.');
-  const p=await one("SELECT id,owner_id FROM mm_records WHERE kind='projects' AND id=?",d.project);
+  const p=await one("SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' AND id=?",d.project);
   if(!p)return error(404,'Project unavailable.');
+  const source=JSON.parse(p.record_json),native=isNativeLedgerProject(source),writable=projectLedgerWritable(e,source,legacyVerified);
   const plan=await one(`SELECT record_json,${planVer} AS revision FROM mm_records WHERE kind='project_production' AND id=?`,p.id);
   const match="kind='project_payment_records' AND json_extract(record_json,'$.project_id')=?";
   if(d.action==='read'){
    const rows=await all(`SELECT record_json FROM mm_records WHERE ${match} ORDER BY json_extract(record_json,'$.received_on') DESC, id LIMIT 1001`,p.id);
    if(rows.length>1000)return error(409,'This project needs a manual ledger review.');
-   return reply({ok:true,plan:plan?JSON.parse(plan.record_json):null,revision:plan?.revision??null,writable,payments:rows.map(x=>JSON.parse(x.record_json))});
+   return reply({ok:true,plan:plan?JSON.parse(plan.record_json):null,revision:plan?.revision??null,writable,native,legacyVerified,payments:rows.map(x=>JSON.parse(x.record_json))});
   }
-  if(['plan','payment-config','payment','void'].includes(d.action)&&!writable)return error(503,'Payments are read-only until the old ledger is frozen and verified.');
+  if(['plan','payment-config','payment','void'].includes(d.action)&&!writable)return error(503,native?'Native payment changes are paused.':'Recovered payments are read-only until the old ledger is frozen and verified.');
   if(d.action==='payment-config'){
    if(!plan||d.revision!==plan.revision)return error(409,'Reload and save the project plan before editing payment settings.');
    const previous=JSON.parse(plan.record_json);

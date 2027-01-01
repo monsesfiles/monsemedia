@@ -1,6 +1,7 @@
 /* Client authentication and recovered private records on Cloudflare D1.
    No browser-supplied role, email match, legacy token or identifier grants access. */
 import {ownerSession} from './studio-auth.js';
+import {paymentCutoverVerified,projectLedgerWritable,NATIVE_LEDGER_ORIGIN} from './payment-cutover.js';
 const COOKIE='__Host-monse_client', TTL=8*3600000, WINDOW=10*60000;
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
@@ -158,8 +159,9 @@ async function clientRequest(e,r,a,d){
   await put(e,'account_deletion_requests',a.id,a.id,{account_id:a.id,requested_at:nowISO()});return {ok:true};
  }
  if(path==='/tracking'&&method==='GET'){
-  const projects=await all(e,"SELECT id FROM mm_records WHERE kind='projects' AND owner_id=?",a.id),tracking=[];
-  for(const p of projects){const plan=await rec(e,'project_production',p.id);if(plan?.client_visible===true)tracking.push({id:p.id,plan,records:await related(e,'project_payment_records','project_id',p.id)});}return {ok:true,tracking};
+  const projects=await all(e,"SELECT id,record_json FROM mm_records WHERE kind='projects' AND owner_id=?",a.id),tracking=[],pending=[];
+  const legacyVerified=await paymentCutoverVerified(e.CLIENT_RECORDS_DB);
+  for(const p of projects){const plan=await rec(e,'project_production',p.id);if(plan?.client_visible!==true)continue;if(!projectLedgerWritable(e,parse(p),legacyVerified)){pending.push(p.id);continue;}tracking.push({id:p.id,plan,records:await related(e,'project_payment_records','project_id',p.id)});}return {ok:true,tracking,pending};
  }
  if(path==='/galleries'&&method==='GET')return {authenticated:true,profile:profile(a),collections:[],storageRecovery:true};
  if(path==='/project'&&method==='GET'){
@@ -180,7 +182,7 @@ async function clientRequest(e,r,a,d){
   if(data.pinterest){let u;try{u=new URL(data.pinterest);}catch{fail(400,'Invalid Pinterest link.');}if(u.protocol!=='https:'||u.username||u.password||data.pinterest.length>2048||!['pin.it','pinterest.com','pinterest.co.uk'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))fail(400,'Invalid Pinterest link.');}
   const service=clean(data.service,80),message=clean(data.message,5000);if(!service||!message)fail(400,'Complete the service and message.');
   const date=v=>{if(!v)return null;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))fail(400,'Check your requested date.');return v;};
-  const p={id:crypto.randomUUID(),account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,message,event_type:clean(data.event_type,100)||'Custom project',event_date:date(data.event_date),event_date_end:date(data.event_date_end),event_time:clean(data.event_time,20)||null,timezone:clean(data.timezone,100)||'America/Chicago',event_location:clean(data.event_location,200)||null,event_address:clean(data.event_address,300)||null,pinterest:clean(data.pinterest,2048)||null,status:'pending',published:false,inquiry_origin:'client',native_contract_origin:nativeOrigin,created_at:nowISO()};
+  const p={id:crypto.randomUUID(),account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,message,event_type:clean(data.event_type,100)||'Custom project',event_date:date(data.event_date),event_date_end:date(data.event_date_end),event_time:clean(data.event_time,20)||null,timezone:clean(data.timezone,100)||'America/Chicago',event_location:clean(data.event_location,200)||null,event_address:clean(data.event_address,300)||null,pinterest:clean(data.pinterest,2048)||null,status:'pending',published:false,inquiry_origin:'client',native_contract_origin:nativeOrigin,native_payment_origin:NATIVE_LEDGER_ORIGIN,created_at:nowISO()};
   await put(e,'projects',p.id,a.id,p);return {ok:true,id:p.id,emailPreferencesSaved:false,referenceUploads:{uploaded:0,failed:0}};
  }
  fail(501,'This feature is still being restored. Please contact Monse.');
@@ -203,7 +205,7 @@ async function ownerRequest(e,r,d){
   const scope=checkedText(d.message,5000,'service scope',false);
   const date=d.event_date||null;
   if(date!==null&&(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))fail(400,'Check the event date.');
-  const p={id:d.project,account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,event_type:eventType,event_date:date,message:scope,status:'pending',published:false,inquiry_origin:'studio',native_contract_origin:nativeOrigin,created_at:nowISO()};
+  const p={id:d.project,account_id:a.id,email:a.email,name:[a.first_name,a.last_name].filter(Boolean).join(' ')||a.email,service,event_type:eventType,event_date:date,message:scope,status:'pending',published:false,inquiry_origin:'studio',native_contract_origin:nativeOrigin,native_payment_origin:NATIVE_LEDGER_ORIGIN,created_at:nowISO()};
   const x=await run(e,"INSERT INTO mm_records(kind,id,owner_id,record_json) SELECT 'projects',?,?,? FROM mm_accounts WHERE id=? AND disabled=0 AND (verified_at IS NOT NULL OR password_hash IS NULL) ON CONFLICT(kind,id) DO NOTHING",p.id,a.id,JSON.stringify(p),a.id);
   if(x.meta.changes!==1)fail(409,'Project already exists or account changed. Refresh your records before trying again.');
   return {ok:true,project:p.id};
@@ -227,7 +229,8 @@ async function ownerRequest(e,r,d){
  if(d.action==='owner-list'){
   const accounts=await all(e,'SELECT id,email,first_name,last_name,preferred_language,disabled,password_hash IS NOT NULL AS active,verified_at IS NOT NULL AS verified FROM mm_accounts ORDER BY email');
   const projects=(await all(e,"SELECT id,owner_id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC")).map(row=>({id:row.id,owner_id:row.owner_id,record:parse(row),contractRevision:row.owner_id&&agreementEditable(parse(row))?row.record_json:null}));
-  for(const p of projects){p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);
+  const legacyVerified=await paymentCutoverVerified(e.CLIENT_RECORDS_DB);
+  for(const p of projects){p.paymentWritable=projectLedgerWritable(e,p.record,legacyVerified);p.contractEditable=!!p.owner_id&&agreementEditable(p.record);p.contractRevision=p.contractEditable?await sha(p.contractRevision):null;p.production=await rec(e,'project_production',p.id);p.payments=await related(e,'project_payment_records','project_id',p.id);
    // Historical owner-only contact information. Never expose old invitation tokens.
    const contact=parse(await one(e,"SELECT record_json FROM mm_records WHERE kind='studio_service_contacts' AND id=? AND owner_id IS NULL",p.id));
    p.serviceContact=contact?{phone:typeof contact.phone==='string'?contact.phone:null,privateNote:typeof contact.private_note==='string'?contact.private_note:null,createdAt:typeof contact.created_at==='string'?contact.created_at:null}:null;
@@ -274,7 +277,7 @@ export async function clientRecords({request:r,env:e}){
   if(!e.CLIENT_RECORDS_DB?.prepare)return reply({mode:'legacy',ready:false},503);
   const migrated=await one(e,"SELECT batch FROM mm_client_migration WHERE state='verified' LIMIT 1");
   if(!migrated)return reply({mode:'cloudflare',ready:false,error:'Client records are being verified.'},503);
-  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false,chosenPasswords:stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER)});
+  if(r.method==='GET')return reply({mode:'cloudflare',ready:true,connected:true,clientAccounts:true,emailConfigured:false,chosenPasswords:stablePepper(e.STUDIO_CLIENT_PASSWORD_PEPPER),nativeLedgerWrites:e.STUDIO_D1_NATIVE_LEDGER_WRITES==='true'});
   if(r.method!=='POST')return reply({error:'Method not allowed.'},405);
   if(r.headers.get('Origin')!==new URL(r.url).origin||r.headers.get('Sec-Fetch-Site')==='cross-site')fail(403,'Invalid request origin.');
   const d=await body(r);if(!d||typeof d!=='object')fail(400,'Invalid request.');

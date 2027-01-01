@@ -27,7 +27,7 @@ test('Production ledger stays off until explicit activation and denies client or
  const f=fixture(),cookie=await f.login();
  assert.equal((await f.call({action:'list'})).status,401);
  assert.equal((await f.call({action:'list'},cookie,{Origin:'https://outside.test'})).status,403);
- f.env.STUDIO_D1_LEDGER_WRITES='false';assert.equal((await f.call({action:'list'},cookie)).status,503);
+ f.env.STUDIO_D1_LEDGER_WRITES='false';const snapshot=await (await f.call({action:'list'},cookie)).json();assert.equal(snapshot.writable,false);assert.equal(snapshot.projects.length,2);assert.equal((await f.call({action:'plan',revision:null,plan},cookie)).status,503);
  f.env.STUDIO_D1_LEDGER_WRITES='true';
  assert.equal((await (await f.call({action:'list'},cookie)).json()).projects.length,2);
 });
@@ -105,4 +105,21 @@ test('owner edits payment setup with allowed recipients, deadline ordering, and 
  assert.equal(saved.plan.guest_payments_visible,true);
  assert.equal(saved.plan.deposit_due,'2026-01-04');
  assert.deepEqual(saved.payments,[]);
+});
+
+test('new Cloudflare-only projects may use native ledger independently; imported projects remain read-only and flags pause writes',async()=>{
+ const f=fixture(),cookie=await f.login();
+ f.db.exec('DELETE FROM mm_payment_cutover');
+ const current=JSON.parse(f.db.prepare("SELECT record_json FROM mm_records WHERE kind='projects' AND id=?").get(f.project2).record_json);
+ f.db.prepare("UPDATE mm_records SET record_json=? WHERE kind='projects' AND id=?").run(JSON.stringify({...current,native_contract_origin:'cloudflare-agreement-v1',native_payment_origin:'cloudflare-new-project-ledger-v1'}),f.project2);
+ f.env.STUDIO_D1_LEDGER_WRITES='false';f.env.STUDIO_D1_NATIVE_LEDGER_WRITES='true';
+ const listing=await(await f.call({action:'list'},cookie)).json();assert.equal(listing.projects.find(p=>p.id===f.project).writable,false);assert.equal(listing.projects.find(p=>p.id===f.project2).writable,true);
+ assert.equal((await f.call({action:'plan',plan,revision:null},cookie)).status,503);
+ assert.equal((await f.call({action:'plan',project:f.project2,plan,revision:null},cookie)).status,200);
+ const payment={id:crypto.randomUUID(),kind:'payment',method:'cash',amount_cents:10000,received_on:'2025-01-01'};
+ assert.equal((await f.call({action:'payment',project:f.project2,confirm:true,payment},cookie)).status,200);
+ assert.equal((await f.call({action:'payment',confirm:true,payment},cookie)).status,503);
+ const read=await (await f.call({action:'read',project:f.project2},cookie)).json();assert.equal(read.native,true);assert.equal(read.payments.length,1);
+ f.env.STUDIO_D1_NATIVE_LEDGER_WRITES='false';assert.equal((await f.call({action:'void',project:f.project2,id:payment.id,confirm:true},cookie)).status,503);
+ assert.equal((await f.call({action:'read',project:f.project2},cookie)).status,200);
 });

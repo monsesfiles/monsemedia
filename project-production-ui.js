@@ -344,6 +344,7 @@
     let plan,records;
     if(window.MonseAPI.cloudflareClient===true){
       const native=await window.MonseAPI.account('/tracking');
+      if((native?.pending||[]).some(p=>String(p)===id))throw Error('Payment records are being reconciled. Contact Monse before sending payment.');
       const match=(Array.isArray(native?.tracking)?native.tracking:[]).find(item=>String(item.id)===id);
       plan=match?.plan;
       records=match?.records;
@@ -365,11 +366,13 @@
       const legacy=native?null:await getDb();if(legacy&&legacy.user.id!==data.profile.id)throw Error('Account changed.');
       const recovered=native?await window.MonseAPI.account('/tracking'):null;
       const byId=new Map((recovered?.tracking||[]).map(item=>[item.id,item]));
+      const pending=new Set(recovered?.pending||[]);
       const s=legacy?.s;
       const projects=[...data.upcoming,...data.requests,...data.past];
       const unique=new Map(projects.map(p=>[p.id,p]));
       const cards=[],tracking=[];
       for(const [id,p] of unique){
+        if(native&&pending.has(id)){const card=E('article',null,'production-client-card');card.append(E('h3',p.event_type||p.service||'Creative project'),E('p',tr('Payment history is being reconciled. Contact Monse before sending payments.','El historial de pagos se está conciliando. Comunícate con Monse antes de enviar pagos.'),'production-muted'));cards.push(card);continue;}
         const plan=native?byId.get(id)?.plan:take(await s.from('project_production').select('*').eq('project_id',id).eq('client_visible',true).maybeSingle());
         if(token!==clientEpoch)return;
         if(!plan)continue;
@@ -385,7 +388,7 @@
       }
       if(token!==clientEpoch)return;
       list.replaceChildren(...cards);status.textContent=cards.length?'':'No project tracking has been shared by the studio yet.';
-      window.MonseClientExperience?.setTracking(tracking,'ready');
+      window.MonseClientExperience?.setTracking(tracking,pending.size?'unavailable':'ready');
     }catch(e){if(token===clientEpoch){list.replaceChildren();status.textContent='Project tracking is temporarily unavailable. Your existing sessions and galleries are unaffected.';window.MonseClientExperience?.setTracking([],'unavailable');}}
   }
   if($('productionClientReload'))$('productionClientReload').onclick=()=>{if(lastData)loadClient(lastData);};

@@ -73,11 +73,11 @@
       }
       entries.append(card);
     }
-    $('ledgerBalance').textContent='Verified net payments: '+money(net)+(p.total_cents==null?' · No quote set':' · Remaining: '+money(Math.max(0,p.total_cents-net)));
+    $('ledgerBalance').textContent=(writable?'Verified net payments: ':'Recovered ledger snapshot: ')+money(net)+(p.total_cents==null?' · No quote set':writable?' · Remaining: '+money(Math.max(0,p.total_cents-net)):' · Confirm current balance before accepting payment');
     section.hidden=false;fillConfig(p);
    }
-   for(const b of details.querySelectorAll('button'))b.disabled=!writable;
-   details.hidden=false;report(writable?'Project loaded.':'Read-only review. Payment changes are paused until the old ledger is verified.');
+   for(const b of details.querySelectorAll('button,input,select,textarea'))b.disabled=!writable;
+   details.hidden=false;report(writable?(data.native?'New Cloudflare project · ledger active.':'Project loaded.'):data.native?'New Cloudflare project · payment changes paused.':'Recovered ledger snapshot · read-only until the old ledger is verified.');
   }catch(e){if(visible(at,project))fail(e);}
  }
  async function mutate(project,data,success){
@@ -90,7 +90,7 @@
    if(data.action==='payment')pending=null;
    await load(project);if(alive&&select.value===project&&!details.hidden)report(success);
   }catch(e){if(visible(at,project))fail(e);}
-  finally{writes=false;if(alive){select.disabled=false;configFields.disabled=!writable;for(const b of details.querySelectorAll('button'))b.disabled=!writable;}}
+  finally{writes=false;if(alive){select.disabled=false;configFields.disabled=!writable;for(const b of details.querySelectorAll('button,input,select,textarea'))b.disabled=!writable;}}
  }
  $('ledgerAddAlternate').onclick=()=>{if(!writable||writes)return;if(refs.size>=7){report('Choose up to seven additional methods.',true);return;}alternate().focus();};
  config.onsubmit=e=>{
@@ -129,9 +129,12 @@
  send({action:'list'}).then(data=>{
   if(!alive)return;
   for(const p of data.projects){
-   const row=el('option',[p.client,p.service||p.event_type,p.event_date].filter(Boolean).join(' · ')||'Untitled project');
+   const row=el('option',([p.client,p.service||p.event_type,p.event_date].filter(Boolean).join(' · ')||'Untitled project')+(p.writable?' · Active ledger':' · Read-only'));
    row.value=p.id;select.append(row);
   }
-  workspace.hidden=false;select.disabled=false;report(data.projects.length?'Choose the project to review.':'No Cloudflare projects found.');
+  workspace.hidden=false;select.disabled=false;
+  const requested=new URLSearchParams(location.search).get('project');
+  if(requested){if(data.projects.some(p=>p.id===requested)){select.value=requested;void load(requested);}else report('This exact project is unavailable. Choose a project explicitly.',true);}
+  else report(data.projects.length?'Choose the project to review.':'No Cloudflare projects found.');
  }).catch(e=>{if(alive)fail(e);});
 })();

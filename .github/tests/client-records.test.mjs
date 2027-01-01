@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const moduleURL=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 const studioURL=moduleURL(readFileSync(new URL('../../cloudflare/studio-auth.js',import.meta.url),'utf8'));
 const {studioAuth}=await import(studioURL);
-const {clientRecords}=await import(moduleURL(readFileSync(new URL('../../cloudflare/client-records.js',import.meta.url),'utf8').replace('./studio-auth.js',studioURL)));
+const {clientRecords}=await import(moduleURL(readFileSync(new URL('../../cloudflare/client-records.js',import.meta.url),'utf8').replace('./studio-auth.js',studioURL).replace('./payment-cutover.js',moduleURL(readFileSync(new URL('../../cloudflare/payment-cutover.js',import.meta.url),'utf8')))));
 const origin='https://monsemedia.pages.dev';
 const ID1='11111111-1111-4111-8111-111111111111',ID2='22222222-2222-4222-8222-222222222222',P='33333333-3333-4333-8333-333333333333';
 class D1{
@@ -37,7 +37,9 @@ test('verified gate, owner isolation, one-use invitation, account isolation, log
  assert.equal((await call(env,{action:'owner-link',project:P,id:ID2,confirm:true},owner)).status,409);
  const dash=await (await account(env,'/dashboard','GET',{},c)).json();assert.equal(dash.requests[0].id,P);
  assert.equal((await account(env,'/project','GET',{},c,P)).status,200);
- const tracking=await (await account(env,'/tracking','GET',{},c)).json();assert.equal(tracking.tracking[0].plan.total_cents,50000);
+ let tracking=await (await account(env,'/tracking','GET',{},c)).json();assert.deepEqual(tracking.tracking,[]);assert.deepEqual(tracking.pending,[P]);
+ env.CLIENT_RECORDS_DB.s.exec(readFileSync(new URL('../../cloudflare/d1/007-payment-cutover.sql',import.meta.url),'utf8'));env.CLIENT_RECORDS_DB.s.prepare('INSERT INTO mm_payment_cutover VALUES(1,?,?,?)').run('2026-01-01T00:00:00Z','2026-01-02T00:00:00Z','a'.repeat(64));env.STUDIO_D1_LEDGER_WRITES='true';
+ tracking=await (await account(env,'/tracking','GET',{},c)).json();assert.equal(tracking.tracking[0].plan.total_cents,50000);assert.deepEqual(tracking.pending,[]);
  assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:true,contractText:'Changed'},c,P)).status,409);
  assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:true,contractText:'Test agreement'},c,P)).status,200);
  assert.equal((await account(env,'/sign','POST',{signedName:'Test Client',agree:true,contractText:'Test agreement'},c,P)).status,409);
@@ -222,4 +224,22 @@ test('chosen passwords work without activation codes; migrated identities cannot
  const changed=await account(env,'/login','POST',{email:newEmail,password:'Unique-updated-password-19'});
  assert.equal(changed.status,200);
  assert.equal((await account(env,'/deletion-request','POST',{acknowledge:true,current_password:'Unique-updated-password-19'},cookieFrom(changed))).status,200);
+});
+
+test('native source marker is server-created and new project payment tracking is separate from recovered snapshots',async()=>{
+ const env=init(),db=env.CLIENT_RECORDS_DB.s;
+ const owner=cookieFrom(await studioAuth({env,request:req({action:'login',email:env.STUDIO_OWNER_EMAIL,password:env.STUDIO_OWNER_PASSWORD})}));
+ const project=crypto.randomUUID();
+ const create={action:'owner-create-project',account:ID1,project,service:'Photography',event_type:'Portrait',message:'Synthetic',confirm:true};
+ assert.equal((await call(env,create,owner)).status,200);
+ const record=JSON.parse(db.prepare("SELECT record_json FROM mm_records WHERE kind='projects' AND id=?").get(project).record_json);
+ assert.equal(record.native_payment_origin,'cloudflare-new-project-ledger-v1');
+ db.prepare("INSERT INTO mm_records VALUES('project_production',?,?,?)").run(project,ID1,JSON.stringify({project_id:project,client_visible:true,total_cents:15000}));
+ const {code}=await (await call(env,{action:'owner-invite',id:ID1},owner)).json();
+ const {accessKey}=await (await call(env,{action:'activate',email:'one@example.test',code})).json();
+ const c=cookieFrom(await account(env,'/login','POST',{email:'one@example.test',password:accessKey}));
+ assert.equal((await call(env,{action:'owner-link',id:ID1,project:P,confirm:true},owner)).status,200);
+ let result=await (await account(env,'/tracking','GET',{},c)).json();assert.equal(result.tracking.length,0);assert.deepEqual(new Set(result.pending),new Set([P,project]));
+ env.STUDIO_D1_NATIVE_LEDGER_WRITES='true';
+ result=await (await account(env,'/tracking','GET',{},c)).json();assert.deepEqual(result.pending,[P]);assert.equal(result.tracking[0].id,project);assert.equal(result.tracking[0].plan.total_cents,15000);
 });

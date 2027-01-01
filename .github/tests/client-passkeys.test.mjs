@@ -7,7 +7,7 @@ const root=new URL('../../',import.meta.url);
 const src=p=>fs.readFileSync(new URL(p,root),'utf8');
 const uri=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 const authURL=uri(src('cloudflare/studio-auth.js'));
-const clientURL=uri(src('cloudflare/client-records.js').replace("'./studio-auth.js'",JSON.stringify(authURL)));
+const clientURL=uri(src('cloudflare/client-records.js').replace("'./studio-auth.js'",JSON.stringify(authURL)).replace("'./payment-cutover.js'",JSON.stringify(uri(src('cloudflare/payment-cutover.js')))));
 const {studioAuth}=await import(authURL);
 const {clientRecords}=await import(clientURL);
 const {clientPasskeys}=await import(uri(src('cloudflare/client-passkeys.js').replace("'./client-records.js'",JSON.stringify(clientURL)).replace("'@simplewebauthn/server'",JSON.stringify(import.meta.resolve('@simplewebauthn/server')))));
