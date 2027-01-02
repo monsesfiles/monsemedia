@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="monse-header.css?v=20261220-1">
 <link rel="stylesheet" href="contact-monochrome.css?v=20261220-2">
 <link rel="stylesheet" href="site-language.css?v=20261223-1">
-<link rel="stylesheet" href="contact-carousel.css?v=20261226-2">
+
 <script src="site-language.js?v=20261226-contact-2" defer></script>
 <style id="monse-quote-styles">
 /* Monse Media | Quote builder – preserves the existing inquiry transport. */
@@ -159,63 +159,13 @@ body.contact-page .contact-form .mq-print-item label{display:block;font:600 11px
 .contact-page .mq-print-remove{appearance:none;background:transparent;color:#e9b9c2;border:1px solid #75454e;border-radius:6px;min-width:38px;min-height:44px;font-size:21px;cursor:pointer;padding:0}
 .contact-page .mq-print-add{appearance:none;background:transparent;color:#f1b0ba;border:1px dashed #8a525e;border-radius:7px;min-height:44px;text-align:center;font:600 13px/1.4 Raleway,Arial,sans-serif;padding:10px;cursor:pointer}
 .contact-page .mq-print-add:disabled{opacity:.45;cursor:default}
-.contact-page .mq-dock[hidden]{display:none!important}
-.contact-page .mq-dock{display:none}
 @media(max-width:760px){
- .contact-page .mq-dock:not([hidden]){position:fixed;display:flex;align-items:center;justify-content:space-between;gap:12px;left:12px;right:76px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:80;padding:11px 13px;min-height:58px;border:1px solid #a65e68;border-radius:10px;background:#2c131bf5;color:#fff;box-shadow:0 8px 28px #0009;backdrop-filter:blur(12px);text-align:left;cursor:pointer}
- .contact-page .mq-dock-label{display:grid;gap:3px;font:600 10px/1.3 Raleway,Arial,sans-serif;letter-spacing:.09em;color:#ffc2cc}
- .contact-page .mq-dock-label small{font:400 11px/1.3 Raleway,Arial,sans-serif;letter-spacing:0;color:#e2cbd1}
- .contact-page .mq-dock strong{font:600 20px/1.2 Raleway,Arial,sans-serif;white-space:nowrap}
  .contact-page .mq-print-item select{font-size:16px!important}
  .contact-page .mq-addon-trigger,.contact-page .mq-compact,.contact-page .mq-project input,.contact-page .mq-project select{scroll-margin-bottom:92px}
 }
-@media(max-width:390px){.contact-page .mq-addon-name{font-size:13px}.contact-page .mq-addon-amount{font-size:13px}.contact-page .mq-addon-head{gap:0}.contact-page .mq-addon-trigger{padding-right:9px;gap:8px}.contact-page .mq-print-item{grid-template-columns:minmax(0,1fr) 55px 34px;gap:5px;padding:7px}.contact-page .mq-print-remove{min-width:34px}.contact-page .mq-dock strong{font-size:18px}}
+@media(max-width:390px){.contact-page .mq-addon-name{font-size:13px}.contact-page .mq-addon-amount{font-size:13px}.contact-page .mq-addon-head{gap:0}.contact-page .mq-addon-trigger{padding-right:9px;gap:8px}.contact-page .mq-print-item{grid-template-columns:minmax(0,1fr) 55px 34px;gap:5px;padding:7px}.contact-page .mq-print-remove{min-width:34px}}
 </style>
 
-<style>
-/* Contact chapters: cinematic masks, staggered rules, monochrome progress. */
-.contact-page .contact-story-controls{background:#080808;border-color:#333}
-.contact-page .contact-story-controls button{color:#aaa}
-.contact-page .contact-story-tabs button[aria-pressed="true"]{color:#fff;border-bottom-color:#444}
-.contact-page .contact-story-tabs button[aria-pressed="true"]::after{background:#fff}
-.contact-page .contact-story-toggle{border-left-color:#333!important}
-.contact-page .contact-story-track{transition:opacity .4s ease;scrollbar-color:#777 #111}
-.contact-page .contact-story .chapter-line{display:block;overflow:hidden}
-.contact-page .contact-story .chapter-line>span{display:block}
-.contact-page .contact-story .statement-services a,.contact-page .contact-story .process-step{position:relative}
-.contact-page .contact-story .statement-services a:hover{translate:5px 0;transition:translate .25s ease}
-@media(prefers-reduced-motion:no-preference){
-.contact-page .contact-story-slide.is-story-active h1{animation:none}
-.contact-page .contact-story-slide.is-story-active .chapter-line>span{animation:chapter-rise .85s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.25s + var(--line,0)*.32s)}
-.contact-page .contact-story-slide.is-story-active .contact-hero-description{animation-delay:.85s}
-.contact-page .contact-story-slide.is-story-active :is(.statement-services a,.process-step)::after{content:"";position:absolute;top:0;left:0;width:100%;height:1px;background:#aaa;transform-origin:left;animation:chapter-rule .9s ease both;animation-delay:inherit;pointer-events:none}
-.contact-page .contact-story-slide.is-story-active :is(.statement-services a,.process-step){animation-name:chapter-row}
-}
-@keyframes chapter-rise{from{transform:translateY(105%);opacity:.2}to{transform:translateY(0);opacity:1}}
-@keyframes chapter-rule{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:.65}}
-@keyframes chapter-row{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-</style>
-<style>
-@media(max-width:760px){
-.contact-page .contact-story-track{touch-action:pan-x pan-y}
-.contact-page .contact-story-controls{position:relative;z-index:6}
-.contact-page .contact-story .chapter-line{overflow:hidden;line-height:1.12}
-.contact-page .contact-story .contact-hero-content{width:100%;max-width:100%}
-}
-</style>
-<style>
-@media(max-width:760px){
-body.contact-page .contact-story-track{align-items:start;grid-template-rows:auto}
-body.contact-page .contact-story .contact-hero{min-height:clamp(360px,58svh,500px);height:auto;padding:48px 6%;align-items:center}
-body.contact-page .contact-story .contact-process{min-height:0;height:auto;padding:32px 6%}
-body.contact-page .contact-story-track{transition:height .35s ease,opacity .4s ease}
-}
-@media(prefers-reduced-motion:no-preference){
-body.contact-page .contact-story-slide.is-story-active .chapter-line>span{animation:chapter-rise 1.15s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.25s + var(--line,0)*.32s)}
-body.contact-page .contact-story-slide.is-story-active .contact-hero-description{animation-delay:1.35s}
-}
-@media(prefers-reduced-motion:reduce){body.contact-page .contact-story-track{transition:none}}
-</style>
 <script src="gallery-print-request.js?v=1" defer></script>
     <link rel="stylesheet" href="contact-guided.css?v=20261229-1">
     <link rel="stylesheet" href="public-marketing-glass.css?v=1">
@@ -269,6 +219,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
   body.contact-page #inquiry-form .contact-service-indicator { grid-area:1/3; }
 }
 </style>
+<link rel="stylesheet" href="contact-intake.css?v=20270101-1">
 </head>
 
 
@@ -303,44 +254,17 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 
     <main>
 
-        <section class="contact-story" aria-label="Contact overview">
-            <div class="contact-story-controls" role="group" aria-label="Contact sections" hidden>
-                <button class="contact-story-arrow contact-story-prev" type="button" aria-label="Previous section" aria-controls="contact-story-track"><span aria-hidden="true"></span></button>
-                <div class="contact-story-tabs">
-                    <button type="button" data-story-index="0" aria-controls="contact-story-intro" aria-pressed="true">Introduction</button>
-                    <button type="button" data-story-index="1" aria-controls="contact-story-services" aria-pressed="false">Services</button>
-                    <button type="button" data-story-index="2" aria-controls="contact-story-process" aria-pressed="false">Process</button>
+        <section class="contact-intake-hero" aria-labelledby="contact-intake-title">
+            <img class="contact-intake-portrait" src="images/Monse_montes6.jpg" alt="" fetchpriority="high" decoding="async">
+            <div class="contact-intake-intro">
+                <h1 id="contact-intake-title" data-no-translate data-mq-en="Let’s create together." data-mq-es="Creemos algo juntos.">Let’s create together.</h1>
+                <p data-no-translate data-mq-en="Photography &amp; film · Amarillo, TX" data-mq-es="Fotografía y video · Amarillo, TX">Photography &amp; film · Amarillo, TX</p>
+                <div class="contact-intake-actions">
+                    <a class="contact-intake-primary" href="#contact" data-contact-mode="quote" data-no-translate data-mq-en="Build my quote" data-mq-es="Armar mi cotización">Build my quote</a>
+                    <a class="contact-intake-secondary" href="#contact" data-contact-mode="message" data-no-translate data-mq-en="Just ask a question" data-mq-es="Solo quiero hacer una pregunta">Just ask a question</a>
                 </div>
-                <button class="contact-story-arrow contact-story-next" type="button" aria-label="Next section" aria-controls="contact-story-track"><span aria-hidden="true"></span></button>
-                <button class="contact-story-toggle" type="button" aria-label="Pause slideshow" title="Pause slideshow" aria-controls="contact-story-track" data-paused="false"><span aria-hidden="true"></span></button>
-            </div>
-            <div class="contact-story-track" id="contact-story-track" tabindex="0" role="region" aria-label="Swipe to explore">
-        <section class="contact-hero contact-story-slide" id="contact-story-intro" aria-label="Introduction">
-
-            <div class="contact-hero-content">
-
-                <p class="contact-eyebrow">
-                    GET IN TOUCH
-                </p>
-
-                <h1><span class="chapter-line"><span style="--line:0">LET'S</span></span><span class="chapter-line"><span style="--line:1">CREATE</span></span><span class="chapter-line"><span style="--line:2">TOGETHER.</span></span></h1>
-
-                <p class="contact-hero-description">
-                    Have a project in mind, a question to ask,
-                    or just want to say hi? I'd love to hear
-                    from you. Tell me about your vision and
-                    let's bring your ideas to life.
-                </p>
-                <a class="mq-hero-link" href="#contact" data-no-translate data-mq-en="START YOUR QUOTE" data-mq-es="INICIA TU COTIZACIÓN">START YOUR QUOTE</a>
-
-            </div>
-
-        </section>
-                <section class="contact-process contact-story-slide" id="contact-story-services" aria-label="Creative services"><div class="statement-services"><p class="process-kicker">WHAT I OFFER</p><h2>CREATIVE SERVICES.</h2><a href="portfolio.html?category=photography#my-work"><span>01</span> Photography <b>↗</b></a><a href="portfolio.html?category=videography#my-work"><span>02</span> Videography <b>↗</b></a><a href="portfolio.html?category=graphic-design#my-work"><span>03</span> Graphic Design <b>↗</b></a><a href="webdesign.html"><span>04</span> Web Design <b>↗</b></a><a href="#contact"><span>05</span> Creative Direction <b>↗</b></a></div></section>
-                <section class="contact-process contact-story-slide" id="contact-story-process" aria-label="The creative process"><div class="process-left"><p class="process-kicker">THE PROCESS</p><h2>HOW IT WORKS.</h2><div class="process-step"><span>01</span><div><h3>THE INQUIRY</h3><p>Submit an inquiry through my contact page. Tell me about your project, your ideas, and the creative experience you are looking for.</p></div></div><div class="process-step"><span>02</span><div><h3>THE VISION</h3><p>We discuss your creative direction, inspiration, expectations, project requirements, and personalized pricing.</p></div></div><div class="process-step"><span>03</span><div><h3>THE CREATION</h3><p>Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.</p></div></div><div class="process-step"><span>04</span><div><h3>THE DELIVERY</h3><p>Standard delivery is a downloadable gallery through the Monse Media Client Portal on this website, included at no extra charge. Your completed work will be available in the agreed timeframe.</p></div></div></div></section>
             </div>
         </section>
-
 
         <!-- ==========================================
              03 | CONTACT FORM
@@ -356,10 +280,10 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 
             <div class="contact-form-column">
 
-                <h2 data-no-translate data-mq-en="START YOUR PROJECT." data-mq-es="COMIENZA TU PROYECTO.">START YOUR PROJECT.</h2>
+                <h2 data-no-translate id="contact-intake-form-title" tabindex="-1" data-mq-en="Start your project" data-mq-es="Comienza tu proyecto">Start your project</h2>
 
                 <p class="contact-subheading">
-                    <span data-no-translate data-mq-en="TELL ME ABOUT YOUR PROJECT" data-mq-es="CUÉNTAME SOBRE TU PROYECTO">TELL ME ABOUT YOUR PROJECT</span>
+                    <span data-no-translate data-mq-en="A quote request, not a booking." data-mq-es="Es una solicitud, no una reserva.">A quote request, not a booking.</span>
                 </p>
 
 
@@ -382,16 +306,17 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 
                     <!-- Quote and standard inquiries share one existing Formspree form. -->
                     <div class="mq-tabs" id="mq-tabs" role="group" aria-label="Inquiry type" hidden data-no-translate>
-                        <button type="button" id="mq-quote-tab" aria-pressed="true" data-mq-en="BUILD A QUOTE" data-mq-es="COTIZAR PROYECTO">BUILD A QUOTE</button>
-                        <button type="button" id="mq-message-tab" aria-pressed="false" data-mq-en="SEND A MESSAGE" data-mq-es="ENVIAR MENSAJE">SEND A MESSAGE</button>
+                        <button type="button" id="mq-quote-tab" aria-pressed="true" data-mq-en="Build my quote" data-mq-es="Armar mi cotización">Build my quote</button>
+                        <button type="button" id="mq-message-tab" aria-pressed="false" data-mq-en="Ask a question" data-mq-es="Hacer una pregunta">Ask a question</button>
                     </div>
                     <div class="mq-steps" id="mq-steps" hidden data-no-translate role="group" aria-label="Quote progress">
                         <span id="mq-step-one" aria-current="step"><b>1</b><span data-mq-en="Service" data-mq-es="Servicio">Service</span></span>
-                        <span id="mq-step-two"><b>2</b><span data-mq-en="Customize" data-mq-es="Personalizar">Customize</span></span>
-                        <span id="mq-step-three"><b>3</b><span data-mq-en="Session" data-mq-es="Sesión">Session</span></span>
-                        <span id="mq-step-four"><b>4</b><span data-mq-en="Review" data-mq-es="Revisar">Review</span></span>
+                        <span id="mq-step-two"><b>2</b><span data-mq-en="Details" data-mq-es="Detalles">Details</span></span>
+                        <span id="mq-step-three"><b>3</b><span data-mq-en="Review" data-mq-es="Revisar">Review</span></span>
                     </div>
                     <div id="mq-stage-heading" hidden data-no-translate tabindex="-1">
+                        <p class="mq-progress-copy" id="mq-progress-copy"></p>
+                        <div class="mq-progress-track" aria-hidden="true"><span></span></div>
                         <h3 id="mq-stage-title"></h3>
                         <p id="mq-stage-description"></p>
                     </div>
@@ -446,10 +371,12 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                                 <p class="mq-details-note" id="mq-graduation-note" hidden data-mq-en="Your first person is included. Each additional person is $10 per graduation session (maximum 10 people)." data-mq-es="La primera persona está incluida. Cada persona adicional cuesta $10 por sesión de graduación (máximo 10 personas).">Your first person is included. Each additional person is $10 per graduation session (maximum 10 people).</p>
                             </div>
                         </div>
-                        <fieldset class="mq-addons">
-                            <legend data-mq-en="OPTIONAL ADD-ONS" data-mq-es="SERVICIOS ADICIONALES">OPTIONAL ADD-ONS</legend>
+                        <details id="mq-extras-toggle" class="mq-extras-toggle">
+                            <summary data-no-translate data-mq-en="Optional extras" data-mq-es="Servicios opcionales">Optional extras</summary>
+                            <fieldset class="mq-addons" aria-label="Optional extras">
                             <div class="mq-addons-grid" id="mq-extras"></div><label class="mq-details-note" style="display:flex;gap:8px;align-items:flex-start;margin-top:14px"><input id="mq-private-project" type="checkbox" disabled><span data-mq-en="Request a private project (+$20, subject to confirmation)" data-mq-es="Solicitar un proyecto privado (+$20, sujeto a confirmación)">Request a private project (+$20, subject to confirmation)</span></label><p class="mq-details-note" data-mq-en="Choose this if you want your finished photos, videos or creative work kept private and not posted on Monse Media’s website, portfolio, social media or promotional materials. Monse will confirm the $20 privacy fee and terms. Submitting this quote never gives Monse Media permission to post your work." data-mq-es="Elige esta opción si quieres que tus fotos, videos o trabajo creativo se mantengan privados, sin publicarse en el sitio web, portafolio, redes sociales ni materiales promocionales de Monse Media. Monse confirmará el cargo de $20 y las condiciones. Enviar esta cotización nunca autoriza a Monse Media a publicar tu trabajo.">Choose this if you want your finished photos, videos or creative work kept private and not posted on Monse Media’s website, portfolio, social media or promotional materials. Monse will confirm the $20 privacy fee and terms. Submitting this quote never gives Monse Media permission to post your work.</p>
-                        </fieldset>
+                            </fieldset>
+                        </details>
                         <p class="mq-details-note" id="mq-standard-delivery" hidden data-mq-en="Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge." data-mq-es="Entrega estándar: una galería descargable en el portal de clientes de este sitio web, lista en 2–3 semanas sin costo adicional.">Standard delivery: a downloadable gallery through the Client Portal on this website, ready in 2–3 weeks at no extra charge.</p>
                         <div id="mq-addon-pool" hidden>
                         <section class="mq-priced-options" id="mq-locations-options" aria-labelledby="mq-locations-heading" hidden>
@@ -618,10 +545,13 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                         <div><p class="mq-estimate-kicker" data-mq-en="ESTIMATED STARTING PRICE" data-mq-es="PRECIO INICIAL ESTIMADO">ESTIMATED STARTING PRICE</p><p class="mq-estimate-note" id="mq-compact-rate">Starting at $100/hour.</p><p class="mq-priced-compact" id="mq-graduation-compact" hidden></p><p class="mq-priced-compact" id="mq-locations-compact" hidden></p><p class="mq-priced-compact" id="mq-delivery-compact" hidden></p><p class="mq-priced-compact" id="mq-second-compact" hidden></p><p class="mq-priced-compact" id="mq-prints-compact" hidden></p><p class="mq-priced-compact" id="mq-private-compact" hidden data-mq-en="Keep work private: +$20 proposed" data-mq-es="Mantener trabajo privado: +$20 propuestos">Keep work private: +$20 proposed</p><p class="mq-usb-compact" id="mq-usb-compact" hidden></p><p class="mq-estimate-note" data-mq-en="Final quote subject to review." data-mq-es="Cotización final sujeta a revisión.">Final quote subject to review.</p></div>
                         <strong id="mq-compact-value">$100+</strong>
                     </div>
-                    <button type="button" class="mq-dock" id="mq-dock" hidden data-no-translate>
-                        <span class="mq-dock-label"><span data-mq-en="ESTIMATED TOTAL" data-mq-es="TOTAL ESTIMADO">ESTIMATED TOTAL</span><small data-mq-en="View breakdown" data-mq-es="Ver desglose">View breakdown</small></span>
-                        <strong id="mq-dock-value">$100+</strong>
-                    </button>
+                    <div class="mq-dock-wrap" id="mq-dock-wrap" hidden data-no-translate>
+                        <button type="button" class="mq-dock" id="mq-dock" aria-controls="mq-compact">
+                            <span class="mq-dock-label" data-mq-en="Estimated starting price" data-mq-es="Precio inicial estimado">Estimated starting price</span>
+                            <strong id="mq-dock-value">$100+</strong>
+                        </button>
+                        <button type="button" class="mq-dock-next" id="mq-dock-next">Continue</button>
+                    </div>
 
 
                     <!-- SEND MESSAGE BUTTON -->
@@ -646,6 +576,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
                     <p
                         id="contact-form-status"
                         class="contact-form-status"
+                        tabindex="-1"
                         role="status"
                         aria-live="polite">
                     </p>
@@ -759,6 +690,11 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 
 
 
+
+        <div class="contact-intake-guide">
+            <section class="contact-redesign-process" id="contact-story-process" aria-label="The creative process"><div class="process-left"><p class="process-kicker">THE PROCESS</p><h2 data-no-translate data-mq-en="How it works" data-mq-es="Cómo funciona">How it works</h2><div class="process-step"><span>01</span><div><h3 data-no-translate data-mq-en="Tell me what you’re planning" data-mq-es="Cuéntame lo que estás planeando">Tell me what you’re planning</h3><p>Submit an inquiry through my contact page. Tell me about your project, your ideas, and the creative experience you are looking for.</p></div></div><div class="process-step"><span>02</span><div><h3 data-no-translate data-mq-en="Plan the details together" data-mq-es="Planeamos los detalles juntos">Plan the details together</h3><p>We discuss your creative direction, inspiration, expectations, project requirements, and personalized pricing.</p></div></div><div class="process-step"><span>03</span><div><h3>THE CREATION</h3><p>Once the project details and agreement are finalized, I begin bringing your vision to life through photography, film, design, or digital development.</p></div></div><div class="process-step"><span>04</span><div><h3>THE DELIVERY</h3><p>Standard delivery is a downloadable gallery through the Monse Media Client Portal on this website, included at no extra charge. Your completed work will be available in the agreed timeframe.</p></div></div></div></section>
+            <section class="contact-redesign-services" id="contact-story-services" aria-label="Creative services"><div class="statement-services"><p class="process-kicker">WHAT I OFFER</p><h2 data-no-translate data-mq-en="Creative services" data-mq-es="Servicios creativos">Creative services</h2><a href="portfolio.html?category=photography#my-work"><span>01</span> Photography <b>↗</b></a><a href="portfolio.html?category=videography#my-work"><span>02</span> Videography <b>↗</b></a><a href="portfolio.html?category=graphic-design#my-work"><span>03</span> Graphic Design <b>↗</b></a><a href="webdesign.html"><span>04</span> Web Design <b>↗</b></a><a href="#contact"><span>05</span> Creative Direction <b>↗</b></a></div></section>
+        </div>
 
         <section class="contact-map-section" id="contact-map" aria-labelledby="contact-map-title">
             <div class="contact-map-inner">
@@ -1101,13 +1037,14 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         let printRows = [];
         let printRowId = 0;
         const dock = id("mq-dock");
-        document.body.append(dock);
+        const dockWrap = id("mq-dock-wrap");
+        document.body.append(dockWrap);
         const payload = id("mq-message-payload");
         const details = id("mq-details");
         let normalSubject = subject.value;
         let mode = "quote";
         let stage = 1;
-        let currentService = "";
+        let currentService = "", quoteService = "photography";
         let language = document.documentElement.lang === "es" ? "es" : "en";
         try { if (localStorage.getItem("monse-media.language") === "es") language = "es"; } catch {}
         const tr = (en, es) => language === "es" ? es : en;
@@ -1319,16 +1256,17 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-steps").setAttribute("aria-label", tr("Quote progress","Progreso de cotización"));
             id("mq-review").setAttribute("aria-label", tr("Quote details","Detalles de cotización"));
             const headings = [
-                ["What are we creating?", "¿Qué vamos a crear?", "Choose a service and project type.", "Elige un servicio y tipo de proyecto."],
-                ["Make it yours.", "Hazlo tuyo.", "Choose coverage and only the extras you need.", "Elige la cobertura y solo los adicionales que necesites."],
-                ["Let’s plan the details.", "Planeemos los detalles.", "Share your preferred timing, location and inspiration.", "Comparte tus preferencias de fecha, lugar e inspiración."],
-                ["Review your request.", "Revisa tu solicitud.", "Check your selections and tell me how to reach you.", "Revisa tus selecciones y dime cómo contactarte."]
+                ["What are you planning?", "¿Qué estás planeando?", "Choose a service and project type.", "Elige un servicio y el tipo de proyecto."],
+                ["Make it yours.", "Hazlo tuyo.", "Tell me when and where. Add only the extras you need.", "Dime cuándo y dónde. Agrega solo lo que necesites."],
+                ["Review & send.", "Revisa y envía.", "Check your estimate and tell me how to reach you.", "Revisa el estimado y dime cómo contactarte."]
             ];
             const heading = headings[stage - 1];
+            id("mq-progress-copy").textContent = tr("Step " + stage + " of 3","Paso " + stage + " de 3");
             id("mq-stage-title").textContent = tr(heading[0],heading[1]);
             id("mq-stage-description").textContent = tr(heading[2],heading[3]);
-            const nextLabels = [["CONTINUE TO CUSTOMIZE","CONTINUAR A PERSONALIZAR"],["CONTINUE TO SESSION","CONTINUAR A SESIÓN"],["REVIEW MY REQUEST","REVISAR MI SOLICITUD"]];
-            if (stage < 4) id("mq-next").textContent = pair(nextLabels[stage-1]);
+            const next = stage === 2 ? tr("Review my request","Revisar mi solicitud") : tr("Continue","Continuar");
+            id("mq-next").textContent = next;
+            id("mq-dock-next").textContent = next;
             messageLabel.textContent = mode === "quote" ? tr("YOUR VISION (OPTIONAL)","TU VISIÓN (OPCIONAL)") : tr("YOUR MESSAGE *","TU MENSAJE *");
             textarea.placeholder = tr("Tell me about your vision, timeline, and what you're looking to create.",
                 "Cuéntame sobre tu visión, tus fechas y lo que deseas crear.");
@@ -1457,14 +1395,16 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             const formRect = form.getBoundingClientRect();
             const compactRect = compact.getBoundingClientRect();
             const keyboardVisible = window.innerHeight - viewportHeight > 120;
-            const show = mode === "quote" && stage < 4 && window.matchMedia("(max-width:760px)").matches
-                && !keyboardVisible && formRect.top < viewportHeight - 90 && formRect.bottom > 110
-                && compactRect.top > viewportHeight - 85;
-            dock.hidden = !show;
+            const nextRect = id("mq-actions").getBoundingClientRect();
+            const show = mode === "quote" && stage < 3 && window.matchMedia("(max-width:760px)").matches
+                && !keyboardVisible && formRect.top < viewportHeight - 105 && formRect.bottom > 110
+                && Math.min(compactRect.top,nextRect.top) > viewportHeight - 90;
+            dockWrap.hidden = !show;
         }
         function scheduleDock() {
             if (!dockFrame) dockFrame = requestAnimationFrame(updateDock);
         }
+        id("mq-dock-next").addEventListener("click", nextStage);
         dock.addEventListener("click", () => id("mq-compact").scrollIntoView({
             block: "center", behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"
         }));
@@ -1538,6 +1478,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-total").textContent = estimate;
             id("mq-compact-value").textContent = estimate;
             id("mq-dock-value").textContent = estimate;
+            dock.setAttribute("aria-label",tr("Estimated starting price: ","Precio inicial estimado: ") + estimate + tr(". View breakdown.",". Ver desglose."));
             id("mq-rate").textContent = item.hourly
                 ? tr("Starting at " + money(hourlyRate(key, category.value)) + "/hour.","Desde " + money(hourlyRate(key, category.value)) + "/hora.")
                 : item.base ? tr("Starting website package.","Paquete inicial de sitio web.") : tr("Based on project scope.","Según el alcance del proyecto.");
@@ -1550,7 +1491,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             id("mq-summary-hours").textContent = duration + tr(duration === 1 ? " hour" : " hours",duration === 1 ? " hora" : " horas");
             const count = chosenExtras().length+(id("mq-private-project").checked?1:0);
             id("mq-summary-addons").textContent = count ? count + tr(" selected"," seleccionados") : tr("None selected","Ninguno");
-            if (stage === 4) renderReview();
+            if (stage === 3) renderReview();
         }
         function datePreference() {
             const dateMode = id("mq-date-mode").value;
@@ -1598,18 +1539,18 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         }
         function sync() {
             const quote = mode === "quote";
-            if (quote && !service()) radios[0].checked = true;
+            if (quote && !service()) (radios.find(radio => radio.value === quoteService) || radios[0]).checked = true;
             if (quote) populate();
+            else id("contact-service-other").checked = true;
             const serviceStep = quote && stage === 1;
             const customize = quote && stage === 2;
-            const session = quote && stage === 3;
-            const review = quote && stage === 4;
+            const review = quote && stage === 3;
             form.dataset.quoteStage = quote ? String(stage) : "message";
             id("mq-quote-tab").setAttribute("aria-pressed", String(quote));
             id("mq-message-tab").setAttribute("aria-pressed", String(!quote));
             id("mq-steps").hidden = !quote;
             id("mq-stage-heading").hidden = !quote;
-            ["one","two","three","four"].forEach((name,index) => {
+            ["one","two","three"].forEach((name,index) => {
                 const step = id("mq-step-" + name);
                 step.removeAttribute("aria-current");
                 if (index + 1 === stage) step.setAttribute("aria-current","step");
@@ -1617,11 +1558,11 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             });
             identity.hidden = quote && !review;
             identity.querySelectorAll("input").forEach(input => input.disabled = identity.hidden);
-            serviceFields.hidden = quote && !serviceStep;
+            serviceFields.hidden = !serviceStep;
             id("mq-project").hidden = !serviceStep && !customize;
             id("mq-category-field").hidden = !serviceStep;
             id("mq-customize").hidden = !customize;
-            id("mq-details").hidden = !session;
+            id("mq-details").hidden = !customize;
             id("mq-review").hidden = !review;
             id("mq-hourly").hidden = !serviceCatalog[service()]?.hourly;
             category.disabled = !quote;
@@ -1649,12 +1590,15 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         }
         function focusStage() {
             id("mq-stage-heading").focus({preventScroll:true});
-            id("mq-steps").scrollIntoView({block:"start",behavior:"auto"});
+            id("mq-stage-heading").scrollIntoView({block:"start",behavior:"auto"});
         }
         function nextStage() {
-            if (submit.disabled || !serviceCatalog[service()] || stage >= 4) return;
-            if (stage === 2 && !validatePrintRows()) return;
-            if (stage === 3) {
+            if (submit.disabled || !serviceCatalog[service()] || stage >= 3) return;
+            if (stage === 2) {
+                if (selected("Printed photos") && printRows.some(row => !row.size.validity.valid || !row.quantity.validity.valid)) id("mq-extras-toggle").open = true;
+                if (!validatePrintRows()) return;
+            }
+            if (stage === 2) {
                 for (const field of details.querySelectorAll("input,select")) {
                     if (field.disabled) continue;
                     if (!field.reportValidity()) return;
@@ -1665,13 +1609,32 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             focusStage();
         }
         function setMode(next) {
-            if (submit.disabled) return;
+            if (submit.disabled || mode === next) return;
+            if (mode === "quote") quoteService = service() || "photography";
             mode = next;
+            if (mode === "quote") (radios.find(radio => radio.value === quoteService) || radios[0]).checked = true;
             stage = 1;
             sync();
         }
         id("mq-quote-tab").addEventListener("click", () => setMode("quote"));
         id("mq-message-tab").addEventListener("click", () => setMode("message"));
+        for (const link of document.querySelectorAll("[data-contact-mode]")) {
+            link.addEventListener("click", () => {
+                setMode(link.dataset.contactMode);
+                id("contact-intake-form-title").focus({preventScroll:true});
+            });
+        }
+        const status = id("contact-form-status");
+        if (typeof MutationObserver === "function") new MutationObserver(() => {
+            if (!status.classList.contains("success") || !status.textContent || status.querySelector(".mq-confirm-title")) return;
+            const title = document.createElement("strong"), note = document.createElement("span");
+            title.className = "mq-confirm-title";
+            title.textContent = tr("Request received.","Solicitud recibida.");
+            note.textContent = tr("Monsé will follow up by email. No date is booked and no payment was taken.",
+                "Monsé te responderá por correo. No se reservó ninguna fecha ni se realizó ningún cobro.");
+            status.replaceChildren(title,note);
+            status.focus();
+        }).observe(status, {childList:true,characterData:true,subtree:true});
         id("mq-next").addEventListener("click", nextStage);
         id("mq-date-mode").addEventListener("change", syncDateFields);
         id("mq-back").addEventListener("click", () => {
@@ -1694,7 +1657,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         printList.addEventListener("change", updateEstimate);
 
         form.addEventListener("keydown", event => {
-            if (mode === "quote" && stage < 4 && event.key === "Enter" && event.target.matches("input:not([type=radio]):not([type=checkbox])")) {
+            if (mode === "quote" && stage < 3 && event.key === "Enter" && event.target.matches("input:not([type=radio]):not([type=checkbox])")) {
                 event.preventDefault();
                 nextStage();
             }
@@ -1703,7 +1666,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
         // Capture before booking.js collects FormData; never send a second request.
         form.addEventListener("submit", event => {
             if (mode !== "quote") return;
-            if (stage < 4) {
+            if (stage < 3) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 nextStage();
@@ -1736,6 +1699,8 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
             printList.replaceChildren();
             printRows = [];
             openAddon = null;
+            quoteService = "photography";
+            id("mq-extras-toggle").open = false;
             if (mode === "quote") {
                 if (!service()) radios[0].checked = true;
                 populate(true);
@@ -1771,7 +1736,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 
     <script src="booking.js?v=20261226-intake-1" defer></script>
     <script src="contact-monochrome.js?v=20261219-1" defer></script>
-    <script src="contact-carousel.js?v=20261226-4" defer></script>
+
 
 <footer class="site-footer">
 
@@ -1847,16 +1812,7 @@ body.contact-page .contact-story-slide.is-story-active .contact-hero-description
 </footer>
 <script src="site-music.js?v=20261216-1" defer></script>
 <script src="footer-video.js?v=20261216-mobile-2" defer></script>
-<script>
-document.addEventListener("DOMContentLoaded",()=>{
-const track=document.querySelector(".contact-story-track");if(!track)return;
-const mobile=matchMedia("(max-width:760px)");
-const resize=()=>{const active=track.querySelector(".is-story-active")||track.firstElementChild;track.style.height=mobile.matches&&active?Math.ceil(active.getBoundingClientRect().height)+"px":"";};
-new MutationObserver(resize).observe(track,{subtree:true,attributes:true,attributeFilter:["class"]});
-if(window.ResizeObserver){const observer=new ResizeObserver(resize);Array.from(track.children).forEach(slide=>observer.observe(slide));}
-window.addEventListener("resize",resize);resize();
-});
-</script>
+
 </body>
 
 </html>
