@@ -249,6 +249,44 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
     location.replace(about);
 })();
 </script>
+<style>
+/* One continuous cinematic photograph from the title through the category cards.
+   The last part of the scene fades to the exact gallery background. */
+body.portfolio-page .portfolio-hero-scene{
+  position:relative;
+  isolation:isolate;
+  background:#090909;
+  --scene-shade:linear-gradient(90deg,#080608dd 0%,#08060880 50%,#08060832 100%);
+}
+body.portfolio-page .portfolio-hero-scene::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:linear-gradient(180deg,transparent 0%,#09090914 52%,#09090920 70%,#09090975 86%,#090909 100%),var(--scene-shade),var(--featured-image,url("images/portfolio-banner.jpg"));
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+body.portfolio-page .portfolio-hero-scene .portfolio-hero,
+body.portfolio-page .portfolio-hero-scene .mm-selected{
+  background:transparent;
+}
+body.portfolio-page .portfolio-hero-scene .portfolio-hero::before{content:none}
+body.portfolio-page .portfolio-hero-scene .mm-selected .mm-editorial-kicker,
+body.portfolio-page .portfolio-hero-scene .mm-selected h2{
+  text-shadow:0 2px 16px #080608b0;
+}
+@media(max-width:760px){
+  body.portfolio-page .portfolio-hero-scene{
+    --scene-shade:linear-gradient(180deg,#08060875 0%,#08060885 48%,#08060858 100%);
+  }
+}
+@media(forced-colors:active){
+  body.portfolio-page .portfolio-hero-scene::before{display:none}
+}
+</style>
 </head>
 
 
@@ -288,6 +326,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
              ========================================== -->
 
         <section class="portfolio-opening" aria-labelledby="portfolio-title">
+        <div class="portfolio-hero-scene">
         <div class="portfolio-hero">
 
             <p class="portfolio-hero-eyebrow">
@@ -347,6 +386,7 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
             <div class="mm-hall-controls"><button type="button" data-hall-step="-1" aria-label="Previous category">‹</button><span>Swipe to explore</span><button type="button" data-hall-step="1" aria-label="Next category">›</button></div>
           </div>
         </section>
+        </div><!-- /.portfolio-hero-scene -->
         <!-- ==========================================
              03 | PORTFOLIO COLLECTIONS
 
@@ -1701,13 +1741,14 @@ body.portfolio-page .portfolio-card[hidden],body.portfolio-page .portfolio-card:
 
 <script>
 (()=>{const hero=document.querySelector('.portfolio-hero'),dialog=document.getElementById('portfolio-lightbox'),gallery=document.getElementById('my-work');if(!hero||!dialog||!gallery)return;
+const scene=hero.closest('.portfolio-hero-scene')||hero;
 const photos=['images/portfolio-banner.jpg','images/portfolio-01.jpg','images/portfolio-04.jpg','images/portfolio-08.jpg'];let i=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 if(!reduce.matches&&'IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){hero.classList.remove('mm-hero-await');observer.disconnect();}},{threshold:.12});
  hero.classList.add('mm-hero-await');observer.observe(hero);
  reduce.addEventListener?.('change',()=>{if(reduce.matches){hero.classList.remove('mm-hero-await');observer.disconnect();}},{once:true});
 }
-setInterval(()=>{const box=hero.getBoundingClientRect();if(document.hidden||reduce.matches||box.bottom<0||box.top>=innerHeight)return;const src=photos[++i%photos.length];const img=new Image();img.onload=()=>hero.style.setProperty('--featured-image','url("'+src+'")');img.src=src;},6000);
+setInterval(()=>{const box=hero.getBoundingClientRect();if(document.hidden||reduce.matches||box.bottom<0||box.top>=innerHeight)return;const src=photos[++i%photos.length];const img=new Image();img.onload=()=>scene.style.setProperty('--featured-image','url("'+src+'")');img.src=src;},6000);
 const nav=document.createElement('div');nav.className='portfolio-view-nav';nav.innerHTML='<button type="button" aria-label="Previous project">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next project">›</button>';dialog.append(nav);const [prev,next]=nav.querySelectorAll('button'),count=nav.querySelector('span');let current=null,pending=null;const links=()=>Array.from(gallery.querySelectorAll('.portfolio-card:not([hidden]):not(.mm-preview-overflow) > a[href]:not([aria-disabled="true"])'));gallery.addEventListener('click',e=>{const a=e.target.closest('.portfolio-card > a');if(a){current=a;update();}},true);function update(){const list=links();let n=list.indexOf(current);count.textContent=n>=0?(n+1)+' / '+list.length:'';prev.disabled=n<=0;next.disabled=n<0||n>=list.length-1;}function move(d){const list=links(),target=list[list.indexOf(current)+d];if(!target)return;pending=target;dialog.close();}dialog.addEventListener('close',()=>{if(pending){const target=pending;pending=null;target.click();}});prev.onclick=()=>move(-1);next.onclick=()=>move(1);dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}});let x=0,y=0;dialog.addEventListener('touchstart',e=>{x=e.changedTouches[0].clientX;y=e.changedTouches[0].clientY;},{passive:true});dialog.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);},{passive:true});
 })();
 </script>
