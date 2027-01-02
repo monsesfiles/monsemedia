@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Reset your password | Monse Media</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Raleway:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="client-records.css?v=recovery-1">
+<link rel="stylesheet" href="client-recovery.css?v=1">
+<script src="client-recovery.js?v=1" defer></script>
+</head>
+<body class="client-access">
+<main class="records-shell access-shell recovery-shell">
+ <nav class="recovery-nav" aria-label="Account navigation">
+  <a href="client.html" data-copy="back">← Back to sign in</a>
+  <button type="button" id="recoveryLanguage" class="secondary" lang="es" hreflang="es">Español</button>
+ </nav>
+ <section class="records-panel" aria-labelledby="recoveryHeading">
+  <header class="recovery-hero"><p class="eyebrow" data-copy="brand">MONSE MEDIA · PRIVATE CLIENT SPACE</p></header>
+  <div class="recovery-content">
+   <h1 id="recoveryHeading" data-copy="heading" tabindex="-1">Reset your password</h1>
+   <p id="recoveryIntro" data-copy="intro">Enter the email you use for Client Space.</p>
+   <form id="recoveryRequest" method="post" hidden>
+    <label><span data-copy="email">Email address</span><input name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+    <button type="submit" data-copy="send">Email me a code</button>
+   </form>
+   <form id="recoveryReset" method="post" hidden>
+    <input type="email" name="username" autocomplete="username" hidden>
+    <label><span data-copy="code">Verification code</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" required></label>
+    <label><span data-copy="password">New password</span><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="recoveryHint" required></label>
+    <p id="recoveryHint" class="access-hint" data-copy="hint">Use at least 12 characters.</p>
+    <label><span data-copy="confirm">Confirm new password</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+    <button type="submit" data-copy="reset">Reset password</button>
+    <button type="button" id="recoveryRestart" class="secondary" data-copy="restart">Request another code or change email</button>
+   </form>
+   <p id="recoveryStatus" role="status" aria-live="polite" data-copy="checking">Checking email recovery…</p>
+   <p id="recoveryHelp" hidden><a href="client-access.html#passwordHelp" data-copy="help">Get account help</a></p>
+   <p id="recoveryDone" hidden><a href="client.html" data-copy="signin">Sign in with your new password</a></p>
+   <noscript><p>Enable JavaScript to recover your password. Activa JavaScript para recuperar tu contraseña.</p></noscript>
+  </div>
+ </section>
+</main>
+</body>
+</html>

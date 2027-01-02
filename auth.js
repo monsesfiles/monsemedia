@@ -474,7 +474,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!busy && ready) {
 
                     location.assign(
-                        API?.cloudflareClient ? "client-access.html#passwordHelp" : "reset-password.html"
+                        API?.cloudflareClient ? "client-recovery.html" : "reset-password.html"
                     );
 
                 }
