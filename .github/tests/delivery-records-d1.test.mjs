@@ -99,12 +99,12 @@ test('Studio owner page picks a tracked client, uploads exact image bytes and pu
   reset(){}
  }
  const elements=new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>[m[1],new Element(m[1])]));
- assert.match(html,/studio-delivery-b2\.js\?v=20261230-owner-copy/);
+ assert.match(html,/studio-delivery-b2\.js\?v=[A-Za-z0-9._-]+/);
  let copied;
  const calls=[],document={getElementById:id=>elements.get(id),createElement:()=>new Element()};
  runInNewContext(source('studio-delivery-b2.js'),{
   document,location:{origin},navigator:{clipboard:{writeText:async v=>{copied=v;} }},
-  window:{addEventListener(){}},confirm:()=>true,URL,URLSearchParams,Intl,Date,
+  window:{addEventListener(){},MonseStudioAuth:{status:async()=>({mode:"independent",authenticated:true})}},confirm:()=>true,URL,URLSearchParams,Intl,Date,
   fetch:async(url,options)=>{
    const u=new URL(url,origin);
    assert.equal(u.origin,origin);assert.equal(u.pathname,'/api/delivery-records');
@@ -203,4 +203,42 @@ test('owner copy is a separate short-lived Studio-only ticket and cannot extend 
  s.sql('UPDATE mm_b2_galleries SET expires_at=? WHERE id=?',Date.now()-1,g.id);
  assert.equal((await s.post(copy,s.owner)).status,410);
  assert.equal((await s.doReq(ticket,{headers:s.owner})).status,410);
+});
+
+
+test('Studio gallery boot respects independent sign-in and shows only read-only readiness diagnostics when disabled',async()=>{
+ const html=source('studio-delivery-b2.html');
+ function boot(session){
+  class Element{
+   constructor(id=''){this.id=id;this.value='';this.textContent='';this.disabled=false;this.hidden=/signIn|workspace|draftTools|publishedTools|linkBox|galleryRecovery|checkGallerySetup|gallerySetupReport/.test(id);this.files=[];this.children=[];}
+   append(child){this.children.push(child);}
+   replaceChildren(...children){this.children=children;}
+   toggleAttribute(){}
+   closest(){return null;}
+  }
+  const elements=new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>[m[1],new Element(m[1])]));
+  const calls=[],document={getElementById:id=>elements.get(id),createElement:()=>new Element()};
+  const checks=Object.fromEntries(['deliveryEnabled','clientDatabase','clientSchema','clientMigration','gallerySchema','storageConfigured','quotaSafeguards','quotaBucketMatched','signingConfigured','paymentsVerified','ledgerAuthoritative','writesEnabled','retentionSchema','retentionActive'].map(k=>[k,!['deliveryEnabled','paymentsVerified','ledgerAuthoritative','writesEnabled','retentionActive'].includes(k)]));
+  runInNewContext(source('studio-delivery-b2.js'),{
+   document,location:{origin},window:{addEventListener(){},MonseStudioAuth:{status:async()=>session}},URL,URLSearchParams,Intl,Date,
+   fetch:async(url,options)=>{
+    calls.push([url,options.method,JSON.parse(options.body)]);
+    return url==='/api/gallery-readiness'?
+     Response.json({checks}):Response.json({error:'Cloudflare gallery delivery is off.'},{status:503});
+   }
+  });
+  return {get:id=>elements.get(id),calls};
+ }
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ const signedOut=boot({mode:'independent',authenticated:false});await settle();
+ assert.equal(signedOut.get('workspace').hidden,true);
+ assert.equal(signedOut.get('signIn').hidden,false);
+ assert.equal(signedOut.calls.length,0);
+ const disabled=boot({mode:'independent',authenticated:true});await settle();
+ assert.equal(disabled.get('workspace').hidden,true);
+ assert.equal(disabled.get('checkGallerySetup').hidden,false);
+ await disabled.get('checkGallerySetup').onclick();
+ assert.match(disabled.get('gallerySetupStatus').textContent,/9 of 14/);
+ assert.equal(disabled.get('gallerySetupItems').children.length,5);
+ assert.deepEqual(disabled.calls.map(([path,method])=>[path,method]),[['/api/delivery-records','POST'],['/api/gallery-readiness','POST']]);
 });
