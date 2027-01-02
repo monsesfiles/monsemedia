@@ -557,3 +557,113 @@ body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studio
 body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh .cat-care-card summary {
   color:var(--edition-highlight);
 }
+
+/* Phone home is a real reading-order change. The full camera cover, connection
+   recovery, and soundtrack still exist; they're below live priorities. */
+.studio-phone-checklist,.studio-phone-website {display:none!important}
+@media (max-width:760px) {
+  /* The website masthead was still occupying space behind the fixed Studio
+     header and exposed a hidden tab stop. Keep its destination in More actions. */
+  body.monse-owner-glass.admin-page.studio-system.studio-command[data-studio-tools-ready=true]:has(#workspace:not([hidden])) > .site-header {
+    display:none;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command[data-studio-tools-ready=true] #workspace:not([hidden]) .studio-more-actions[open] .studio-phone-website {
+    display:flex!important;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-studio-phone-home]:not([hidden])) .admin-main {
+    padding-top:calc(var(--ops-mobile-header,72px) + 8px)!important;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-studio-phone-home]:not([hidden]) .noir-topbar {
+    margin:0 0 10px;
+    padding:7px 3px 10px;
+    border:0;
+    border-radius:0;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-studio-phone-home]:not([hidden]) #workspaceHeading {
+    font-size:clamp(28px,8vw,38px);
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-studio-phone-home]:not([hidden]) .noir-topbar-actions {
+    gap:5px;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-studio-phone-home]:not([hidden]) #studioAttention {
+    scroll-margin-top:calc(var(--ops-mobile-header,72px) + 10px);
+    padding:12px;
+    margin:0 0 10px;
+    gap:8px;
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-ux-today-heading {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    gap:6px;
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-ux-today-heading h2 {margin:0}
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-ux-today-heading .studio-ux-actions {
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+  }
+  body.monse-owner-glass.admin-page.studio-system #workspace[data-studio-phone-home]:not([hidden]) #studioAttention .studio-ux-actions .studio-phone-checklist {
+    display:inline-flex!important;
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-ux-today-heading #studioTodayAsk {
+    display:none;
+  }
+  body.monse-owner-glass.admin-page.studio-system #workspace[data-studio-phone-home]:not([hidden]) #studioAttention .studio-ux-actions > a {
+    min-height:44px;
+    justify-content:center;
+    font-size:.78rem;
+    text-align:center;
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) #studioAttention :is(.studio-ux-today-heading,[data-attention-group]) {
+    animation:none!important;
+    transform:none!important;
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) #studioAttention [data-attention-status]:empty {display:none}
+  #workspace[data-studio-phone-home]:not([hidden]) #studioOverview {margin-bottom:10px}
+  #workspace[data-studio-phone-home]:not([hidden]) #studioDataConnection {
+    scroll-margin-top:calc(var(--ops-mobile-header,72px) + 10px);
+    margin:0 0 10px;
+  }
+}
+@media (max-width:1023px) and (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  body.monse-owner-glass.admin-page #workspace:not([hidden]) .ops-mobile-footer :is(a,button),
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock a {
+    transition:transform .12s ease-out;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body.monse-owner-glass.admin-page #workspace:not([hidden]) .ops-mobile-footer :is(a,button):active,
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock a:active {
+    transform:scale(.96);
+  }
+}
+@media (max-width:760px) {
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-phone-connection {
+    margin:0 0 10px;
+    border:1px solid var(--edition-rule);
+    border-radius:14px;
+    background:var(--edition-white);
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-phone-connection > summary {
+    min-height:46px;
+    box-sizing:border-box;
+    padding:12px 14px;
+    color:var(--edition-ink);
+    font:600 .82rem/1.5 var(--edition-type);
+    cursor:pointer;
+  }
+  #workspace[data-studio-phone-home]:not([hidden]) .studio-phone-connection > summary::marker {
+    color:var(--edition-highlight);
+  }
+  body.monse-owner-glass.admin-page.studio-system #workspace[data-studio-phone-home]:not([hidden]) .studio-phone-connection #studioDataConnection {
+    margin:0;
+    border:0;
+    border-top:1px solid var(--edition-rule);
+    border-radius:0;
+    background:transparent;
+  }
+  body.monse-owner-glass.admin-page.studio-system #workspace[data-studio-phone-home]:not([hidden]) .studio-phone-connection #studioDataConnection h2 {
+    font-size:1rem;
+  }
+}

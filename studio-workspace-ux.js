@@ -75,8 +75,64 @@
     for(const b of rail.querySelectorAll('[data-studio-notice-filter]'))b.setAttribute('aria-pressed',String(b.dataset.studioNoticeFilter===noticeFilter));
     const empty=noticePanel.querySelector('[data-studio-notice-empty]');if(empty)empty.hidden=noticeFilter!=='unread'||unread>0;
   }
+  // Make the phone entry screen task-first using the real nodes, not a CSS
+  // visual reorder or a duplicate set of controls. Preserve focus and restore
+  // the original DOM order on desktop, on other routes, and before sign-in.
+  const phone=workspace&&typeof window!=='undefined'&&window.matchMedia?.('(max-width: 760px)');
+  const today=phone&&$('studioAttention');
+  const moveBelowToday=today?['studioDataConnection','studioOverview','adminEntranceMusic'].map(id=>{
+    const node=$(id);
+    if(!node?.parentNode)return null;
+    const original=document.createComment('Original Studio position');
+    node.before(original);
+    return {node,original};
+  }).filter(Boolean):[];
+  const connection=moveBelowToday.find(({node})=>node.id==='studioDataConnection')?.node;
+  const connectionCard=connection&&document.createElement('details');
+  let phoneHome=false;
+  function revealConnection(){
+    if(phoneHome&&connectionCard&&!connectionCard.hidden)connectionCard.open=true;
+  }
+  if(connectionCard){
+    connectionCard.className='studio-phone-connection';
+    connectionCard.hidden=true;
+    const summary=document.createElement('summary');
+    summary.textContent='Existing records connection';
+    connectionCard.append(summary);
+    new MutationObserver(()=>{if(phoneHome)connectionCard.hidden=connection.hidden;})
+      .observe(connection,{attributes:true,attributeFilter:['hidden']});
+    window.addEventListener('hashchange',()=>{if(location.hash==='#studioDataConnection')revealConnection();});
+  }
+  function arrangePhoneHome(){
+    if(!phone||today?.parentNode!==workspace)return;
+    const active=phone.matches&&!workspace.hidden&&(workspace.dataset.opsSection||'overview')==='overview';
+    if(active===phoneHome)return;
+    phoneHome=active;
+    const focus=document.activeElement;
+    const relocateFocus=moveBelowToday.some(({node})=>node.contains(focus));
+    const summaryHadFocus=connectionCard?.firstElementChild===focus;
+    workspace.toggleAttribute('data-studio-phone-home',active);
+    if(active){
+      today.after(...moveBelowToday.map(({node})=>node===connection?connectionCard:node));
+      if(connectionCard){
+        connectionCard.append(connection);
+        connectionCard.hidden=connection.hidden;
+        if(location.hash==='#studioDataConnection'||connection.contains(focus))revealConnection();
+      }
+    }else{
+      for(const {node,original} of moveBelowToday)original.after(node);
+      connectionCard?.remove();
+      if(connectionCard)connectionCard.open=false;
+    }
+    if(relocateFocus&&!workspace.hidden&&focus.isConnected)focus.focus({preventScroll:true});
+    else if(summaryHadFocus&&!active&&!workspace.hidden&&!connection.hidden)$('studioDataRetry')?.focus({preventScroll:true});
+  }
+  phone?.addEventListener?.('change',arrangePhoneHome);
+  if(phone&&!phone.addEventListener)phone.addListener?.(arrangePhoneHome);
+
   function refreshSection(){
     if(!workspace||!sectionJumps)return;
+    arrangePhoneHome();
     if(workspace.hidden){sectionJumps.hidden=true;sectionJumps.replaceChildren();noticeFilter='all';selectFinance('budget');return;}
     const section=workspace.dataset.opsSection||'overview';
     if(section==='finances')applyFinanceRoute();
@@ -98,6 +154,7 @@
   }
   ownerRoot.addEventListener('click',event=>{
     if(ownerRoot.hidden)return;
+    if(event.target.closest('a[href="#studioDataConnection"]'))revealConnection();
     const jumpButton=event.target.closest('button[data-studio-jump]');
     if(jumpButton){event.preventDefault();jump(jumpButton.dataset.studioJump);return;}
     const tab=event.target.closest('button[data-studio-finance-tab]');
