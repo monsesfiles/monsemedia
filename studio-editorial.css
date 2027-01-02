@@ -68,16 +68,14 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
   letter-spacing:-.035em;
   text-transform:none;
 }
-body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch),
-body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > details > summary {
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch) {
   color:var(--edition-ink)!important;
   background:var(--edition-white)!important;
   border-color:var(--edition-rule)!important;
   border-radius:3px;
   box-shadow:none;
 }
-body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch):hover,
-body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > details > summary:hover {
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch):hover {
   background:var(--edition-blush)!important;
   border-color:var(--edition-red)!important;
 }
@@ -197,11 +195,11 @@ body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=over
     gap:4px;
   }
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
-    background-size:auto 100%;
-    background-position:right bottom;
+    background-size:cover;
+    background-position:64% 52%;
   }
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
-    background:linear-gradient(90deg,var(--edition-paper) 0 68%,#f7f2e9df 82%,#f7f2e980);
+    background:linear-gradient(90deg,var(--edition-paper) 0 81%,#f7f2e9aa 93%,#f7f2e966);
   }
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock {
     justify-self:start;
@@ -255,6 +253,7 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
   background:var(--edition-white)!important;
   border-color:var(--edition-rule)!important;
   border-radius:3px;
+  box-shadow:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #studioMoreActions > summary:is(:hover,:focus-visible) {
   background:var(--edition-blush)!important;
@@ -265,13 +264,4 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(a,button):focus-visible {
   outline-color:var(--edition-dark-red);
-}
-@media(max-width:650px) {
-  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
-    background-position:64% 52%;
-    background-size:cover;
-  }
-  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
-    background:linear-gradient(90deg,var(--edition-paper) 0 81%,#f7f2e9aa 93%,#f7f2e966);
-  }
 }

@@ -2,16 +2,12 @@
    The signed-out video, poster and credit links are unchanged. */
 .studio-overview-jump{display:none}
 body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview{
-  min-height:clamp(350px,52svh,560px);
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   grid-template-rows:1fr auto;
   align-items:center;
   gap:8px 22px;
-  padding:clamp(20px,4vw,56px);
   overflow:hidden;
-  background:#17090f;
-  box-shadow:0 22px 52px #0602048c,inset 0 1px #f1c4a62e;
 }
 body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview::before{
   content:"";
@@ -29,14 +25,12 @@ body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="ov
   inset:0;
   z-index:-1;
   pointer-events:none;
-  background:linear-gradient(90deg,#1a0a12f5,#190b13d9 30%,#210a1440 71%,#13090dd9),
-             linear-gradient(0deg,#12080de6,transparent 42%);
 }
 body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview .noir-hero-copy{order:0;grid-column:1}
 body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview .noir-clock{grid-column:2;grid-row:1}
 body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview .studio-video-credit{
   display:block;grid-column:1/-1;justify-self:end;margin:0;
-  color:#f3d4d4;font-size:11px;text-align:right;
+  font-size:11px;text-align:right;
 }
 body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) .studio-overview-jump{
   display:inline-flex;align-items:center;min-height:44px;margin-top:10px;
@@ -51,12 +45,6 @@ body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="ov
   body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview{
     grid-template-columns:minmax(0,1fr);
     grid-template-rows:1fr auto auto;
-    min-height:clamp(270px,43svh,390px);
-    padding:20px 16px;
-  }
-  body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview::before{background-position:62% 44%}
-  body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview::after{
-    background:linear-gradient(90deg,#170911f2,#170911ac 58%,#17091140),linear-gradient(0deg,#150810,transparent 54%);
   }
   body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview .noir-clock{grid-column:1;grid-row:2}
   body.admin-page.studio-system.studio-command:has(#workspace[data-ops-section="overview"]:not([hidden])) #studioOverview .studio-video-credit{justify-self:start;text-align:left}

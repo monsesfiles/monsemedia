@@ -177,7 +177,6 @@ body.studio-system #workspace .finance-debt-ring{box-shadow:0 0 21px #cfb98e22}
 body.studio-system #workspace .finance-debt-ring:before{background:#18181b;border-color:var(--studio-line)}
 body.studio-system #workspace .finance-debt-ring span{color:#e1d2b4}
 body.studio-system #workspace .finance-debt-cardhead .finance-debt-balance{color:#f1ede5}
-body.studio-system #workspace .finance-debt-card[data-overdue=true]{border-color:#b5616c}
 body.studio-system #workspace .finance-debt-bar{background:#343238}
 body.studio-system #workspace .finance-debt-bar>span{background:linear-gradient(90deg,#9f865f,#d5bd90)}
 body.studio-system #workspace :is(.finance-debt-fields summary,.finance-debt-history summary,.finance-history-value){color:#e2d7c0}

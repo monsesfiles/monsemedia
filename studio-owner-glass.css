@@ -43,9 +43,6 @@ body.monse-owner-glass.admin-page.studio-system.studio-command[data-desktop-them
   --os-bg:#1b1115;--os-paper:#25191c;--os-ink:#f1ebe2;
   --os-muted:#c1b2ae;--os-line:#57464c;--os-accent:#cdb893;
 }
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) .admin-main {
-  background:var(--os-bg)!important;
-}
 
 /* Navigation: one dark rail, clear selected states, fewer competing glows. */
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace .noir-sidebar {
@@ -117,15 +114,6 @@ body.monse-owner-glass :is(#studioSettingsDialog,#studioToolsDialog) :focus-visi
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview {
   border-color:#5c4f47!important;
   box-shadow:none;
-}
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
-  min-height:clamp(212px,31svh,320px);
-  padding:clamp(19px,3.2vw,40px);
-  border-radius:14px;
-}
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
-  background:linear-gradient(90deg,#100b0df2,#100b0dd4 34%,#170c1233 75%,#0a0a0bc7),
-             linear-gradient(0deg,#100b0dcc,transparent 42%);
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioOverview :is(.admin-eyebrow,.noir-welcome-name,.noir-welcome-name span,.noir-clock-label,[data-clock-period]) {
   color:#ead8b9!important;
@@ -338,13 +326,7 @@ body.monse-owner-glass.studio-native-delivery button {
 }
 @media(max-width:650px) {
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
-    min-height:232px;padding:18px 16px;
     grid-template-rows:auto auto auto;
-    border-radius:12px;
-  }
-  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
-    background:linear-gradient(90deg,#100b0df2,#100b0dbb 56%,#100b0d44),
-               linear-gradient(0deg,#100b0dcc,transparent 60%);
   }
   body.monse-owner-glass #workspace #studioFinances .finance-reserve-nav-more {
     gap:3px;
