@@ -1,20 +1,20 @@
-/* Studio editorial edition. Only the signed-in admin applies these styles.
-   Specialized tools and desktop widget preferences retain their own palettes. */
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) {
-  --edition-paper:#f7f2e9;
-  --edition-white:#fffaf2;
-  --edition-ink:#20191a;
-  --edition-muted:#64564f;
-  --edition-rule:#c8b9ad;
-  --edition-red:#a51d35;
-  --edition-dark-red:#811428;
-  --edition-blush:#f3e2e3;
-  --edition-serif:"Bodoni 72","Didot","Times New Roman",Georgia,serif;
+/* Studio app skin. The main workspace is signed-in only. Connected owner pages
+   share the same visual tokens; optional desktop widget themes stay intact. */
+body.monse-owner-glass:is(:not(.admin-page),:has(#workspace:not([hidden]))) {
+  --edition-paper:#0e0e10;
+  --edition-white:#212123;
+  --edition-ink:#f8f4ef;
+  --edition-muted:#bbb7ba;
+  --edition-rule:#4a484c;
+  --edition-red:#bf1730;
+  --edition-dark-red:#9f1128;
+  --edition-blush:#351a22;
+  --edition-highlight:#ff9aa6;
+  --edition-type:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  accent-color:var(--edition-red);
 }
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) {
-  background:var(--edition-paper)!important;
-}
-body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) .admin-main {
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])),
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) .admin-main {
   background:var(--edition-paper)!important;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar,
@@ -29,7 +29,7 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
   color:var(--edition-ink);
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar :is(.noir-brand,.studio-mobile-brand) img {
-  filter:brightness(0);mix-blend-mode:normal;
+  mix-blend-mode:screen;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) :is(.noir-sidebar,.ops-mobile-footer) :is(.noir-collapse,.studio-tools-trigger) {
   background:var(--edition-white);
@@ -39,32 +39,33 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar .noir-sidebar-links a:is(:hover,[aria-current=page]),
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .ops-mobile-footer :is(a,button):is(:hover,[aria-current=page],[aria-pressed=true]) {
-  background:var(--edition-blush);
+  background:var(--edition-red);
   border-color:transparent;
-  color:var(--edition-dark-red);
-  box-shadow:inset 0 -2px var(--edition-red);
-  border-radius:3px;
+  color:#fff;
+  box-shadow:none;
+  border-radius:11px;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) :is(.noir-sidebar,.ops-mobile-footer) :focus-visible {
   outline:2px solid var(--edition-red);
   outline-offset:2px;
 }
 
-/* The masthead reads like an editorial issue; no controls move or disappear. */
+/* Branded app masthead; routes and controls stay in place. */
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar {
   background:var(--edition-paper)!important;
   color:var(--edition-ink);
-  border-color:var(--edition-ink);
+  border-color:var(--edition-rule);
+  border-radius:16px;
   padding:10px clamp(10px,2vw,20px) 12px;
   box-shadow:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar .noir-kicker {
-  color:var(--edition-dark-red)!important;
+  color:var(--edition-highlight)!important;
   letter-spacing:.15em;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar #workspaceHeading {
   color:var(--edition-ink)!important;
-  font:400 clamp(32px,5vw,55px)/1 var(--edition-serif);
+  font:650 clamp(30px,4.6vw,50px)/1.03 var(--edition-type);
   letter-spacing:-.035em;
   text-transform:none;
 }
@@ -72,7 +73,7 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
   color:var(--edition-ink)!important;
   background:var(--edition-white)!important;
   border-color:var(--edition-rule)!important;
-  border-radius:3px;
+  border-radius:10px;
   box-shadow:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch):hover {
@@ -83,33 +84,34 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
   background:var(--edition-red)!important;
   border-color:var(--edition-red)!important;
   color:#fff!important;
-  border-radius:3px;
+  border-radius:10px;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #aceLaunch:hover {
   background:var(--edition-dark-red)!important;
 }
 
-/* Short cover, original flower artwork and movement control. The solid paper
-   gradient keeps type readable even as the artwork moves underneath it. */
+/* Only the signed-in cover uses Monsé’s existing camera portrait. The signed-out
+   flower video and its credit remain intact, as do the motion preferences. */
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
   background:var(--edition-paper);
-  border:0!important;
-  border-block:1px solid var(--edition-ink)!important;
-  border-radius:0;
-  min-height:0;
+  border:1px solid var(--edition-rule)!important;
+  border-radius:21px;
+  min-height:clamp(180px,19vw,254px);
   padding:clamp(14px,2.6vw,34px);
   box-shadow:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
-  background-position:100% 46%;
-  background-size:auto 160%;
-  filter:grayscale(1);
+  inset:0 0 0 auto;
+  width:min(56%,560px);
+  background:url("images/Monse_montes6.jpg") center 38% / cover no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 56%);
+  mask-image:linear-gradient(90deg,transparent 1%,#000 56%);
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
-  background:linear-gradient(90deg,var(--edition-paper) 0 55%,#f7f2e9ed 59%,transparent 78%);
+  background:linear-gradient(90deg,var(--edition-paper) 0 39%,#0e0e10e6 57%,#0e0e1055 78%,#0e0e1010);
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview h1 {
-  font:400 clamp(33px,5.4vw,68px)/.98 var(--edition-serif);
+  font:650 clamp(32px,4.9vw,57px)/1.05 var(--edition-type);
   letter-spacing:-.045em;
   color:var(--edition-ink);
   margin:0;
@@ -118,7 +120,7 @@ body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[da
   color:var(--edition-ink)!important;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(.admin-eyebrow,.noir-welcome-name,.noir-welcome-name span) {
-  color:var(--edition-dark-red)!important;
+  color:var(--edition-highlight)!important;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-hero-copy .admin-muted {
   color:var(--edition-muted);
@@ -132,7 +134,7 @@ body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[da
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock-face {
   background:var(--edition-white)!important;
   border:1px solid var(--edition-rule)!important;
-  border-radius:2px;
+  border-radius:10px;
   padding:8px 10px;
   box-shadow:none;
 }
@@ -140,15 +142,14 @@ body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[da
   color:var(--edition-ink)!important;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .studio-video-credit {
-  background:var(--edition-paper);
-  padding:2px 5px;
+  display:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock-dot {
   background:var(--edition-red);
   box-shadow:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(.studio-overview-jump,.studio-overview-motion) {
-  color:var(--edition-dark-red);
+  color:var(--edition-highlight);
   margin-top:4px;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .studio-overview-motion {
@@ -162,7 +163,7 @@ body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=over
 }
 body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention h2,
 body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioProjectsTitle {
-  font:400 clamp(30px,3.8vw,48px)/1.02 var(--edition-serif);
+  font:650 clamp(25px,3vw,38px)/1.08 var(--edition-type);
   letter-spacing:-.04em;
   text-transform:none;
 }
@@ -174,13 +175,13 @@ body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=over
   background:var(--edition-white);
   color:var(--edition-ink);
   border-color:var(--edition-rule);
-  border-radius:0;
+  border-radius:14px;
 }
 body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention :is(a,button) {
   background:var(--edition-white);
-  color:var(--edition-dark-red);
+  color:var(--edition-highlight);
   border-color:var(--edition-rule);
-  border-radius:3px;
+  border-radius:10px;
 }
 body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention :is(.admin-muted,small) {
   color:var(--edition-muted);
@@ -195,14 +196,14 @@ body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=over
     gap:4px;
   }
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
-    background-size:cover;
-    background-position:64% 52%;
+    width:68%;
+    background-position:center 36%;
   }
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
-    background:linear-gradient(90deg,var(--edition-paper) 0 81%,#f7f2e9aa 93%,#f7f2e966);
+    background:linear-gradient(90deg,var(--edition-paper) 3%,#0e0e10f5 28%,#0e0e1077 72%,#0e0e101f);
   }
   body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock {
-    justify-self:start;
+    justify-self:stretch;
     margin:0;
   }
 }
@@ -221,7 +222,7 @@ body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=over
   }
   body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu h2 {
     color:var(--edition-ink);
-    font:400 31px/1.02 var(--edition-serif);
+    font:650 29px/1.07 var(--edition-type);
   }
   body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu :is(.studio-menu-head p,h3,#studioMobileRecentsEmpty) {
     color:var(--edition-muted);
@@ -231,9 +232,9 @@ body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=over
   }
   body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu :is(a,button):is(:hover,[aria-current=page]) {
     background:var(--edition-blush);
-    color:var(--edition-dark-red);
+    color:var(--edition-highlight);
     border-color:var(--edition-rule);
-    border-radius:3px;
+    border-radius:10px;
   }
 }
 /* The desktop cards inherit the chosen widget theme, not the new paper shell. */
@@ -244,15 +245,15 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-o
   padding-inline:clamp(10px,1.5vw,20px);
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command[data-desktop-theme=ivory]:has(#workspace[data-ops-section=overview]:not([hidden])) {
-  --os-bg:var(--edition-paper);
-  --os-paper:var(--edition-white);
-  --os-accent:var(--edition-dark-red);
+  --os-bg:#ebe5da;
+  --os-paper:#f7f3ea;
+  --os-accent:#911b31;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #studioMoreActions > summary {
   color:var(--edition-ink)!important;
   background:var(--edition-white)!important;
   border-color:var(--edition-rule)!important;
-  border-radius:3px;
+  border-radius:10px;
   box-shadow:none;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #studioMoreActions > summary:is(:hover,:focus-visible) {
@@ -263,5 +264,296 @@ body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([h
   color:inherit;
 }
 body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(a,button):focus-visible {
-  outline-color:var(--edition-dark-red);
+  outline-color:var(--edition-highlight);
+}
+
+/* Components across the real Studio sections. Keep semantic warning / issue
+   colors and the individual tool controls. No visibility overrides here. */
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) {
+  --studio-bg:var(--edition-paper);
+  --studio-surface:#18181a;
+  --studio-card:var(--edition-white);
+  --studio-control:#121214;
+  --studio-ink:var(--edition-ink);
+  --studio-muted:var(--edition-muted);
+  --studio-accent:var(--edition-highlight);
+  --studio-line:var(--edition-rule);
+  --studio-line-soft:#353538;
+  --desk-selected:var(--edition-blush);
+  --desk-radius:15px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention {
+  background:var(--edition-white)!important;
+  border:1px solid var(--edition-rule);
+  border-radius:17px;
+  padding:clamp(12px,2vw,20px);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention [data-attention-group] {
+  background:var(--edition-paper);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention :is(h3,strong) {
+  font-family:var(--edition-type);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section]:not([hidden]) :is(.admin-panel>h2,.finance-head h2,.noir-section-heading h2,.studio-planner-heading h2,.desktop-screen-name) {
+  font-family:var(--edition-type)!important;
+  letter-spacing:-.035em;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) :is(#studioFinances,#studioPlanner,#studioAsh,#studioSchool,#studioPersonal,.noir-project-overview,.workflow-panel) {
+  border-radius:17px;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) :is(.finance-reserve-nav,.studio-page-jumps,.ops-business-nav) :is(button[aria-pressed=true],a[aria-current=page]) {
+  border-color:var(--edition-highlight);
+  box-shadow:inset 0 -2px var(--edition-red);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) .noir-topbar-actions > a.noir-primary {
+  background:var(--edition-red)!important;
+  border-color:var(--edition-red)!important;
+  color:#fff!important;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) .noir-topbar-actions > a.noir-primary:hover {
+  background:var(--edition-dark-red)!important;
+  border-color:var(--edition-dark-red)!important;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) :is(.noir-topbar-actions,.noir-sidebar,.ops-mobile-footer) :focus-visible {
+  outline-color:var(--edition-highlight);
+}
+/* Compact, floating mobile tab shelf. The active destination is red; equal
+   columns and the existing safe-area reserve preserve readable tap targets. */
+@media (max-width:1023px) {
+  body.monse-owner-glass.admin-page.studio-system.studio-command[data-studio-tools-ready=true]:has(#workspace:not([hidden])) .admin-main {
+    padding-top:calc(var(--ops-mobile-header) + 10px);
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .ops-mobile-footer,
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock {
+    position:fixed;
+    z-index:120;
+    inset:auto max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    width:auto;
+    max-width:650px;
+    margin-inline:auto;
+    box-sizing:border-box;
+    background:rgba(29,29,32,.95)!important;
+    border:1px solid #555357;
+    border-radius:20px;
+    -webkit-backdrop-filter:blur(16px) saturate(115%);
+    backdrop-filter:blur(16px) saturate(115%);
+    padding:4px;
+    box-shadow:0 6px 24px #0009;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .ops-mobile-footer :is(a,button) {
+    min-height:48px;
+    border-radius:13px;
+  }
+}
+
+/* The connected pages belong to Studio, not the client portal. Their original
+   forms, navigation, status rows, photo grids and route gates remain. */
+body.monse-owner-glass:not(.admin-page) {
+  --studio-bg:var(--edition-paper);
+  --studio-surface:#18181a;
+  --studio-card:var(--edition-white);
+  --studio-control:#131315;
+  --studio-ink:var(--edition-ink);
+  --studio-muted:var(--edition-muted);
+  --studio-accent:var(--edition-highlight);
+  --studio-line:var(--edition-rule);
+  --studio-line-soft:#373739;
+  --desk-selected:var(--edition-blush);
+  background:var(--edition-paper);
+  color:var(--edition-ink);
+  color-scheme:dark;
+}
+body.monse-owner-glass:not(.admin-page) :is(.studio-connected-header,.gallery-shell-header,.sc-header) {
+  background:#161618;
+  border-color:var(--edition-rule);
+}
+body.monse-owner-glass:not(.admin-page) :is(.studio-connected-main,.gallery-native-main,.sc-shell,.records-shell) h1 {
+  color:var(--edition-ink)!important;
+  font:650 clamp(32px,5vw,53px)/1.04 var(--edition-type)!important;
+  letter-spacing:-.047em;
+}
+body.monse-owner-glass:not(.admin-page) :is(.studio-connected-main,.gallery-native-main,.sc-shell,.records-shell) h2 {
+  font-family:var(--edition-type);
+  font-weight:650;
+  letter-spacing:-.027em;
+}
+body.monse-owner-glass:not(.admin-page) :is(.delivery-panel,.gallery-shell-recovery,.editor-toolbar,.card,.records-panel,.sc-panel,.palette-board) {
+  background:#1c1c1e;
+  border-color:var(--edition-rule);
+  border-radius:17px;
+  box-shadow:none;
+}
+body.monse-owner-glass:not(.admin-page) :is(.studio-connected-main,.gallery-native-main,.sc-shell,.records-shell) :is(
+  .sc-primary,.editor-btn.primary,.palette-btn.primary,.delivery-button:not(.secondary),button[type=submit]:not(.secondary),#createDraft
+) {
+  background:var(--edition-red)!important;
+  border-color:var(--edition-red)!important;
+  color:#fff!important;
+  border-radius:11px;
+}
+body.monse-owner-glass:not(.admin-page) :is(.studio-connected-main,.gallery-native-main,.sc-shell,.records-shell) :is(
+  .sc-primary,.editor-btn.primary,.palette-btn.primary,.delivery-button:not(.secondary),button[type=submit]:not(.secondary),#createDraft
+):hover:not(:disabled) {
+  background:var(--edition-dark-red)!important;
+  border-color:var(--edition-dark-red)!important;
+}
+body.monse-owner-glass:not(.admin-page) :is(.gallery-shell-menu summary,.gallery-shell-actions :is(a,button)) {
+  border-radius:11px;
+}
+body.monse-owner-glass:not(.admin-page) .gallery-shell-menu a:is(:hover,[aria-current=page]) {
+  background:var(--edition-blush);
+  color:var(--edition-ink);
+}
+body.monse-owner-glass:not(.admin-page) :is(.gallery-shell-actions button[data-studio-jump=studioNewGallery],.gallery-shell-recovery #deliveryRetry) {
+  background:var(--edition-red)!important;
+  border-color:var(--edition-red)!important;
+  color:#fff!important;
+}
+body.monse-owner-glass:not(.admin-page) .studio-app-dock {display:none}
+@media (max-width:1023px) {
+  body.monse-owner-glass:not(.admin-page):has(.studio-app-dock) {
+    padding-bottom:calc(75px + env(safe-area-inset-bottom));
+    scroll-padding-bottom:calc(75px + env(safe-area-inset-bottom));
+  }
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:2px;
+  }
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock a {
+    box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    min-height:48px;min-width:0;padding:4px 1px;gap:3px;
+    color:var(--edition-ink);text-decoration:none;border-radius:13px;
+    font:500 clamp(8px,2.4vw,11px)/1.2 var(--edition-type);
+  }
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock a:is([aria-current=page],[aria-current=location]) {
+    background:var(--edition-red);color:#fff;
+  }
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock a:focus-visible {
+    outline:2px solid var(--edition-highlight);outline-offset:1px;
+  }
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock svg {width:19px;height:19px;flex:none}
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention:not([hidden]) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:9px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention [data-attention-group] {
+  padding:10px 12px 4px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention ul {
+  display:grid;
+  gap:0;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention li + li {
+  border-top:1px solid var(--edition-rule);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention li > a {
+  display:flex;min-width:0;padding:8px 3px;
+  background:transparent;border:0;color:var(--edition-ink);
+  overflow-wrap:anywhere;text-underline-offset:3px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention li > a:is(:hover,:focus-visible) {
+  color:var(--edition-highlight);
+}
+body.monse-owner-glass.delivery-page #deliveryHistory > article {
+  background:var(--edition-white);border-color:var(--edition-rule);
+  padding:clamp(11px,2.2vw,19px);border-radius:14px;gap:8px;
+}
+body.monse-owner-glass.delivery-page #deliveryHistory > article strong {
+  color:var(--edition-ink);
+  font:650 clamp(15px,2.5vw,22px)/1.2 var(--edition-type);
+  overflow-wrap:anywhere;
+}
+body.monse-owner-glass.delivery-page #deliveryHistory > article p {
+  color:var(--edition-muted);
+}
+@media (forced-colors:active) {
+  body.monse-owner-glass:not(.admin-page) .studio-app-dock a[aria-current],
+  body.monse-owner-glass.admin-page #workspace:not([hidden]) .ops-mobile-footer a[aria-current] {
+    outline:2px solid Highlight;outline-offset:-2px;
+  }
+}
+
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioDataConnection {
+  background:var(--edition-white);
+  border-color:var(--edition-rule);
+  border-radius:15px;
+  padding:clamp(10px,2vw,16px);
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) #studioDataConnection > h2 {
+  font:650 clamp(18px,2.6vw,25px)/1.12 var(--edition-type);
+  color:var(--edition-ink);
+  letter-spacing:-.02em;
+}
+
+/* Personal tools use the same materials without changing their summaries. */
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioFinances [data-reserve-metric=spendable] {
+  background:linear-gradient(140deg,#272729,#19191c 74%);
+  border-color:var(--edition-rule);
+  border-inline-start:3px solid var(--edition-red);
+  color:var(--edition-ink);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioFinances [data-reserve-metric=spendable] :is(strong,small,details,summary,p) {
+  color:var(--edition-ink);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioFinances [data-reserve-metric=spendable] > span {
+  color:var(--edition-highlight);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioFinances [data-reserve-metric=spendable] > strong {
+  font-family:var(--edition-type);
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioFinances .finance-paycheck-actions button.finance-primary {
+  background:var(--edition-red);
+  border-color:var(--edition-red);
+  color:#fff!important;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh {
+  --care-paper:var(--edition-white);
+  --care-muted:var(--edition-muted);
+  --care-ink:var(--edition-ink);
+  --care-plum:var(--edition-red);
+  --care-line:var(--edition-rule);
+  background:var(--edition-paper);
+  border-color:var(--edition-rule);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh :is(.cat-care-heading h2,.cat-care-profile-text h3,.cat-care-card h3,.cat-care-card h4) {
+  font-family:var(--edition-type);
+  font-weight:650;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh :is(.cat-care-app,.cat-care-profile) {
+  border-color:var(--edition-rule);
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh .cat-care-profile {
+  background:radial-gradient(ellipse at 76% 45%,#552430 0%,transparent 65%),#18181a;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh .cat-care-profile-stage::before {
+  background:linear-gradient(#9b7c85,#543740 60%,#291e23);
+  border-color:#957981;
+  box-shadow:0 5px #241a20,0 8px 14px #0009;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh :is(.cat-care-app .cat-care-card button,.cat-care-app #catCareSpending,.cat-care-view#catCarePanel-health .cat-care-card:first-child,.cat-care-tablist) {
+  background:var(--edition-paper);
+  border-color:var(--edition-rule);
+  color:var(--edition-ink);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh :is(#catCareNote,#catCarePurchase,.cat-care-tablist button[aria-selected=true]) {
+  background:var(--edition-red);
+  border-color:var(--edition-red);
+  color:#fff;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh .cat-care-tablist button {
+  color:var(--edition-muted);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh .cat-care-tablist button[aria-selected=true] {
+  color:#fff;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioAsh .cat-care-card summary {
+  color:var(--edition-highlight);
 }
