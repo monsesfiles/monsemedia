@@ -257,6 +257,7 @@ body.portfolio-page .portfolio-hero-scene{
   isolation:isolate;
   background:#090909;
   --scene-shade:linear-gradient(90deg,#080608dd 0%,#08060880 50%,#08060832 100%);
+  --scene-floor:clamp(112px,8vw,156px);
 }
 body.portfolio-page .portfolio-hero-scene::before{
   content:"";
@@ -264,7 +265,7 @@ body.portfolio-page .portfolio-hero-scene::before{
   inset:0;
   z-index:-1;
   pointer-events:none;
-  background-image:linear-gradient(180deg,transparent 0%,#09090914 52%,#09090920 70%,#09090975 86%,#090909 100%),var(--scene-shade),var(--featured-image,url("images/portfolio-banner.jpg"));
+  background-image:linear-gradient(180deg,transparent 0%,#09090914 50%,#09090938 64%,#090909a0 calc(100% - var(--scene-floor) - 68px),#090909 calc(100% - var(--scene-floor)),#090909 100%),var(--scene-shade),var(--featured-image,url("images/portfolio-banner.jpg"));
   background-position:center;
   background-size:cover;
   background-repeat:no-repeat;
@@ -274,6 +275,8 @@ body.portfolio-page .portfolio-hero-scene .mm-selected{
   background:transparent;
 }
 body.portfolio-page .portfolio-hero-scene .portfolio-hero::before{content:none}
+/* Keep the mirrored thumbnails visible against the now-solid dark floor. */
+body.portfolio-page .portfolio-hero-scene .mm-work-rail a::after{opacity:.43}
 body.portfolio-page .portfolio-hero-scene .mm-selected .mm-editorial-kicker,
 body.portfolio-page .portfolio-hero-scene .mm-selected h2{
   text-shadow:0 2px 16px #080608b0;
@@ -281,6 +284,7 @@ body.portfolio-page .portfolio-hero-scene .mm-selected h2{
 @media(max-width:760px){
   body.portfolio-page .portfolio-hero-scene{
     --scene-shade:linear-gradient(180deg,#08060875 0%,#08060885 48%,#08060858 100%);
+    --scene-floor:128px;
   }
 }
 @media(forced-colors:active){
