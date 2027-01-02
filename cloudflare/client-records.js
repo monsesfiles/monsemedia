@@ -214,11 +214,18 @@ async function clientRequest(e,r,a,d){
 async function ownerRequest(e,r,d){
  if(!await ownerSession(e,r))fail(401,'Sign in to your Studio first.');
  if(d.action==='owner-project-summary'){
-  const rows=await all(e,"SELECT record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC,id");
+  const rows=await all(e,"SELECT id,record_json FROM mm_records WHERE kind='projects' ORDER BY json_extract(record_json,'$.created_at') DESC,id");
   return {ok:true,projects:rows.map(row=>{
    const r=parse(row);
-   return {name:clean(r.name,160),service:clean(r.service,160),event_type:clean(r.event_type,160),event_date:clean(r.event_date,80),location:clean(r.event_location||r.location,240),status:clean(r.status,40),signed:Boolean(r.signed_at)};
+   return {id:uuid(row.id)&&(!r.id||r.id===row.id)?row.id:null,name:clean(r.name,160),service:clean(r.service,160),event_type:clean(r.event_type,160),event_date:clean(r.event_date,80),location:clean(r.event_location||r.location,240),status:clean(r.status,40),signed:Boolean(r.signed_at)};
   })};
+ }
+ if(d.action==='owner-project-contact-sheet'){
+  if(!uuid(d.project))fail(400,'Choose an exact project.');
+  const row=await one(e,"SELECT id,record_json FROM mm_records WHERE kind='projects' AND id=?",d.project);
+  const p=parse(row);
+  if(!p||row.id!==d.project||p.id&&p.id!==d.project)fail(404,'Project unavailable.');
+  return {ok:true,id:row.id,notes:clean(p.message,5000),signed:Boolean(p.signed_at),hasAgreement:Boolean(p.signature_contract_text||p.contract_text)};
  }
  if(d.action==='owner-cancel-inquiry'){
   if(d.confirm!==true)fail(400,'Confirm the inquiry cancellation.');

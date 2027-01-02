@@ -645,20 +645,56 @@ document.addEventListener("DOMContentLoaded", () => {
     const overviewStage=row=>isArchived(row)?"delivered":row.status==="declined"?"declined":row.signed_at||row.status==="signed"?"signed":row.status||"pending";
     const countLabel=n=>Number.isInteger(n)?String(n).padStart(2,"0"):"—";
     const stageLabel={pending:"Inquiry",more_info:"More info",approved:"Approved",signed:"Signed",delivered:"Delivered",declined:"Declined",cancelled:"Cancelled"};
+    const contactProjectId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    async function loadContactSheetRecord(id,recovered){
+        if(!signedIn||leaving||!contactProjectId(id))return null;
+        const generation=loginGeneration;
+        if(recovered){
+            const response=await fetch("/api/client-records",{method:"POST",credentials:"same-origin",cache:"no-store",redirect:"error",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"owner-project-contact-sheet",project:id})});
+            const value=await response.json();
+            if(!signedIn||leaving||generation!==loginGeneration||!response.ok||value?.id!==id||value.ok!==true)return null;
+            return {notes:value.notes,signed:value.signed===true,hasAgreement:value.hasAgreement===true};
+        }
+        if(window.MonseStudioRecords.selectedProjectId()!==id&&!(await selectProject(id)))return null;
+        if(window.MonseStudioRecords.selectedProjectId()!==id||generation!==loginGeneration)return null;
+        return {notes:project.message,signed:!!project.signed_at,hasAgreement:!!project.contract_text};
+    }
+    function openContactSheet(r,recovered,b,title,badge){
+        const id=r.id;
+        if(!contactProjectId(id)||!window.MonseContactSheet||!signedIn||busy||leaving)return false;
+        const exact=()=>window.MonseStudioRecords.selectedProjectId()===id;
+        return window.MonseContactSheet.open({
+            id,recovered,title,stage:badge,date:r.event_date,service:r.service,signed:!!r.signed_at,
+            load:()=>loadContactSheetRecord(id,recovered),exact,
+            openAgreement:()=>{if(exact()&&ready())$("contractLink")?.click();},
+            review:async()=>exact()||!!(await selectProject(id))
+        },b);
+    }
     function renderStudioOverview(){
         const box=$("studioProjectOverview"),recovered=overviewStatus==="recovered";if(!box||(!recovered&&overviewStatus!=="ready"))return;
         const q=($("studioProjectSearch")?.value||"").trim().toLowerCase(),filter=$("studioProjectFilter")?.value||"all";
         const rows=overviewRows.filter(r=>{const stage=overviewStage(r);return (filter==="all"||filter==="active"&&["approved","signed"].includes(stage)||filter==="inquiry"&&["pending","more_info"].includes(stage)||stage===filter)&&(!q||[r.name,r.service,r.event_type,r.event_date,recovered?r.location:inquiryOrigin(r)].some(v=>String(v||"").toLowerCase().includes(q)));});
         box.replaceChildren();const frag=document.createDocumentFragment();
         for(const r of rows){
-            const b=document.createElement(recovered?"div":"button");if(!recovered)b.type="button";b.className="noir-project-row";
+            const canOpen=!recovered||contactProjectId(r.id)&&!!window.MonseContactSheet;
+            const b=document.createElement(canOpen?"button":"div");if(canOpen)b.type="button";b.className="noir-project-row";
             const name=document.createElement("span"),initial=document.createElement("span"),info=document.createElement("span"),title=document.createElement("strong"),service=document.createElement("small");
             name.className="noir-project-name";initial.className="noir-initials";initial.setAttribute("aria-hidden","true");initial.textContent=String(r.name||"Client").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
             title.textContent=r.name||"Unnamed client";service.textContent=[r.service,r.event_type,recovered?r.location:inquiryOrigin(r)].filter(Boolean).join(" · ")||"Project";info.append(title,service);name.append(initial,info);
             const date=document.createElement("span");date.className="noir-project-date";date.textContent=r.event_date||"No date";
             const badge=document.createElement("span");const stage=overviewStage(r);badge.className="noir-project-status";badge.dataset.stage=stage;badge.textContent=stageLabel[stage]||folderLabel(stage,"Project");
-            b.append(name,date,badge);if(recovered){frag.append(b);continue;}b.setAttribute("aria-label","Review "+title.textContent+" — "+badge.textContent);
-            b.addEventListener("click",()=>{if(!signedIn||busy||leaving)return;closeArchiveDialog();void selectProject(r.id);$("studioProjectReview")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});});frag.append(b);
+            const next=document.createElement("span");
+            next.className="contact-sheet-next";
+            next.textContent=recovered?"View record":stage==="signed"?"Progress & payments":stage==="delivered"?"Delivery details":stage==="pending"||stage==="more_info"?"Review inquiry":"Review project";
+            b.append(name,date,badge,next);if(!canOpen){frag.append(b);continue;}
+            b.setAttribute("aria-label","Review "+title.textContent+" — "+badge.textContent);
+            b.addEventListener("click",()=>{
+                if(!signedIn||busy||leaving)return;
+                closeArchiveDialog();
+                if((recovered||window.MonseContactSheet?.isStrip())&&openContactSheet(r,recovered,b,title.textContent,badge.textContent))return;
+                if(recovered)return;
+                void selectProject(r.id);$("studioProjectReview")?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+            });frag.append(b);
         }
         if(!rows.length){const p=document.createElement("p");p.className="noir-empty";p.textContent=overviewRows.length?"No matching projects. Try another search or status.":recovered?"No recovered project records yet.":"No project requests yet.";frag.append(p);}
         if(recovered){
