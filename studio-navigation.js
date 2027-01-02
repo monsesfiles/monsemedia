@@ -46,6 +46,16 @@
     status.hidden=!query;
     status.textContent=count?count+' matching '+(count===1?'tool':'tools'):'No matching tools. Try a different phrase.';
   }
+  function visibleLauncher(node){
+    return node?.isConnected&&!node.disabled&&!node.closest('[hidden],[inert]')&&node.getClientRects().length;
+  }
+  // If a mobile opener disappears after a rotation, restore focus to the
+  // equivalent desktop launcher (or vice versa), never behind another dialog.
+  function restoreLauncher(prior){
+    if(!prior||!isSignedIn()||doc.querySelector('dialog[open]'))return;
+    const available=visibleLauncher(prior)?prior:launchers.find(visibleLauncher);
+    available?.focus({preventScroll:true});
+  }
   function open(trigger){
     if(!isSignedIn()||dialog.open||doc.querySelector('dialog[open]'))return;
     if(more)more.open=false;
@@ -54,7 +64,7 @@
   }
   // Studio's mobile menu reuses the same allow-listed directory and local tool IDs.
   const primary=[['overview','Overview','home'],['business','Business','folder'],['calendar','Calendar','calendar'],
-    ['galleries','Galleries','gallery'],['ask','Ask Ash','spark']];
+    ['galleries','Galleries','gallery'],['finances','Finances','wallet'],['ask','Ask Ash','spark']];
   const pinned=[['projects','Projects & inquiries','pin'],['paychecks','Paychecks','pin'],['palettes','Color palettes','pin'],['ash-care','My Cat','pin']];
   const extraSections=[['notifications','Notifications','clock'],['school','Academics','calendar'],['goals','Personal goals','folder'],['work-schedule','Work Schedule','clock']];
   const menuIcons={
@@ -64,6 +74,7 @@
     gallery:'M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01',
     spark:'M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z',
     pin:'M9 3h6l-1 6 3 3v2H7v-2l3-3z M12 14v7',
+    wallet:'M3 5h18v14H3z M3 9h18 M15 14h3',
     clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M12 7v5l3 2',
     plus:'M12 5v14M5 12h14',
     search:'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M15 15l5 5',
@@ -114,7 +125,7 @@
       const prior=drawerFocus;
       drawerFocus=null;
       for(const id of ['studioMobilePrimary','studioMobilePinned','studioMobileSections','studioMobileRecents','studioMobileActions'])$(id)?.replaceChildren();
-      if(isSignedIn()&&prior?.getClientRects().length)prior.focus({preventScroll:true});
+      restoreLauncher(prior);
     });
     drawer.addEventListener('click',e=>{
       if(e.target===drawer){drawer.close();return;}
@@ -202,7 +213,7 @@
   const mobile=workspace.querySelector('.studio-mobile-heading');if(mobile)mobile.hidden=false;
   doc.body.dataset.studioToolsReady='true';
   $('studioToolsClose')?.addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{search.value='';results.replaceChildren();status.hidden=true;if(isSignedIn()&&returnFocus&&returnFocus.getClientRects().length)returnFocus.focus({preventScroll:true});returnFocus=null;});
+  dialog.addEventListener('close',()=>{search.value='';results.replaceChildren();status.hidden=true;const prior=returnFocus;returnFocus=null;restoreLauncher(prior);});
   search.addEventListener('input',render);
   search.addEventListener('keydown',e=>{if(e.key==='Enter'&&search.value.trim()){const first=results.querySelector('a');if(first){e.preventDefault();first.click();}}});
   results.addEventListener('click',e=>{
@@ -210,7 +221,8 @@
     visit(directory.byId(link.dataset.studioTool),e);
   });
   doc.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&more?.open&&!dialog.open){more.open=false;more.querySelector('summary')?.focus();return;}
+    if(e.defaultPrevented)return;
+    if(e.key==='Escape'&&more?.open&&!doc.querySelector('dialog[open]')){e.preventDefault();more.open=false;more.querySelector('summary')?.focus();return;}
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'&&isSignedIn()){
       if(doc.querySelector('dialog[open]')&&!dialog.open)return;
       e.preventDefault();if(dialog.open)search.focus();else open(doc.activeElement);
@@ -273,6 +285,7 @@
       {id:'tasks',label:'Dated tasks & reminders',section:'calendar',target:'studioDatedTasks',keywords:'checklist to do due date'}
     ]],
     ['Finances',[
+      {id:'finances',label:'Finances',section:'finances',keywords:'reserve finance overview'},
       {id:'budget',label:'Monthly budget',section:'finances',target:'studioFinances',finance:'monthly',keywords:'expenses bills ledger receipts income'},
       {id:'paychecks',label:'Paychecks',section:'finances',target:'studioFinances',finance:'paychecks',keywords:'paycheck plan calculator income'},
       {id:'debt',label:'Debt & credit',section:'finances',target:'studioFinances',finance:'debt',keywords:'debt payoff credit score'},
