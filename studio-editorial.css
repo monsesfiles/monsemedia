@@ -1,0 +1,277 @@
+/* Studio editorial edition. Only the signed-in admin applies these styles.
+   Specialized tools and desktop widget preferences retain their own palettes. */
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace:not([hidden])) {
+  --edition-paper:#f7f2e9;
+  --edition-white:#fffaf2;
+  --edition-ink:#20191a;
+  --edition-muted:#64564f;
+  --edition-rule:#c8b9ad;
+  --edition-red:#a51d35;
+  --edition-dark-red:#811428;
+  --edition-blush:#f3e2e3;
+  --edition-serif:"Bodoni 72","Didot","Times New Roman",Georgia,serif;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) {
+  background:var(--edition-paper)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) .admin-main {
+  background:var(--edition-paper)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar,
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .ops-mobile-footer {
+  background:var(--edition-paper)!important;
+  border-color:var(--edition-rule);
+  color:var(--edition-ink);
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar :is(a,button,small),
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .ops-mobile-footer :is(a,button) {
+  color:var(--edition-ink);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar :is(.noir-brand,.studio-mobile-brand) img {
+  filter:brightness(0);mix-blend-mode:normal;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) :is(.noir-sidebar,.ops-mobile-footer) :is(.noir-collapse,.studio-tools-trigger) {
+  background:var(--edition-white);
+  border-color:var(--edition-rule);
+  border-radius:4px;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-sidebar .noir-sidebar-links a:is(:hover,[aria-current=page]),
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .ops-mobile-footer :is(a,button):is(:hover,[aria-current=page],[aria-pressed=true]) {
+  background:var(--edition-blush);
+  border-color:transparent;
+  color:var(--edition-dark-red);
+  box-shadow:inset 0 -2px var(--edition-red);
+  border-radius:3px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) :is(.noir-sidebar,.ops-mobile-footer) :focus-visible {
+  outline:2px solid var(--edition-red);
+  outline-offset:2px;
+}
+
+/* The masthead reads like an editorial issue; no controls move or disappear. */
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar {
+  background:var(--edition-paper)!important;
+  color:var(--edition-ink);
+  border-color:var(--edition-ink);
+  padding:10px clamp(10px,2vw,20px) 12px;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar .noir-kicker {
+  color:var(--edition-dark-red)!important;
+  letter-spacing:.15em;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar #workspaceHeading {
+  color:var(--edition-ink)!important;
+  font:400 clamp(32px,5vw,55px)/1 var(--edition-serif);
+  letter-spacing:-.035em;
+  text-transform:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch),
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > details > summary {
+  color:var(--edition-ink)!important;
+  background:var(--edition-white)!important;
+  border-color:var(--edition-rule)!important;
+  border-radius:3px;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > :is(a,button):not(#aceLaunch):hover,
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) .noir-topbar-actions > details > summary:hover {
+  background:var(--edition-blush)!important;
+  border-color:var(--edition-red)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #aceLaunch {
+  background:var(--edition-red)!important;
+  border-color:var(--edition-red)!important;
+  color:#fff!important;
+  border-radius:3px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #aceLaunch:hover {
+  background:var(--edition-dark-red)!important;
+}
+
+/* Short cover, original flower artwork and movement control. The solid paper
+   gradient keeps type readable even as the artwork moves underneath it. */
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
+  background:var(--edition-paper);
+  border:0!important;
+  border-block:1px solid var(--edition-ink)!important;
+  border-radius:0;
+  min-height:0;
+  padding:clamp(14px,2.6vw,34px);
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
+  background-position:100% 46%;
+  background-size:auto 160%;
+  filter:grayscale(1);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
+  background:linear-gradient(90deg,var(--edition-paper) 0 55%,#f7f2e9ed 59%,transparent 78%);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview h1 {
+  font:400 clamp(33px,5.4vw,68px)/.98 var(--edition-serif);
+  letter-spacing:-.045em;
+  color:var(--edition-ink);
+  margin:0;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-welcome-prefix {
+  color:var(--edition-ink)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(.admin-eyebrow,.noir-welcome-name,.noir-welcome-name span) {
+  color:var(--edition-dark-red)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-hero-copy .admin-muted {
+  color:var(--edition-muted);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock {
+  position:relative;
+  inset:auto;
+  margin:0;
+  justify-self:end;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock-face {
+  background:var(--edition-white)!important;
+  border:1px solid var(--edition-rule)!important;
+  border-radius:2px;
+  padding:8px 10px;
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(.noir-clock-time,.noir-clock-date,[data-clock-period],.noir-clock-label,.studio-video-credit) {
+  color:var(--edition-ink)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .studio-video-credit {
+  background:var(--edition-paper);
+  padding:2px 5px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock-dot {
+  background:var(--edition-red);
+  box-shadow:none;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(.studio-overview-jump,.studio-overview-motion) {
+  color:var(--edition-dark-red);
+  margin-top:4px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .studio-overview-motion {
+  background:var(--edition-white);
+  border-color:var(--edition-rule);
+}
+
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention {
+  color:var(--edition-ink);
+  border-color:var(--edition-rule);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention h2,
+body.monse-owner-glass.admin-page.studio-system #workspace:not([hidden]) #studioProjectsTitle {
+  font:400 clamp(30px,3.8vw,48px)/1.02 var(--edition-serif);
+  letter-spacing:-.04em;
+  text-transform:none;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention h2,
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention [data-attention-group] :is(h3,li,strong) {
+  color:var(--edition-ink);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention [data-attention-group] {
+  background:var(--edition-white);
+  color:var(--edition-ink);
+  border-color:var(--edition-rule);
+  border-radius:0;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention :is(a,button) {
+  background:var(--edition-white);
+  color:var(--edition-dark-red);
+  border-color:var(--edition-rule);
+  border-radius:3px;
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #studioAttention :is(.admin-muted,small) {
+  color:var(--edition-muted);
+}
+body.monse-owner-glass.admin-page.studio-system #workspace[data-ops-section=overview]:not([hidden]) #desktopToolbar {
+  background:var(--os-bg)!important;
+  padding-inline:12px;
+}
+@media(max-width:650px) {
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview {
+    padding:14px 12px 9px;
+    gap:4px;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
+    background-size:auto 100%;
+    background-position:right bottom;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
+    background:linear-gradient(90deg,var(--edition-paper) 0 68%,#f7f2e9df 82%,#f7f2e980);
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview .noir-clock {
+    justify-self:start;
+    margin:0;
+  }
+}
+@media(max-width:1023px) {
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu[open] {
+    background:var(--edition-paper);
+    color:var(--edition-ink);
+    border-color:var(--edition-rule);
+    border-radius:0 6px 6px 0;
+  }
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu :is(.studio-menu-head,.studio-menu-section,.studio-menu-actions,#studioMobileMenuClose) {
+    border-color:var(--edition-rule);
+  }
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu .studio-menu-actions {
+    background:var(--edition-white);
+  }
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu h2 {
+    color:var(--edition-ink);
+    font:400 31px/1.02 var(--edition-serif);
+  }
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu :is(.studio-menu-head p,h3,#studioMobileRecentsEmpty) {
+    color:var(--edition-muted);
+  }
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu svg {
+    stroke:var(--edition-red);
+  }
+  body.monse-owner-glass:has(#workspace:not([hidden])) #studioMobileMenu :is(a,button):is(:hover,[aria-current=page]) {
+    background:var(--edition-blush);
+    color:var(--edition-dark-red);
+    border-color:var(--edition-rule);
+    border-radius:3px;
+  }
+}
+/* The desktop cards inherit the chosen widget theme, not the new paper shell. */
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-ops-section=overview]:not([hidden]) :is(#studioDesktop,.command-music) {
+  background:var(--os-bg);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace[data-ops-section=overview]:not([hidden]) #studioDesktop {
+  padding-inline:clamp(10px,1.5vw,20px);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command[data-desktop-theme=ivory]:has(#workspace[data-ops-section=overview]:not([hidden])) {
+  --os-bg:var(--edition-paper);
+  --os-paper:var(--edition-white);
+  --os-accent:var(--edition-dark-red);
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #studioMoreActions > summary {
+  color:var(--edition-ink)!important;
+  background:var(--edition-white)!important;
+  border-color:var(--edition-rule)!important;
+  border-radius:3px;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) #studioMoreActions > summary:is(:hover,:focus-visible) {
+  background:var(--edition-blush)!important;
+  border-color:var(--edition-red)!important;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command #workspace:not([hidden]) :is(.noir-sidebar,.ops-mobile-footer) .noir-icon {
+  color:inherit;
+}
+body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview :is(a,button):focus-visible {
+  outline-color:var(--edition-dark-red);
+}
+@media(max-width:650px) {
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::before {
+    background-position:64% 52%;
+    background-size:cover;
+  }
+  body.monse-owner-glass.admin-page.studio-system.studio-command:has(#workspace[data-ops-section=overview]:not([hidden])) #studioOverview::after {
+    background:linear-gradient(90deg,var(--edition-paper) 0 81%,#f7f2e9aa 93%,#f7f2e966);
+  }
+}
