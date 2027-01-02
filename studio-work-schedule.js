@@ -23,7 +23,8 @@
   function resetEditors(){periodForm.reset();shiftForm.reset();periodForm.hidden=true;shiftForm.hidden=true;periodEdit=null;shiftEdit=null;}
   function active(){const a=available();return a&&current(a);}
   function periodDate(p){return date(p.start)+' to '+date(p.end);}
-  function render(){
+  function syncBusy(){list.disabled=busy||!current(available());for(const button of ready.querySelectorAll('button'))button.disabled=busy;}
+ function render(){
    const arr=available();
    if(!arr){ready.hidden=true;const r=get();if(r?.legacy)text('Work Schedule needs your private Cloudflare workspace. Your existing plan was not changed.');return;}
    ready.hidden=false;
@@ -32,10 +33,10 @@
    list.replaceChildren();
    if(!p){const option=node('option','No saved pay periods');option.value='';list.append(option);}
    for(const q of arr){const opt=node('option',periodDate(q));opt.value=q.id;list.append(opt);}
-   list.value=selection;list.disabled=!p||busy;
+   list.value=selection;
    activePanels.forEach(x=>x.hidden=!p);
    rows.replaceChildren();
-   if(!p){text('No saved work schedule. Create a pay period to start.');return;}
+   if(!p){syncBusy();text('No saved work schedule. Create a pay period to start.');return;}
    const t=core.totals(p);
    $('workHoursDone').textContent=t.workedCount?hours(t.worked):'No hours logged';
    $('workHoursUpcoming').textContent=t.scheduled?hours(t.scheduled)+' scheduled and not yet logged':'No scheduled hours entered';
@@ -58,7 +59,7 @@
     edit.addEventListener('click',()=>openShift(s));
     below.append(node('p',note),edit);d.append(head,below);rows.append(d);
    }
-   text('Private schedule loaded. Nothing is sent to your saved budget.');
+   syncBusy();text('Private schedule loaded. Nothing is sent to your saved budget.');
   }
   function openPeriod(p){
    if(busy||!available())return;
@@ -77,13 +78,13 @@
   }
   async function persist(data,select,nextFocus){
    if(busy||!available())return;
-   const run=epoch;busy=true;ready.setAttribute('aria-busy','true');text('Saving your private work schedule…');
+   const run=epoch;let next=null;busy=true;syncBusy();ready.setAttribute('aria-busy','true');text('Saving your private work schedule…');
    try{
     const ok=await save(data);if(run!==epoch||w.hidden)return;
     if(!ok)throw Error('Could not save. Wait for the private workspace or reload if it changed in another tab.');
-    selection=select;resetEditors();render();text('Work schedule saved. Your finance plan was not changed.');$(nextFocus)?.focus();
+    selection=select;resetEditors();render();text('Work schedule saved. Your finance plan was not changed.');next=$(nextFocus);
    }catch(e){if(run===epoch&&!w.hidden)text(e?.message||'Could not save your schedule. No changes were saved.');}
-   finally{if(run===epoch){busy=false;list.disabled=!current(available());ready.removeAttribute('aria-busy');}}
+   finally{if(run===epoch){busy=false;syncBusy();ready.removeAttribute('aria-busy');if(!w.hidden)next?.focus();}}
   }
   list.addEventListener('change',()=>{if(!busy&&available()){selection=list.value;resetEditors();render();}});
   $('workScheduleNew').addEventListener('click',()=>openPeriod());
@@ -114,7 +115,7 @@
   });
   function clear(){epoch++;selection='';busy=false;ready.hidden=true;ready.removeAttribute('aria-busy');rows.replaceChildren();list.replaceChildren();
    for(const id of ['workHoursDone','workHoursUpcoming','workPayWorked','workPayProjected','workPayNet','workPayDeposit'])$(id).textContent='';
-   resetEditors();text('Loading your private schedule…');}
+   resetEditors();syncBusy();text('Loading your private schedule…');}
   return {render,clear,unavailable(){clear();text('Couldn’t load the private work schedule. Reopen Studio or reload your private workspace.');}};
  }});
 })();

@@ -41,8 +41,13 @@
   async function copy(text,label){
     try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(text);}
     catch{
-      const input=document.createElement("textarea");input.value=text;input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();
-      const ok=document.execCommand("copy");input.remove();if(!ok){$("paletteStatus").textContent="Copy unavailable. HEX codes: "+text;return;}
+      const active=document.activeElement,input=document.createElement("textarea");
+      input.value=text;input.readOnly=true;input.tabIndex=-1;input.style.position="fixed";input.style.opacity="0";
+      let ok=false;
+      try{document.body.append(input);input.select();ok=document.execCommand("copy");}
+      catch{/* Clipboard unavailable; surface the HEX codes below. */}
+      finally{input.remove();if(document.activeElement!==active)active?.focus?.({preventScroll:true});}
+      if(!ok){$("paletteStatus").textContent="Copy unavailable. HEX codes: "+text;return;}
     }
     $("paletteStatus").textContent=label+" copied.";
   }

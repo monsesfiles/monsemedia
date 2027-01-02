@@ -149,10 +149,10 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   }
   picker.value=galleries.some(g=>sourceKey(g.type,g.id)===preferred)?preferred:"";
  }
- async function loadGallery(key){
+ async function loadGallery(key,{verify=false}={}){
   const token=++version;current=galleries.find(g=>sourceKey(g.type,g.id)===key)||null;
   $("portfolioEditor").hidden=!current;permission.checked=false;search.value="";files=[];saved=[];chosen=new Set();positions=new Map();urls=new Map();previewPaths=new Map();
-  if(!current){status(galleries.length?"Choose a completed gallery.":"Publish a private gallery first to open its 20 portfolio slots.");return;}
+  if(!current){if(verify)throw Error("The selected gallery no longer appears in the refreshed list.");status(galleries.length?"Choose a completed gallery.":"Publish a private gallery first to open its 20 portfolio slots.");return;}
   const g=current;cat.value=categories.includes(g.category)?g.category:"photography";
   busy=true;controls();status("Loading gallery photos…");$("portfolioPicker").replaceChildren();
   try{
@@ -186,7 +186,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    for(const f of files)if(privateUrls.has(previewPaths.get(f.id)))urls.set(f.id,privateUrls.get(previewPaths.get(f.id)));
    for(const row of saved)if(!urls.has(row.file_id)&&publicUrls.has(pathFor(row)))urls.set(row.file_id,publicUrls.get(pathFor(row)));
    status(g.published?"Select the photos you want to feature.":(["private","pending"].includes(g.permission)?"This gallery does not have separate public portfolio approval. Existing copies may only be removed.":"This gallery is no longer published. Existing portfolio copies can still be removed."));
-  }catch(error){status(error.message,true);$("portfolioEditor").hidden=true;}
+  }catch(error){status(error.message,true);$("portfolioEditor").hidden=true;if(verify)throw error;}
   finally{if(token===version){busy=false;renderPhotos();}}
  }
  async function sourceBlob(g,f){
@@ -267,16 +267,22 @@ document.addEventListener("DOMContentLoaded", async ()=>{
    }
   }catch(err){if(!errors.length)errors.push(err.message);}
   finally{
-   busy=false;
    try{
-    await fetchGalleries(key);await loadGallery(picker.value);
+    await fetchGalleries(key);await loadGallery(picker.value,{verify:true});
     if(errors.length&&current&&!$("portfolioEditor").hidden){
      const available=new Set([...files.map(f=>f.id),...saved.map(r=>r.file_id)]);
      chosen=new Set([...desired].filter(id=>available.has(id)));
      cat.value=category;positions=new Map([...desiredPositions].filter(([id])=>chosen.has(id)));
      permission.checked=hadPermission;renderPhotos();
     }
-   }catch(err){errors.push("Refresh: "+err.message);}
+   }catch(err){
+    // A write may already have succeeded. Do not advertise success or let a
+    // second save run against an unverified list of public copies/positions.
+    current=null;busy=true;$("portfolioEditor").hidden=true;
+    save.disabled=true;picker.disabled=true;
+    status("Couldn’t verify the portfolio after Save. Acknowledged: "+added+" added, "+removedCount+" removed. Other changes may also have been applied. Reload this page and check the portfolio before saving again. "+(err.message||""),true);
+    return;
+   }
    if(errors.length)status((added||removedCount||moved?"Partially published":"Not published")+" — "+added+" added, "+removedCount+" removed. "+errors.slice(0,3).join("; ")+". Review the retained selections and retry Save.",true);
    else status("Portfolio published successfully: "+added+" added, "+removedCount+" removed"+(moved?", placements updated":"")+". Your private client gallery is unchanged.");
   }

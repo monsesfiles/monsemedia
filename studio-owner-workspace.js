@@ -6,7 +6,8 @@
   let state=null,db=null,owner=null,stamp=null,epoch=0,dirty=false,saving=false,basePlan={},projectNotice=null;
   const shotCore=window.MonseProjectShotLists,milestones=window.MonseMilestones,catCore=window.MonseStudioCatCare;
   const shiftCore=window.MonseWorkSchedule,SHIFT_PATCH=Symbol("private-work-schedule");
-  const CAT_PATCH=Symbol("private-cat-care");
+  const CAT_PATCH=Symbol("private-cat-care"),TASK_PATCH=Symbol("private-task-completion");
+  let completedOpen=false,taskSaving=false;
   const normalizeMilestones=rows=>{
     const used=new Set();
     return (Array.isArray(rows)?rows:[]).flatMap(row=>{
@@ -48,7 +49,7 @@
     else {i.type=type;if(type==='number'){i.min='0';i.step='.01';i.max='9999999';}else if(type==='text')i.maxLength=150;}
     i.value=value??(options?options[0][0]:'');i.addEventListener('change',()=>{fn(type==='number'?(i.value===''?null:Number(i.value)):i.value);edit();});l.append(i);return l;
   }
-  const academics=window.MonseAcademics?.mount({getPlan:()=>w.hidden?null:state,addTask, today,toggleTask:id=>{if(!state||w.hidden)return;const task=state.tasks.find(item=>item.id===id);if(task)toggleTask(task,true);}});
+  const academics=window.MonseAcademics?.mount({getPlan:()=>w.hidden?null:state,addTask, today,taskBusy:()=>saving||taskSaving,toggleTask:id=>{if(!state||w.hidden)return;const task=state.tasks.find(item=>item.id===id);if(task)toggleTask(task,true);}});
   const locations=window.MonseStudioLocations?.mount({getPlan:()=>w.hidden?null:state,onEdit:edit,workspace:w,today});
   const cat=window.MonseStudioCatCareUI?.mount({get:()=>!w.hidden&&state?state.catCare:null,getLegacy:()=>!w.hidden&&state?state.care:[],today,saving:()=>saving,save:async next=>await persist(CAT_PATCH,next)});
   const shifts=window.MonseWorkScheduleUI?.mount({get:()=>!w.hidden&&state?(db?{legacy:true}:{periods:state.workSchedule}):null,save:async next=>await persist(SHIFT_PATCH,next)});
@@ -59,18 +60,46 @@
     academics?.render();locations?.render();
     const g=core.gpa(state.courses.filter(x=>!$('ownerSemester').value||x.term===$('ownerSemester').value));$('ownerGPA').textContent=g.value===null?'Enter credit hours and grade points.':'Estimated GPA '+g.value.toFixed(2)+' · '+g.credits+' credits'+(g.excluded?' · '+g.excluded+' incomplete course(s) excluded':'');
   }
-  function toggleTask(t,done){if(!state||w.hidden)return;t.done=done;if(t.done){const next=core.nextDue(t.due,t.repeat);if(next&&state.tasks.length<500&&!state.tasks.some(x=>x.parent===t.id)){state.tasks.push({...t,id:crypto.randomUUID(),due:next,done:false,parent:t.id});}}renderTasks();edit();}
+  async function toggleTask(t,done){
+    if(!state||w.hidden||saving||taskSaving||t.done===done)return false;
+    const run=epoch;
+    const intent={id:t.id,done,nextId:crypto.randomUUID(),
+      newTask:basePlan.tasks?.some(x=>x?.id===t.id)?null:{...t}};
+    taskSaving=true;
+    const result=persist(TASK_PATCH,intent);
+    renderTasks();academics?.render();
+    try{return await result;}
+    finally{
+      if(run===epoch&&!w.hidden){
+        taskSaving=false;
+        renderTasks();academics?.render();
+      }
+    }
+  }
   function notifyDesktop(){window.dispatchEvent(new Event('monse-owner-workspace-change'));}
   function renderTasks(){
     list.replaceChildren();if(!state)return;
     const pageCategory={school:'School',ash:'Ash',personal:'Personal'}[w.dataset.opsSection];const filter=pageCategory||$('ownerTaskFilter').value;$('ownerTaskFilter').disabled=Boolean(pageCategory);
-    const items=state.tasks.filter(t=>!filter||t.category===filter).slice().sort((a,b)=>Number(a.done)-Number(b.done)||a.due.localeCompare(b.due));
-    if(!items.length)list.append(E('p','admin-muted','No matching saved tasks.'));
-    for(const t of items){
+    const items=state.tasks.filter(t=>!filter||t.category===filter).slice().sort((a,b)=>a.due.localeCompare(b.due));
+    const open=items.filter(t=>!t.done),completed=items.filter(t=>t.done);
+    if(!open.length)list.append(E('p','admin-muted',completed.length?'No open tasks in this list.':'No matching saved tasks.'));
+    function appendTask(host,t){
       const wrapper=E('div','owner-task-row'),label=E('label'),check=E('input'),s=E('span','',t.category+' · '+t.title+' — '+t.due+(t.repeat!=='none'?' · '+t.repeat:''));
-      label.dataset.category=t.category;label.dataset.task=t.title;label.dataset.due=t.due;check.type='checkbox';check.checked=t.done;s.style.textDecoration=t.done?'line-through':'';if(!t.done&&t.due<today())s.textContent+=' · Overdue';
-      check.addEventListener('change',()=>toggleTask(t,check.checked));
-      label.append(check,s);wrapper.append(label,button('Remove',()=>{if(!confirm('Remove this saved task?'))return;state.tasks=state.tasks.filter(x=>x.id!==t.id);renderTasks();edit();}));list.append(wrapper);
+      label.dataset.category=t.category;label.dataset.task=t.title;label.dataset.due=t.due;
+      check.type='checkbox';check.checked=t.done;check.disabled=saving||taskSaving;
+      s.style.textDecoration=t.done?'line-through':'';if(!t.done&&t.due<today())s.textContent+=' · Overdue';
+      check.addEventListener('change',()=>{const done=check.checked;check.checked=t.done;void toggleTask(t,done);});
+      const remove=button('Remove',()=>{if(saving||taskSaving||!confirm('Remove this saved task?'))return;state.tasks=state.tasks.filter(x=>x.id!==t.id);renderTasks();edit();});
+      remove.disabled=saving||taskSaving;
+      label.append(check,s);wrapper.append(label,remove);host.append(wrapper);
+    }
+    open.forEach(t=>appendTask(list,t));
+    if(completed.length){
+      const history=E('details','owner-task-history');
+      history.open=completedOpen;
+      history.append(E('summary','','Completed ('+completed.length+')'));
+      history.addEventListener('toggle',()=>{if(history.isConnected)completedOpen=history.open;});
+      completed.forEach(t=>appendTask(history,t));list.append(history);
     }
     notifyDesktop();
   }
@@ -89,13 +118,14 @@
       const balance=E('p','admin-muted');function projectBalance(){if(kind==='goals'){const target=Number(v.targetAmount),saved=Number(v.savedAmount);balance.textContent=target>0&&v.savedAmount!=null&&saved>=0?'Savings progress: '+Math.min(100,Math.round(saved/target*100))+'% · '+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Math.max(0,target-saved))+' remaining':'Optional: set a savings target and amount saved.';}if(kind==='projects'){const valid=v.total!==null&&v.total!==''&&Number.isFinite(Number(v.total))&&v.paid!==null&&v.paid!==''&&Number.isFinite(Number(v.paid));balance.textContent=valid?'Recorded remaining balance: '+new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Math.max(0,Math.round((Number(v.total)-Number(v.paid))*100)/100))+(Number(v.paid)>Number(v.total)?' · Review potential overpayment':''):'Enter total and manually confirmed payments.';}}projectBalance();
       card.append(fields);if(kind==='projects'||kind==='goals')card.append(balance);
       card.append(button('Remove',()=>{if(!confirm('Remove this private planning entry?'))return;state[kind].splice(index,1);renderGroup(kind);edit();}));
-      if((kind==='care'||kind==='goals'||kind==='projects')&&(v.next||v.due))card.append(button('Add due date to task checklist',()=>{const due=v.next||v.due,category=kind==='care'?'Ash':kind==='projects'?'Business':'Personal',title=(v.name||'Untitled')+' · '+(kind==='care'?'Care':kind==='projects'?'Deadline':'Goal');if(!state.tasks.some(t=>t.title===title&&t.due===due&&!t.done)){state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat:kind==='care'&&['weekly','monthly'].includes(v.repeat)?v.repeat:'none',done:false});renderTasks();edit();}}));
+      if((kind==='care'||kind==='goals'||kind==='projects')&&(v.next||v.due))card.append(button('Add due date to task checklist',()=>{if(taskSaving)return message('Wait for the task save to finish.');const due=v.next||v.due,category=kind==='care'?'Ash':kind==='projects'?'Business':'Personal',title=(v.name||'Untitled')+' · '+(kind==='care'?'Care':kind==='projects'?'Deadline':'Goal');if(!state.tasks.some(t=>t.title===title&&t.due===due&&!t.done)){state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat:kind==='care'&&['weekly','monthly'].includes(v.repeat)?v.repeat:'none',done:false});renderTasks();edit();}}));
       host.append(card);
     });
   }
   function render(){renderTasks();for(const kind of Object.keys(specs))renderGroup(kind);summary();cat?.render();shifts?.render();notifyDesktop();}
   function addTask({title,category,due,repeat,done=false}){
     if(!state||w.hidden)throw Error('Open your private workspace first.');
+    if(taskSaving)throw Error('Wait for the task save to finish.');
     if(!title||!due||state.tasks.length>=500)throw Error('Enter a valid task; maximum 500 tasks.');
     if(state.tasks.some(t=>t.title===title&&t.category===category&&t.due===due&&!t.done))throw Error('This task already exists.');
     state.tasks.push({id:crypto.randomUUID(),title,category,due,repeat,done});renderTasks();edit();
@@ -106,7 +136,7 @@
   });
   $('ownerTaskFilter').addEventListener('change',renderTasks);$('ownerSemester').addEventListener('input',summary);
   document.querySelectorAll('[data-owner-add]').forEach(b=>b.addEventListener('click',()=>{if(!state||w.hidden)return;const k=b.dataset.ownerAdd;if(state[k].length>=100)return message('Maximum 100 entries per group.');state[k].push({...specs[k].empty});renderGroup(k);edit();}));
-  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;academics?.clear();locations?.clear();cat?.clear();shifts?.clear();message('Opening private workspace…');
+  async function load(){const run=++epoch;state=null;owner=null;stamp=null;dirty=false;saving=false;taskSaving=false;completedOpen=false;basePlan={};projectNotice=null;save.disabled=true;academics?.clear();locations?.clear();cat?.clear();shifts?.clear();message('Opening private workspace…');
     try{
       const restored=await window.MonseStudioPrivate.load('workspace');
       if(run!==epoch||w.hidden)return;
@@ -126,7 +156,7 @@
   }
   async function persist(only=null,key=null){
     if(!state||!owner||w.hidden||saving)return false;
-    const catOnly=only===CAT_PATCH,shiftOnly=only===SHIFT_PATCH;
+    const catOnly=only===CAT_PATCH,shiftOnly=only===SHIFT_PATCH,taskOnly=only===TASK_PATCH;
     if(shiftOnly&&(db||!shiftCore))return false;
     if(catOnly&&!catCore)return false;
     if(typeof only!=='string')only=null;
@@ -134,7 +164,8 @@
     const run=epoch,next=new Date().toISOString(),current=JSON.parse(JSON.stringify(state));
     if(only)projectNotice=null;
     try{
-      const plan=shiftOnly?{...basePlan,workSchedule:shiftCore.normalize(key)}:catOnly?{...basePlan,catCare:catCore.normalize(key)}:only?{...basePlan,[key]:sections[key].replace(basePlan[key],only,listFor(key,current,only))}:{...basePlan,...current};
+      const localTasks=taskOnly?core.taskCompletion(current.tasks,key):null;
+      const plan=taskOnly?{...basePlan,tasks:core.taskCompletion(basePlan.tasks,key)}:shiftOnly?{...basePlan,workSchedule:shiftCore.normalize(key)}:catOnly?{...basePlan,catCare:catCore.normalize(key)}:only?{...basePlan,[key]:sections[key].replace(basePlan[key],only,listFor(key,current,only))}:{...basePlan,...current};
       // PostgreSQL JSON text adds whitespace; leave headroom below the existing 500,000-byte check.
       if(new TextEncoder().encode(JSON.stringify(plan)).byteLength>440000)throw Error('The private workspace is nearly full. Remove old entries before saving.');
       saving=true;save.disabled=true;message('Saving privately…');
@@ -152,12 +183,13 @@
       stamp=savedStamp;basePlan=plan;
       if(catOnly)state.catCare=plan.catCare;
       if(shiftOnly)state.workSchedule=plan.workSchedule;
+      if(taskOnly){state.tasks=localTasks;summary();}
       dirty=!same(state,workspacePlan(basePlan));
       if(only)projectNotice={key,id:only,text:sections[key].name+' saved privately.'};
-      message(dirty?'Previous edits saved; more edits remain.':'Saved privately.');
+      message(taskOnly?(key.done?'Task completed and saved.':'Task reopened and saved.')+(dirty?' Other workspace edits are still unsaved.':''):dirty?'Previous edits saved; more edits remain.':'Saved privately.');
       return true;
     }catch(e){
-      if(run===epoch){if(only)projectNotice={key,id:only,text:e.message};message(e.message);}
+      if(run===epoch){if(only)projectNotice={key,id:only,text:e.message};message(taskOnly?'Task change not saved. '+e.message:e.message);}
       if(catOnly||shiftOnly)throw e;
     }finally{if(run===epoch){saving=false;save.disabled=false;notifyShotSave();}}
   }
@@ -180,7 +212,7 @@
   save.addEventListener('click',persist);document.querySelectorAll('[data-owner-save]').forEach(b=>b.addEventListener('click',persist));$('ownerPlanReload').addEventListener('click',()=>{if(!dirty||confirm('Discard unsaved workspace edits and reload?'))load();});
   const importForm=$('ownerInquiryImport'),importStatus=$('ownerInquiryStatus');
   importForm.addEventListener('submit',async e=>{e.preventDefault();if(w.hidden||!importForm.reportValidity()||!confirm('Create a private pending project from this previous inquiry? No email will be sent.'))return;const btn=importForm.querySelector('button[type=submit]');btn.disabled=true;importStatus.textContent='Importing…';try{const data=Object.fromEntries(new FormData(importForm));const r=await window.MonseAPI.request('/api/admin/inquiries/import','POST',data);if(w.hidden)return;importStatus.textContent=r.existing?'This inquiry is already in Studio.':'Imported into pending Studio inquiries.';importForm.reset();$('refreshProjects').click();}catch(e){if(!w.hidden)importStatus.textContent=e.message;}finally{btn.disabled=false;}});
-  window.MonseDesktopWorkspace=Object.freeze({snapshot(){return !w.hidden&&state?{tasks:state.tasks.map(t=>({...t})),goals:state.goals.map(g=>({...g})),care:state.care.map(g=>({next:g.next}))}:null;},toggle(id,done){if(!state||w.hidden)return;const t=state.tasks.find(x=>x.id===id);if(t)toggleTask(t,Boolean(done));}});
-  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;basePlan={};projectNotice=null;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();locations?.clear();cat?.clear();shifts?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
+  window.MonseDesktopWorkspace=Object.freeze({snapshot(){return !w.hidden&&state?{taskSaving:saving||taskSaving,tasks:state.tasks.map(t=>({...t})),goals:state.goals.map(g=>({...g})),care:state.care.map(g=>({next:g.next}))}:null;},toggle(id,done){if(!state||w.hidden)return;const t=state.tasks.find(x=>x.id===id);if(t)toggleTask(t,Boolean(done));}});
+  function sync(){if(w.hidden){epoch++;state=null;owner=null;stamp=null;db=null;dirty=false;saving=false;taskSaving=false;completedOpen=false;basePlan={};projectNotice=null;save.disabled=true;list.replaceChildren();for(const spec of Object.values(specs))$(spec.host).replaceChildren();for(const id of ['ownerTaskSummary','ownerGPA','planningBriefingSummary'])$(id).textContent='';$('ownerSemester').value='';form.reset();academics?.clear();locations?.clear();cat?.clear();shifts?.clear();importForm.reset();importStatus.textContent='';message('Sign in to view your private workspace.');notifyDesktop();}else load();}
   new MutationObserver(sync).observe(w,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{if(state)renderTasks();}).observe(w,{attributes:true,attributeFilter:['data-ops-section']});sync();
 })();

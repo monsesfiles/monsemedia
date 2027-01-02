@@ -12,8 +12,8 @@ async function db(mode){const s=await window.MonseAPI.deliveryClient(),u=take(aw
 function reset(mode){epoch++;loading=false;const panel=$(entries[mode]?.panel);if(panel){panel.hidden=true;panel.replaceChildren();}if(mode==="studio"){count=null;window.dispatchEvent(new Event("monse-notifications-updated"));}}
 function active(mode){const w=$(entries[mode]?.workspace);return !!w&&!w.hidden&&!w.classList.contains("hidden");}
 function getQuery(s,u,mode,cols,opts){let q=s.from("studio_notifications").select(cols,opts).eq("audience",mode);if(mode==="client")q=q.eq("account_id",u.id);return q;}
-async function refresh(mode){
- const panel=$(entries[mode]?.panel);if(!panel||!active(mode)||loading)return;
+async function refresh(mode,supersede=false){
+ const panel=$(entries[mode]?.panel);if(!panel||!active(mode)||(loading&&!supersede))return;
  const id=++epoch;loading=true;panel.hidden=false;
  try{
   const {s,u}=await db(mode);
@@ -27,9 +27,32 @@ async function refresh(mode){
   panel.append(header);
   const status=make("p","","notice-status");status.setAttribute("role","status");
   const unread=rows.filter(r=>!r.read_at);
-  async function mark(ids){try{if(!active(mode))return;const auth=await db(mode);if(auth.u.id!==u.id)throw Error();let q=auth.s.from("studio_notifications").update({read_at:new Date().toISOString()}).in("id",ids).eq("audience",mode).is("read_at",null);if(mode==="client")q=q.eq("account_id",u.id);if((await q).error)throw Error();await refresh(mode);}catch{status.textContent=label("Could not mark as read. Please try again.","No se pudo marcar como leída.");}}
+  let marking=false;
+  const markControls=[];
+  function markButton(text,ids){
+   const control=button(text,()=>mark(ids));markControls.push(control);return control;
+  }
+  async function mark(ids){
+   if(!active(mode)||(mode==="studio"&&marking))return;
+   marking=mode==="studio";
+   if(mode==="studio"){
+    for(const control of markControls)control.disabled=true;
+    status.textContent=label("Marking as read…","Marcando como leídas…");
+   }
+   try{
+    const auth=await db(mode);
+    if(auth.u.id!==u.id||(mode==="studio"&&!active(mode)))throw Error();
+    let q=auth.s.from("studio_notifications").update({read_at:new Date().toISOString()}).in("id",ids).eq("audience",mode).is("read_at",null);
+    if(mode==="client")q=q.eq("account_id",u.id);
+    if((await q).error)throw Error();
+    // A visibility/timer poll may have read older rows while the write was in
+    // flight. Supersede that read so its stale result cannot restore unread UI.
+    await refresh(mode,mode==="studio");
+   }catch{status.textContent=label("Could not mark as read. Please try again.","No se pudo marcar como leída.");}
+   finally{marking=false;for(const control of markControls)control.disabled=false;}
+  }
   const actions=make("div",null,"notice-actions");
-  if(unread.length)actions.append(button(label("Mark shown as read","Marcar visibles como leídas"),()=>mark(unread.map(r=>r.id))));
+  if(unread.length)actions.append(markButton(label("Mark shown as read","Marcar visibles como leídas"),unread.map(r=>r.id)));
   if(mode==="client"){const prefs=make("a",label("Email preferences","Preferencias de correo"));prefs.href="client-settings.html#booking-email-notifications";actions.append(prefs);}
   panel.append(actions,status);
   if(rows.length===0){panel.append(make("p",label("You're all caught up. New booking updates will appear here.","Estás al día. Aquí aparecerán nuevas actualizaciones."),"workflow-muted"));return;}
@@ -37,7 +60,7 @@ async function refresh(mode){
   for(const r of rows){const item=make("article",null,"notice-item"+(!r.read_at?" notice-unread":"")),top=make("div",null,"notice-header"),title=make("strong",r.title),time=make("time",new Date(r.created_at).toLocaleString(locale()==="es"?"es-US":"en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"}));time.dateTime=r.created_at;top.append(title,time);item.append(top,make("p",r.message));if(r.deadline)item.append(make("p",label("Deadline: ","Fecha límite: ")+r.deadline,"workflow-muted"));
    const buttons=make("div",null,"notice-actions");
    const link=make("a",label("Review project","Ver proyecto"));link.href=mode==="studio"?"admin.html?section=business&project="+encodeURIComponent(r.project_id)+"#studioProjectReview":"#productionClient";buttons.append(link);
-   if(!r.read_at)buttons.append(button(label("Mark read","Marcar leída"),()=>mark([r.id])));
+   if(!r.read_at)buttons.append(markButton(label("Mark read","Marcar leída"),[r.id]));
    if(mode==="studio"&&r.email_state==="unknown")buttons.append(make("span","Email delivery unconfirmed","workflow-muted"));
    item.append(buttons);list.append(item);
   }panel.append(list);if((cc.count||0)>unread.length)panel.append(make("p",label("Only the latest 30 updates are shown.","Solo se muestran las últimas 30 actualizaciones."),"workflow-muted"));

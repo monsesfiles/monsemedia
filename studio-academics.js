@@ -72,7 +72,7 @@
     }
     lines.push('END:VCALENDAR');return lines.map(fold).join('\r\n')+'\r\n';
   }
-  function mount({getPlan,addTask,toggleTask,today}){
+  function mount({getPlan,addTask,toggleTask,today,taskBusy=()=>false}){
     const $=id=>document.getElementById(id);
     const course=$('academicCourse'),due=$('academicDue'),name=$('academicAssignment'),form=$('academicDeadlineForm'),
       list=$('academicDeadlines'),notice=$('academicDeadlineNotice'),gradeCourse=$('academicGradeCourse'),current=$('academicGradeCurrent'),
@@ -160,7 +160,7 @@
         const date=el('time',item.due);date.dateTime=item.due;
         const status=item.due<first?' · Overdue':item.due===first?' · Due today':'';
         const row=el('li',null,'owner-task-row');const title=el('span',item.title+' · ');title.append(date,document.createTextNode(status));
-        const done=button('Mark done',()=>toggleTask(item.id));done.setAttribute('aria-label','Mark '+item.title+' done');row.append(title,done);list.append(row);
+        const done=button('Mark done',()=>toggleTask(item.id));done.disabled=taskBusy();done.setAttribute('aria-label','Mark '+item.title+' done');row.append(title,done);list.append(row);
       }
     }
     form.addEventListener('submit',event=>{
@@ -190,7 +190,7 @@
       const entry=el('fieldset',null,'owner-private-fields'),heading=el('legend');
       const field=(title,key,minimum)=>{const l=el('label',title),input=el('input');input.type='number';input.dataset.grade=key;input.min=minimum;input.max='100';input.step='.01';l.append(input);return l;};
       entry.append(heading,field('Final-grade weight (%)','weight','.01'),field('Hypothetical score (%) or leave blank','score','0'),button('Remove assignment from scenario',()=>{entry.remove();syncRows();output.textContent='';}));
-      rows.append(entry);syncRows();return entry;
+      rows.append(entry);syncRows();output.textContent='';return entry;
     }
     addRow.addEventListener('click',()=>{if(getPlan())newRow()?.querySelector('input').focus();});
     $('academicGradeForm')?.addEventListener('submit',event=>{
