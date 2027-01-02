@@ -697,11 +697,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });frag.append(b);
         }
         if(!rows.length){const p=document.createElement("p");p.className="noir-empty";p.textContent=overviewRows.length?"No matching projects. Try another search or status.":recovered?"No recovered project records yet.":"No project requests yet.";frag.append(p);}
-        if(recovered){
-            const hint=document.createElement("p"),link=document.createElement("a");
-            hint.className="command-empty studio-ux-state";hint.textContent="Recovered from Cloudflare · View only. ";
-            link.href="client-records.html#projectCards";link.textContent="Open agreements and service details";hint.append(link);box.append(hint);
-        }
+        show("studioContactRecoveryHint",recovered);
         box.append(frag);text("studioOverviewResult",rows.length+" of "+overviewRows.length+(recovered?" recovered projects":" projects"));
     }
     $("studioProjectSearch")?.addEventListener("input",renderStudioOverview);
@@ -2869,7 +2865,7 @@ document.addEventListener("DOMContentLoaded", () => {
             overviewRows=[];overviewStatus="unavailable";ashRecordIndex={};upcomingRequest++;
             text("projectCount","RECORDS UNAVAILABLE");
             for(const id of ["studioInquiryCount","studioUpcomingCount","studioActiveCount","studioGalleryCount"])setCommandCount(id,null);
-            commandEmpty("studioProjectOverview","Existing project records aren’t available.",{href:"#studioDataConnection",label:"Check existing records connection"});text("studioOverviewResult","");
+            commandEmpty("studioProjectOverview","Existing project records aren’t available.",{href:"#studioDataConnection",label:"Check existing records connection"});text("studioOverviewResult","");show("studioContactRecoveryHint",false);
             for(const id of ["commandInquiryRecords","commandUpcomingRecords","commandActiveRecords","commandGalleryRecords"])commandEmpty(id,"Existing records aren’t available.",{href:"#studioDataConnection",label:"Check connection"});
             show("listEmpty",false);show("studioDataConnection",true);
             message("studioDataStatus","Your Studio login works. Checking Cloudflare for recovered projects…");
